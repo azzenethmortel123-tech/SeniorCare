@@ -1,0 +1,361 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Services\RequirementDocuments;
+use App\Services\SeniorIncentives;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class RequirementDocumentsTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
+        DB::purge('sqlite');
+        Mail::fake();
+        Storage::fake('senior_files');
+        \Illuminate\Support\Facades\View::share('errors', new \Illuminate\Support\ViewErrorBag());
+
+        Schema::create('barangays', function ($table) {
+            $table->id();
+            $table->string('name');
+        });
+        Schema::create('seniors', function ($table) {
+            $table->id();
+            $table->string('first_name');
+            $table->string('middle_name')->nullable();
+            $table->string('last_name');
+            $table->string('gender')->nullable();
+            $table->string('email')->nullable();
+            $table->string('osca_id_no')->nullable();
+            $table->date('birthdate')->nullable();
+            $table->integer('age')->nullable();
+            $table->unsignedBigInteger('barangay_id')->nullable();
+            $table->string('status')->default('Approved');
+            $table->boolean('active')->default(true);
+            $table->boolean('is_deceased')->default(false);
+        });
+        Schema::create('senior_documents', function ($table) {
+            $table->id();
+            $table->unsignedBigInteger('senior_id');
+            $table->string('doc_type');
+            $table->string('file_path');
+            $table->timestamp('uploaded_at')->nullable();
+        });
+        Schema::create('service_applications', function ($table) {
+            $table->id();
+            $table->unsignedBigInteger('senior_id');
+            $table->string('service_slug');
+            $table->string('service_name');
+            $table->string('status')->default('Pending');
+            $table->string('step_status')->default('Pending');
+            $table->text('requirement_file_path')->nullable();
+            $table->text('requirement_file_name')->nullable();
+            $table->timestamp('applied_at')->nullable();
+            $table->timestamps();
+        });
+        Schema::create('service_application_status_logs', function ($table) {
+            $table->id();
+            $table->unsignedBigInteger('application_id');
+            $table->string('from_step_status')->nullable();
+            $table->string('to_step_status')->nullable();
+            $table->unsignedBigInteger('changed_by')->nullable();
+            $table->text('note')->nullable();
+            $table->timestamp('created_at')->nullable();
+        });
+        Schema::create('notifications', function ($table) {
+            $table->id();
+            $table->string('recipient_type');
+            $table->string('recipient_role')->nullable();
+            $table->unsignedBigInteger('recipient_id')->nullable();
+            $table->unsignedBigInteger('recipient_barangay_id')->nullable();
+            $table->string('type')->nullable();
+            $table->string('title')->nullable();
+            $table->text('message')->nullable();
+            $table->text('link')->nullable();
+            $table->boolean('is_read')->default(false);
+            $table->timestamp('created_at')->nullable();
+        });
+        Schema::create('system_settings', function ($table) {
+            $table->id();
+            $table->string('setting_key')->unique();
+            $table->text('setting_value')->nullable();
+            $table->timestamps();
+        });
+        Schema::create('barangay_admin_accounts', function ($table) {
+            $table->id();
+            $table->unsignedBigInteger('barangay_id');
+            $table->string('role')->default('barangay_admin');
+            $table->string('status')->default('Active');
+            $table->timestamp('archived_at')->nullable();
+        });
+        DB::table('barangays')->insert([['id' => 1, 'name' => 'Poblacion'], ['id' => 2, 'name' => 'Manihala']]);
+        DB::table('barangay_admin_accounts')->insert([['id' => 21, 'barangay_id' => 1], ['id' => 22, 'barangay_id' => 2]]);
+    }
+
+    private function senior(int $age): object
+    {
+        $id = DB::table('seniors')->insertGetId([
+            'first_name' => 'Ana',
+            'last_name' => 'Santos',
+            'birthdate' => now()->subYears($age)->subDays(3)->toDateString(),
+            'barangay_id' => 1,
+        ]);
+
+        return DB::table('seniors')->where('id', $id)->first();
+    }
+
+    private function apply(object $senior, string $slug, array $files, array $useLibrary = [])
+    {
+        return $this->withoutMiddleware()->withSession(['senior_id' => $senior->id])->post(route('senior.services'), [
+            'service_slug' => $slug,
+            'requirement_files' => $files,
+            'use_library' => $useLibrary,
+        ]);
+    }
+
+    public function test_each_requirement_gets_a_slot_with_its_library_kind_and_rules(): void
+    {
+        $slots = RequirementDocuments::slots(SeniorIncentives::service(SeniorIncentives::slug('provincial', 85))['requirements']);
+
+        $this->assertSame(['OSCA ID', 'Birth Certificate', 'Certificate of Residency', 'Valid ID'], array_column($slots, 'kind'));
+        $this->assertSame([true, true, false, false], array_column($slots, 'required'));
+        $this->assertSame(1, $slots[3]['alternative_to']);
+        $this->assertTrue($slots[2]['original']);
+
+        $national = RequirementDocuments::slots(SeniorIncentives::service(SeniorIncentives::slug('national', 85))['requirements']);
+        $this->assertNull($national[0]['kind']);
+        $this->assertTrue($national[2]['photo']);
+    }
+
+    public function test_uploads_go_to_the_library_once_and_the_next_application_uses_them(): void
+    {
+        $senior = $this->senior(85);
+
+        $this->apply($senior, SeniorIncentives::slug('provincial', 85), [
+            0 => UploadedFile::fake()->create('osca-id.pdf', 30, 'application/pdf'),
+            1 => UploadedFile::fake()->create('birth.pdf', 20, 'application/pdf'),
+        ])->assertOk();
+
+        $first = DB::table('service_applications')->first();
+        $this->assertCount(2, json_decode($first->requirement_file_path, true));
+        $this->assertStringStartsWith('OSCA ID', json_decode($first->requirement_file_name, true)[0]);
+        $this->assertSame(['Birth Certificate', 'OSCA ID'], DB::table('senior_documents')->orderBy('doc_type')->pluck('doc_type')->all());
+
+        // The next application needs no new upload for the saved ones.
+        $this->apply($senior, SeniorIncentives::slug('municipal', 85), [], [0 => '1', 1 => '1'])->assertOk();
+
+        $second = DB::table('service_applications')->where('service_slug', SeniorIncentives::slug('municipal', 85))->first();
+        $this->assertNotNull($second);
+        $this->assertSame(json_decode($first->requirement_file_path, true), json_decode($second->requirement_file_path, true));
+        $this->assertSame(2, DB::table('senior_documents')->count());
+    }
+
+    public function test_the_same_file_is_not_added_to_the_library_twice(): void
+    {
+        $senior = $this->senior(85);
+        $file = UploadedFile::fake()->createWithContent('id.jpg', 'same-bytes');
+        $first = \App\Services\SeniorFiles::store($file, 'service-applications');
+        RequirementDocuments::addToLibrary($senior->id, 'Valid ID', $first, $file);
+
+        $again = UploadedFile::fake()->createWithContent('id-copy.jpg', 'same-bytes');
+        $second = \App\Services\SeniorFiles::store($again, 'service-applications');
+        RequirementDocuments::addToLibrary($senior->id, 'Valid ID', $second, $again);
+
+        $this->assertSame(1, DB::table('senior_documents')->where('doc_type', 'Valid ID')->count());
+    }
+
+    public function test_a_new_osca_id_upload_on_an_application_needs_its_back(): void
+    {
+        $senior = $this->senior(85);
+        $slug = SeniorIncentives::slug('provincial', 85);
+        $files = [0 => UploadedFile::fake()->create('osca-id.jpg', 30, 'image/jpeg'), 1 => UploadedFile::fake()->create('birth.pdf', 20, 'application/pdf')];
+
+        $this->withoutMiddleware()->withSession(['senior_id' => $senior->id])->post(route('senior.services'), [
+            'service_slug' => $slug, 'requirement_files' => $files,
+        ])->assertSessionHasErrors('requirement_backs.0');
+
+        $this->withoutMiddleware()->withSession(['senior_id' => $senior->id])->post(route('senior.services'), [
+            'service_slug' => $slug, 'requirement_files' => $files,
+            'requirement_backs' => [0 => UploadedFile::fake()->create('osca-back.jpg', 30, 'image/jpeg')],
+        ])->assertOk();
+        $this->assertCount(3, json_decode(DB::table('service_applications')->value('requirement_file_path'), true));
+        $this->assertTrue(DB::table('senior_documents')->where('doc_type', 'OSCA ID (back)')->exists());
+    }
+
+    public function test_missing_required_document_is_refused_but_a_valid_id_can_stand_in_for_the_birth_certificate(): void
+    {
+        $senior = $this->senior(85);
+        $slug = SeniorIncentives::slug('provincial', 85);
+
+        $this->apply($senior, $slug, [0 => UploadedFile::fake()->create('osca-id.pdf', 30, 'application/pdf')])
+            ->assertSessionHasErrors('requirement_files.1');
+        $this->assertSame(0, DB::table('service_applications')->count());
+
+        $this->apply($senior, $slug, [
+            0 => UploadedFile::fake()->create('osca-id.pdf', 30, 'application/pdf'),
+            3 => UploadedFile::fake()->create('drivers-license.jpg', 30, 'image/jpeg'),
+        ])->assertOk();
+        $this->assertSame(1, DB::table('service_applications')->count());
+        $this->assertTrue(DB::table('senior_documents')->where('doc_type', 'Valid ID')->exists());
+    }
+
+    public function test_admins_open_the_print_page_and_a_barangay_only_for_its_own_seniors(): void
+    {
+        $senior = $this->senior(85);
+        $this->apply($senior, SeniorIncentives::slug('provincial', 85), [
+            0 => UploadedFile::fake()->create('osca-id.pdf', 30, 'application/pdf'),
+            1 => UploadedFile::fake()->create('birth.jpg', 30, 'image/jpeg'),
+        ])->assertOk();
+        $id = DB::table('service_applications')->value('id');
+
+        $this->withoutMiddleware()->withSession(['role' => 'head_admin', 'admin_id' => 1])
+            ->get(route('admin.applications.documents', $id))
+            ->assertOk()
+            ->assertSee('Requirement documents')
+            ->assertSee('Originals to see in person')
+            ->assertSee(str_replace('/', '\/', route('admin.applications.documents.file', ['id' => $id, 'index' => 1])), false);
+        $this->withoutMiddleware()->withSession(['role' => 'head_admin', 'admin_id' => 1])
+            ->get(route('admin.applications.documents.file', ['id' => $id, 'index' => 0]))
+            ->assertOk();
+
+        $this->withoutMiddleware()->withSession(['role' => 'barangay_admin', 'admin_id' => 21])
+            ->get(route('admin.applications.documents', $id))->assertOk();
+        $this->withoutMiddleware()->withSession(['role' => 'barangay_admin', 'admin_id' => 22])
+            ->get(route('admin.applications.documents', $id))->assertForbidden();
+    }
+
+    public function test_document_types_come_from_the_service_requirements(): void
+    {
+        $this->assertSame(
+            ['ID Photo', 'OSCA ID', 'Birth Certificate', 'Certificate of Residency', 'Valid ID', '2x2 ID Picture', 'Whole-body Picture'],
+            array_keys(RequirementDocuments::libraryTypes())
+        );
+        $ids = RequirementDocuments::idTypes();
+        $this->assertContains("Driver's License", $ids);
+        $this->assertContains('PhilSys / National ID', $ids);
+        $this->assertNotContains('o ibang government ID', $ids);
+    }
+
+    public function test_senior_saves_a_typed_id_in_the_profile_and_the_next_application_uses_it(): void
+    {
+        $senior = $this->senior(85);
+        $upload = fn (array $data) => $this->withoutMiddleware()->withSession(['senior_id' => $senior->id])
+            ->post(route('senior.documents.upload'), $data);
+
+        $upload(['doc_kind' => 'Valid ID', 'document' => UploadedFile::fake()->create('passport.jpg', 30, 'image/jpeg')])
+            ->assertSessionHasErrors('id_type');
+        $upload(['doc_kind' => 'Valid ID', 'id_type' => 'Passport', 'document' => UploadedFile::fake()->createWithContent('passport.jpg', 'passport-bytes')])
+            ->assertRedirect(route('senior.profile'));
+        $upload(['doc_kind' => 'Valid ID', 'id_type' => 'Passport', 'document' => UploadedFile::fake()->createWithContent('again.jpg', 'passport-bytes')])
+            ->assertRedirect(route('senior.profile'))
+            ->assertSessionHas('status', fn ($status) => str_contains($status, 'hindi na inulit'));
+        // The OSCA ID is a card: the back is needed. A passport has one side.
+        $upload(['doc_kind' => 'OSCA ID', 'document' => UploadedFile::fake()->create('osca.jpg', 20, 'image/jpeg')])
+            ->assertSessionHasErrors('document_back');
+        $upload([
+            'doc_kind' => 'OSCA ID',
+            'document' => UploadedFile::fake()->createWithContent('osca-front.jpg', 'osca-front'),
+            'document_back' => UploadedFile::fake()->createWithContent('osca-back.jpg', 'osca-back'),
+            'document_quality' => 'clear:matched',
+        ])->assertRedirect(route('senior.profile'));
+
+        $this->assertSame(['OSCA ID', 'OSCA ID (back)', 'Valid ID - Passport'], DB::table('senior_documents')->orderBy('doc_type')->pluck('doc_type')->all());
+        $this->assertCount(3, Storage::disk('senior_files')->allFiles('documents'));
+        $library = RequirementDocuments::library($senior->id);
+        $this->assertArrayHasKey('Valid ID', $library);
+        $this->assertNotNull($library['OSCA ID']->back_path);
+
+        // OSCA ID (front and back) from the library, the passport stands in for the birth certificate: no upload.
+        $this->apply($senior, SeniorIncentives::slug('provincial', 85), [], [0 => '1', 3 => '1'])->assertOk();
+        $application = DB::table('service_applications')->first();
+        $this->assertCount(3, json_decode($application->requirement_file_path, true));
+        $this->assertContains('OSCA ID (likod): from library', json_decode($application->requirement_file_name, true));
+    }
+
+    private function saved(object $senior, string $docType, string $content): int
+    {
+        $path = 'documents/' . md5($docType . $content) . '.jpg';
+        Storage::disk('senior_files')->put($path, $content);
+
+        return DB::table('senior_documents')->insertGetId([
+            'senior_id' => $senior->id, 'doc_type' => $docType, 'file_path' => $path, 'uploaded_at' => now(),
+        ]);
+    }
+
+    public function test_plan_reuses_saved_documents_and_alternatives_and_asks_only_for_the_rest(): void
+    {
+        $senior = $this->senior(85);
+        $requirements = SeniorIncentives::service(SeniorIncentives::slug('provincial', 85))['requirements'];
+
+        $plan = RequirementDocuments::plan($requirements, $senior->id);
+        $this->assertSame(['OSCA ID', 'Birth Certificate, PSA o MCR'], array_column($plan['to_upload'], 'short'));
+
+        $this->saved($senior, 'OSCA ID', 'osca');
+        $this->saved($senior, 'Valid ID - Passport', 'passport');
+        $plan = RequirementDocuments::plan($requirements, $senior->id);
+
+        $this->assertSame([], $plan['to_upload']);
+        $this->assertSame(['OSCA ID', 'Valid ID'], array_column($plan['reused'], 'kind'));
+        $this->assertSame(3, $plan['slots'][1]['covered_by'], 'The passport stands in for the birth certificate.');
+    }
+
+    public function test_a_national_id_on_file_counts_for_the_ecap_birth_certificate_requirement(): void
+    {
+        $senior = $this->senior(85);
+        $requirements = SeniorIncentives::service(SeniorIncentives::slug('national', 85))['requirements'];
+
+        $this->saved($senior, 'Valid ID - Passport', 'passport');
+        $this->assertSame([], RequirementDocuments::plan($requirements, $senior->id)['slots'][1]['options']);
+
+        $this->saved($senior, 'Valid ID - PhilSys / National ID', 'philsys');
+        $options = RequirementDocuments::plan($requirements, $senior->id)['slots'][1]['options'];
+        $this->assertSame(['Valid ID - PhilSys / National ID'], array_column($options, 'doc_type'));
+    }
+
+    public function test_senior_picks_which_saved_id_goes_with_the_application(): void
+    {
+        $senior = $this->senior(85);
+        $slug = SeniorIncentives::slug('provincial', 85);
+        $osca = $this->saved($senior, 'OSCA ID', 'osca');
+        $umid = $this->saved($senior, 'Valid ID - UMID', 'umid');
+        $passport = $this->saved($senior, 'Valid ID - Passport', 'passport');
+
+        // A saved document that does not fit the requirement is not accepted.
+        $this->withoutMiddleware()->withSession(['senior_id' => $senior->id])->post(route('senior.services'), [
+            'service_slug' => $slug, 'library_doc' => [0 => $osca, 3 => $osca],
+        ])->assertSessionHasErrors('requirement_files.1');
+
+        $this->withoutMiddleware()->withSession(['senior_id' => $senior->id])->post(route('senior.services'), [
+            'service_slug' => $slug, 'library_doc' => [0 => $osca, 3 => $umid],
+        ])->assertOk();
+
+        $paths = json_decode(DB::table('service_applications')->value('requirement_file_path'), true);
+        $this->assertSame([
+            DB::table('senior_documents')->where('id', $osca)->value('file_path'),
+            DB::table('senior_documents')->where('id', $umid)->value('file_path'),
+        ], $paths);
+        $this->assertNotContains(DB::table('senior_documents')->where('id', $passport)->value('file_path'), $paths);
+        $this->assertSame(3, DB::table('senior_documents')->count(), 'Nothing new is stored.');
+    }
+
+    public function test_apply_form_lists_the_saved_documents_to_pick(): void
+    {
+        $senior = $this->senior(85);
+        $this->saved($senior, 'OSCA ID', 'osca');
+        $this->saved($senior, 'Valid ID - Passport', 'passport');
+
+        $this->withoutMiddleware()->withSession(['senior_id' => $senior->id])->get(route('senior.services'))
+            ->assertOk()
+            ->assertSee('name="library_doc[0]"', false)
+            ->assertSee('name="library_doc[3]"', false)
+            ->assertSee('data-doc-covered-by="3"', false);
+    }
+}

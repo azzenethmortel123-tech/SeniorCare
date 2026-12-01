@@ -1,0 +1,26 @@
+%% OSCA SeniorCare - MSWDO President
+flowchart TD
+    START([Admin login]) --> ROLE[Choose kind of admin: MSWDO]
+    ROLE --> DASH[MSWDO portal + To-do list]
+
+    DASH --> SLR[Senior List Reports from the Encoder - view]
+    DASH --> CAT[Program Catalog - services and incentives]
+    DASH --> OUTC[Program Outcomes - releases and results]
+
+    DASH --> PAY[Pension Payout Schedule]
+    PAY --> SRC{Who pays?}
+    SRC -->|LGU-funded| SET[MSWDO sets payout date, time, venue - tomorrow or later]
+    SRC -->|DSWD / National| PROP{Proposal}
+    PROP -->|LGU proposed| ANSWER{Accept?}
+    ANSWER -->|Yes| AGREED[Date agreed]
+    ANSWER -->|No| COUNTER[Propose another date - LGU answers]
+    PROP -->|MSWDO proposes first| WAIT[Wait for LGU to accept]
+    SET --> AGREED
+    AGREED --> TOLD[OSCA Head schedules release; Treasurer prepares funds]
+    TOLD --> FUNDS[Told when Treasurer releases the funds]
+
+    DASH --> REM[Receives quarterly reminder from the OSCA Head]
+    DASH --> EVT[Events and Announcements - view]
+    DASH --> ANN[Post announcement - live right away to seniors and officers]
+    DASH --> NOTIF[Notifications]
+    DASH --> OUT([Sign out])

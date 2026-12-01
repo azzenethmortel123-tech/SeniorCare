@@ -1,0 +1,376 @@
+@extends('layouts.system_admin')
+
+@section('title', 'Settings & Maintenance')
+@section('page_title', 'System Settings')
+@section('page_subtitle', 'OSCA SeniorCare configuration and controls')
+
+@section('content')
+
+    @if($section === 'smtp')
+        <div class="sa-card mb-3">
+            <div class="sa-card-header"><i class="bi bi-envelope me-1"></i> Email (SMTP)</div>
+            <div class="p-4">
+                <form action="{{ route('admin.system.settings.smtp.update') }}" method="POST">
+                    @csrf
+                    <input type="hidden" name="smtp_enabled" value="0">
+                    <div class="form-check form-switch mb-4">
+                        <input class="form-check-input" type="checkbox" role="switch" id="smtpEnabled" name="smtp_enabled" value="1" @checked(old('smtp_enabled', $settings['smtp_enabled']) === '1')>
+                        <label class="form-check-label fw-semibold" for="smtpEnabled">Enable outgoing SMTP email</label>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="small fw-bold text-muted d-block mb-1">SMTP Host</label>
+                            <input type="text" name="smtp_host" class="form-control" value="{{ old('smtp_host', $settings['smtp_host']) }}" placeholder="smtp.example.com">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="small fw-bold text-muted d-block mb-1">Port</label>
+                            <input type="number" name="smtp_port" class="form-control" min="1" max="65535" value="{{ old('smtp_port', $settings['smtp_port']) }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="small fw-bold text-muted d-block mb-1">Encryption</label>
+                            <select name="smtp_encryption" class="form-select">
+                                @foreach(['none' => 'None / STARTTLS', 'tls' => 'TLS', 'ssl' => 'SSL'] as $value => $label)
+                                    <option value="{{ $value }}" @selected(old('smtp_encryption', $settings['smtp_encryption']) === $value)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-8">
+                            <label class="small fw-bold text-muted d-block mb-1">Username</label>
+                            <input type="text" name="smtp_username" class="form-control" value="{{ old('smtp_username', $settings['smtp_username']) }}" autocomplete="off">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="small fw-bold text-muted d-block mb-1">Password</label>
+                            <input type="password" name="smtp_password" class="form-control" autocomplete="new-password" placeholder="{{ $settings['smtp_password_set'] ? 'Naka-save na; iwanang blangko para panatilihin' : 'Ilagay ang SMTP password' }}">
+                            <div class="form-text">Encrypted ang password kapag naka-save at hindi ito ipinapakita muli.</div>
+                            @if($settings['smtp_password_set'])
+                                <div class="form-check mt-2">
+                                    <input class="form-check-input" type="checkbox" id="clearSmtpPassword" name="clear_smtp_password" value="1">
+                                    <label class="form-check-label small" for="clearSmtpPassword">Alisin ang naka-save na password</label>
+                                </div>
+                            @endif
+                        </div>
+                        <div class="col-md-6">
+                            <label class="small fw-bold text-muted d-block mb-1">From Address</label>
+                            <input type="email" name="smtp_from_address" class="form-control" value="{{ old('smtp_from_address', $settings['smtp_from_address']) }}" placeholder="no-reply@example.com">
+                        </div>
+                        <div class="col-12">
+                            <label class="small fw-bold text-muted d-block mb-1">From Name</label>
+                            <input type="text" name="smtp_from_name" class="form-control" value="{{ old('smtp_from_name', $settings['smtp_from_name']) }}">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-sa-primary mt-4"><i class="bi bi-check-lg me-1"></i> Save SMTP Settings</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="sa-card">
+            <div class="sa-card-header"><i class="bi bi-send me-1"></i> Test Email</div>
+            <div class="p-4">
+                <form action="{{ route('admin.system.settings.smtp.test') }}" method="POST" class="row g-2 align-items-end">
+                    @csrf
+                    <div class="col-md-8">
+                        <label class="small fw-bold text-muted d-block mb-1">Send test email to</label>
+                        <input type="email" name="test_email" class="form-control" value="{{ old('test_email', $settings['smtp_from_address']) }}" required>
+                    </div>
+                    <div class="col-md-4"><button type="submit" class="btn-sa-outline w-100"><i class="bi bi-send me-1"></i> Send Test</button></div>
+                </form>
+            </div>
+        </div>
+    @elseif($section === 'emails')
+        @php $T = \App\Services\EmailTemplates::class; @endphp
+        <div class="sa-card">
+            <div class="sa-card-header"><i class="bi bi-envelope-paper me-1"></i> Email Templates</div>
+            <div class="p-4">
+                <p class="small text-muted mb-3">Change the wording of the emails sent to seniors. Words in curly brackets, like <code>{name}</code>, are filled in automatically. A blank line starts a new paragraph. Lists, codes and reasons are still added by the system.</p>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead><tr><th>Email</th><th>When it is sent</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+                        <tbody>
+                            @foreach($T::DEFAULTS as $key => $template)
+                                <tr>
+                                    <td class="fw-semibold">{{ $template['label'] }}</td>
+                                    <td class="small text-muted">{{ $template['when'] }}</td>
+                                    <td>
+                                        @if($T::isCustomized($key))
+                                            <span class="badge text-bg-warning">Customized</span>
+                                        @else
+                                            <span class="badge text-bg-light border">Default</span>
+                                        @endif
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        <div class="d-inline-flex gap-2 email-tpl-actions">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#emailTplEdit-{{ $key }}"><i class="bi bi-pencil"></i> Edit</button>
+                                        @if(!in_array($key, [$T::FOOTER_KEY, $T::HEALTH_LETTER_KEY], true))
+                                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#emailTplPreview" data-preview-url="{{ route('admin.system.settings.email_templates.preview', $key) }}" data-preview-title="{{ $template['label'] }}"><i class="bi bi-eye"></i> Preview</button>
+                                        @endif
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        @foreach($T::DEFAULTS as $key => $template)
+            <div class="modal fade" id="emailTplEdit-{{ $key }}" tabindex="-1" aria-labelledby="emailTplEditTitle-{{ $key }}" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+                    <div class="modal-content">
+                        <form action="{{ route('admin.system.settings.email_templates.update', $key) }}" method="POST">
+                            @csrf
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="emailTplEditTitle-{{ $key }}"><i class="bi bi-envelope-paper me-1"></i> {{ $template['label'] }}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <p class="small text-muted">{{ $template['when'] }}</p>
+                                @if($template['placeholders'])
+                                    <p class="small mb-3">Placeholders:
+                                        @foreach($template['placeholders'] as $placeholder)
+                                            <code class="me-2">{{ '{' . $placeholder . '}' }}</code><span class="text-muted me-3">{{ $T::PLACEHOLDER_HELP[$placeholder] }}</span>
+                                        @endforeach
+                                    </p>
+                                @endif
+                                @foreach($T::fieldsOf($key) as $field)
+                                    @php $fieldLabel = ['subject' => 'Subject', 'heading' => 'Heading', 'body' => $key === $T::FOOTER_KEY ? 'Footer text' : 'Message', 'after' => $key === $T::HEALTH_LETTER_KEY ? 'Priority paragraph' : 'Message after the code'][$field]; @endphp
+                                    <div class="mb-3">
+                                        <label class="small fw-bold text-muted d-block mb-1" for="emailTpl-{{ $key }}-{{ $field }}">{{ $fieldLabel }}</label>
+                                        @if(in_array($field, ['subject', 'heading'], true))
+                                            <input type="text" id="emailTpl-{{ $key }}-{{ $field }}" name="{{ $field }}" class="form-control" maxlength="200" value="{{ $T::raw($key, $field) }}">
+                                        @else
+                                            <textarea id="emailTpl-{{ $key }}-{{ $field }}" name="{{ $field }}" class="form-control" rows="{{ $key === $T::FOOTER_KEY ? 2 : 5 }}" maxlength="3000">{{ $T::raw($key, $field) }}</textarea>
+                                        @endif
+                                    </div>
+                                @endforeach
+                                <p class="small text-muted mb-0">Leave a field empty to use the default text.</p>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="submit" name="action" value="reset" class="btn btn-outline-danger me-auto" formnovalidate data-confirm="Reset this email to the default text? Your changes to it will be removed." data-confirm-tone="danger" data-confirm-ok="Reset"><i class="bi bi-arrow-counterclockwise"></i> Reset to default</button>
+                                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                                <button type="submit" name="action" value="save" class="btn-sa-primary"><i class="bi bi-check-lg me-1"></i> Save</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        @endforeach
+
+        <div class="modal fade" id="emailTplPreview" tabindex="-1" aria-labelledby="emailTplPreviewTitle" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="emailTplPreviewTitle"><i class="bi bi-eye me-1"></i> Preview</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-0">
+                        <p class="small text-muted px-3 pt-3 mb-2">Sample email for "{{ \App\Services\EmailTemplates::SAMPLE['name'] }}" using the saved wording.</p>
+                        <iframe title="Email preview" style="width:100%;height:60vh;border:0;background:#f4f6f9;"></iframe>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><i class="bi bi-arrow-left"></i> Back</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <style>
+            .email-tpl-actions .btn { width: auto !important; min-width: 0; height: auto; padding: 4px 10px; white-space: nowrap; }
+        </style>
+        <script>
+            document.getElementById('emailTplPreview').addEventListener('show.bs.modal', (event) => {
+                const button = event.relatedTarget;
+                const modal = event.currentTarget;
+                modal.querySelector('.modal-title').innerHTML = '<i class="bi bi-eye me-1"></i> ' + button.dataset.previewTitle.replace(/[<>&]/g, '');
+                modal.querySelector('iframe').src = button.dataset.previewUrl;
+            });
+        </script>
+    @elseif($section === 'notifications')
+        <div class="sa-card">
+            <div class="sa-card-header"><i class="bi bi-bell me-1"></i> Notification Settings</div>
+            <div class="p-4">
+                <p class="small text-muted mb-4">Pandaigdigang channel switches para sa mga notification na ipinapadala ng system.</p>
+                <form action="{{ route('admin.system.settings.notifications.update') }}" method="POST">
+                    @csrf
+                    @foreach(['email' => 'Email notifications', 'in_app' => 'In-app notifications'] as $channel => $label)
+                        @php $key = 'notifications_' . $channel . '_enabled'; @endphp
+                        <input type="hidden" name="{{ $key }}" value="0">
+                        <div class="form-check form-switch border-bottom py-3">
+                            <input class="form-check-input" type="checkbox" role="switch" id="{{ $key }}" name="{{ $key }}" value="1" @checked(old($key, $notifications[$channel]) === '1')>
+                            <label class="form-check-label fw-semibold" for="{{ $key }}">{{ $label }}</label>
+                            @if($channel === 'email')<div class="form-text">Nakasalalay din ang delivery sa SMTP configuration.</div>@endif
+                        </div>
+                    @endforeach
+                    <button type="submit" class="btn-sa-primary mt-4"><i class="bi bi-check-lg me-1"></i> Save Notification Settings</button>
+                </form>
+            </div>
+        </div>
+    @elseif($section === 'security')
+        <div class="sa-card">
+            <div class="sa-card-header"><i class="bi bi-shield-lock me-1"></i> Security</div>
+            <div class="p-4">
+                <p class="small text-muted mb-4">Login lockout policy para sa admin, barangay admin, at senior accounts. Ang bagong policy ay ginagamit sa susunod na login attempts.</p>
+                <form action="{{ route('admin.system.settings.security.update') }}" method="POST" class="row g-3">
+                    @csrf
+                    <div class="col-md-6">
+                        <label class="small fw-bold text-muted d-block mb-1">Failed attempts bago i-lock</label>
+                        <input type="number" name="security_lockout_attempts" class="form-control" min="2" max="10" value="{{ old('security_lockout_attempts', $security['lockout_attempts']) }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="small fw-bold text-muted d-block mb-1">Lockout duration (hours)</label>
+                        <input type="number" name="security_lockout_hours" class="form-control" min="1" max="168" value="{{ old('security_lockout_hours', $security['lockout_hours']) }}" required>
+                    </div>
+                    <div class="col-12"><button type="submit" class="btn-sa-primary"><i class="bi bi-check-lg me-1"></i> Save Security Settings</button></div>
+                </form>
+            </div>
+        </div>
+    @elseif($section === 'backup')
+        @php $oldUploads = rescue(fn () => \App\Services\SeniorFiles::oldFilesLeft(), 0, false); @endphp
+        @if($oldUploads > 0)
+            <div class="alert alert-warning d-flex flex-wrap gap-2 align-items-center justify-content-between">
+                <span><i class="bi bi-shield-exclamation me-1"></i> {{ number_format($oldUploads) }} older upload(s) are still in the public folder.</span>
+                <form method="POST" action="{{ route('admin.system.settings.secure_uploads') }}">
+                    @csrf
+                    <button type="submit" class="btn btn-sm btn-success">Move to private storage</button>
+                </form>
+            </div>
+        @endif
+        <div class="sa-card mb-3">
+            <div class="sa-card-header"><i class="bi bi-database-down me-1"></i> Database Backup</div>
+            <div class="p-4">
+                <p class="small text-muted">Creates a consistent MySQL dump in private storage, not in the public web folder. The system also backs up daily on its own and removes old backups based on the setting below.</p>
+                @if(!$backupAvailable)
+                    <div class="alert alert-warning small"><code>mysqldump</code> was not found. Set <code>MYSQLDUMP_BINARY</code> in the server environment.</div>
+                @endif
+                <form action="{{ route('admin.system.settings.backup.create') }}" method="POST">
+                    @csrf
+                    <button type="submit" class="btn-sa-primary" @disabled(!$backupAvailable)><i class="bi bi-cloud-arrow-down me-1"></i> Create Database Backup</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="sa-card mb-3">
+            <div class="sa-card-header"><i class="bi bi-robot me-1"></i> Automation</div>
+            <div class="p-4">
+                <p class="small text-muted mb-3">
+                    Once a day the system does these on its own: a <strong>database backup</strong>, day-of reminders for Federation broadcasts,
+                    a reminder to the Encoder from the 25th when no masterlist was submitted (can be turned off below), and on the 1st of the month, a notice that the
+                    <strong>monthly report</strong> is ready plus the <strong>incentive list</strong>. It runs on the first admin page load of the day
+                    (or through the scheduler, if set up).
+                </p>
+                <form action="{{ route('admin.system.settings.automation.update') }}" method="POST" class="row g-3 align-items-end">
+                    @csrf
+                    <div class="col-sm-6">
+                        <label class="form-label fw-semibold" for="automationBackupEnabled">Daily automatic backup</label>
+                        <select class="form-select" id="automationBackupEnabled" name="automation_backup_enabled">
+                            <option value="1" @selected($automation['backup_enabled'])>On</option>
+                            <option value="0" @selected(!$automation['backup_enabled'])>Off</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-4">
+                        <label class="form-label fw-semibold" for="automationBackupKeep">Backups to keep</label>
+                        <input type="number" class="form-control" id="automationBackupKeep" name="automation_backup_keep" min="3" max="90" value="{{ $automation['backup_keep'] }}">
+                        <div class="form-text">Older ones are removed so the disk does not fill up.</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label fw-semibold" for="automationMasterlistReminder">Monthly masterlist reminder</label>
+                        <select class="form-select" id="automationMasterlistReminder" name="automation_masterlist_reminder_enabled">
+                            <option value="1" @selected($automation['masterlist_reminder'])>On (remind the Encoder from the 25th)</option>
+                            <option value="0" @selected(!$automation['masterlist_reminder'])>Off (submit any time, monthly or yearly)</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-2">
+                        <button type="submit" class="btn-sa-primary w-100">Save</button>
+                    </div>
+                </form>
+
+                <div class="mt-4">
+                    <div class="small fw-semibold mb-2">Last run:
+                        {{ $automation['last_run_at'] ? \Illuminate\Support\Carbon::parse($automation['last_run_at'])->format('M d, Y g:i A') : 'Not run yet' }}
+                    </div>
+                    @if($automation['last_results'])
+                        <ul class="list-unstyled small mb-0">
+                            @foreach($automation['last_results'] as $task => $result)
+                                <li class="d-flex gap-2 py-1 border-bottom">
+                                    <i class="bi {{ str_starts_with($result, 'error') ? 'bi-x-circle-fill text-danger' : (str_starts_with($result, 'skipped') ? 'bi-dash-circle text-muted' : 'bi-check-circle-fill text-success') }}"></i>
+                                    <span class="fw-semibold" style="min-width: 160px;">{{ \Illuminate\Support\Str::headline($task) }}</span>
+                                    <span class="text-muted">{{ $result }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </div>
+            </div>
+        </div>
+
+        <div class="sa-card">
+            <div class="sa-card-header">Available Backups</div>
+            <div class="sa-table-wrap">
+                <table class="sa-table">
+                    <thead><tr><th>Filename</th><th>Created</th><th>Size</th><th>Download</th></tr></thead>
+                    <tbody>
+                    @forelse($backups as $backup)
+                        <tr>
+                            <td class="fw-semibold">{{ $backup['filename'] }}</td>
+                            <td>{{ $backup['created_at']->format('M d, Y g:i A') }}</td>
+                            <td>{{ number_format($backup['size'] / 1048576, 2) }} MB</td>
+                            <td><a class="btn-sa-outline btn-sm" href="{{ route('admin.system.settings.backup.download', $backup['filename']) }}" aria-label="Download backup"><i class="bi bi-download"></i></a></td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4" class="text-center text-muted py-4">Wala pang database backup.</td></tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    @else
+        <div class="row g-3">
+            <div class="col-lg-7">
+                <div class="sa-card">
+                    <div class="sa-card-header"><i class="bi bi-sliders me-1"></i> Pangkalahatang Settings</div>
+                    <div class="p-4">
+                        <form action="{{ route('admin.system.settings.update') }}" method="POST">
+                            @csrf
+                            <div class="mb-3">
+                                <label class="small fw-bold text-muted d-block mb-1">Pangalan ng Sistema</label>
+                                <input type="text" name="site_name" value="{{ old('site_name', $settings['site_name']) }}" class="form-control" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="small fw-bold text-muted d-block mb-1" for="publicSiteUrl">Link ng site sa mga mensahe</label>
+                                <input type="text" id="publicSiteUrl" name="public_site_url" value="{{ old('public_site_url', $settings['public_site_url'] ?? 'https://seniorcare.freepage.cc') }}" class="form-control @error('public_site_url') is-invalid @enderror" placeholder="seniorcare.freepage.cc">
+                                @error('public_site_url')<div class="invalid-feedback">Maglagay ng tamang link, hal. seniorcare.freepage.cc</div>@enderror
+                                <small class="text-muted">Nakalagay sa dulo ng bawat email/mensahe sa senior para makapasok sila sa SeniorCare.</small>
+                            </div>
+                            <hr class="my-4">
+                            <h6 class="fw-bold mb-2"><i class="bi bi-cone-striped me-1"></i> Maintenance Mode</h6>
+                            <p class="small text-muted mb-3">Kapag naka-ON, ibang users ay makakakita ng maintenance page; System Admin lang ang may access.</p>
+                            <input type="hidden" name="maintenance_mode" value="0">
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" type="checkbox" role="switch" id="maintToggle" name="maintenance_mode" value="1" @checked(old('maintenance_mode', $settings['maintenance_mode']) === '1')>
+                                <label class="form-check-label fw-semibold" for="maintToggle">I-on ang Maintenance Mode</label>
+                            </div>
+                            <div class="mb-4">
+                                <label class="small fw-bold text-muted d-block mb-1">Mensahe sa Maintenance Page</label>
+                                <textarea name="maintenance_message" class="form-control" rows="3">{{ old('maintenance_message', $settings['maintenance_message']) }}</textarea>
+                            </div>
+                            <button type="submit" class="btn-sa-primary"><i class="bi bi-check-lg me-1"></i> I-save ang Settings</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="sa-card">
+                    <div class="sa-card-header"><i class="bi bi-info-circle-fill me-1"></i> System Info</div>
+                    <div class="sa-table-wrap">
+                        <table class="sa-table"><tbody>
+                            <tr><td class="fw-semibold" style="width:45%;">Laravel Version</td><td>{{ $systemInfo['laravel_version'] }}</td></tr>
+                            <tr><td class="fw-semibold">PHP Version</td><td>{{ $systemInfo['php_version'] }}</td></tr>
+                            <tr><td class="fw-semibold">Database</td><td>{{ $systemInfo['db_connection'] }}</td></tr>
+                            <tr><td class="fw-semibold">Environment</td><td>{{ $systemInfo['environment'] }}</td></tr>
+                        </tbody></table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
+
+@endsection

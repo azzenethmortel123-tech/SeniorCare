@@ -1,0 +1,1882 @@
+/*
+ * OSCA SeniorCare — shared portal theme.
+ * Loaded last in every portal layout so all roles share one look,
+ * built on the same green + gold palette as the public site.
+ */
+:root {
+    --osca-green: #1e4d23;
+    --osca-green-dark: #123015;
+    --osca-green-deep: #0d240f;
+    --osca-green-mid: #2f6b38;
+    --osca-green-soft: #eaf5ec;
+    --osca-green-tint: #f3f8f3;
+    --osca-gold: #d97706;
+    --osca-gold-bright: #f5b83d;
+    --osca-gold-soft: #fef3c7;
+    --osca-surface: #f5f8f4;
+    --osca-panel: #ffffff;
+    --osca-border: #dbe5dc;
+    --osca-border-strong: #c9d8cb;
+    --osca-text: #0f172a;
+    --osca-text-soft: #334155;
+    --osca-muted: #5b6b62;
+    --osca-danger: #b42318;
+    --osca-radius: 12px;
+    --osca-radius-sm: 8px;
+    --osca-shadow: 0 1px 2px rgba(18, 48, 21, .04), 0 4px 14px rgba(18, 48, 21, .05);
+    --osca-shadow-lg: 0 10px 28px rgba(18, 48, 21, .1);
+    --osca-font: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+
+    /* Status accents used by summary cards across dashboards */
+    --osca-status-total: #1e4d23;
+    --osca-status-pending: #b45309;
+    --osca-status-interview: #0e7490;
+    --osca-status-approved: #2f7d3a;
+    --osca-status-rejected: #b42318;
+    --osca-status-other: #64748b;
+}
+
+/* ── Base ─────────────────────────────────────────────────────────── */
+body {
+    font-family: var(--osca-font) !important;
+    color: var(--osca-text);
+}
+
+.main-workspace,
+.sa-main,
+.fed-main,
+.mswdo-main {
+    background: var(--osca-surface);
+}
+
+body:has(.main-workspace),
+body:has(.sa-main),
+body:has(.fed-main),
+body:has(.mswdo-main) {
+    background: var(--osca-surface) !important;
+}
+
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+.btn:focus-visible {
+    outline: 3px solid var(--osca-gold-bright) !important;
+    outline-offset: 2px;
+}
+
+/* ── Sidebars (every role) ────────────────────────────────────────── */
+html body .sidebar-panel,
+html body #sidebarPanel.sidebar-panel,
+html body .enc-sidebar,
+html body .sa-sidebar,
+html body .fed-sidebar,
+html body .mswdo-sidebar {
+    background: linear-gradient(180deg, var(--osca-green) 0%, var(--osca-green-dark) 55%, var(--osca-green-deep) 100%) !important;
+    color: rgba(255, 255, 255, .86) !important;
+    border-right: 0 !important;
+    box-shadow: 2px 0 14px rgba(13, 36, 15, .16) !important;
+}
+
+html body .enc-sidebar .enc-logo-area {
+    background: transparent !important;
+}
+
+/* Brand block */
+html body .sidebar-logo-area,
+html body .enc-logo-area,
+html body .sa-brand,
+html body .fed-brand {
+    border-bottom: 1px solid rgba(255, 255, 255, .1) !important;
+}
+
+html body .sidebar-brand-title,
+html body .enc-brand-title,
+html body .sa-brand .name,
+html body .fed-brand-name,
+html body .mswdo-brand .fw-bold {
+    color: #fff !important;
+    font-weight: 800 !important;
+    letter-spacing: .04em;
+}
+
+html body .sidebar-logo-area .text-white-50,
+html body .enc-logo-area .text-white-50,
+html body .sa-brand .tag,
+html body .fed-brand-role,
+html body .mswdo-brand small {
+    color: #f8d48a !important;
+    font-size: .66rem !important;
+    font-weight: 700 !important;
+    letter-spacing: .09em !important;
+    text-transform: uppercase;
+}
+
+html body .sidebar-logo-area > i,
+html body .enc-logo-area > i {
+    color: var(--osca-gold-bright) !important;
+}
+
+html body .sidebar-logo-area img,
+html body .enc-logo-area img,
+html body .fed-brand img,
+html body .mswdo-sidebar img {
+    box-shadow: 0 0 0 2px rgba(245, 184, 61, .55);
+    background: #fff;
+}
+
+/* Section labels inside nav */
+html body .nav-section-title,
+html body .enc-section-title,
+html body .sa-nav-section-label {
+    color: rgba(248, 212, 138, .8) !important;
+}
+
+/* Links + group headers */
+html body .sidebar-nav .nav-link,
+html body .sidebar-nav-group > summary,
+html body .enc-link,
+html body .enc-nav-group > summary,
+html body .sa-nav a,
+html body .sa-nav-group > summary,
+html body .fed-link,
+html body .fed-nav-group > summary,
+html body .mswdo-nav-group > summary,
+html body .mswdo-sidebar .mswdo-nav-links a {
+    border: 0 !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    color: rgba(255, 255, 255, .84) !important;
+    box-shadow: none !important;
+    transition: background .15s ease, color .15s ease, box-shadow .15s ease;
+}
+
+html body .sa-nav-group > summary,
+html body .mswdo-nav-group > summary {
+    font-size: .8rem !important;
+    letter-spacing: .02em !important;
+    text-transform: none !important;
+    font-weight: 700 !important;
+}
+
+html body .sidebar-nav .nav-link i,
+html body .sidebar-nav-group > summary > i:first-child,
+html body .enc-link i,
+html body .enc-nav-group > summary > i:first-child,
+html body .sa-nav a i,
+html body .fed-link i,
+html body .fed-nav-group > summary > i:first-child,
+html body .mswdo-sidebar .mswdo-nav-links a i,
+html body .mswdo-nav-group > summary > i:first-child {
+    color: rgba(248, 212, 138, .9);
+}
+
+html body .sidebar-nav .nav-link:hover,
+html body .sidebar-nav-group > summary:hover,
+html body .enc-link:hover,
+html body .enc-nav-group > summary:hover,
+html body .sa-nav a:hover,
+html body .sa-nav-group > summary:hover,
+html body .fed-link:hover,
+html body .fed-nav-group > summary:hover,
+html body .mswdo-nav-group > summary:hover,
+html body .mswdo-sidebar .mswdo-nav-links a:hover {
+    background: rgba(255, 255, 255, .08) !important;
+    color: #fff !important;
+}
+
+html body .sidebar-nav-group[open] > summary,
+html body .enc-nav-group[open] > summary,
+html body .sa-nav-group[open] > summary,
+html body .fed-nav-group[open] > summary,
+html body .mswdo-nav-group[open] > summary {
+    background: rgba(255, 255, 255, .05) !important;
+    color: #fff !important;
+}
+
+/* Active page: soft highlight + gold indicator bar */
+html body .sidebar-nav .nav-link.active,
+html body .enc-link.active,
+html body .sa-nav a.active,
+html body .fed-link.active,
+html body .mswdo-sidebar .mswdo-nav-links a.active {
+    background: rgba(255, 255, 255, .14) !important;
+    color: #fff !important;
+    font-weight: 700 !important;
+    box-shadow: inset 3px 0 0 var(--osca-gold-bright) !important;
+}
+
+html body .sidebar-nav .nav-link.active i,
+html body .enc-link.active i,
+html body .sa-nav a.active i,
+html body .fed-link.active i,
+html body .mswdo-sidebar .mswdo-nav-links a.active i {
+    color: var(--osca-gold-bright);
+}
+
+html body .sidebar-nav .nav-link.is-disabled,
+html body .sidebar-nav .nav-link.is-disabled:hover {
+    background: transparent !important;
+    color: rgba(255, 255, 255, .4) !important;
+}
+
+/* Sub-navigation rail */
+html body .sidebar-nav-group-links,
+html body .enc-nav-group-links,
+html body .sa-nav-group-links,
+html body .fed-subnav,
+html body .mswdo-nav-links {
+    border-left: 1px solid rgba(255, 255, 255, .14) !important;
+}
+
+/* Scrollbars */
+html body .sidebar-nav::-webkit-scrollbar-thumb,
+html body .sidebar-nav-scroll::-webkit-scrollbar-thumb,
+html body .enc-nav::-webkit-scrollbar-thumb,
+html body .sa-nav::-webkit-scrollbar-thumb,
+html body .fed-nav::-webkit-scrollbar-thumb,
+html body .mswdo-nav::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, .2) !important;
+}
+
+/* Footer + logout */
+html body .sidebar-footer,
+html body .enc-footer,
+html body .sa-sidebar-footer,
+html body .fed-footer {
+    border-top: 1px solid rgba(255, 255, 255, .1) !important;
+}
+
+html body .btn-logout,
+html body .sa-sidebar-footer form button,
+html body .fed-logout,
+html body .mswdo-logout {
+    border: 1px solid rgba(254, 202, 202, .45) !important;
+    border-radius: 8px !important;
+    background: rgba(180, 35, 24, .16) !important;
+    color: #fee2e2 !important;
+    font-weight: 700 !important;
+    transition: background .15s ease, color .15s ease;
+}
+
+html body .btn-logout:hover,
+html body .sa-sidebar-footer form button:hover,
+html body .fed-logout:hover,
+html body .mswdo-logout:hover {
+    border-color: var(--osca-danger) !important;
+    background: var(--osca-danger) !important;
+    color: #fff !important;
+}
+
+/* ── Top bars ─────────────────────────────────────────────────────── */
+html body .workspace-banner,
+html body .sa-topbar,
+html body .fed-topbar,
+html body .mswdo-topbar {
+    min-height: 70px;
+    border-bottom: 1px solid var(--osca-border) !important;
+    background: rgba(255, 255, 255, .96) !important;
+    box-shadow: 0 1px 0 rgba(18, 48, 21, .02), 0 6px 18px rgba(18, 48, 21, .04) !important;
+    backdrop-filter: saturate(1.2) blur(6px);
+}
+
+html body .workspace-banner h1,
+html body .workspace-banner h2,
+html body .workspace-banner h5,
+html body .dashboard-heading h1,
+html body .sa-topbar h4,
+html body .fed-topbar h1,
+html body .mswdo-topbar h1,
+html body .mswdo-topbar h4,
+html body .mswdo-topbar h5 {
+    color: var(--osca-green-dark) !important;
+    font-size: 1.12rem !important;
+    font-weight: 800 !important;
+    letter-spacing: -.01em;
+}
+
+html body .workspace-banner small,
+html body .workspace-banner p,
+html body .sa-topbar small,
+html body .fed-topbar small,
+html body .mswdo-topbar small {
+    color: var(--osca-muted) !important;
+}
+
+/* User avatar chips in top bars */
+html body .workspace-banner .rounded-circle.text-white,
+html body .workspace-banner .bg-success.rounded-circle,
+html body .dashboard-user-avatar {
+    background: var(--osca-green-soft) !important;
+    color: var(--osca-green) !important;
+    box-shadow: inset 0 0 0 1px rgba(30, 77, 35, .16) !important;
+}
+
+/* ── Content surfaces ─────────────────────────────────────────────── */
+html body .content-card,
+html body .table-card,
+html body .filter-container,
+html body .filter-bar,
+html body .sa-card,
+html body .sa-tile,
+html body .welcome-card,
+html body .info-banner,
+html body .main-workspace .card,
+html body .sa-main .card,
+html body .fed-main .card,
+html body .mswdo-main .card {
+    border: 1px solid var(--osca-border) !important;
+    border-radius: var(--osca-radius) !important;
+    background-color: var(--osca-panel);
+    box-shadow: var(--osca-shadow) !important;
+}
+
+html body .main-workspace .card > .card-header,
+html body .sa-main .card > .card-header,
+html body .fed-main .card > .card-header,
+html body .mswdo-main .card > .card-header {
+    border-bottom: 1px solid var(--osca-border);
+    background: #fff;
+}
+
+html body .main-workspace .card > .card-header:first-child,
+html body .sa-main .card > .card-header:first-child,
+html body .fed-main .card > .card-header:first-child,
+html body .mswdo-main .card > .card-header:first-child {
+    border-radius: calc(var(--osca-radius) - 1px) calc(var(--osca-radius) - 1px) 0 0;
+}
+
+html body .sa-card-header {
+    background: var(--osca-green-dark) !important;
+    color: #fff !important;
+    border-radius: calc(var(--osca-radius) - 1px) calc(var(--osca-radius) - 1px) 0 0 !important;
+}
+
+html body .sa-tile .num {
+    color: var(--osca-green-dark) !important;
+}
+
+html body .info-banner {
+    border-left: 4px solid var(--osca-gold) !important;
+}
+
+/* Every other panel type used across portals gets the same surface. */
+html body .panel-card,
+html body .info-section-card,
+html body .section-card,
+html body .report-card,
+html body .masterlist-card,
+html body .history-table-card,
+html body .sheet-card,
+html body .announcement-card,
+html body .metric-card,
+html body .stat-card,
+html body .stat-mini-card,
+html body .stat-banner-card,
+html body .masterlist-stat,
+html body .identity-banner {
+    border: 1px solid var(--osca-border) !important;
+    border-radius: var(--osca-radius) !important;
+    background-color: var(--osca-panel) !important;
+    box-shadow: var(--osca-shadow) !important;
+}
+
+/* Stat cards keep the coloured status bar from dashboard-summary-cards.css. */
+html body .metric-card:not([style*="border-left"]),
+html body .stat-card:not([style*="border-left"]),
+html body .stat-mini-card:not([style*="border-left"]),
+html body .stat-banner-card:not([style*="border-left"]),
+html body .masterlist-stat:not([style*="border-left"]) {
+    border-left: 4px solid var(--summary-card-accent, var(--osca-green)) !important;
+}
+
+/* Panel headers: white, dark-green title, gold-tinted icon. */
+html body .panel-card > .card-header,
+html body .section-card > .card-header,
+html body .section-card-header,
+html body .info-section-title,
+html body .masterlist-card-head {
+    border-bottom: 1px solid var(--osca-border) !important;
+    background: #fff !important;
+    color: var(--osca-green-dark) !important;
+    font-weight: 800 !important;
+}
+
+html body .panel-card > .card-header i,
+html body .info-section-title i,
+html body .section-card-header i,
+html body .card-title i {
+    color: var(--osca-gold) !important;
+}
+
+html body .card-title,
+html body .page-title,
+html body .page-header h5,
+html body .page-header h4,
+html body .masterlist-heading h6,
+html body .content-card h6.fw-bold,
+html body .table-card h6.fw-bold {
+    color: var(--osca-green-dark) !important;
+}
+
+html body .page-header p {
+    color: var(--osca-muted) !important;
+}
+
+/* Profile identity banner: same dark-green hero as the dashboard "Total" card. */
+html body .identity-banner {
+    border-color: transparent !important;
+    background: linear-gradient(135deg, var(--osca-green) 0%, var(--osca-green-dark) 100%) !important;
+    color: #fff !important;
+}
+
+html body .identity-banner .identity-name,
+html body .identity-banner .identity-stat-value {
+    color: #fff !important;
+}
+
+html body .identity-banner .identity-meta,
+html body .identity-banner .identity-stat-label {
+    color: rgba(255, 255, 255, .78) !important;
+}
+
+html body .identity-banner .identity-avatar {
+    background: rgba(255, 255, 255, .14) !important;
+    color: var(--osca-gold-bright) !important;
+}
+
+html body .identity-banner .identity-stat {
+    border-color: rgba(255, 255, 255, .16) !important;
+    background: rgba(255, 255, 255, .08) !important;
+}
+
+/* Stat banners: label muted, value dark, accent bar on the left (from dashboard-summary-cards). */
+html body .stat-banner-label,
+html body .metric-label,
+html body .masterlist-stat .label {
+    color: var(--osca-muted) !important;
+    letter-spacing: .04em;
+}
+
+html body .stat-banner-icon,
+html body .metric-icon,
+html body .stat-icon {
+    border-radius: 10px !important;
+}
+
+/* Read-only fields used on profile pages. */
+html body .read-only-field {
+    border: 1px solid var(--osca-border) !important;
+    border-radius: var(--osca-radius-sm) !important;
+    background: var(--osca-green-tint) !important;
+    color: var(--osca-text) !important;
+}
+
+html body .field-label,
+html body .info-label {
+    color: var(--osca-muted) !important;
+}
+
+/* Tabs */
+html body .main-workspace .nav-tabs {
+    border-bottom: 1px solid var(--osca-border);
+}
+
+html body .main-workspace .nav-tabs .nav-link {
+    border: 0;
+    border-bottom: 3px solid transparent;
+    color: var(--osca-muted);
+    font-weight: 700;
+}
+
+html body .main-workspace .nav-tabs .nav-link:hover {
+    color: var(--osca-green-dark);
+}
+
+html body .main-workspace .nav-tabs .nav-link.active {
+    border-bottom-color: var(--osca-gold-bright);
+    background: transparent;
+    color: var(--osca-green-dark);
+}
+
+/* Alerts follow the palette */
+html body .main-workspace .alert,
+html body .sa-main .alert,
+html body .fed-main .alert,
+html body .mswdo-main .alert {
+    border-radius: var(--osca-radius-sm);
+}
+
+html body .main-workspace .alert-info,
+html body .sa-main .alert-info,
+html body .fed-main .alert-info,
+html body .mswdo-main .alert-info {
+    border-color: #cfe3d3;
+    background: var(--osca-green-tint);
+    color: var(--osca-green-dark);
+}
+
+html body .modal-content {
+    border: 1px solid var(--osca-border);
+    border-radius: var(--osca-radius);
+}
+
+html body .modal-header {
+    border-bottom-color: var(--osca-border);
+}
+
+/* ── Registration details (read-only, same order as the senior form) ── */
+.osca-reg-details {
+    display: grid;
+    gap: 14px;
+}
+
+.osca-reg-section {
+    overflow: hidden;
+    border: 1px solid var(--osca-border);
+    border-radius: var(--osca-radius);
+    background: var(--osca-panel);
+    box-shadow: var(--osca-shadow);
+}
+
+.osca-reg-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--osca-border);
+    color: var(--osca-green-dark);
+    font-size: .95rem;
+    font-weight: 800;
+}
+
+.osca-reg-step {
+    display: grid;
+    flex: 0 0 auto;
+    width: 26px;
+    height: 26px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--osca-green);
+    color: var(--osca-gold-bright);
+    font-size: .78rem;
+    font-weight: 800;
+}
+
+.osca-reg-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 22px;
+    margin: 0;
+    padding: 16px 18px 18px;
+}
+
+.osca-reg-grid.cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.osca-reg-grid .span-all {
+    grid-column: 1 / -1;
+}
+
+.osca-reg-grid dt {
+    margin-bottom: 3px;
+    color: var(--osca-muted);
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+.osca-reg-grid dd {
+    margin: 0;
+    color: var(--osca-text);
+    font-size: .92rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.osca-reg-files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 22px;
+    padding: 16px 18px;
+}
+
+.osca-reg-file {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.osca-reg-file-label {
+    color: var(--osca-muted);
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+.osca-reg-photo {
+    width: 110px;
+    height: 110px;
+    border: 3px solid #fff;
+    border-radius: 12px;
+    box-shadow: 0 0 0 1px var(--osca-border), var(--osca-shadow);
+    object-fit: cover;
+}
+
+.osca-reg-file-link,
+.osca-reg-file-missing {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 12px;
+    border: 1px solid var(--osca-border);
+    border-radius: var(--osca-radius-sm);
+    font-size: .86rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.osca-reg-file-link {
+    background: var(--osca-green-soft);
+    color: var(--osca-green-dark);
+}
+
+.osca-reg-file-link:hover {
+    border-color: var(--osca-green);
+    color: var(--osca-green-dark);
+}
+
+.osca-reg-file-missing {
+    background: #f8faf8;
+    color: var(--osca-muted);
+}
+
+.osca-reg-cert {
+    margin: 0;
+    padding: 10px 18px;
+    border-top: 1px solid var(--osca-border);
+    background: var(--osca-green-tint);
+    color: var(--osca-green-dark);
+    font-size: .84rem;
+    font-weight: 600;
+}
+
+.osca-reg-cert i {
+    color: var(--osca-status-approved);
+}
+
+@media (max-width: 767.98px) {
+    .osca-reg-grid,
+    .osca-reg-grid.cols-3 {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ── Registration form (admin flows share the senior form's structure) ── */
+.osca-reg-form .osca-reg-section {
+    overflow: visible;
+}
+
+.osca-reg-form .osca-reg-body {
+    padding: 16px 18px 6px;
+}
+
+.osca-reg-form .form-label {
+    color: #334155 !important;
+    font-size: .8rem !important;
+    font-weight: 700 !important;
+}
+
+.osca-reg-form .required-mark {
+    color: var(--osca-danger);
+}
+
+.osca-reg-form .form-text {
+    color: var(--osca-muted);
+}
+
+.osca-reg-form .form-control,
+.osca-reg-form .form-select {
+    min-height: 42px;
+    border-color: var(--osca-border-strong);
+    border-radius: var(--osca-radius-sm);
+}
+
+.osca-reg-form .osca-reg-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: flex-end;
+}
+
+/* Scroll containers hold their own positioned children (e.g. a visually-hidden "Action" label),
+   otherwise those escape the container and widen the whole page on phones. */
+.table-responsive, .sa-table-wrap, .osca-table-wrap, .table-wrap, .table-scroll-area { position: relative; }
+
+/* ── Tables ───────────────────────────────────────────────────────── */
+html body .main-workspace .table thead th,
+html body .sa-main .table thead th,
+html body .fed-main .table thead th,
+html body .mswdo-main .table thead th,
+html body .custom-table thead th,
+html body .custom-table th,
+html body table.sa-table thead th {
+    border-color: #e3ebe4 !important;
+    background: var(--osca-green-tint) !important;
+    color: #3d4f43 !important;
+    font-size: .72rem !important;
+    font-weight: 700 !important;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+html body .custom-table tbody td,
+html body table.sa-table tbody td {
+    border-color: #e6ede7 !important;
+}
+
+html body .custom-table tbody tr:hover,
+html body table.sa-table tbody tr:hover,
+html body .main-workspace .table-hover tbody tr:hover > * {
+    background-color: #f2f8f2 !important;
+}
+
+/* ── Buttons ──────────────────────────────────────────────────────── */
+html body .btn-success,
+html body .btn-primary,
+html body .btn-teal,
+html body .btn-sa-primary {
+    border-color: var(--osca-green) !important;
+    background-color: var(--osca-green) !important;
+    color: #fff !important;
+}
+
+html body .btn-success:hover,
+html body .btn-primary:hover,
+html body .btn-teal:hover,
+html body .btn-sa-primary:hover {
+    border-color: var(--osca-green-dark) !important;
+    background-color: var(--osca-green-dark) !important;
+    color: #fff !important;
+}
+
+html body .btn-outline-success,
+html body .btn-outline-primary,
+html body .btn-outline-teal {
+    border-color: rgba(30, 77, 35, .45) !important;
+    background: #fff !important;
+    color: var(--osca-green) !important;
+}
+
+html body .btn-outline-success:hover,
+html body .btn-outline-primary:hover,
+html body .btn-outline-teal:hover {
+    border-color: var(--osca-green) !important;
+    background: var(--osca-green-soft) !important;
+    color: var(--osca-green-dark) !important;
+}
+
+html body .btn-warning {
+    border-color: var(--osca-gold) !important;
+    background-color: var(--osca-gold) !important;
+    color: #fff !important;
+}
+
+/* ── Forms ────────────────────────────────────────────────────────── */
+html body .form-control:focus,
+html body .form-select:focus {
+    border-color: var(--osca-green-mid) !important;
+    box-shadow: 0 0 0 .2rem rgba(30, 77, 35, .14) !important;
+}
+
+html body .form-check-input:checked {
+    border-color: var(--osca-green);
+    background-color: var(--osca-green);
+}
+
+/* ── Misc ─────────────────────────────────────────────────────────── */
+html body .pagination .page-item.active .page-link {
+    border-color: var(--osca-green);
+    background: var(--osca-green);
+    color: #fff;
+}
+
+html body .pagination .page-link {
+    color: var(--osca-green);
+}
+
+html body .nav-tabs .nav-link.active,
+html body .nav-pills .nav-link.active {
+    color: var(--osca-green-dark);
+}
+
+html body .nav-pills .nav-link.active {
+    background: var(--osca-green);
+    color: #fff;
+}
+
+html body .text-success {
+    color: var(--osca-status-approved) !important;
+}
+
+html body .bg-success {
+    background-color: var(--osca-green) !important;
+}
+
+@media print {
+    html body .main-workspace,
+    html body .sa-main,
+    html body .fed-main,
+    html body .mswdo-main {
+        background: #fff;
+    }
+}
+
+/* ── Senior profile photo (registration selfie) ───────────────────── */
+.osca-avatar {
+    display: inline-grid;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--osca-border), 0 2px 6px rgba(18, 48, 21, .12);
+    object-fit: cover;
+}
+
+.osca-avatar-initials {
+    background: var(--osca-green-soft);
+    color: var(--osca-green);
+    font-weight: 800;
+    letter-spacing: .02em;
+}
+
+.osca-avatar-on-dark {
+    border-color: rgba(245, 184, 61, .8);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .2);
+}
+
+/* ── Identity check flags ─────────────────────────────────────────── */
+.osca-idflag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: .78rem;
+    font-weight: 700;
+}
+
+.osca-idflag.ok { background: #e7f4e9; color: var(--osca-status-approved); }
+.osca-idflag.warn { background: var(--osca-gold-soft); color: #92400e; }
+.osca-idflag.bad { background: #fdecea; color: var(--osca-danger); }
+.osca-idflag.muted { background: #eef2f0; color: var(--osca-muted); }
+
+.osca-idcheck { padding: 12px 14px; border: 1px solid var(--osca-border); border-radius: 10px; background: var(--osca-green-tint); }
+.osca-idcheck-head { margin-bottom: 6px; color: var(--osca-green-dark); font-size: .86rem; font-weight: 800; }
+.osca-idcheck-head i { color: var(--osca-gold); }
+
+/* ══════════════════════════════════════════════════════════════════
+   Livelier content area — shared by every admin page
+   ══════════════════════════════════════════════════════════════════ */
+
+/* Soft page backdrop so white cards stand out */
+html body .main-workspace,
+html body .sa-main,
+html body .fed-main,
+html body .mswdo-main {
+    background:
+        radial-gradient(ellipse at 100% 0%, rgba(245, 184, 61, .07), transparent 40%),
+        radial-gradient(ellipse at 0% 100%, rgba(30, 77, 35, .05), transparent 45%),
+        var(--osca-surface) !important;
+}
+
+/* Gold → green accent line under every top bar (same strip as the public site) */
+html body .workspace-banner::after,
+html body .sa-topbar::after,
+html body .fed-topbar::after,
+html body .mswdo-topbar::after {
+    position: absolute;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--osca-gold) 0%, var(--osca-gold-bright) 22%, var(--osca-green) 70%, transparent 100%);
+    content: "";
+    opacity: .75;
+    pointer-events: none;
+}
+
+/* Consistent page gutters */
+html body .dashboard-container,
+html body .page-wrap,
+html body .sa-body,
+html body .fed-content,
+html body .mswdo-content {
+    padding: 22px 26px 32px !important;
+}
+
+@media (max-width: 991.98px) {
+    html body .dashboard-container,
+    html body .page-wrap,
+    html body .sa-body,
+    html body .fed-content,
+    html body .mswdo-content {
+        padding: 16px 14px 26px !important;
+    }
+}
+
+/* ── Stat cards: icon chip + value + label, coloured by accent ───── */
+html body .metric-card,
+html body .stat-card,
+html body .stat-mini-card,
+html body .stat-banner-card,
+html body .head-stat-card,
+html body .announcement-summary-item,
+html body .masterlist-stat,
+html body .report-stat-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+    min-height: 92px;
+    padding: 16px 18px !important;
+    overflow: hidden;
+    transition: transform .18s ease, box-shadow .18s ease;
+}
+
+/* With an icon chip the card becomes a row: icon + text */
+html body .metric-card:has(> .metric-icon),
+html body .stat-card:has(> .stat-icon),
+html body .stat-mini-card:has(> .stat-mini-icon),
+html body .stat-banner-card:has(> .stat-banner-icon),
+html body .head-stat-card:has(> .head-stat-icon),
+html body .report-stat-card:has(> .stat-icon),
+html body .announcement-summary-item:has(> i) {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 14px;
+}
+
+html body a.metric-card:hover,
+html body a.stat-mini-card:hover,
+html body a.stat-banner-card:hover,
+html body a.masterlist-stat:hover,
+html body .metric-card:hover,
+html body .stat-mini-card:hover,
+html body .stat-banner-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--osca-shadow-lg) !important;
+}
+
+/* Soft accent glow in the corner keeps cards from looking flat */
+html body .metric-card::after,
+html body .stat-card::after,
+html body .stat-mini-card::after,
+html body .stat-banner-card::after,
+html body .announcement-summary-item::after,
+html body .masterlist-stat::after {
+    position: absolute;
+    top: -38px;
+    right: -38px;
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    background: var(--summary-card-accent, var(--osca-green));
+    content: "";
+    opacity: .06;
+    pointer-events: none;
+}
+
+/* Icons were hidden on some portals; show them everywhere as tinted chips */
+html body .metric-card .metric-icon,
+html body .stat-card .stat-icon,
+html body .stat-mini-card .stat-mini-icon,
+html body .stat-banner-card .stat-banner-icon,
+html body .head-stat-card .head-stat-icon,
+html body .report-stat-card .stat-icon,
+html body .announcement-summary-item > i {
+    display: grid !important;
+    flex: 0 0 auto;
+    width: 46px !important;
+    height: 46px !important;
+    place-items: center;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: color-mix(in srgb, var(--summary-card-accent, var(--osca-green)) 13%, #fff) !important;
+    color: var(--summary-card-accent, var(--osca-green)) !important;
+    font-size: 1.3rem !important;
+}
+
+/* Icon placed after the text (e.g. banner cards) goes to the far right */
+html body .stat-banner-card .stat-banner-icon,
+html body .metric-card .metric-icon:last-child {
+    margin-left: auto;
+}
+
+html body .stat-mini-value,
+html body .stat-banner-value,
+html body .metric-value,
+html body .metric-card h2,
+html body .metric-card h4,
+html body .stat-card h2,
+html body .announcement-summary-count,
+html body .report-stat-card .value,
+html body .masterlist-stat .value {
+    margin: 0 !important;
+    color: var(--osca-text) !important;
+    font-size: 1.6rem !important;
+    font-weight: 800 !important;
+    letter-spacing: -.02em;
+    line-height: 1.05 !important;
+}
+
+html body .stat-mini-label,
+html body .stat-banner-label,
+html body .metric-label,
+html body .announcement-summary-label,
+html body .report-stat-card .label,
+html body .masterlist-stat .label {
+    margin: 4px 0 0 !important;
+    color: var(--osca-muted) !important;
+    font-size: .72rem !important;
+    font-weight: 700 !important;
+    letter-spacing: .06em !important;
+    text-transform: uppercase;
+}
+
+/* Cards without a status tone get a varied but on-palette accent */
+html body .row > :nth-child(4n+1) > [class="stat-mini-card"],
+html body .row > :nth-child(4n+1) > [class="metric-card"] { --summary-card-accent: var(--osca-green); }
+html body .row > :nth-child(4n+2) > [class="stat-mini-card"],
+html body .row > :nth-child(4n+2) > [class="metric-card"] { --summary-card-accent: var(--osca-gold); }
+html body .row > :nth-child(4n+3) > [class="stat-mini-card"],
+html body .row > :nth-child(4n+3) > [class="metric-card"] { --summary-card-accent: var(--osca-status-interview); }
+html body .row > :nth-child(4n+4) > [class="stat-mini-card"],
+html body .row > :nth-child(4n+4) > [class="metric-card"] { --summary-card-accent: var(--osca-status-rejected); }
+
+/* ── Shared stat card for rebuilt pages ──────────────────────────── */
+.osca-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+.osca-stat {
+    --summary-card-accent: var(--osca-green);
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 92px;
+    padding: 16px 18px;
+    overflow: hidden;
+    border: 1px solid var(--osca-border);
+    border-left: 4px solid var(--summary-card-accent);
+    border-radius: var(--osca-radius);
+    background: #fff;
+    box-shadow: var(--osca-shadow);
+    color: inherit;
+    text-decoration: none;
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+
+a.osca-stat:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--osca-shadow-lg);
+    color: inherit;
+}
+
+.osca-stat::after {
+    position: absolute;
+    top: -38px;
+    right: -38px;
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    background: var(--summary-card-accent);
+    content: "";
+    opacity: .06;
+}
+
+.osca-stat.is-active {
+    border-color: var(--summary-card-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--summary-card-accent) 18%, transparent), var(--osca-shadow);
+}
+
+.osca-stat.tone-gold { --summary-card-accent: var(--osca-gold); }
+.osca-stat.tone-teal { --summary-card-accent: var(--osca-status-interview); }
+.osca-stat.tone-red { --summary-card-accent: var(--osca-status-rejected); }
+.osca-stat.tone-slate { --summary-card-accent: var(--osca-status-other); }
+.osca-stat.tone-green { --summary-card-accent: var(--osca-status-approved); }
+
+.osca-stat-icon {
+    display: grid;
+    flex: 0 0 auto;
+    width: 46px;
+    height: 46px;
+    place-items: center;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--summary-card-accent) 13%, #fff);
+    color: var(--summary-card-accent);
+    font-size: 1.3rem;
+}
+
+.osca-stat-value {
+    color: var(--osca-text);
+    font-size: 1.6rem;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    line-height: 1.05;
+}
+
+.osca-stat-label {
+    margin-top: 4px;
+    color: var(--osca-muted);
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+.osca-stat-hint {
+    display: block;
+    margin-top: 2px;
+    color: var(--summary-card-accent);
+    font-size: .74rem;
+    font-weight: 700;
+}
+
+/* ── Panel: title on the left, actions on the right ──────────────── */
+.osca-panel {
+    border: 1px solid var(--osca-border);
+    border-radius: var(--osca-radius);
+    background: #fff;
+    box-shadow: var(--osca-shadow);
+}
+
+/* A panel without a head still gets room inside, and panels never touch each other. */
+.osca-panel:not(:has(> .osca-panel-head)) { padding: 16px 20px; }
+.osca-panel + .osca-panel { margin-top: 16px; }
+.osca-panel-body { padding: 16px 20px; }
+.osca-panel-body.is-flush { padding: 0; }
+@media (max-width: 575.98px) {
+    .osca-panel:not(:has(> .osca-panel-head)), .osca-panel-body, .osca-panel-head { padding: 14px; }
+}
+
+/* Empty state inside a panel */
+.osca-empty { padding: 26px 16px; color: var(--osca-muted); font-weight: 600; text-align: center; }
+.osca-empty small { display: block; margin-top: 4px; font-weight: 400; }
+
+/* Numbered "how it works" steps */
+.osca-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; counter-reset: osca-step; }
+.osca-steps li { position: relative; padding: 12px 12px 12px 48px; border: 1px solid var(--osca-border); border-radius: 10px; background: #fbfdfb; font-size: .88rem; counter-increment: osca-step; }
+.osca-steps li::before { position: absolute; top: 12px; left: 12px; display: grid; width: 26px; height: 26px; place-items: center; border-radius: 50%; background: var(--osca-green); color: var(--osca-gold-bright); font-weight: 800; font-size: .8rem; content: counter(osca-step); }
+.osca-steps li strong { display: block; margin-bottom: 2px; color: var(--osca-green-dark); }
+.osca-steps li.is-you { border-color: var(--osca-gold); background: #fffbea; }
+
+.osca-panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 16px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--osca-border);
+}
+
+.osca-panel-title {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    min-width: 0;
+}
+
+.osca-panel-title h2 {
+    margin: 0;
+    color: var(--osca-green-dark);
+    font-size: 1.05rem;
+    font-weight: 800;
+}
+
+.osca-panel-title p {
+    margin: 2px 0 0;
+    color: var(--osca-muted);
+    font-size: .8rem;
+}
+
+.osca-panel-icon {
+    display: grid;
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    border-radius: 11px;
+    background: var(--osca-green);
+    color: var(--osca-gold-bright);
+    font-size: 1.1rem;
+}
+
+.osca-panel-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.osca-filterbar {
+    display: grid;
+    grid-template-columns: minmax(220px, 2fr) repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    align-items: end;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--osca-border);
+    background: var(--osca-green-tint);
+}
+
+.osca-filterbar label {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--osca-muted);
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+}
+
+.osca-filterbar .form-control,
+.osca-filterbar .form-select,
+.osca-filterbar .input-group-text {
+    height: 40px;
+    min-height: 40px;
+    border-color: var(--osca-border-strong);
+    background-color: #fff;
+    font-size: .86rem;
+}
+
+.osca-filterbar .input-group-text {
+    color: var(--osca-muted);
+}
+
+.osca-filter-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.osca-filter-actions .btn {
+    flex: 1 1 auto;
+    height: 40px;
+    white-space: nowrap;
+}
+
+/* Quick filter chips (status tabs) */
+.osca-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 12px 20px 0;
+}
+
+.osca-chip {
+    display: inline-flex;
+    gap: 7px;
+    align-items: center;
+    padding: 6px 13px;
+    border: 1px solid var(--osca-border);
+    border-radius: 999px;
+    background: #fff;
+    color: #334155;
+    font-size: .8rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.osca-chip:hover {
+    border-color: rgba(30, 77, 35, .4);
+    background: var(--osca-green-soft);
+    color: var(--osca-green-dark);
+}
+
+.osca-chip .count {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: #eef2f0;
+    font-size: .72rem;
+}
+
+.osca-chip.active {
+    border-color: var(--osca-green);
+    background: var(--osca-green);
+    color: #fff;
+}
+
+.osca-chip.active .count {
+    background: rgba(255, 255, 255, .2);
+    color: #fff;
+}
+
+.osca-chip.tone-gold:not(.active) .count { background: var(--osca-gold-soft); color: #92400e; }
+.osca-chip.tone-red:not(.active) .count { background: #fdecea; color: var(--osca-danger); }
+.osca-chip.tone-green:not(.active) .count { background: #e7f4e9; color: var(--osca-status-approved); }
+
+.osca-panel-body {
+    padding: 14px 20px 20px;
+}
+
+.osca-result-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    color: var(--osca-muted);
+    font-size: .8rem;
+}
+
+.osca-active-filter {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--osca-gold-soft);
+    color: #92400e;
+    font-weight: 700;
+}
+
+.osca-row-title {
+    color: var(--osca-green-dark);
+    font-weight: 800;
+}
+
+.osca-row-sub {
+    display: block;
+    max-width: 280px;
+    overflow: hidden;
+    color: var(--osca-muted);
+    font-size: .78rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.osca-date-tile {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 50px;
+    padding: 4px 6px;
+    border: 1px solid var(--osca-border);
+    border-radius: 9px;
+    background: #fff;
+    line-height: 1.05;
+}
+
+.osca-date-tile .m {
+    color: var(--osca-gold);
+    font-size: .64rem;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+.osca-date-tile .d {
+    color: var(--osca-green-dark);
+    font-size: 1.1rem;
+    font-weight: 800;
+}
+
+.osca-date-tile.is-today {
+    border-color: var(--osca-gold);
+    background: var(--osca-gold-soft);
+}
+
+.osca-date-tile.is-past {
+    opacity: .6;
+}
+
+.osca-row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: flex-end;
+}
+
+.osca-row-actions form {
+    margin: 0;
+}
+
+@media (max-width: 767.98px) {
+    .osca-filterbar {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .osca-filterbar > :first-child,
+    .osca-filter-actions {
+        grid-column: 1 / -1;
+    }
+
+    .osca-panel-head,
+    .osca-filterbar,
+    .osca-panel-body,
+    .osca-chips {
+        padding-right: 14px;
+        padding-left: 14px;
+    }
+}
+
+/* ── Buttons: same height and shape everywhere ───────────────────── */
+html body .main-workspace .btn,
+html body .sa-main .btn,
+html body .fed-main .btn,
+html body .mswdo-main .btn {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    border-radius: 9px !important;
+    font-weight: 700 !important;
+    transition: background .15s ease, border-color .15s ease, color .15s ease, transform .15s ease, box-shadow .15s ease;
+}
+
+html body .main-workspace .btn-sm,
+html body .sa-main .btn-sm,
+html body .fed-main .btn-sm,
+html body .mswdo-main .btn-sm {
+    min-height: 32px;
+    padding: 4px 11px;
+    font-size: .78rem !important;
+}
+
+html body .main-workspace .btn > i.me-1,
+html body .main-workspace .btn > i.me-2,
+html body .main-workspace .btn > i.ms-1,
+html body .sa-main .btn > i.me-1,
+html body .fed-main .btn > i.me-1,
+html body .mswdo-main .btn > i.me-1 {
+    margin: 0 !important;
+}
+
+html body .main-workspace .btn-success:hover,
+html body .main-workspace .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px rgba(30, 77, 35, .22);
+}
+
+html body .main-workspace .btn-outline-secondary,
+html body .sa-main .btn-outline-secondary,
+html body .fed-main .btn-outline-secondary,
+html body .mswdo-main .btn-outline-secondary {
+    border-color: var(--osca-border-strong) !important;
+    background: #fff !important;
+    color: #334155 !important;
+}
+
+html body .main-workspace .btn-outline-secondary:hover,
+html body .sa-main .btn-outline-secondary:hover,
+html body .fed-main .btn-outline-secondary:hover,
+html body .mswdo-main .btn-outline-secondary:hover {
+    border-color: var(--osca-green) !important;
+    background: var(--osca-green-soft) !important;
+    color: var(--osca-green-dark) !important;
+}
+
+/* Square icon-only action buttons inside tables */
+html body .main-workspace td .btn-sm:has(> i:only-child),
+html body .sa-main td .btn-sm:has(> i:only-child),
+html body .fed-main td .btn-sm:has(> i:only-child) {
+    width: 32px;
+    padding: 0;
+}
+
+/* Form controls in toolbars line up with buttons */
+html body .main-workspace .form-control-sm,
+html body .main-workspace .form-select-sm {
+    min-height: 36px;
+    border-radius: 8px;
+}
+
+/* ── Tables ───────────────────────────────────────────────────────── */
+html body .main-workspace .table-responsive,
+html body .sa-main .table-responsive,
+html body .fed-main .table-responsive,
+html body .mswdo-main .table-responsive {
+    border: 1px solid var(--osca-border);
+    border-radius: 10px;
+    background: #fff;
+}
+
+html body .main-workspace .table > :not(caption) > * > *,
+html body .main-workspace .custom-table td,
+html body .main-workspace .custom-table th {
+    padding: 11px 14px !important;
+}
+
+html body .main-workspace .custom-table td,
+html body .main-workspace .custom-table th {
+    border-right: 0 !important;
+    border-left: 0 !important;
+}
+
+html body .main-workspace .custom-table tbody tr:nth-child(even) {
+    background: transparent !important;
+}
+
+/* Empty-state rows: icon in a soft circle */
+html body td[colspan].text-center {
+    padding-top: 46px !important;
+    padding-bottom: 46px !important;
+    color: var(--osca-muted) !important;
+    font-weight: 600;
+}
+
+html body td[colspan].text-center > i.bi.fs-1,
+html body td[colspan].text-center > i.bi.fs-3,
+.osca-empty-icon {
+    display: grid !important;
+    width: 74px;
+    height: 74px;
+    margin: 0 auto 12px !important;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--osca-green-soft);
+    color: var(--osca-green) !important;
+    font-size: 1.9rem !important;
+    opacity: 1 !important;
+}
+
+/* Badges: softer pills */
+html body .main-workspace .badge,
+html body .sa-main .badge,
+html body .fed-main .badge,
+html body .mswdo-main .badge {
+    padding: .38em .72em;
+    border-radius: 999px !important;
+    font-weight: 700 !important;
+    letter-spacing: .01em;
+}
+
+/* ── Gentle entrance so pages feel responsive ────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+    html body .dashboard-container > *,
+    html body .page-wrap > *,
+    html body .sa-body > *,
+    html body .fed-content > *,
+    html body .mswdo-content > * {
+        /* backwards: no lingering transform, so fixed modals inside stay relative to the viewport */
+        animation: osca-rise .35s ease backwards;
+    }
+
+    html body .dashboard-container > :nth-child(2),
+    html body .page-wrap > :nth-child(2),
+    html body .sa-body > :nth-child(2),
+    html body .fed-content > :nth-child(2),
+    html body .mswdo-content > :nth-child(2) { animation-delay: .04s; }
+
+    html body .dashboard-container > :nth-child(n+3),
+    html body .page-wrap > :nth-child(n+3),
+    html body .sa-body > :nth-child(n+3),
+    html body .fed-content > :nth-child(n+3),
+    html body .mswdo-content > :nth-child(n+3) { animation-delay: .08s; }
+}
+
+@keyframes osca-rise {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+}
+
+@media print {
+    html body .workspace-banner::after,
+    html body .sa-topbar::after,
+    html body .fed-topbar::after,
+    html body .mswdo-topbar::after { display: none; }
+
+    html body .dashboard-container > *,
+    html body .page-wrap > * { animation: none !important; }
+}
+
+/* ── Oo / Hindi answer rows (registration forms) ──────────────────── */
+.osca-yesno-list { overflow: hidden; border: 1px solid var(--osca-border); border-radius: 10px; background: #fff; }
+.osca-yesno-row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; padding: 12px 16px; }
+.osca-yesno-row + .osca-yesno-row { border-top: 1px solid var(--osca-border); }
+.osca-yesno-row.is-sub { border-top-style: dashed; background: var(--osca-green-tint); }
+.osca-yesno-row[hidden] { display: none; }
+.osca-yesno-question { color: var(--osca-text); font-size: .9rem; font-weight: 600; }
+.osca-yesno-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.osca-yesno-input { position: absolute; opacity: 0; pointer-events: none; }
+.osca-yesno-pill {
+    display: inline-flex; gap: 6px; align-items: center; justify-content: center; min-width: 88px; min-height: 38px;
+    margin: 0; padding: 6px 14px; border: 1.5px solid var(--osca-border-strong); border-radius: 999px; background: #fff;
+    color: var(--osca-text); font-size: .86rem; font-weight: 700; cursor: pointer;
+    transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+.osca-yesno-pill:hover { border-color: var(--osca-green); }
+.osca-yesno-input:checked + .osca-yesno-pill { border-color: var(--osca-green); background: var(--osca-green); color: #fff; }
+.osca-yesno-input:focus-visible + .osca-yesno-pill { outline: 3px solid var(--osca-gold-bright); outline-offset: 2px; }
+@media (max-width: 575.98px) { .osca-yesno-options { width: 100%; } .osca-yesno-pill { flex: 1 1 0; min-width: 0; } }
+
+/* ===== Mga Gagawin (dashboard to-do list) ===== */
+html body .osca-todo { margin-bottom: 22px; padding: 18px 20px; border: 1px solid var(--osca-border); border-top: 4px solid var(--osca-gold); border-radius: var(--osca-radius); background: var(--osca-panel); box-shadow: var(--osca-shadow); }
+html body .osca-todo.is-clear { border-top-color: var(--osca-status-approved); }
+html body .osca-todo-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; }
+html body .osca-todo-head h2 { margin: 0; color: var(--osca-green-dark); font-size: 1.08rem; font-weight: 800; }
+html body .osca-todo-head h2 i { color: var(--osca-gold); }
+html body .osca-todo-head p { margin: 2px 0 0; color: var(--osca-muted); font-size: .85rem; }
+html body .osca-todo-date { padding: 4px 10px; border-radius: 999px; background: var(--osca-green-tint); color: var(--osca-green-mid); font-size: .76rem; font-weight: 700; white-space: nowrap; }
+html body .osca-todo-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+html body .osca-todo-item { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; grid-template-areas: "icon body count" "icon body action"; gap: 2px 12px; align-items: center; height: 100%; padding: 12px 14px; border: 1px solid var(--osca-border); border-radius: 10px; background: #fff; color: inherit; text-decoration: none; transition: border-color .15s, box-shadow .15s, transform .15s; }
+html body .osca-todo-item:hover, html body .osca-todo-item:focus-visible { border-color: var(--osca-green-mid); box-shadow: var(--osca-shadow-lg); transform: translateY(-1px); color: inherit; }
+html body .osca-todo-item:focus-visible { outline: 3px solid var(--osca-gold-bright); outline-offset: 2px; }
+html body .osca-todo-icon { grid-area: icon; display: grid; width: 42px; height: 42px; place-items: center; border-radius: 12px; font-size: 1.1rem; }
+html body .osca-todo-body { grid-area: body; min-width: 0; }
+html body .osca-todo-label { display: block; color: var(--osca-green-dark); font-weight: 700; font-size: .92rem; line-height: 1.25; }
+html body .osca-todo-hint { display: block; margin-top: 2px; color: var(--osca-muted); font-size: .78rem; line-height: 1.3; }
+html body .osca-todo-count { grid-area: count; justify-self: end; min-width: 34px; padding: 2px 10px; border-radius: 999px; font-size: .95rem; font-weight: 800; text-align: center; }
+html body .osca-todo-action { grid-area: action; justify-self: end; color: var(--osca-green-mid); font-size: .76rem; font-weight: 700; white-space: nowrap; }
+html body .osca-todo-item.tone-gold .osca-todo-icon, html body .osca-todo-item.tone-gold .osca-todo-count { background: var(--osca-gold-soft); color: var(--osca-status-pending); }
+html body .osca-todo-item.tone-green .osca-todo-icon, html body .osca-todo-item.tone-green .osca-todo-count { background: #e7f4e9; color: var(--osca-status-approved); }
+html body .osca-todo-item.tone-teal .osca-todo-icon, html body .osca-todo-item.tone-teal .osca-todo-count { background: #e0f2f5; color: var(--osca-status-interview); }
+html body .osca-todo-item.tone-red .osca-todo-icon, html body .osca-todo-item.tone-red .osca-todo-count { background: #fdecea; color: var(--osca-status-rejected); }
+html body .osca-todo-item.tone-slate .osca-todo-icon, html body .osca-todo-item.tone-slate .osca-todo-count { background: #eef2f0; color: var(--osca-status-other); }
+html body .osca-todo-clear { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 10px; background: var(--osca-green-tint); color: var(--osca-green-mid); font-weight: 600; font-size: .9rem; }
+html body .osca-todo-clear-icon { display: grid; flex: 0 0 40px; width: 40px; height: 40px; place-items: center; border-radius: 50%; background: #e7f4e9; color: var(--osca-status-approved); font-size: 1.25rem; }
+@media (max-width: 575.98px) {
+    html body .osca-todo { padding: 14px; }
+    html body .osca-todo-list { grid-template-columns: 1fr; }
+}
+
+/* ===== Admin mobile navigation (every portal; script: partials/admin_mobile_nav) ===== */
+html body .osca-nav-close, html body .osca-nav-fab, html body .osca-nav-backdrop { display: none; }
+@media (max-width: 991.98px) {
+    html body.osca-admin-nav .osca-nav-sidebar {
+        position: fixed !important; top: 0 !important; left: 0 !important; bottom: 0 !important;
+        z-index: 1450 !important;
+        width: min(286px, 86vw) !important; height: auto !important; max-height: none !important;
+        margin-left: 0 !important;
+        overflow-y: auto !important; overscroll-behavior: contain;
+        transform: translateX(-105%) !important;
+        transition: transform .24s ease, box-shadow .24s ease, visibility 0s linear .24s !important;
+        box-shadow: none;
+        visibility: hidden;
+    }
+    /* Sign out stays in view at the bottom of the menu on every phone browser (top and bottom: 0
+       follow the visible screen; 100vh can reach under the browser bar). */
+    html body.osca-admin-nav .osca-nav-sidebar :is(.sidebar-footer, .enc-footer, .sa-sidebar-footer, .fed-footer),
+    html body.osca-admin-nav .osca-nav-sidebar > form:has(.mswdo-logout) {
+        position: sticky !important; bottom: 0; z-index: 2;
+        margin-top: auto !important;
+        padding-top: 10px !important; padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+        background: var(--osca-green-dark, #17381a) !important;
+    }
+    html body.osca-admin-nav .osca-nav-sidebar.show {
+        transform: translateX(0) !important;
+        box-shadow: 12px 0 32px rgba(13, 36, 15, .35);
+        visibility: visible;
+        transition-delay: 0s !important;
+    }
+    /* Content always takes the full width on phones and tablets. */
+    html body.osca-admin-nav .main-workspace,
+    html body.osca-admin-nav .fed-main,
+    html body.osca-admin-nav .sa-main,
+    html body.osca-admin-nav .mswdo-main { margin-left: 0 !important; width: 100% !important; max-width: 100vw; overflow-x: clip; }
+
+    /* One backdrop for all portals; the older per-portal ones stay hidden. */
+    html body.osca-admin-nav #sidebarBackdrop,
+    html body.osca-admin-nav .sidebar-backdrop,
+    html body.osca-admin-nav .fed-backdrop,
+    html body.osca-admin-nav .mswdo-sidebar-backdrop,
+    html body.osca-admin-nav .staff-sidebar-backdrop { display: none !important; }
+    html body.osca-admin-nav .osca-nav-backdrop {
+        position: fixed; inset: 0; z-index: 1440; display: block;
+        background: rgba(13, 36, 15, .5); backdrop-filter: blur(1px);
+        opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility .2s ease;
+    }
+    html body.osca-admin-nav .osca-nav-backdrop.show { opacity: 1; visibility: visible; }
+    html body.osca-nav-open { overflow: hidden; }
+
+    /* Close button inside the open sidebar. */
+    html body.osca-admin-nav .osca-nav-close {
+        position: absolute; top: 12px; right: 12px; z-index: 2;
+        display: grid; width: 36px; height: 36px; place-items: center; padding: 0;
+        border: 1px solid rgba(255,255,255,.22); border-radius: 10px;
+        background: rgba(255,255,255,.12); color: #fff; font-size: 1rem;
+    }
+    html body.osca-admin-nav .enc-sidebar.theme-staff .osca-nav-close,
+    html body.osca-admin-nav .mswdo-sidebar .osca-nav-close { border-color: var(--osca-border); background: var(--osca-green-soft); color: var(--osca-green-dark); }
+    html body.osca-admin-nav .osca-nav-sidebar :is(.sidebar-logo-area, .enc-logo-area, .sa-brand, .fed-brand) { padding-right: 56px !important; }
+
+    /* Every menu button looks the same. */
+    html body.osca-admin-nav .osca-nav-toggle {
+        display: inline-grid !important; flex: 0 0 auto; width: 42px; height: 42px; place-items: center; padding: 0 !important;
+        border: 1px solid var(--osca-border) !important; border-radius: 12px !important;
+        background: var(--osca-green-soft) !important; color: var(--osca-green-dark) !important; font-size: 1.25rem;
+        box-shadow: none !important;
+    }
+    html body.osca-admin-nav .osca-nav-toggle i { font-size: 1.35rem !important; line-height: 1; }
+    html body.osca-nav-open .osca-nav-toggle, html body.osca-nav-open .osca-nav-fab { visibility: hidden; }
+    html body.osca-admin-nav .osca-nav-toggle:focus-visible { outline: 3px solid var(--osca-gold-bright); outline-offset: 2px; }
+    html body.osca-admin-nav .osca-nav-fab {
+        position: fixed; top: 12px; left: 12px; z-index: 1430;
+        display: grid; width: 46px; height: 46px; place-items: center; padding: 0;
+        border: 0; border-radius: 14px; background: var(--osca-green); color: #fff; font-size: 1.4rem;
+        box-shadow: var(--osca-shadow-lg);
+    }
+
+    /* Page headers: consistent spacing and wrapping. */
+    html body.osca-admin-nav :is(.dashboard-header, .workspace-banner, .fed-topbar, .sa-topbar, .mswdo-topbar, .top-header) {
+        gap: 10px; padding-left: 14px !important; padding-right: 14px !important;
+    }
+    html body.osca-admin-nav :is(.dashboard-container, .page-wrap, .fed-content, .sa-body, .mswdo-content) { padding-left: 14px !important; padding-right: 14px !important; }
+    html body.osca-admin-nav :is(.osca-stat-grid) { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+}
+@media (max-width: 575.98px) {
+    html body.osca-admin-nav :is(.dashboard-header, .workspace-banner, .fed-topbar, .sa-topbar, .mswdo-topbar) h1 { font-size: 1rem; }
+    html body.osca-admin-nav .table-responsive, html body.osca-admin-nav .osca-table-wrap { -webkit-overflow-scrolling: touch; }
+}
+@media (prefers-reduced-motion: reduce) {
+    html body.osca-admin-nav .osca-nav-sidebar, html body.osca-admin-nav .osca-nav-backdrop { transition: none !important; }
+}
+
+/* ===== Stat banners: one design on every admin page (same look as the dashboard status cards) =====
+   Label top-left, icon chip top-right, big number below, coloured strip on top; the first card of a
+   row is the dark-green hero. Only the look changes: each page keeps its labels, numbers and links.
+   Senior portal pages (they have #seniorSidebar) keep their own look. */
+html body:not(:has(#seniorSidebar)) :is(.osca-stat, .stat-mini-card, .stat-banner-card, .head-stat-card, .summary-card, .report-stat-card, .masterlist-stat, .stat-card:not(.p-4), .metric-card) {
+    --summary-card-accent: var(--osca-green);
+    position: relative !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas: "label icon" "value value" "hint hint";
+    align-items: start;
+    gap: 10px 8px !important;
+    min-height: 112px;
+    padding: 18px 18px 16px !important;
+    overflow: hidden;
+    border: 1px solid var(--osca-border) !important;
+    border-radius: var(--osca-radius) !important;
+    background: #fff !important;
+    box-shadow: var(--osca-shadow) !important;
+    color: var(--osca-text);
+    text-align: left;
+    text-decoration: none;
+    transition: transform .18s ease, box-shadow .18s ease;
+}
+html body:not(:has(#seniorSidebar)) :is(.osca-stat, .stat-mini-card, .stat-banner-card, .head-stat-card, .summary-card, .report-stat-card, .masterlist-stat, .stat-card:not(.p-4), .metric-card)::before {
+    position: absolute; inset: 0 0 auto; z-index: 1;
+    height: 4px; background: var(--summary-card-accent); content: "";
+}
+html body:not(:has(#seniorSidebar)) :is(.osca-stat, .stat-mini-card, .stat-banner-card, .head-stat-card, .summary-card, .report-stat-card, .masterlist-stat, .stat-card:not(.p-4), .metric-card)::after { display: none !important; }
+html body:not(:has(#seniorSidebar)) :is(a.osca-stat, a.masterlist-stat, a.stat-mini-card, a.stat-banner-card, .metric-card, .stat-mini-card, .stat-banner-card):hover {
+    transform: translateY(-2px); box-shadow: var(--osca-shadow-lg) !important; color: var(--osca-text);
+}
+/* Text wrappers step aside so label, value and icon can sit on the card grid. */
+html body:not(:has(#seniorSidebar)) :is(.osca-stat > span:not(.osca-stat-icon), .stat-mini-card > div:not(.stat-mini-icon), .stat-banner-card > div:not(.stat-banner-icon), .head-stat-card > div:not(.head-stat-icon), .summary-card > div:not(.summary-icon), .stat-card:not(.p-4) > div:not(.stat-icon), .metric-card > .card-body) {
+    display: contents !important;
+}
+/* Icon chip, top-right */
+html body:not(:has(#seniorSidebar)) :is(.osca-stat-icon, .stat-mini-icon, .stat-banner-card > i, .stat-banner-icon, .head-stat-icon, .summary-card .summary-icon, .stat-card:not(.p-4) > .stat-icon, .metric-card .metric-icon) {
+    grid-area: icon;
+    display: grid !important; width: 34px !important; height: 34px !important; margin: 0 !important; place-items: center;
+    border: 0 !important; border-radius: 10px !important;
+    background: color-mix(in srgb, var(--summary-card-accent) 12%, #fff) !important;
+    color: var(--summary-card-accent) !important;
+    font-size: 1rem !important;
+}
+html body:not(:has(#seniorSidebar)) :is(.osca-stat-icon, .stat-mini-icon, .head-stat-icon, .summary-card .summary-icon, .stat-card .stat-icon) i { font-size: 1rem !important; color: inherit !important; }
+/* Label, top-left */
+html body:not(:has(#seniorSidebar)) :is(.osca-stat-label, .stat-mini-label, .stat-banner-label, .head-stat-label, .summary-card .summary-label, .report-stat-card .label, .masterlist-stat .label, .stat-card:not(.p-4) :is(.metric-label, .text-muted, .small), .metric-card .card-body > :first-child) {
+    grid-area: label;
+    align-self: center;
+    margin: 0 !important;
+    color: var(--osca-muted) !important;
+    font-size: .74rem !important; font-weight: 700 !important; letter-spacing: .05em !important; line-height: 1.3 !important;
+    text-transform: uppercase;
+}
+/* Big number, below */
+html body:not(:has(#seniorSidebar)) :is(.osca-stat-value, .stat-mini-value, .stat-banner-value, .head-stat-value, .summary-card .summary-value, .report-stat-card .value, .masterlist-stat .value, .stat-card:not(.p-4) :is(h2, h3, h4, .fs-3, .fs-4, .fw-bold:not(.small)), .metric-card .card-body > :nth-child(2)) {
+    grid-area: value;
+    align-self: end;
+    margin: 0 !important;
+    color: var(--osca-text) !important;
+    font-size: 1.85rem !important; font-weight: 800 !important; letter-spacing: -.02em; line-height: 1 !important;
+}
+html body:not(:has(#seniorSidebar)) .osca-stat-hint { grid-area: hint; margin: 0 !important; }
+
+/* Tones (accent strip + chip) */
+html body:not(:has(#seniorSidebar)) :is(.osca-stat.tone-green, .masterlist-stat.approved, .summary-card.low) { --summary-card-accent: var(--osca-status-approved); }
+html body:not(:has(#seniorSidebar)) :is(.osca-stat.tone-gold, .masterlist-stat.pending, .summary-card.medium) { --summary-card-accent: var(--osca-status-pending); }
+html body:not(:has(#seniorSidebar)) :is(.osca-stat.tone-teal, .masterlist-stat.interview) { --summary-card-accent: var(--osca-status-interview); }
+html body:not(:has(#seniorSidebar)) :is(.osca-stat.tone-red, .masterlist-stat.rejected, .summary-card.high) { --summary-card-accent: var(--osca-status-rejected); }
+html body:not(:has(#seniorSidebar)) :is(.osca-stat.tone-slate, .masterlist-stat.other) { --summary-card-accent: var(--osca-status-other); }
+/* Cards without a tone follow the dashboard order: gold, teal, green, red, slate. */
+html body:not(:has(#seniorSidebar)) .row > :nth-child(6n+2) > :is(.stat-mini-card, .stat-banner-card, .head-stat-card, .report-stat-card, .stat-card, .metric-card),
+html body:not(:has(#seniorSidebar)) :is(.osca-stat-grid, .summary-grid) > :nth-child(6n+2):is(.osca-stat:not([class*="tone-"]), .summary-card:not(.high, .medium, .low)) { --summary-card-accent: var(--osca-status-pending); }
+html body:not(:has(#seniorSidebar)) .row > :nth-child(6n+3) > :is(.stat-mini-card, .stat-banner-card, .head-stat-card, .report-stat-card, .stat-card, .metric-card),
+html body:not(:has(#seniorSidebar)) :is(.osca-stat-grid, .summary-grid) > :nth-child(6n+3):is(.osca-stat:not([class*="tone-"]), .summary-card:not(.high, .medium, .low)) { --summary-card-accent: var(--osca-status-interview); }
+html body:not(:has(#seniorSidebar)) .row > :nth-child(6n+4) > :is(.stat-mini-card, .stat-banner-card, .head-stat-card, .report-stat-card, .stat-card, .metric-card),
+html body:not(:has(#seniorSidebar)) :is(.osca-stat-grid, .summary-grid) > :nth-child(6n+4):is(.osca-stat:not([class*="tone-"]), .summary-card:not(.high, .medium, .low)) { --summary-card-accent: var(--osca-status-approved); }
+html body:not(:has(#seniorSidebar)) .row > :nth-child(6n+5) > :is(.stat-mini-card, .stat-banner-card, .head-stat-card, .report-stat-card, .stat-card, .metric-card),
+html body:not(:has(#seniorSidebar)) :is(.osca-stat-grid, .summary-grid) > :nth-child(6n+5):is(.osca-stat:not([class*="tone-"]), .summary-card:not(.high, .medium, .low)) { --summary-card-accent: var(--osca-status-rejected); }
+html body:not(:has(#seniorSidebar)) .row > :nth-child(6n+6) > :is(.stat-mini-card, .stat-banner-card, .head-stat-card, .report-stat-card, .stat-card, .metric-card),
+html body:not(:has(#seniorSidebar)) :is(.osca-stat-grid, .summary-grid) > :nth-child(6n+6):is(.osca-stat:not([class*="tone-"]), .summary-card:not(.high, .medium, .low)) { --summary-card-accent: var(--osca-status-other); }
+
+/* The first card of a row is the dark-green hero, like "Total Seniors". */
+html body:not(:has(#seniorSidebar)) :is(.osca-stat-grid, .masterlist-stats, .summary-grid) > :first-child:is(.osca-stat, .masterlist-stat, .summary-card),
+html body:not(:has(#seniorSidebar)) .row > :first-child > :is(.stat-mini-card, .stat-banner-card, .head-stat-card, .report-stat-card, .stat-card:not(.p-4), .metric-card) {
+    --summary-card-accent: var(--osca-gold-bright);
+    border-color: transparent !important;
+    background: linear-gradient(135deg, var(--osca-green) 0%, var(--osca-green-dark) 100%) !important;
+}
+html body:not(:has(#seniorSidebar)) :is(.osca-stat-grid, .masterlist-stats, .summary-grid) > :first-child:is(.osca-stat, .masterlist-stat, .summary-card) :is(.osca-stat-label, .label, .summary-label),
+html body:not(:has(#seniorSidebar)) .row > :first-child > :is(.stat-mini-card, .stat-banner-card, .head-stat-card, .report-stat-card, .stat-card:not(.p-4), .metric-card) :is(.stat-mini-label, .stat-banner-label, .head-stat-label, .label, .metric-label, .text-muted, .small, .card-body > :first-child) {
+    color: rgba(255, 255, 255, .78) !important;
+}
+html body:not(:has(#seniorSidebar)) :is(.osca-stat-grid, .masterlist-stats, .summary-grid) > :first-child:is(.osca-stat, .masterlist-stat, .summary-card) :is(.osca-stat-value, .value, .summary-value, .osca-stat-hint),
+html body:not(:has(#seniorSidebar)) .row > :first-child > :is(.stat-mini-card, .stat-banner-card, .head-stat-card, .report-stat-card, .stat-card:not(.p-4), .metric-card) :is(.stat-mini-value, .stat-banner-value, .head-stat-value, .value, h2, h3, h4, .fs-3, .fs-4, .fw-bold, .card-body > :nth-child(2)) {
+    color: #fff !important;
+}
+html body:not(:has(#seniorSidebar)) :is(.osca-stat-grid, .summary-grid) > :first-child:is(.osca-stat, .summary-card) :is(.osca-stat-icon, .summary-icon),
+html body:not(:has(#seniorSidebar)) .row > :first-child > :is(.stat-mini-card, .stat-banner-card, .head-stat-card, .stat-card:not(.p-4), .metric-card) :is(.stat-mini-icon, .stat-banner-icon, .head-stat-icon, .stat-icon, .metric-icon),
+html body:not(:has(#seniorSidebar)) .row > :first-child > .stat-banner-card > i {
+    background: rgba(255, 255, 255, .14) !important;
+    color: var(--osca-gold-bright) !important;
+}
+html body:not(:has(#seniorSidebar)) .osca-stat.is-active { box-shadow: 0 0 0 3px color-mix(in srgb, var(--summary-card-accent) 28%, transparent), var(--osca-shadow) !important; }
+
+/* Banner grids: same rhythm everywhere, two per row on phones. */
+html body:not(:has(#seniorSidebar)) .osca-stat-grid { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)) !important; gap: 14px !important; }
+@media (max-width: 575.98px) {
+    html body:not(:has(#seniorSidebar)) :is(.osca-stat-grid, .masterlist-stats, .summary-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+    html body:not(:has(#seniorSidebar)) :is(.osca-stat, .stat-mini-card, .stat-banner-card, .head-stat-card, .summary-card, .report-stat-card, .masterlist-stat, .stat-card:not(.p-4), .metric-card) { min-height: 98px; padding: 14px 14px 12px !important; }
+    html body:not(:has(#seniorSidebar)) :is(.osca-stat-value, .stat-mini-value, .stat-banner-value, .head-stat-value, .summary-card .summary-value, .report-stat-card .value, .masterlist-stat .value, .stat-card:not(.p-4) :is(h2, h3, h4, .fs-3, .fs-4, .fw-bold:not(.small)), .metric-card .card-body > :nth-child(2)) { font-size: 1.5rem !important; }
+    html body:not(:has(#seniorSidebar)) :is(.osca-stat-label, .stat-mini-label, .stat-banner-label, .head-stat-label, .summary-card .summary-label, .report-stat-card .label, .masterlist-stat .label, .stat-card:not(.p-4) :is(.metric-label, .text-muted, .small), .metric-card .card-body > :first-child) { font-size: .68rem !important; }
+}
+
+/* When the page header already has the bell, the copy in the sidebar is hidden (one bell per screen). */
+html body:has(:is(.workspace-banner, .dashboard-header, .top-header, .fed-topbar, .sa-topbar, .mswdo-topbar) .osca-bell) :is(.enc-sidebar, .sidebar-panel, .sa-sidebar, .fed-sidebar) .osca-bell { display: none !important; }
+
+/* Small headings inside a sidebar group (e.g. "Pensions" under Services & Benefits). */
+html body .sidebar-nav-sublabel {
+    display: block;
+    margin: 10px 0 2px;
+    padding: 0 12px;
+    color: rgba(255, 255, 255, .5);
+    font-size: .64rem;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+html body .sidebar-nav-group-links > .sidebar-nav-sublabel:first-child { margin-top: 2px; }
+@media (max-width: 991.98px) {
+    html body.osca-admin-nav .sidebar-mobile-backdrop { display: none !important; }
+}

@@ -1,0 +1,991 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Throwable;
+use App\Models\SystemActivityLog;
+use App\Services\AuthLockoutService;
+use App\Services\DatabaseBackupService;
+use App\Services\EmailTemplates;
+use App\Services\SystemHealthService;
+use App\Services\SystemSettingsService;
+
+class SystemAdminController extends Controller
+{
+    private const OSCA_MEMBER_GROUPS = [
+        'executive' => 'Local Chief Executive',
+        'office_leader' => 'Office Leadership',
+        'office_staff' => 'Office Staff',
+    ];
+
+    private const SOURCE_TABLES = [
+        'admin'          => 'admins',
+        'barangay_admin' => 'barangay_admin_accounts',
+        'senior'         => 'seniors',
+    ];
+
+    // ==========================================================
+    // DASHBOARD
+    // ==========================================================
+    public function dashboard(SystemHealthService $health)
+    {
+        $snapshot = $health->snapshot();
+
+        return view('admin.system.dashboard', compact('snapshot'));
+    }
+
+    public function health(SystemHealthService $health)
+    {
+        $snapshot = $health->snapshot();
+
+        return view('admin.system.health', compact('snapshot'));
+    }
+
+    public function oscaMembers()
+    {
+        $officeMembers = DB::table('osca_members')
+            ->whereIn('group_key', array_keys(self::OSCA_MEMBER_GROUPS))
+            ->whereNull('archived_at')
+            ->orderBy('group_key')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get()
+            ->groupBy('group_key');
+
+        $barangays = DB::table('barangays')
+            ->leftJoin('barangay_admin_accounts', function ($join) {
+                $join->on('barangays.id', '=', 'barangay_admin_accounts.barangay_id')
+                    ->where('barangay_admin_accounts.status', '=', 'Active')
+                    ->whereNull('barangay_admin_accounts.archived_at');
+            })
+            ->leftJoin('osca_members', function ($join) {
+                $join->on('barangays.id', '=', 'osca_members.barangay_id')
+                    ->where('osca_members.group_key', '=', 'barangay')
+                    ->whereNull('osca_members.archived_at');
+            })
+            ->select(
+                'barangays.id',
+                'barangays.name',
+                'barangay_admin_accounts.id as account_id',
+                'barangay_admin_accounts.brgy_staff_name as member_name',
+                'barangay_admin_accounts.username',
+                'barangay_admin_accounts.status as account_status',
+                'osca_members.photo_path'
+            )
+            ->orderBy('barangays.name')
+            ->get();
+
+        return view('admin.system.osca-members', [
+            'officeMembers' => $officeMembers,
+            'barangays' => $barangays,
+            'memberGroups' => self::OSCA_MEMBER_GROUPS,
+            'showArchived' => false,
+        ]);
+    }
+
+    public function archivedOscaMembers()
+    {
+        $officeMembers = DB::table('osca_members')
+            ->whereIn('group_key', array_keys(self::OSCA_MEMBER_GROUPS))
+            ->whereNotNull('archived_at')
+            ->orderByDesc('archived_at')
+            ->get()
+            ->groupBy('group_key');
+
+        return view('admin.system.osca-members', [
+            'officeMembers' => $officeMembers,
+            'barangays' => collect(),
+            'memberGroups' => self::OSCA_MEMBER_GROUPS,
+            'showArchived' => true,
+        ]);
+    }
+
+    public function storeOscaMember(Request $request)
+    {
+        $validated = $request->validate([
+            'group_key' => 'required|in:' . implode(',', array_keys(self::OSCA_MEMBER_GROUPS)),
+            'position' => 'required|string|max:150',
+            'member_name' => 'required|string|max:150',
+            'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
+        ]);
+
+        $photoPath = $request->file('photo')?->store('osca/members', 'public');
+        unset($validated['photo']);
+        $id = DB::table('osca_members')->insertGetId([
+            ...$validated,
+            'photo_path' => $photoPath,
+            'barangay_id' => null,
+            'sort_order' => (int) DB::table('osca_members')
+                ->where('group_key', $validated['group_key'])
+                ->max('sort_order') + 1,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->logActivity(
+            'created_osca_member',
+            'osca_member',
+            $id,
+            $validated['member_name'],
+            'Nagdagdag ng miyembro sa ' . self::OSCA_MEMBER_GROUPS[$validated['group_key']] . '.'
+        );
+
+        return redirect()->route('admin.system.osca_members')->with('success', 'Member added to About OSCA.');
+    }
+
+    public function updateOscaMember(Request $request, $id)
+    {
+        $member = DB::table('osca_members')->whereNull('archived_at')->where('id', $id)->first();
+        abort_if(!$member || $member->group_key === 'barangay', 404);
+
+        $validated = $request->validate([
+            'position' => 'required|string|max:150',
+            'member_name' => 'required|string|max:150',
+            'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
+            'remove_photo' => 'nullable|boolean',
+        ]);
+
+        $oldPhotoPath = $member->photo_path;
+        $newPhotoPath = $request->file('photo')?->store('osca/members', 'public');
+        $photoPath = $newPhotoPath ?: ($request->boolean('remove_photo') ? null : $oldPhotoPath);
+        unset($validated['photo'], $validated['remove_photo']);
+
+        DB::table('osca_members')->where('id', $id)->update([
+            ...$validated,
+            'photo_path' => $photoPath,
+            'updated_at' => now(),
+        ]);
+
+        if ($oldPhotoPath && $photoPath !== $oldPhotoPath) {
+            Storage::disk('public')->delete($oldPhotoPath);
+        }
+
+        $this->logActivity('updated_osca_member', 'osca_member', $id, $validated['member_name']);
+
+        return redirect()->route('admin.system.osca_members')->with('success', 'Member updated.');
+    }
+
+    public function updateBarangayOscaMember(Request $request, $barangayId)
+    {
+        $request->validate([
+            'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
+            'remove_photo' => 'nullable|boolean',
+        ]);
+
+        $barangay = DB::table('barangays')->where('id', $barangayId)->first();
+        abort_if(!$barangay, 404);
+
+        $member = DB::table('osca_members')
+            ->where('group_key', 'barangay')
+            ->where('barangay_id', $barangayId)
+            ->first();
+        $oldPhotoPath = $member->photo_path ?? null;
+        $newPhotoPath = $request->file('photo')?->store('osca/members', 'public');
+        $photoPath = $newPhotoPath ?: ($request->boolean('remove_photo') ? null : $oldPhotoPath);
+
+        if ($member) {
+            DB::table('osca_members')->where('id', $member->id)->update([
+                'photo_path' => $photoPath,
+                'updated_at' => now(),
+            ]);
+            $memberId = $member->id;
+        } else {
+            $accountName = DB::table('barangay_admin_accounts')
+                ->where('barangay_id', $barangayId)
+                ->where('status', 'Active')
+                ->whereNull('archived_at')
+                ->value('brgy_staff_name');
+            $memberId = DB::table('osca_members')->insertGetId([
+                'group_key' => 'barangay',
+                'position' => 'Barangay President',
+                'member_name' => $accountName ?? '',
+                'photo_path' => $photoPath,
+                'barangay_id' => $barangayId,
+                'sort_order' => (int) $barangayId,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        if ($oldPhotoPath && $photoPath !== $oldPhotoPath) {
+            Storage::disk('public')->delete($oldPhotoPath);
+        }
+
+        $this->logActivity('updated_barangay_osca_photo', 'osca_member', $memberId, $barangay->name);
+
+        return redirect()->route('admin.system.osca_members')->with('success', 'Barangay representative photo updated.');
+    }
+
+    public function archiveOscaMember($id)
+    {
+        $member = DB::table('osca_members')->whereNull('archived_at')->where('id', $id)->first();
+        abort_if(!$member || $member->group_key === 'barangay', 404);
+
+        DB::table('osca_members')->where('id', $id)->update([
+            'archived_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $this->logActivity('archived_osca_member', 'osca_member', $id, $member->member_name);
+
+        return redirect()->route('admin.system.osca_members')->with('success', 'Member archived from About OSCA.');
+    }
+
+    public function restoreOscaMember($id)
+    {
+        $member = DB::table('osca_members')->whereNotNull('archived_at')->where('id', $id)->first();
+        abort_if(!$member || $member->group_key === 'barangay', 404);
+
+        DB::table('osca_members')->where('id', $id)->update([
+            'archived_at' => null,
+            'updated_at' => now(),
+        ]);
+        $this->logActivity('restored_osca_member', 'osca_member', $id, $member->member_name);
+
+        return redirect()->route('admin.system.osca_members.archived')->with('success', 'Member restored to About OSCA.');
+    }
+    // 1. MANAGE ACCOUNTS
+    // ==========================================================
+    public function accountsIndex(Request $request)
+    {
+        $roleSummary   = $this->roleSummary();
+        $totalAccounts = array_sum($roleSummary);
+
+        $accounts = $this->unifiedAccountsQuery()->orderByDesc('created_at')->get();
+
+        $roleTab = $request->input('role', 'all');
+        if ($roleTab !== 'all') {
+            $accounts = $accounts->where('role', $roleTab)->values();
+        }
+        if ($request->filled('q')) {
+            $search = strtolower($request->q);
+            $accounts = $accounts->filter(function ($a) use ($search) {
+                return str_contains(strtolower($a->display_name), $search)
+                    || str_contains(strtolower($a->username), $search);
+            })->values();
+        }
+
+        return view('admin.system.accounts.index', compact('accounts', 'roleSummary', 'roleTab', 'totalAccounts'));
+    }
+
+    public function createAccountForm()
+    {
+        return view('admin.system.accounts.create');
+    }
+
+    public function storeAccount(Request $request)
+    {
+        $request->validate([
+            'full_name' => 'required|string|max:150',
+            'username'  => ['required', 'string', 'max:100', 'unique:admins,username', 'unique:barangay_admin_accounts,username'],
+            'password'  => 'required|string|min:6|confirmed',
+            'role'      => 'required|in:head_admin,encoder,staff,system_admin,mswdo_president,federation_president,lgu_admin,treasurer,support_agent',
+        ]);
+
+        $id = DB::table('admins')->insertGetId([
+            'full_name'  => $request->full_name,
+            'username'   => $request->username,
+            'password'   => Hash::make($request->password),
+            'role'       => $request->role,
+            'active'     => 1,
+            'created_at' => now(),
+        ]);
+
+        $this->logActivity('created_account', 'admin', $id, $request->full_name,
+            'Bagong ' . str_replace('_', ' ', $request->role) . ' account.');
+
+        return redirect()->route('admin.system.accounts')
+            ->with('success', 'New ' . str_replace('_', ' ', $request->role) . ' account created.');
+    }
+
+    public function editAccountForm($id)
+    {
+        $account = DB::table('admins')->find($id);
+        abort_if(!$account, 404);
+
+        return view('admin.system.accounts.edit', compact('account'));
+    }
+
+    public function updateAccount(Request $request, $id)
+    {
+        $account = DB::table('admins')->find($id);
+        abort_if(!$account, 404);
+
+        $request->validate([
+            'full_name' => 'required|string|max:150',
+            'username'  => [
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('admins', 'username')->ignore($id),
+                'unique:barangay_admin_accounts,username',
+            ],
+            'role'      => 'required|in:head_admin,encoder,staff,system_admin,mswdo_president,federation_president,lgu_admin,treasurer,support_agent',
+        ]);
+
+        if ($account->id == session('admin_id') && $account->role === 'system_admin' && $request->role !== 'system_admin') {
+            return redirect()->back()
+                ->with('error', 'You cannot change your own role away from System Admin.')
+                ->withInput();
+        }
+
+        DB::table('admins')->where('id', $id)->update([
+            'full_name' => $request->full_name,
+            'username'  => $request->username,
+            'role'      => $request->role,
+        ]);
+
+        $this->logActivity('updated_account', 'admin', $id, $request->full_name,
+            "Na-update ang detalye/role patungong {$request->role}.");
+
+        return redirect()->route('admin.system.accounts')->with('success', 'Account updated.');
+    }
+
+    public function editBarangayAdminAccount($id)
+    {
+        $account = DB::table('barangay_admin_accounts')
+            ->join('barangays', 'barangay_admin_accounts.barangay_id', '=', 'barangays.id')
+            ->select('barangay_admin_accounts.*', 'barangays.name as barangay_name')
+            ->where('barangay_admin_accounts.id', $id)
+            ->where('barangay_admin_accounts.role', 'barangay_admin')
+            ->whereNull('barangay_admin_accounts.archived_at')
+            ->first();
+
+        abort_if(!$account, 404);
+
+        return view('admin.system.accounts.edit-barangay-admin', compact('account'));
+    }
+
+    public function updateBarangayAdminAccount(Request $request, $id)
+    {
+        $account = DB::table('barangay_admin_accounts')
+            ->where('role', 'barangay_admin')
+            ->whereNull('archived_at')
+            ->where('id', $id)
+            ->first();
+        abort_if(!$account, 404);
+
+        $validated = $request->validate([
+            'brgy_staff_name' => 'required|string|max:100',
+            'username' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('barangay_admin_accounts', 'username')->ignore($id),
+                'unique:admins,username',
+            ],
+            'email' => ['nullable', 'email', 'max:255', Rule::unique('barangay_admin_accounts', 'email')->ignore($id)],
+            'phone' => 'nullable|string|max:50',
+        ]);
+
+        DB::table('barangay_admin_accounts')->where('id', $id)->update([
+            ...$validated,
+        ]);
+
+        $this->logActivity(
+            'updated_barangay_admin_account',
+            'barangay_admin',
+            $id,
+            $validated['brgy_staff_name'],
+            'Na-update ang account details para sa Barangay ID ' . $account->barangay_id . '.'
+        );
+
+        return redirect()->route('admin.system.accounts')
+            ->with('success', 'Barangay Admin account and About OSCA name updated.');
+    }
+
+    public function toggleAccountStatus($id)
+    {
+        $account = DB::table('admins')->find($id);
+        if (!$account) {
+            return redirect()->route('admin.system.accounts')->with('error', 'Account not found.');
+        }
+
+        if ($account->id == session('admin_id') && $account->active) {
+            return redirect()->route('admin.system.accounts')
+                ->with('error', 'You cannot deactivate your own account.');
+        }
+
+        DB::table('admins')->where('id', $id)->update(['active' => $account->active ? 0 : 1]);
+
+        $this->logActivity($account->active ? 'deactivated_account' : 'activated_account',
+            'admin', $id, $account->full_name ?? $account->username);
+
+        return redirect()->back()
+            ->with('success', $account->active ? 'Account deactivated.' : 'Account reactivated.');
+    }
+
+    public function unlockAccount(string $source, $id)
+    {
+        $table = self::SOURCE_TABLES[$source] ?? null;
+        if (!$table) {
+            abort(404);
+        }
+
+        $updates = [
+            'failed_login_attempts' => 0,
+            'login_locked_until' => null,
+        ];
+
+        if (Schema::hasColumn($table, 'updated_at')) {
+            $updates['updated_at'] = now();
+        }
+
+        DB::table($table)->where('id', $id)->update($updates);
+
+        $this->logActivity('account_unlocked', $source, $id, null, 'Na-unlock ang account sa pamamagitan ng System Admin.');
+
+        return redirect()->back()->with('success', 'Account unlocked.');
+    }
+
+    public function unlockRequests()
+    {
+        $requests = DB::table('senior_unlock_requests as r')
+            ->join('seniors as s', 's.id', '=', 'r.senior_id')
+            ->select(
+                'r.*',
+                's.first_name',
+                's.last_name',
+                's.username',
+                's.email',
+                's.failed_login_attempts',
+                's.login_locked_until'
+            )
+            ->orderByRaw("CASE WHEN r.status = 'Pending' THEN 0 ELSE 1 END")
+            ->orderByDesc('r.requested_at')
+            ->get();
+
+        return view('admin.system.unlock_requests', compact('requests'));
+    }
+
+    public function approveUnlockRequest($id, AuthLockoutService $lockout)
+    {
+        $unlockRequest = DB::table('senior_unlock_requests')
+            ->where('id', $id)
+            ->where('status', 'Pending')
+            ->first();
+
+        abort_if(!$unlockRequest, 404);
+
+        DB::transaction(function () use ($unlockRequest, $id, $lockout) {
+            $lockout->resetAttempts('seniors', $unlockRequest->senior_id);
+
+            DB::table('senior_unlock_requests')->where('id', $id)->update([
+                'status' => 'Approved',
+                'reviewed_by' => session('admin_id'),
+                'reviewed_at' => now(),
+                'updated_at' => now(),
+            ]);
+        });
+
+        $senior = DB::table('seniors')->find($unlockRequest->senior_id);
+        $this->logActivity(
+            'senior_unlock_request_approved',
+            'senior',
+            $unlockRequest->senior_id,
+            $senior ? "{$senior->last_name}, {$senior->first_name}" : null,
+            'Inaprubahan ang senior account unlock request.'
+        );
+
+        return back()->with('success', 'Senior account unlocked.');
+    }
+
+    public function rejectUnlockRequest(Request $request, $id)
+    {
+        $request->validate([
+            'reviewer_note' => 'nullable|string|max:500',
+        ]);
+
+        $updated = DB::table('senior_unlock_requests')
+            ->where('id', $id)
+            ->where('status', 'Pending')
+            ->update([
+                'status' => 'Rejected',
+                'reviewed_by' => session('admin_id'),
+                'reviewer_note' => $request->reviewer_note,
+                'reviewed_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+        abort_if(!$updated, 404);
+
+        $unlockRequest = DB::table('senior_unlock_requests')->find($id);
+        $this->logActivity(
+            'senior_unlock_request_rejected',
+            'senior',
+            $unlockRequest->senior_id,
+            null,
+            'Ni-reject ang senior account unlock request.'
+        );
+
+        return back()->with('success', 'Unlock request rejected.');
+    }
+
+    public function activateBarangayAdmin($id)
+    {
+        $account = DB::table('barangay_admin_accounts')->whereNull('archived_at')->find($id);
+        abort_if(!$account, 404);
+        DB::table('barangay_admin_accounts')->where('id', $id)->update(['status' => 'Active']);
+        $this->logActivity('activated_account', 'barangay_admin', $id, $account->brgy_staff_name ?? null);
+
+        return redirect()->back()->with('success', 'Account activated.');
+    }
+
+    public function deactivateBarangayAdmin($id)
+    {
+        $account = DB::table('barangay_admin_accounts')->whereNull('archived_at')->find($id);
+        abort_if(!$account, 404);
+        DB::table('barangay_admin_accounts')->where('id', $id)->update(['status' => 'Inactive']);
+        $this->logActivity('deactivated_account', 'barangay_admin', $id, $account->brgy_staff_name ?? null);
+
+        return redirect()->back()->with('success', 'Account deactivated.');
+    }
+
+    // ==========================================================
+    // 2. RESET PASSWORD
+    // ==========================================================
+    public function resetPasswordIndex(Request $request)
+    {
+        $accounts = $this->unifiedAccountsQuery()->orderBy('display_name')->get();
+
+        if ($request->filled('q')) {
+            $search = strtolower($request->q);
+            $accounts = $accounts->filter(fn ($a) => str_contains(strtolower($a->display_name), $search)
+                || str_contains(strtolower($a->username), $search))->values();
+        }
+
+        return view('admin.system.reset_password.index', compact('accounts'));
+    }
+
+    public function resetPassword(Request $request, string $source, $id)
+    {
+        abort_unless(array_key_exists($source, self::SOURCE_TABLES), 404);
+        $table = self::SOURCE_TABLES[$source];
+
+        // A senior's new password follows the senior rules (8+, capital, number, special character).
+        $request->validate(
+            ['password' => $source === 'senior' ? \App\Services\SeniorPassword::rules() : 'required|string|min:6|confirmed'],
+            $source === 'senior' ? \App\Services\SeniorPassword::messages() : []
+        );
+
+        $record = DB::table($table)->find($id);
+        abort_if(!$record, 404);
+
+        DB::table($table)->where('id', $id)->update(['password' => Hash::make($request->password)]);
+
+        $name = match ($source) {
+            'admin'          => $record->full_name ?? $record->username,
+            'barangay_admin' => $record->brgy_staff_name ?? $record->username,
+            'senior'         => "{$record->last_name}, {$record->first_name}",
+        };
+
+        $this->logActivity('reset_password', $source, $id, $name);
+
+        return redirect()->route('admin.system.reset_password')
+            ->with('success', "Password reset for {$name}.");
+    }
+
+    // ==========================================================
+    // 3. SYSTEM ACTIVITY
+    // ==========================================================
+    public function activityIndex(Request $request)
+    {
+        $query = SystemActivityLog::query()->orderByDesc('created_at');
+
+        if ($request->input('action') === 'security') {
+            $query->whereIn('action', SystemActivityLog::SECURITY_ACTIONS);
+        } elseif ($request->filled('action')) {
+            $query->where('action', $request->action);
+        }
+        if ($request->filled('from')) {
+            $query->whereDate('created_at', '>=', $request->from);
+        }
+        if ($request->filled('to')) {
+            $query->whereDate('created_at', '<=', $request->to);
+        }
+
+        $logs = $query->paginate(25)->withQueryString();
+
+        return view('admin.system.activity.index', compact('logs'));
+    }
+
+    // ==========================================================
+    // 4. SETTINGS & MAINTENANCE
+    // ==========================================================
+    public function settingsIndex(Request $request)
+    {
+        $allowedSections = ['smtp', 'emails', 'notifications', 'security', 'backup', 'general'];
+        $section = in_array($request->query('section', 'general'), $allowedSections, true)
+            ? $request->query('section', 'general')
+            : 'general';
+
+        $settings = [
+            'site_name'           => SystemSettingsService::get('site_name'),
+            'public_site_url'     => SystemSettingsService::get('public_site_url'),
+            'maintenance_mode'    => SystemSettingsService::get('maintenance_mode'),
+            'maintenance_message' => SystemSettingsService::get('maintenance_message'),
+            'smtp_enabled'        => SystemSettingsService::get('smtp_enabled', '0'),
+            'smtp_host'           => SystemSettingsService::get('smtp_host', ''),
+            'smtp_port'           => SystemSettingsService::get('smtp_port', '587'),
+            'smtp_encryption'     => SystemSettingsService::get('smtp_encryption', 'tls'),
+            'smtp_username'       => SystemSettingsService::get('smtp_username', ''),
+            'smtp_from_address'   => SystemSettingsService::get('smtp_from_address', ''),
+            'smtp_from_name'      => SystemSettingsService::get('smtp_from_name', 'OSCA SeniorCare'),
+            'smtp_password_set'   => (bool) SystemSettingsService::get('smtp_password'),
+        ];
+
+        $notifications = [
+            'email' => SystemSettingsService::get('notifications_email_enabled', '1'),
+            'in_app' => SystemSettingsService::get('notifications_in_app_enabled', '1'),
+        ];
+
+        $security = [
+            'lockout_attempts' => SystemSettingsService::get('security_lockout_attempts', '3'),
+            'lockout_hours' => SystemSettingsService::get('security_lockout_hours', '24'),
+        ];
+
+        $systemInfo = [
+            'laravel_version' => app()->version(),
+            'php_version'     => phpversion(),
+            'db_connection'   => config('database.default'),
+            'environment'     => app()->environment(),
+        ];
+
+        $backups = $this->backupFiles();
+        $backupAvailable = app(DatabaseBackupService::class)->isAvailable();
+        $automation = [
+            'backup_enabled' => SystemSettingsService::get('automation_backup_enabled', '1') === '1',
+            'backup_keep' => (int) SystemSettingsService::get('automation_backup_keep', '14'),
+            'masterlist_reminder' => SystemSettingsService::get('automation_masterlist_reminder_enabled', '1') === '1',
+            'last_run_at' => SystemSettingsService::get('automation_last_run_at'),
+            'last_results' => json_decode((string) SystemSettingsService::get('automation_last_results'), true) ?: [],
+        ];
+
+        return view('admin.system.settings.index', compact(
+            'settings',
+            'notifications',
+            'security',
+            'systemInfo',
+            'backups',
+            'backupAvailable',
+            'automation',
+            'section'
+        ));
+    }
+
+    public function updateSettings(Request $request)
+    {
+        $request->validate([
+            'site_name'           => 'required|string|max:150',
+            'public_site_url'     => ['nullable', 'string', 'max:150', 'regex:/^(https?:\/\/)?[a-z0-9.-]+\.[a-z]{2,}(\/\S*)?$/i'],
+            'maintenance_mode'    => 'required|in:0,1',
+            'maintenance_message' => 'nullable|string|max:500',
+        ]);
+
+        SystemSettingsService::set('site_name', trim($request->site_name));
+        if ($request->has('public_site_url')) {
+            SystemSettingsService::set('public_site_url', trim((string) $request->public_site_url) ?: SystemSettingsService::DEFAULTS['public_site_url']);
+        }
+        SystemSettingsService::set('maintenance_mode', $request->maintenance_mode);
+        SystemSettingsService::set('maintenance_message', $request->maintenance_message);
+
+        $this->logActivity('updated_settings', null, null, null,
+            'Maintenance mode: ' . ($request->maintenance_mode === '1' ? 'ON' : 'OFF'));
+
+        return redirect()->route('admin.system.settings')->with('success', 'Settings saved.');
+    }
+
+    public function updateMailSettings(Request $request)
+    {
+        $data = $request->validate([
+            'smtp_enabled' => ['required', Rule::in(['0', '1'])],
+            'smtp_host' => ['nullable', 'required_if:smtp_enabled,1', 'string', 'max:255'],
+            'smtp_port' => ['nullable', 'required_if:smtp_enabled,1', 'integer', 'min:1', 'max:65535'],
+            'smtp_encryption' => ['required', Rule::in(['none', 'tls', 'ssl'])],
+            'smtp_username' => ['nullable', 'string', 'max:255'],
+            'smtp_password' => ['nullable', 'string', 'max:1024'],
+            'clear_smtp_password' => ['nullable', 'boolean'],
+            'smtp_from_address' => ['nullable', 'required_if:smtp_enabled,1', 'email', 'max:255'],
+            'smtp_from_name' => ['nullable', 'required_if:smtp_enabled,1', 'string', 'max:255'],
+        ]);
+
+        foreach (['smtp_enabled', 'smtp_host', 'smtp_port', 'smtp_encryption', 'smtp_username', 'smtp_from_address', 'smtp_from_name'] as $key) {
+            SystemSettingsService::set($key, trim((string) ($data[$key] ?? '')));
+        }
+
+        if ($request->boolean('clear_smtp_password')) {
+            SystemSettingsService::set('smtp_password', null);
+        } elseif (!empty($data['smtp_password'])) {
+            SystemSettingsService::set('smtp_password', Crypt::encryptString($data['smtp_password']));
+        }
+
+        SystemSettingsService::applyMailConfig();
+        $this->logActivity('updated_smtp_settings', null, null, null, 'Na-update ang SMTP configuration.');
+
+        return redirect()->route('admin.system.settings', ['section' => 'smtp']);
+    }
+
+    public function testMailSettings(Request $request)
+    {
+        $data = $request->validate([
+            'test_email' => ['required', 'email', 'max:255'],
+        ]);
+
+        if (SystemSettingsService::get('smtp_enabled', '0') !== '1') {
+            return redirect()->route('admin.system.settings', ['section' => 'smtp'])
+                ->with('error', 'Enable SMTP before sending a test email.');
+        }
+
+        try {
+            SystemSettingsService::applyMailConfig();
+            Mail::mailer('smtp')->raw('Matagumpay ang SMTP test mula sa OSCA SeniorCare System Admin.', function ($message) use ($data) {
+                $message->to($data['test_email'])->subject('OSCA SeniorCare SMTP Test');
+            });
+        } catch (Throwable $exception) {
+            report($exception);
+            return redirect()->route('admin.system.settings', ['section' => 'smtp'])
+                ->with('error', 'The test email could not be sent. Check the SMTP host, port, encryption and credentials.');
+        }
+
+        $this->logActivity('tested_smtp_settings', null, null, null, 'Nagpadala ng SMTP test email.');
+
+        return redirect()->route('admin.system.settings', ['section' => 'smtp'])
+            ->with('success', 'SMTP test email sent to ' . $data['test_email'] . '.');
+    }
+
+    public function updateNotificationSettings(Request $request)
+    {
+        $data = $request->validate([
+            'notifications_email_enabled' => ['required', Rule::in(['0', '1'])],
+            'notifications_in_app_enabled' => ['required', Rule::in(['0', '1'])],
+        ]);
+
+        foreach ($data as $key => $value) {
+            SystemSettingsService::set($key, $value);
+        }
+
+        $this->logActivity('updated_notification_settings', null, null, null, 'Na-update ang notification channels.');
+
+        return redirect()->route('admin.system.settings', ['section' => 'notifications'])
+            ->with('success', 'Notification settings saved.');
+    }
+
+    public function updateSecuritySettings(Request $request)
+    {
+        $data = $request->validate([
+            'security_lockout_attempts' => ['required', 'integer', 'min:2', 'max:10'],
+            'security_lockout_hours' => ['required', 'integer', 'min:1', 'max:168'],
+        ]);
+
+        foreach ($data as $key => $value) {
+            SystemSettingsService::set($key, (string) $value);
+        }
+
+        $this->logActivity('updated_security_settings', null, null, null, 'Na-update ang account lockout policy.');
+
+        return redirect()->route('admin.system.settings', ['section' => 'security'])
+            ->with('success', 'Security settings saved.');
+    }
+
+    public function updateAutomationSettings(Request $request)
+    {
+        $data = $request->validate([
+            'automation_backup_enabled' => ['required', Rule::in(['0', '1'])],
+            'automation_backup_keep' => ['required', 'integer', 'min:3', 'max:90'],
+            'automation_masterlist_reminder_enabled' => ['nullable', Rule::in(['0', '1'])],
+        ]);
+
+        SystemSettingsService::set('automation_backup_enabled', $data['automation_backup_enabled']);
+        if (isset($data['automation_masterlist_reminder_enabled'])) {
+            SystemSettingsService::set('automation_masterlist_reminder_enabled', $data['automation_masterlist_reminder_enabled']);
+        }
+        SystemSettingsService::set('automation_backup_keep', (string) $data['automation_backup_keep']);
+        $this->logActivity('updated_automation_settings', null, null, null, 'Na-update ang awtomatikong backup settings.');
+
+        return redirect()->route('admin.system.settings', ['section' => 'backup'])
+            ->with('success', 'Automation settings saved.');
+    }
+
+    public function updateEmailTemplate(Request $request, string $key)
+    {
+        abort_unless(array_key_exists($key, EmailTemplates::DEFAULTS), 404);
+
+        $rules = [];
+        foreach (EmailTemplates::fieldsOf($key) as $field) {
+            $rules[$field] = ['nullable', 'string', $field === 'subject' || $field === 'heading' ? 'max:200' : 'max:3000'];
+        }
+        $data = $request->validate($rules);
+
+        if ($request->input('action') === 'reset') {
+            EmailTemplates::reset($key);
+            $message = 'Email template reset to the default text.';
+        } else {
+            EmailTemplates::save($key, $data);
+            $message = 'Email template saved.';
+        }
+        $label = EmailTemplates::DEFAULTS[$key]['label'];
+        $this->logActivity('updated_email_template', 'email_template', null, $key, "Updated email template: {$label}.");
+
+        return redirect()->route('admin.system.settings', ['section' => 'emails'])->with('success', $message);
+    }
+
+    /** Sample of one email with the current wording, shown in the settings preview pop-up. */
+    public function previewEmailTemplate(string $key)
+    {
+        abort_unless(array_key_exists($key, EmailTemplates::DEFAULTS), 404);
+
+        $sample = new \App\Models\Senior();
+        $sample->first_name = EmailTemplates::SAMPLE['name'];
+
+        $mail = match ($key) {
+            'registration_welcome' => new \App\Mail\SeniorRegistrationWelcomeMail($sample),
+            'status_interview' => new \App\Mail\SeniorStatusChangedMail($sample, 'Interview'),
+            'status_approved' => new \App\Mail\SeniorStatusChangedMail($sample, 'Approved'),
+            'status_returned' => new \App\Mail\SeniorStatusChangedMail($sample, 'Returned', 'Kulang ang birth certificate.'),
+            'status_rejected' => new \App\Mail\SeniorStatusChangedMail($sample, 'Rejected', 'Hindi tugma ang petsa ng kapanganakan sa valid ID.'),
+            'temporary_password' => new \App\Mail\SeniorTemporaryPasswordMail($sample, 'Temp-4821'),
+            'claim_code' => new \App\Mail\SeniorClaimVerificationCodeMail($sample, '482913'),
+            default => new \App\Mail\ServiceApplicationUpdateMail(
+                EmailTemplates::SAMPLE['name'], EmailTemplates::SAMPLE['service'], 'OSCA Office',
+                ['Affidavit of Loss', 'Barangay Certificate'], 'Pending', 'Natanggap ang iyong application.'
+            ),
+        };
+
+        return response($mail->render())->header('X-Frame-Options', 'SAMEORIGIN');
+    }
+
+    public function secureOldUploads()
+    {
+        $moved = \App\Services\SeniorFiles::moveOldFiles();
+        $this->logActivity('secured_old_uploads', null, null, null, "Moved {$moved} old upload(s) to private storage.");
+
+        return redirect()->route('admin.system.settings', ['section' => 'backup'])
+            ->with('success', "{$moved} old upload(s) moved to private storage.");
+    }
+
+    public function createDatabaseBackup()
+    {
+        try {
+            $filename = app(DatabaseBackupService::class)->create();
+        } catch (\RuntimeException $exception) {
+            return redirect()->route('admin.system.settings', ['section' => 'backup'])
+                ->with('error', $exception->getMessage());
+        }
+
+        $this->logActivity('created_database_backup', 'database', null, $filename, 'Gumawa ng database backup.');
+
+        return redirect()->route('admin.system.settings', ['section' => 'backup'])
+            ->with('success', 'Database backup created.');
+    }
+
+    public function downloadDatabaseBackup(string $filename)
+    {
+        abort_unless(preg_match(DatabaseBackupService::FILENAME_PATTERN, $filename), 404);
+
+        $path = storage_path('app/private/system-backups/' . $filename);
+        abort_unless(File::isFile($path), 404);
+
+        return response()->download($path, $filename, ['Content-Type' => 'application/sql']);
+    }
+
+    private function backupFiles(): array
+    {
+        return app(DatabaseBackupService::class)->files()
+            ->take(20)
+            ->map(fn ($file) => [
+                'filename' => $file->getFilename(),
+                'size' => $file->getSize(),
+                'created_at' => \Illuminate\Support\Carbon::createFromTimestamp($file->getMTime()),
+            ])
+            ->values()
+            ->all();
+    }
+
+    // ==========================================================
+    // Shared helpers
+    // ==========================================================
+    private function logActivity(string $action, ?string $targetType, $targetId, ?string $targetName, ?string $description = null): void
+    {
+        SystemActivityLog::create([
+            'actor_admin_id' => session('account_source') === 'barangay_admin' ? null : session('admin_id'),
+            'actor_name'     => session('full_name') ?? session('username'),
+            'action'         => $action,
+            'target_type'    => $targetType,
+            'target_id'      => $targetId,
+            'target_name'    => $targetName,
+            'description'    => $description,
+            'created_at'     => now(),
+        ]);
+    }
+
+    private function roleSummary(): array
+    {
+        return [
+            'head_admin'     => DB::table('admins')->where('role', 'head_admin')->count() + DB::table('barangay_admin_accounts')->where('role', 'head_admin')->whereNull('archived_at')->count(),
+            'encoder'        => DB::table('admins')->where('role', 'encoder')->count() + DB::table('barangay_admin_accounts')->where('role', 'encoder')->whereNull('archived_at')->count(),
+            'staff'          => DB::table('admins')->where('role', 'staff')->count() + DB::table('barangay_admin_accounts')->where('role', 'staff')->whereNull('archived_at')->count(),
+            'system_admin'   => DB::table('admins')->where('role', 'system_admin')->count() + DB::table('barangay_admin_accounts')->where('role', 'system_admin')->whereNull('archived_at')->count(),
+            'mswdo_president' => DB::table('admins')->where('role', 'mswdo_president')->count(),
+            'federation_president' => DB::table('admins')->where('role', 'federation_president')->count(),
+            'lgu_admin'      => DB::table('admins')->where('role', 'lgu_admin')->count(),
+            'treasurer'      => DB::table('admins')->where('role', 'treasurer')->count(),
+            'support_agent'  => DB::table('admins')->where('role', 'support_agent')->count(),
+            'barangay_admin' => DB::table('admins')->where('role', 'barangay_admin')->count() + DB::table('barangay_admin_accounts')->where('role', 'barangay_admin')->whereNull('archived_at')->count(),
+            'senior'         => DB::table('seniors')->count(),
+        ];
+    }
+
+        private function unifiedAccountsQuery()
+    {
+        $col = 'utf8mb4_general_ci'; // dapat tugma sa collation ng DB mo
+
+        $adminsQuery = DB::table('admins')->select(
+            'id',
+            DB::raw("CONVERT(username USING utf8mb4) COLLATE {$col} as username"),
+            DB::raw("CONVERT(COALESCE(full_name, username) USING utf8mb4) COLLATE {$col} as display_name"),
+            DB::raw("CONVERT(role USING utf8mb4) COLLATE {$col} as role"),
+            DB::raw("COALESCE(active, 1) as active"),
+            'failed_login_attempts',
+            'login_locked_until',
+            'created_at',
+            DB::raw("'admins' as source_table"),
+            DB::raw("'admin' as source_key")
+        );
+
+        $barangayQuery = DB::table('barangay_admin_accounts')->whereNull('archived_at')->select(
+            'id',
+            DB::raw("CONVERT(username USING utf8mb4) COLLATE {$col} as username"),
+            DB::raw("CONVERT(brgy_staff_name USING utf8mb4) COLLATE {$col} as display_name"),
+            DB::raw("CONVERT(role USING utf8mb4) COLLATE {$col} as role"),
+            DB::raw("CASE WHEN status = 'Active' THEN 1 ELSE 0 END as active"),
+            'failed_login_attempts',
+            'login_locked_until',
+            'created_at',
+            DB::raw("'barangay_admin_accounts' as source_table"),
+            DB::raw("'barangay_admin' as source_key")
+        );
+
+        $seniorQuery = DB::table('seniors')->select(
+            'id',
+            DB::raw("CONVERT(username USING utf8mb4) COLLATE {$col} as username"),
+            DB::raw("CONVERT(CONCAT(last_name, ', ', first_name) USING utf8mb4) COLLATE {$col} as display_name"),
+            DB::raw("'senior' as role"),
+            'active',
+            'failed_login_attempts',
+            'login_locked_until',
+            'created_at',
+            DB::raw("'seniors' as source_table"),
+            DB::raw("'senior' as source_key")
+        );
+
+        return $adminsQuery->unionAll($barangayQuery)->unionAll($seniorQuery);
+    }
+}

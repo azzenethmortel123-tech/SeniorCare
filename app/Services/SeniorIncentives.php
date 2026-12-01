@@ -1,0 +1,775 @@
+<?php
+
+namespace App\Services;
+
+use App\Mail\ServiceApplicationUpdateMail;
+use App\Models\Notification;
+use Carbon\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * Age-based cash incentives from three programs. A senior may receive all three.
+ *  - Provincial (PSWDO): one claim per age bracket from 75, then every year from 101.
+ *  - Municipal (MSWDO Bansud): one claim per age bracket from 85, then every year from 101.
+ *  - National ECAP (NCSC): exact ages 80, 85, 90, 95 and 100; can be applied for 6 months before the birthday.
+ *
+ * Claims are service applications (slug {program}_incentive_{first age of the bracket}) handled by OSCA:
+ * Pending > Verified > Endorsed (quarterly list to the agency) > Scheduled (payout batch) > Claimed.
+ * Only the bracket the senior is in now can be applied for. A missed bracket does not carry over.
+ */
+class SeniorIncentives
+{
+    public const LOCAL_REQUIREMENTS = [
+        'OSCA ID (1 photocopy)',
+        'Birth Certificate, PSA o MCR (1 photocopy)',
+        'Original Certificate of Residency (kung ipinanganak sa labas ng Oriental Mindoro)',
+        'Kung walang Birth Certificate, isa sa mga ito: Driver\'s License, GSIS ID, NBI Clearance, Passport, Postal ID, PRC ID, SSS ID, Voter\'s Certification, PhilSys / National ID, PhilHealth MDR, o ibang government ID o dokumento na may petsa ng kapanganakan at citizenship',
+    ];
+
+    public const PROGRAMS = [
+        'provincial' => [
+            'label' => 'Provincial Incentive',
+            'source' => 'Provincial Government of Oriental Mindoro',
+            'agency' => 'PSWDO',
+            'prefix' => 'provincial_incentive_',
+            'tiers' => [75 => 1500, 80 => 2000, 85 => 3000, 90 => 5000, 95 => 10000, 99 => 20000, 100 => 100000],
+            'yearly_from' => 101,
+            'yearly_amount' => 5000,
+            'plaque_at' => 100,
+            'exact' => false,
+            'apply_months_before' => 0,
+            'requirements' => self::LOCAL_REQUIREMENTS,
+        ],
+        'municipal' => [
+            'label' => 'Municipal Incentive',
+            'source' => 'Municipality of Bansud',
+            'agency' => 'MSWDO',
+            'prefix' => 'municipal_incentive_',
+            'tiers' => [85 => 1000, 90 => 2000, 95 => 3000, 96 => 4000, 97 => 5000, 98 => 6000, 99 => 7000, 100 => 20000],
+            'yearly_from' => 101,
+            'yearly_amount' => 2000,
+            'plaque_at' => null,
+            'exact' => false,
+            'apply_months_before' => 0,
+            'requirements' => self::LOCAL_REQUIREMENTS,
+        ],
+        'national' => [
+            'label' => 'National Cash Gift (ECAP)',
+            'source' => 'National Commission of Senior Citizens',
+            'agency' => 'NCSC',
+            'prefix' => 'national_incentive_',
+            'tiers' => [80 => 10000, 85 => 10000, 90 => 10000, 95 => 10000, 100 => 100000],
+            'yearly_from' => null,
+            'yearly_amount' => 0,
+            'plaque_at' => null,
+            'exact' => true,
+            'apply_months_before' => 6,
+            'requirements' => [
+                'Accomplished ECAP application form (mula sa OSCA o NCSC website)',
+                'PSA Birth Certificate o PhilSys / National ID (1 photocopy)',
+                '2x2 ID picture',
+                'Whole-body picture na naka-print sa A4 bond paper',
+            ],
+        ],
+    ];
+
+    public const PENDING = 'Pending';
+    public const VERIFIED = 'Verified';
+    public const ENDORSED = 'Endorsed';
+    public const SCHEDULED = 'Scheduled';
+    public const CLAIMED = 'Claimed';
+    public const REJECTED = 'Rejected';
+
+    /** The steps a senior sees on an incentive application. */
+    public const FLOW = [self::PENDING, self::VERIFIED, self::ENDORSED, self::SCHEDULED, self::CLAIMED];
+
+    /** Still being processed (older statuses included for applications made before this flow). */
+    public const IN_PROCESS = [self::PENDING, self::VERIFIED, self::ENDORSED, 'Received', 'Forwarded', "At Mayor's Office", 'Ready for Pickup'];
+
+    public const PAYOUT_MODES = ['onsite' => 'On-site payout', 'house_to_house' => 'House-to-house (bedridden)', 'digital' => 'Bank / e-wallet transfer'];
+
+    /** Days before a bracket ends when an unclaimed one is listed as "ending soon". */
+    public const ENDING_SOON_DAYS = 60;
+
+    // ---------------------------------------------------------------- program rules
+
+    public static function program(string $program): array
+    {
+        return self::PROGRAMS[$program];
+    }
+
+    public static function programOf(?string $slug): ?string
+    {
+        foreach (self::PROGRAMS as $key => $program) {
+            if (str_starts_with((string) $slug, $program['prefix'])) {
+                return $key;
+            }
+        }
+
+        return null;
+    }
+
+    public static function isIncentive(?string $slug): bool
+    {
+        return self::programOf($slug) !== null;
+    }
+
+    public static function slug(string $program, int $milestone): string
+    {
+        return self::PROGRAMS[$program]['prefix'] . $milestone;
+    }
+
+    public static function milestoneOf(?string $slug): ?int
+    {
+        $program = self::programOf($slug);
+
+        return $program ? (int) substr($slug, strlen(self::PROGRAMS[$program]['prefix'])) : null;
+    }
+
+    /** Leaves incentive applications out of a service_applications query (they are handled by OSCA, not the Federation). */
+    public static function excludeFrom($query, string $column = 'service_slug')
+    {
+        return $query->where(function ($outer) use ($column) {
+            $outer->whereNull($column)->orWhere(function ($inner) use ($column) {
+                foreach (self::PROGRAMS as $program) {
+                    $inner->where($column, 'not like', $program['prefix'] . '%');
+                }
+            });
+        });
+    }
+
+    public static function ageOf(?object $senior): int
+    {
+        if (!empty($senior->birthdate)) {
+            return Carbon::parse($senior->birthdate)->age;
+        }
+
+        return (int) ($senior->age ?? 0);
+    }
+
+    /** First age of the bracket this age falls in, or null when the program gives nothing at this age. */
+    public static function bracketFor(string $program, int $age): ?int
+    {
+        $rules = self::PROGRAMS[$program];
+        if ($rules['exact']) {
+            return isset($rules['tiers'][$age]) ? $age : null;
+        }
+        if ($rules['yearly_from'] && $age >= $rules['yearly_from']) {
+            return $age;
+        }
+
+        return collect(array_keys($rules['tiers']))->filter(fn ($start) => $start <= $age)->last();
+    }
+
+    /** The age right after the bracket ends ("75-79" ends at 80). */
+    private static function bracketEnd(string $program, int $milestone): int
+    {
+        $rules = self::PROGRAMS[$program];
+        if ($rules['exact'] || $milestone >= ($rules['yearly_from'] ?? PHP_INT_MAX)) {
+            return $milestone + 1;
+        }
+
+        return collect(array_keys($rules['tiers']))->first(fn ($start) => $start > $milestone)
+            ?? ($rules['yearly_from'] ?? $milestone + 1);
+    }
+
+    /** "75-79", "99", "103" */
+    public static function bracketLabel(string $program, int $milestone): string
+    {
+        $last = self::bracketEnd($program, $milestone) - 1;
+
+        return $last === $milestone ? (string) $milestone : "{$milestone}-{$last}";
+    }
+
+    public static function amount(string $program, int $milestone): int
+    {
+        return self::PROGRAMS[$program]['tiers'][$milestone] ?? self::PROGRAMS[$program]['yearly_amount'];
+    }
+
+    public static function amountLabel(string $program, int $milestone): string
+    {
+        $label = '₱' . number_format(self::amount($program, $milestone), 2);
+
+        return self::PROGRAMS[$program]['plaque_at'] === $milestone ? $label . ' & plaque of recognition' : $label;
+    }
+
+    /** Catalog entry for an incentive slug, or null for any other service. */
+    public static function service(?string $slug): ?array
+    {
+        $program = self::programOf($slug);
+        if (!$program) {
+            return null;
+        }
+        $rules = self::PROGRAMS[$program];
+        $milestone = self::milestoneOf($slug);
+        $bracket = self::bracketLabel($program, $milestone);
+
+        return [
+            'title' => "{$rules['label']} ({$bracket} years old) - " . self::amountLabel($program, $milestone),
+            'description' => "One-time na cash incentive mula sa {$rules['source']} ({$rules['agency']}) para sa mga senior na edad {$bracket}. Ipapasa ito ng OSCA sa {$rules['agency']}, at aabisuhan ka sa schedule ng payout.",
+            'office' => 'OSCA Office',
+            'agency' => $rules['agency'],
+            'location' => null,
+            'requirements' => $rules['requirements'],
+        ];
+    }
+
+    // ---------------------------------------------------------------- what a senior can apply for
+
+    private static function taken(int $seniorId, string $slug): bool
+    {
+        return DB::table('service_applications')
+            ->where('senior_id', $seniorId)
+            ->where('service_slug', $slug)
+            ->where('step_status', '!=', self::REJECTED)
+            ->exists();
+    }
+
+    /** The milestone this senior can apply for now in one program, or null. */
+    public static function claimableIn(string $program, ?object $senior): ?int
+    {
+        if (!$senior || ($senior->status ?? null) !== 'Approved' || !($senior->active ?? 1) || !empty($senior->is_deceased)) {
+            return null;
+        }
+
+        $age = self::ageOf($senior);
+        $current = self::bracketFor($program, $age);
+        if ($current && !self::taken($senior->id, self::slug($program, $current))) {
+            return $current;
+        }
+
+        // ECAP: the next milestone can be applied for months before the birthday.
+        $monthsBefore = self::PROGRAMS[$program]['apply_months_before'];
+        if ($monthsBefore && !empty($senior->birthdate) && isset(self::PROGRAMS[$program]['tiers'][$age + 1])) {
+            $nextBirthday = Carbon::parse($senior->birthdate)->addYears($age + 1);
+            if ($nextBirthday->lte(today()->addMonths($monthsBefore)) && !self::taken($senior->id, self::slug($program, $age + 1))) {
+                return $age + 1;
+            }
+        }
+
+        return null;
+    }
+
+    /** program => milestone, for every program this senior can apply for now. */
+    public static function claimable(?object $senior): array
+    {
+        return collect(array_keys(self::PROGRAMS))
+            ->mapWithKeys(fn ($program) => [$program => self::claimableIn($program, $senior)])
+            ->filter()
+            ->all();
+    }
+
+    /** Catalog entries (slug => service) for the Services page. */
+    public static function catalogFor(?object $senior): array
+    {
+        $catalog = [];
+        foreach (self::claimable($senior) as $program => $milestone) {
+            $slug = self::slug($program, $milestone);
+            $catalog[$slug] = self::service($slug) + ['eligible' => true, 'ineligible_reason' => null];
+        }
+
+        return $catalog;
+    }
+
+    /** What the pop-up lists, or null when there is nothing to apply for. */
+    public static function popupFor(?object $senior): ?array
+    {
+        $claimable = self::claimable($senior);
+        if (!$claimable) {
+            return null;
+        }
+
+        $age = self::ageOf($senior);
+
+        return [
+            'items' => collect($claimable)->map(fn ($milestone, $program) => [
+                'slug' => self::slug($program, $milestone),
+                'label' => self::PROGRAMS[$program]['label'],
+                'agency' => self::PROGRAMS[$program]['agency'],
+                'bracket' => self::bracketLabel($program, $milestone),
+                'amount' => self::amountLabel($program, $milestone),
+                'upcoming' => $milestone > $age,
+            ])->values()->all(),
+            'is_birthday' => !empty($senior->birthdate) && Carbon::parse($senior->birthdate)->isBirthday(today()),
+        ];
+    }
+
+    /** program => rows of every bracket and where this senior stands on it. */
+    public static function ladderFor(object $senior): array
+    {
+        $age = self::ageOf($senior);
+        $claimable = self::claimable($senior);
+        $statuses = DB::table('service_applications')
+            ->where('senior_id', $senior->id)
+            ->where(fn ($q) => collect(self::PROGRAMS)->each(fn ($program) => $q->orWhere('service_slug', 'like', $program['prefix'] . '%')))
+            ->orderBy('id')
+            ->get(['service_slug', 'step_status'])
+            ->pluck('step_status', 'service_slug');
+
+        $ladders = [];
+        foreach (self::PROGRAMS as $key => $rules) {
+            // The brackets, plus each yearly age that is current or was applied for.
+            $milestones = array_keys($rules['tiers']);
+            if ($rules['yearly_from'] && $age >= $rules['yearly_from']) {
+                $milestones[] = $age;
+            }
+            foreach ($statuses->keys() as $slug) {
+                if (self::programOf($slug) === $key) {
+                    $milestones[] = self::milestoneOf($slug);
+                }
+            }
+            $milestones = array_unique($milestones);
+            sort($milestones);
+
+            $rows = array_map(fn ($milestone) => self::ladderRow($key, $milestone, self::bracketLabel($key, $milestone), $age, $claimable[$key] ?? null, $statuses), $milestones);
+            if ($rules['yearly_from'] && $age < $rules['yearly_from']) {
+                $rows[] = self::ladderRow($key, $rules['yearly_from'], $rules['yearly_from'] . '+', $age, null, $statuses);
+            }
+            $ladders[$key] = $rows;
+        }
+
+        return $ladders;
+    }
+
+    private static function ladderRow(string $program, int $milestone, string $ageLabel, int $age, ?int $claimable, Collection $statuses): array
+    {
+        $status = $statuses[self::slug($program, $milestone)] ?? null;
+        $state = match (true) {
+            $milestone === $claimable => 'Available',
+            $status === self::CLAIMED => 'Claimed',
+            $status === self::SCHEDULED => 'Scheduled',
+            in_array($status, self::IN_PROCESS, true) => 'In progress',
+            $milestone > $age => 'Not yet',
+            default => 'Not claimed',
+        };
+
+        return ['age' => $ageLabel, 'amount' => self::amountLabel($program, $milestone), 'state' => $state];
+    }
+
+    // ---------------------------------------------------------------- OSCA list (decision support)
+
+    /**
+     * Seniors who can apply now (with the ones whose bracket is ending soon), seniors who can apply
+     * early (ECAP), and every incentive application.
+     */
+    public static function report(array $filters = []): Collection
+    {
+        $programs = !empty($filters['program']) && isset(self::PROGRAMS[$filters['program']])
+            ? [$filters['program']]
+            : array_keys(self::PROGRAMS);
+        $barangayId = $filters['barangay_id'] ?? null;
+        $search = trim((string) ($filters['search'] ?? ''));
+        $seniorColumns = ['seniors.id', 'seniors.first_name', 'seniors.last_name', 'seniors.birthdate', 'seniors.age', 'seniors.osca_id_no', 'seniors.barangay_id', 'barangays.name as barangay_name'];
+        if (Schema::hasColumn('seniors', 'mobility_status')) {
+            $seniorColumns[] = 'seniors.mobility_status';
+        }
+        $hasPayout = self::ready();
+
+        $applications = DB::table('service_applications')
+            ->join('seniors', 'seniors.id', '=', 'service_applications.senior_id')
+            ->leftJoin('barangays', 'barangays.id', '=', 'seniors.barangay_id')
+            ->when($hasPayout, fn ($q) => $q->leftJoin('incentive_payout_batches as batches', 'batches.id', '=', 'service_applications.payout_batch_id'))
+            ->where(fn ($q) => collect($programs)->each(fn ($program) => $q->orWhere('service_applications.service_slug', 'like', self::PROGRAMS[$program]['prefix'] . '%')))
+            ->when($barangayId, fn ($q) => $q->where('seniors.barangay_id', $barangayId))
+            ->orderByDesc('service_applications.id')
+            ->get(array_merge($seniorColumns, [
+                'service_applications.id as application_id', 'service_applications.service_slug', 'service_applications.step_status',
+                'service_applications.reject_reason', 'service_applications.requirement_file_path', 'service_applications.requirement_file_name',
+            ], $hasPayout ? [
+                'service_applications.claimed_by', 'service_applications.representative_name', 'service_applications.endorsement_period',
+                'batches.title as batch_title', 'batches.payout_date', 'batches.payout_time', 'batches.venue',
+            ] : []));
+
+        $taken = $applications->where('step_status', '!=', self::REJECTED)
+            ->map(fn ($row) => $row->id . '|' . $row->service_slug)
+            ->flip();
+
+        $open = DB::table('seniors')
+            ->leftJoin('barangays', 'barangays.id', '=', 'seniors.barangay_id')
+            ->where('seniors.status', 'Approved')
+            ->where('seniors.active', 1)
+            ->where(fn ($q) => $q->whereNull('seniors.is_deceased')->orWhere('seniors.is_deceased', 0))
+            ->whereNotNull('seniors.birthdate')
+            ->whereDate('seniors.birthdate', '<=', today()->subYears(74)->toDateString())
+            ->when($barangayId, fn ($q) => $q->where('seniors.barangay_id', $barangayId))
+            ->get($seniorColumns)
+            ->flatMap(function ($senior) use ($programs, $taken) {
+                $senior->status = 'Approved';
+                $senior->active = 1;
+                $rows = [];
+                foreach ($programs as $program) {
+                    $milestone = self::claimableIn($program, $senior);
+                    if (!$milestone || isset($taken[$senior->id . '|' . self::slug($program, $milestone)])) {
+                        continue;
+                    }
+                    $row = clone $senior;
+                    $row->application_id = null;
+                    $row->service_slug = self::slug($program, $milestone);
+                    $row->step_status = null;
+                    $row->reject_reason = null;
+                    $rows[] = $row;
+                }
+
+                return $rows;
+            });
+
+        return $open->concat($applications)
+            ->map(function ($row) {
+                $program = self::programOf($row->service_slug);
+                $milestone = self::milestoneOf($row->service_slug);
+                $age = self::ageOf($row);
+                $row->program = $program;
+                $row->program_label = self::PROGRAMS[$program]['label'];
+                $row->agency = self::PROGRAMS[$program]['agency'];
+                $row->full_name = trim($row->first_name . ' ' . $row->last_name);
+                $row->current_age = $age;
+                $row->milestone = $milestone;
+                $row->bracket = self::bracketLabel($program, $milestone);
+                $row->amount_label = self::amountLabel($program, $milestone);
+                $row->files = self::filesOf($row->requirement_file_path ?? null, $row->requirement_file_name ?? null);
+                // The day the senior leaves this bracket: after it, an unclaimed one is lost.
+                $row->deadline = !empty($row->birthdate) ? Carbon::parse($row->birthdate)->addYears(self::bracketEnd($program, $milestone))->subDay() : null;
+                $row->bucket = match (true) {
+                    $row->step_status === null => $milestone > $age ? 'upcoming' : 'available',
+                    $row->step_status === self::CLAIMED => 'claimed',
+                    $row->step_status === self::SCHEDULED => 'scheduled',
+                    $row->step_status === self::ENDORSED => 'endorsed',
+                    $row->step_status === self::VERIFIED => 'verified',
+                    $row->step_status === self::REJECTED => 'rejected',
+                    default => 'pending',
+                };
+                $row->ending_soon = $row->bucket === 'available' && $row->deadline && $row->deadline->lte(today()->addDays(self::ENDING_SOON_DAYS));
+
+                return $row;
+            })
+            ->when($search !== '', fn ($rows) => $rows->filter(fn ($row) => stripos($row->full_name, $search) !== false))
+            ->when(!empty($filters['mobility']), fn ($rows) => $rows->filter(fn ($row) => ($row->mobility_status ?? null) === $filters['mobility']))
+            ->sortBy(fn ($row) => [
+                array_search($row->bucket, ['pending', 'verified', 'endorsed', 'scheduled', 'available', 'upcoming', 'rejected', 'claimed'], true),
+                $row->ending_soon ? 0 : 1,
+                $row->last_name,
+            ])
+            ->values();
+    }
+
+    /** Uploaded requirement files of an application: list of names. */
+    public static function filesOf($paths, $names = null): array
+    {
+        $decodedPaths = json_decode((string) $paths, true);
+        $decodedNames = json_decode((string) $names, true);
+        $files = is_array($decodedPaths) ? $decodedPaths : (!empty($paths) ? [$paths] : []);
+        $labels = is_array($decodedNames) ? $decodedNames : (!empty($names) ? [$names] : []);
+
+        return collect($files)->keys()->map(fn ($index) => $labels[$index] ?? basename((string) $files[$index]))->all();
+    }
+
+    /** Counts and the amount paid out so far, overall and per program. */
+    public static function outcomes(): object
+    {
+        $applications = DB::table('service_applications')
+            ->where(fn ($q) => collect(self::PROGRAMS)->each(fn ($program) => $q->orWhere('service_slug', 'like', $program['prefix'] . '%')))
+            ->get(['service_slug', 'step_status']);
+        $claimed = $applications->where('step_status', self::CLAIMED);
+        $amount = fn ($rows) => $rows->sum(fn ($row) => self::amount(self::programOf($row->service_slug), self::milestoneOf($row->service_slug)));
+
+        return (object) [
+            'claimed' => $claimed->count(),
+            'claimed_amount' => $amount($claimed),
+            'in_process' => $applications->whereIn('step_status', [...self::IN_PROCESS, self::SCHEDULED])->count(),
+            'rejected' => $applications->where('step_status', self::REJECTED)->count(),
+            'by_program' => collect(self::PROGRAMS)->map(fn ($rules, $key) => (object) [
+                'label' => $rules['label'],
+                'claimed' => $claimed->filter(fn ($row) => self::programOf($row->service_slug) === $key)->count(),
+                'claimed_amount' => $amount($claimed->filter(fn ($row) => self::programOf($row->service_slug) === $key)),
+            ])->all(),
+        ];
+    }
+
+    // ---------------------------------------------------------------- processing
+
+    /** True once the payout table and columns exist (run the SQL on hosts without artisan). */
+    public static function ready(): bool
+    {
+        return Schema::hasTable('incentive_payout_batches') && Schema::hasColumn('service_applications', 'payout_batch_id');
+    }
+
+    public static function quarterLabel(?Carbon $date = null): string
+    {
+        $date ??= now();
+
+        return $date->year . '-Q' . $date->quarter;
+    }
+
+    /**
+     * Moves one incentive application to the next step, logs it and tells the senior.
+     * Returns false when the application is not an incentive at the expected step.
+     */
+    private static function move(int $applicationId, array $from, string $to, string $note, array $extra = [], ?int $barangayId = null): ?object
+    {
+        $application = DB::transaction(function () use ($applicationId, $from, $to, $note, $extra, $barangayId) {
+            $application = DB::table('service_applications')
+                ->join('seniors', 'seniors.id', '=', 'service_applications.senior_id')
+                ->where('service_applications.id', $applicationId)
+                ->lockForUpdate()
+                ->first(['service_applications.*', 'seniors.barangay_id']);
+
+            if (!$application || !self::isIncentive($application->service_slug) || !in_array($application->step_status, $from, true)) {
+                return null;
+            }
+            if ($barangayId && (int) $application->barangay_id !== $barangayId) {
+                return null;
+            }
+
+            DB::table('service_applications')->where('id', $applicationId)->update(array_merge([
+                'step_status' => $to,
+                'status' => in_array($to, [self::CLAIMED, self::REJECTED], true) ? ($to === self::CLAIMED ? 'Completed' : 'Rejected') : 'Pending',
+                'updated_at' => now(),
+            ], $extra));
+            DB::table('service_application_status_logs')->insert([
+                'application_id' => $applicationId,
+                'from_step_status' => $application->step_status,
+                'to_step_status' => $to,
+                'changed_by' => session('admin_id'),
+                'note' => $note,
+                'created_at' => now(),
+            ]);
+
+            return $application;
+        });
+
+        return $application ?: null;
+    }
+
+    private static function tellSenior(object $application, string $status, string $message): void
+    {
+        Notification::notifySenior($application->senior_id, 'status_update', "Update sa Aplikasyon: {$application->service_name}", $message, route('senior.my_applications'), email: false);
+
+        $senior = DB::table('seniors')->where('id', $application->senior_id)->first();
+        if (!empty($senior?->email)) {
+            try {
+                $service = self::service($application->service_slug);
+                Mail::to($senior->email)->send(new ServiceApplicationUpdateMail($senior->first_name, $application->service_name, 'OSCA Office', $service['requirements'] ?? [], $status, $message));
+            } catch (\Throwable $e) {
+                Log::warning('Hindi naipadala ang incentive email sa senior #' . $senior->id . ': ' . $e->getMessage());
+            }
+        }
+    }
+
+    /** OSCA checked the requirements. */
+    public static function verify(int $applicationId): bool
+    {
+        $application = self::move($applicationId, [self::PENDING], self::VERIFIED, 'Requirements checked by OSCA');
+        if ($application) {
+            $agency = self::PROGRAMS[self::programOf($application->service_slug)]['agency'];
+            self::tellSenior($application, self::VERIFIED, "Na-verify na ng OSCA ang iyong mga requirements. Isasama ito sa listahang ipapasa sa {$agency}.");
+        }
+
+        return (bool) $application;
+    }
+
+    public static function reject(int $applicationId, string $reason): bool
+    {
+        $application = self::move($applicationId, [self::PENDING, self::VERIFIED, self::ENDORSED], self::REJECTED, 'Dahilan: ' . $reason, ['reject_reason' => $reason]);
+        if ($application) {
+            self::tellSenior($application, self::REJECTED, "Hindi naaprubahan ang iyong aplikasyon. Dahilan: {$reason} Puwede kang mag-apply ulit kapag naayos na.");
+        }
+
+        return (bool) $application;
+    }
+
+    /** Puts every verified application of a program on this quarter's list to the agency. Returns how many. */
+    public static function endorse(string $program): int
+    {
+        $period = self::quarterLabel();
+        $agency = self::PROGRAMS[$program]['agency'];
+        $ids = DB::table('service_applications')
+            ->where('service_slug', 'like', self::PROGRAMS[$program]['prefix'] . '%')
+            ->where('step_status', self::VERIFIED)
+            ->pluck('id');
+
+        $done = 0;
+        foreach ($ids as $id) {
+            $application = self::move((int) $id, [self::VERIFIED], self::ENDORSED, "Included in the {$period} list to the {$agency}", [
+                'endorsed_at' => now(),
+                'endorsement_period' => $period,
+            ]);
+            if ($application) {
+                self::tellSenior($application, self::ENDORSED, "Naipasa na ng OSCA ang iyong aplikasyon sa {$agency}. Aabisuhan ka kapag may schedule na ang payout.");
+                $done++;
+            }
+        }
+
+        return $done;
+    }
+
+    /**
+     * Creates a payout batch and schedules every endorsed application of the program in it
+     * (only one barangay when given). Returns [batch id, how many were scheduled].
+     */
+    public static function schedulePayout(array $data): array
+    {
+        $program = $data['program'];
+        $batchId = DB::table('incentive_payout_batches')->insertGetId([
+            'program' => $program,
+            'title' => $data['title'],
+            'payout_date' => $data['payout_date'],
+            'payout_time' => $data['payout_time'] ?? null,
+            'venue' => $data['venue'],
+            'mode' => $data['mode'],
+            'barangay_id' => $data['barangay_id'] ?? null,
+            'notes' => $data['notes'] ?? null,
+            'created_by' => session('admin_id'),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $ids = DB::table('service_applications')
+            ->join('seniors', 'seniors.id', '=', 'service_applications.senior_id')
+            ->where('service_applications.service_slug', 'like', self::PROGRAMS[$program]['prefix'] . '%')
+            ->where('service_applications.step_status', self::ENDORSED)
+            ->when($data['barangay_id'] ?? null, fn ($q, $barangayId) => $q->where('seniors.barangay_id', $barangayId))
+            ->pluck('service_applications.id');
+
+        $when = Carbon::parse($data['payout_date'])->format('F d, Y') . (!empty($data['payout_time']) ? ', ' . $data['payout_time'] : '');
+        $how = match ($data['mode']) {
+            'house_to_house' => 'Ihahatid ito sa inyong bahay',
+            'digital' => 'Ipapadala ito sa inyong bank o e-wallet account',
+            default => 'Kunin ito sa ' . $data['venue'],
+        };
+        $scheduled = collect();
+        foreach ($ids as $id) {
+            $application = self::move((int) $id, [self::ENDORSED], self::SCHEDULED, "Payout: {$data['title']}", ['payout_batch_id' => $batchId]);
+            if ($application) {
+                self::tellSenior($application, self::SCHEDULED, "May schedule na ang payout: {$when}. {$how}. Dalhin ang orihinal na OSCA ID. Kung representative ang kukuha, dalhin ang authorization letter, ID ng representative, at recent photo mo na may petsa ngayon.");
+                $scheduled->push($application);
+            }
+        }
+
+        $scheduled->groupBy('barangay_id')->each(function ($group, $barangayId) use ($data, $when) {
+            if ($barangayId) {
+                Notification::notifyBarangayAdmins(
+                    (int) $barangayId,
+                    'incentive_ready',
+                    self::PROGRAMS[$data['program']]['label'] . ' payout scheduled',
+                    "{$group->count()} senior(s) from your barangay are in the payout on {$when} ({$data['venue']}). Confirm each claim once received.",
+                    route('barangay.applications', ['stage' => self::SCHEDULED])
+                );
+            }
+        });
+
+        return [$batchId, $scheduled->count()];
+    }
+
+    /** Records that the incentive was received, by the senior or a representative. A barangay can only do its own seniors. */
+    public static function recordClaim(int $applicationId, string $validatedBy, string $claimedBy = 'senior', ?string $representative = null, ?string $relation = null, ?int $barangayId = null): bool
+    {
+        $by = $claimedBy === 'representative' ? "representative {$representative}" . ($relation ? " ({$relation})" : '') : 'the senior';
+        $extra = self::ready() ? [
+            'claimed_at' => now(),
+            'claimed_by' => $claimedBy === 'representative' ? 'representative' : 'senior',
+            'representative_name' => $claimedBy === 'representative' ? $representative : null,
+            'representative_relation' => $claimedBy === 'representative' ? $relation : null,
+        ] : [];
+        $application = self::move($applicationId, [self::SCHEDULED, 'Ready for Pickup'], self::CLAIMED, "Received by {$by}. Recorded by {$validatedBy}", $extra, $barangayId);
+        if ($application) {
+            self::tellSenior($application, self::CLAIMED, 'Naitala na ang pagtanggap ng iyong incentive. Salamat!');
+        }
+
+        return (bool) $application;
+    }
+
+    /** Records a claim given before this system, so the senior is no longer asked to apply. */
+    public static function recordPastClaim(object $senior, string $program, int $milestone): int
+    {
+        $slug = self::slug($program, $milestone);
+        $applicationId = DB::table('service_applications')->insertGetId([
+            'senior_id' => $senior->id,
+            'service_slug' => $slug,
+            'service_name' => self::service($slug)['title'],
+            'status' => 'Completed',
+            'step_status' => self::CLAIMED,
+            'applied_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('service_application_status_logs')->insert([
+            'application_id' => $applicationId,
+            'from_step_status' => null,
+            'to_step_status' => self::CLAIMED,
+            'changed_by' => session('admin_id'),
+            'note' => 'Recorded by the OSCA Office: already claimed before',
+            'created_at' => now(),
+        ]);
+
+        return $applicationId;
+    }
+
+    /** Rows for a printed list: a quarter's endorsement to an agency, or one payout batch. */
+    public static function listRows(array $filters): Collection
+    {
+        return DB::table('service_applications')
+            ->join('seniors', 'seniors.id', '=', 'service_applications.senior_id')
+            ->leftJoin('barangays', 'barangays.id', '=', 'seniors.barangay_id')
+            ->when($filters['program'] ?? null, fn ($q, $program) => $q->where('service_applications.service_slug', 'like', self::PROGRAMS[$program]['prefix'] . '%'))
+            ->when($filters['period'] ?? null, fn ($q, $period) => $q->where('service_applications.endorsement_period', $period)->where('service_applications.step_status', '!=', self::REJECTED))
+            ->when($filters['batch_id'] ?? null, fn ($q, $batchId) => $q->where('service_applications.payout_batch_id', $batchId))
+            ->orderBy('barangays.name')
+            ->orderBy('seniors.last_name')
+            ->orderBy('seniors.first_name')
+            ->get([
+                'service_applications.id', 'service_applications.service_slug', 'service_applications.step_status',
+                'service_applications.claimed_by', 'service_applications.representative_name',
+                'seniors.first_name', 'seniors.middle_name', 'seniors.last_name', 'seniors.birthdate', 'seniors.age',
+                'seniors.osca_id_no', 'seniors.gender', 'barangays.name as barangay_name',
+                ...(Schema::hasColumn('seniors', 'mobility_status') ? ['seniors.mobility_status'] : []),
+            ])
+            ->map(function ($row) {
+                $program = self::programOf($row->service_slug);
+                $milestone = self::milestoneOf($row->service_slug);
+                $row->full_name = trim("{$row->last_name}, {$row->first_name} " . ($row->middle_name ?? ''));
+                $row->current_age = self::ageOf($row);
+                $row->bracket = self::bracketLabel($program, $milestone);
+                $row->amount = self::amount($program, $milestone);
+                $row->amount_label = self::amountLabel($program, $milestone);
+
+                return $row;
+            });
+    }
+
+    /**
+     * Seniors to tell this month: those entering a bracket (provincial, municipal) and those six months
+     * before an ECAP age, who have not applied yet. Rows: senior id, barangay, program, milestone.
+     */
+    public static function reachingThisMonth(): Collection
+    {
+        $seniors = DB::table('seniors')
+            ->where('active', 1)
+            ->where('status', 'Approved')
+            ->where(fn ($q) => $q->whereNull('is_deceased')->orWhere('is_deceased', 0))
+            ->whereNotNull('birthdate')
+            ->get(['id', 'barangay_id', 'birthdate']);
+
+        $rows = collect();
+        foreach (self::PROGRAMS as $program => $rules) {
+            // ECAP is applied for ahead, so its notice goes out months before the birthday month.
+            $month = today()->addMonths($rules['apply_months_before']);
+            foreach ($seniors as $senior) {
+                $birthdate = Carbon::parse($senior->birthdate);
+                if ($birthdate->month !== $month->month) {
+                    continue;
+                }
+                $turning = $month->year - $birthdate->year;
+                if (self::bracketFor($program, $turning) !== $turning || self::taken($senior->id, self::slug($program, $turning))) {
+                    continue;
+                }
+                $rows->push((object) ['id' => $senior->id, 'barangay_id' => $senior->barangay_id, 'program' => $program, 'milestone' => $turning]);
+            }
+        }
+
+        return $rows;
+    }
+}

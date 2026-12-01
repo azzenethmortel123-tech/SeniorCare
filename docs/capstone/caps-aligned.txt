@@ -1,0 +1,455 @@
+SeniorCare: A Decision Support System for Senior Citizens Assistance Services
+(Revised so Chapters 1 to 3 match the flow of the developed system)
+
+NOTE TO THE GROUP (delete before submitting)
+- Chapter 1 and Chapter 3 are given in full. Paste them over the old ones.
+- Chapter 2 is unchanged except for the corrections listed under "CHAPTER 2 - CORRECTIONS ONLY".
+- Items in [brackets] still need your own data or source.
+- "LGU Admin" is now "LGU Roster Officer", the name used in the system.
+
+
+==========================================================================
+CHAPTER 1
+INTRODUCTION
+==========================================================================
+
+Information technology has changed how government offices deliver services. Records that were once kept on paper are now stored, searched and reported through computer systems, and local government units (LGUs) are increasingly expected to serve their constituents faster and with fewer errors [cite: DICT or DILG e-government source].
+
+Senior citizens are among those who depend most on these services. Republic Act No. 9994, or the Expanded Senior Citizens Act of 2010, grants senior citizens privileges and benefits such as discounts, health and social services, and the social pension. Republic Act No. 11916 later raised the social pension of indigent senior citizens to at least One Thousand Pesos (P1,000) a month. The Office of Senior Citizens Affairs (OSCA) in each municipality is responsible for registering senior citizens, issuing their IDs, keeping their records and helping them access these benefits.
+
+International studies highlight the importance of digital systems in improving efficiency in public service management. According to Liedgren et al. (2016), decision support systems help professionals evaluate cases systematically and support better decision-making while preserving their judgment. Nunes and Jannach (2017) add that the recommendations of such systems must be clearly explained so that users can understand and trust them.
+
+In the Municipality of Bansud, Oriental Mindoro, the OSCA works with barangay senior citizen presidents to serve a growing number of senior citizens across the municipality's barangays [insert number of registered seniors in Bansud and source]. Much of this work is still done manually: paper forms, handwritten masterlists and face-to-face inquiries. As a result, records are hard to update and retrieve, requests take long to process, and deciding who should receive assistance first depends largely on staff judgment rather than consistent criteria. Seniors in remote barangays must also travel to the municipal office just to ask about requirements, schedules or the status of their requests.
+
+At the national level, government reports from the Department of the Interior and Local Government (DILG, 2023) show that digital transformation in local government units helps improve efficiency by reducing paperwork and speeding up public service delivery. However, challenges such as limited resources, lack of technical training, and incomplete system implementation still affect many barangays in the Philippines.
+
+At the local level, barangays continue to face problems in handling senior citizen data due to manual processes. These include misplaced documents, slow processing of assistance requests, and difficulty in identifying qualified beneficiaries. Studies in local government systems (Garcia & Reyes, 2021) suggest that computerized systems can significantly improve accuracy, reduce workload, and enhance the delivery of public services.
+
+The OSCA works together with several offices in delivering senior citizen services. Barangay senior citizen presidents register and interview seniors in their barangay; the Senior Citizens Federation coordinates the barangays; the Municipal Social Welfare and Development Office (MSWDO) and the LGU handle the Social Pension roster and payout schedule; and the Municipal Treasurer's Office prepares the payroll and releases the funds. Because these offices pass records and lists to one another by hand, a single delay or error affects the whole process. As the number of senior citizens increases, this manual coordination becomes more time-consuming and harder to monitor.
+
+A Decision Support System (DSS) is a computer-based system that helps decision-makers analyze data and choose among options. Applied to senior citizen services, a DSS can rank beneficiaries using established criteria to help OSCA personnel identify those who should be prioritized for assistance, and it can check records for problems before they are approved or submitted.
+
+This study proposes SeniorCare: A Decision Support System for Senior Citizens Assistance Services, a web-based system for the OSCA of Bansud, Oriental Mindoro. The system provides online registration with identity checking, senior citizen records management, OSCA ID issuance tracking, quarterly health monitoring, service and incentive applications, documentary requirements validation, the quarterly Social Pension process from roster to payout, allowance releases, messaging, announcements, a help desk, and report generation.
+
+One of the key features of SeniorCare is its Decision Support System, which provides different functions to assist OSCA personnel in managing senior citizen assistance services and making informed decisions. These functions are beneficiary prioritization, Social Pension eligibility screening, health monitoring, incentive eligibility checking, registration validation, and masterlist data checking. The system evaluates recorded information, identifies qualified beneficiaries, flags cases that require attention, and explains the reasons behind each result. It also supports quarterly health monitoring by allowing senior citizens to submit a health update once every quarter, while authorized OSCA personnel can monitor flagged health records and print check-up recommendation letters for seniors who may need medical attention. The prioritization criteria and their weights must first be approved by the OSCA Head before they are used. The recommendations and results generated by the DSS serve only as a decision-support tool; the final review, selection, and approval of beneficiaries remain with authorized OSCA personnel.
+
+The Help Desk is designed to organize and manage concerns reported by senior citizens. Through the "Need help?" button on the landing page, login page or senior portal, a senior can file a concern even without logging in. The system creates a ticket with a unique number (for example, SC-123456) that the senior can use to track its status and the answers given. The Support Agent answers the ticket, and concerns that need an account override, such as a locked account, a forgotten password, a wrongly archived record or incorrect record details, are sent to the System Admin. A ticket moves from New to In Progress, With System Admin, and finally Resolved or Closed, and the senior is informed by email at each answer.
+
+The system also organizes senior citizen services through the assigned tasks of each user. The Barangay Admin registers seniors, sets their interview, approves or rejects their registration, confirms Indigenous People (IP) status, and records claims of assistance in the barangay. The Encoder encodes records individually or by bulk import, carries out archive requests, approves contact detail changes, and submits the masterlist and office reports to the LGU. The Head Admin (OSCA Head) issues OSCA IDs, manages services and incentives, schedules pension and allowance releases, monitors health records, and approves the DSS policy. The Federation President decides regular service applications, distributes release lists, and sends broadcasts to barangays. The MSWDO President sets the pension payout schedule and posts announcements. The LGU Roster Officer acknowledges masterlists, uploads the Social Pension roster, and prepares follow-up schedules for seniors who did not claim. The Treasurer's Office prints the payroll and records the release of funds. The Staff monitors records, applications, attendance and reports based on the access given by the Head Admin. The Support Agent answers help desk tickets, while the System Admin manages user accounts, security, settings, backups, and account overrides. With these different responsibilities, each user contributes to the proper operation of SeniorCare and helps make senior citizen services more organized and manageable.
+
+Overall, the SeniorCare system addresses the limitations of manual processes in managing senior citizen assistance services. Its main purpose is to serve as a Decision Support System that helps OSCA organize senior citizen records, monitor assistance applications and releases, and identify potential beneficiaries based on the program's requirements and qualifications. Through these functions, the system helps staff manage applications and records more easily, while allowing senior citizens to have better access to assistance services. It aims to reduce paperwork, minimize errors, improve record accuracy, and enhance the speed of service delivery, while the final decisions remain under the authority of OSCA personnel.
+
+
+Project Context
+
+The project entitled SeniorCare: A Decision Support System for Senior Citizens Assistance Services is a web-based system for the OSCA of Bansud, Oriental Mindoro. It manages senior citizen profiles, OSCA ID issuance, quarterly health records, service and incentive applications, the quarterly Social Pension release, allowance releases, documentary requirements, and reports.
+
+The main problem in the current process is that records and requests are handled on paper. Documents get misplaced, information is duplicated or outdated, and staff spend a long time searching for records and preparing reports. Beneficiaries for programs such as the Social Pension, allowances and incentives are chosen without a standard scoring method, so the order of assistance is hard to explain or verify. Seniors, especially those living far from the municipal office, have no easy way to ask about requirements or the status of their requests.
+
+The proposed system addresses these problems by providing a centralized database where authorized users can manage, update, and retrieve senior citizen records. The system follows five main processes:
+
+1. Registration and account. A senior registers online as a New member, a Transfer from another town, or a senior who already has an OSCA ID. New and transfer registrants fill out the form, take a selfie that passes an aliveness check, and upload a valid ID that the system reads to check the name and birthday. The registration goes to the Barangay Admin, who sets an interview and then approves or rejects it. Seniors who already have an OSCA ID are matched to their existing record through a code sent to the email on that record, or their Barangay Admin links the request to the record. After approval, the OSCA Head issues the OSCA ID number, and the Barangay Admin tells the senior that the ID is ready and marks it collected.
+
+2. Services and incentives. An approved senior applies for services and incentives from the portal. The system compares the requirements with the documents the senior has already saved, reuses them automatically, and asks only for what is missing. Uploaded images are checked for blur, darkness and readability. Regular services are decided by the Federation President, while incentive claims are verified by the OSCA Head, endorsed to the concerned agency through a printed quarterly list, scheduled for payout, and recorded as claimed by the senior or an authorized representative.
+
+3. Quarterly Social Pension. Two weeks before the release month, the system reminds the MSWDO and the LGU in the name of the OSCA Head. The LGU Roster Officer uploads the roster, which the system matches to OSCA records. The payout date is set by the MSWDO for LGU-funded releases, or agreed upon by the MSWDO and the LGU for DSWD-funded releases. The OSCA Head then reviews and schedules the release. The Treasurer's Office prints the payroll and prepares the funds, the Federation President distributes the lists per barangay, and the Barangay Admin records who claimed and who did not show up. The LGU then prepares follow-up schedules for no-shows and the final report.
+
+4. Records and reports. The Barangay Admin reports seniors who are deceased or transferred with a photo of the proof, and the Encoder carries out the archiving. Archived seniors can no longer log in but may file a concern through the help desk. The Encoder submits the masterlist and monthly office reports to the LGU, which acknowledges them or returns them with remarks. The OSCA Head, Encoder and MSWDO post announcements that reach seniors and officers at once through the portal and email.
+
+5. Help desk. Seniors file concerns through the "Need help?" button, the Support Agent answers them, and concerns that need an override are sent to the System Admin.
+
+The system includes a Decision Support System that evaluates senior citizens based on approved prioritization criteria and generates priority scores, priority levels and rankings to assist OSCA personnel in identifying beneficiaries who may require assistance first. These rankings are used when the OSCA Head creates an allowance release, which may be given to all eligible seniors, to a limited number of top-ranked seniors, or to verified Indigenous People only. Aside from beneficiary prioritization, the DSS supports Social Pension screening by checking the qualifications of senior citizens and listing the reasons why a senior may not qualify. It provides health monitoring by flagging seniors with untreated illnesses and recommending a check-up. It monitors incentive eligibility by identifying seniors who may already apply based on their age bracket, those who may apply early for the National ECAP, and those whose application period ends within 60 days. It assists registration approval by checking the valid ID, the aliveness check, missing documents, and possible duplicate records or OSCA ID numbers. It also checks the masterlist for possible duplicates, missing birthdates, and records below 60 years old before submission to the LGU. These DSS functions provide OSCA personnel with organized information and recommendations to support their assessment and decision-making, while the final approval and selection of beneficiaries remain under the responsibility of OSCA personnel.
+
+The system allows senior citizens to submit applications, monitor their application status, update their health information, and communicate with OSCA personnel through messaging. Notifications are provided through the system portal and email to keep users informed about application updates, schedules, announcements and other notices. Every admin user also has a To-do list on the dashboard that shows pending tasks, and routine work such as daily database backups, reminders and monthly report notices is done automatically by the system.
+
+SeniorCare serves eleven types of users: Senior Citizens, Barangay Admin, Encoder, Head Admin (OSCA Head), Federation President, MSWDO President, LGU Roster Officer, Treasurer's Office, Staff, Support Agent, and System Admin. Each user is given access only to the functions relevant to their responsibilities.
+
+Each user role has specific responsibilities within the system:
+
+Senior Citizens register online, answer the quarterly health update, apply for services and incentives, upload and reuse their documents, track their applications and OSCA ID, read announcements, message the OSCA, request changes to their contact details, and file concerns through the help desk. The portal can be viewed in Tagalog or English.
+
+Barangay Admins handle the seniors of their own barangay. They register seniors, set interview dates, approve or reject registrations, verify accounts of seniors who already have an OSCA ID, confirm IP status, tell seniors when their OSCA ID is ready, report deceased or transferred seniors, record pension, allowance and incentive claims, record event attendance, and acknowledge Federation broadcasts.
+
+Encoders register seniors individually or through bulk import of existing records, upload documents to records, approve or reject contact detail changes, clear flagged duplicate records, carry out archive and restore requests, submit the masterlist and office reports to the LGU, post announcements, and create events for the approval of the OSCA Head.
+
+The Head Admin (OSCA Head) issues OSCA IDs; adds services and their requirements; verifies, endorses, schedules and records incentive claims; reviews the pension roster and schedules releases; creates allowance releases using DSS rankings; submits no-show schedules to the LGU; approves events; posts announcements; monitors health records and prints health letters; approves the DSS policy; and manages Encoder and Staff accounts, including the access given to Staff.
+
+The Federation President decides regular (non-incentive) service applications, asks seniors for missing documents, tracks OSCA ID handoffs per barangay, receives barangay reports on deceased and transferred seniors, distributes pension and allowance lists to barangays, consolidates no-show reports, forwards approved events, and sends broadcasts to Barangay Admins.
+
+The MSWDO President views the senior list reports and program catalog and outcomes, sets or agrees on the Social Pension payout date, and posts announcements to seniors and officers.
+
+The LGU Roster Officer acknowledges or returns the masterlists submitted by the Encoder, uploads the Social Pension roster, proposes or accepts payout dates for DSWD-funded releases, creates follow-up schedules for seniors who did not claim, prepares the final report, and marks office reports from OSCA as received.
+
+The Treasurer's Office views upcoming payouts, prints the payroll, and records when the funds are released.
+
+Staff members view records, monitor applications, record releases and claims, keep event attendance and the logbook, and print assigned reports. Their access to health records, documents and masterlist printing depends on the permissions granted by the Head Admin. They cannot approve registrations, change pension records, or set DSS priorities.
+
+The Support Agent answers help desk tickets, writes internal notes, and sends concerns that need an override to the System Admin.
+
+The System Admin creates and manages accounts of all admin users and Barangay Admins, resets passwords, unlocks locked accounts, handles escalated help desk tickets, and manages system health, the audit log, email templates and mail settings, notification and security settings, database backups, and maintenance mode.
+
+The system supports OSCA decision-making and does not replace it. All final decisions on assistance remain with the authorized OSCA personnel.
+
+
+Purpose and Description
+
+The purpose of this study is to develop a web-based decision support system that will improve the management of senior citizen assistance services. The proposed system aims to reduce manual work, improve data accuracy, and provide a more convenient experience for senior citizens and administrators.
+
+The system is intended to simplify the process of registering seniors, monitoring assistance requests, organizing records, and prioritizing qualified beneficiaries. It will also help administrators retrieve records efficiently through a centralized database.
+
+Each administrator will have a dashboard with a To-do list of pending tasks, from which they can manage records, monitor requests, prioritize beneficiaries, and generate reports with selectable columns that can be printed or saved as PDF.
+
+The system will include secure login with password rules and account lockout after repeated failed attempts, senior citizen registration with ID reading and aliveness checking, OSCA ID issuance tracking, quarterly health monitoring, service and incentive applications, beneficiary prioritization, and report generation. It will also support the Social Pension release, allowance releases, and Provincial, Municipal, and National Elderly Cash Assistance Program (ECAP) incentives.
+
+For incentive applications, the system will show each senior the incentives available for their age. The Provincial Incentive (PSWDO) can be claimed once per age bracket starting at age 75, the Municipal Incentive (MSWDO) once per age bracket starting at age 85, and both can be claimed every year from age 101. The National ECAP (NCSC) is given at ages 80, 85, 90, 95 and 100, and can be applied for six months before the birthday. An application moves from Pending to Verified, Endorsed, Scheduled, and Claimed. The Head Admin verifies the submitted documents, endorses verified claims to the concerned agency through a printed quarterly list, schedules the payout batch, and records the senior or authorized representative who received the incentive.
+
+For regular services, the Head Admin adds each service and its requirements. A senior's application is accepted by the Federation President and moves through Processing, Forwarded or At the Mayor's Office, Ready for Pickup, and Claimed, or it is rejected with a reason.
+
+For the Social Pension, the system handles the whole quarterly process: the reminder to the MSWDO and LGU, the roster upload and matching, the payout date, the scheduling of the release, the payroll, the recording of claims and no-shows, the follow-up schedules, and the final report.
+
+Aside from beneficiary prioritization, the Decision Support System provides additional functions to assist OSCA personnel in evaluating senior citizen information. Social Pension screening checks whether a senior citizen meets the required conditions based on age, a verified interview assessment, frailty, sickness or disability, the absence of a permanent income, the absence of regular family support, the absence of another pension, and inclusion in the official Social Pension roster. The system identifies unmet requirements and displays the reasons why an applicant may not qualify.
+
+The DSS also supports health monitoring by flagging seniors with untreated illnesses or health records that require attention, and the Head Admin can print a check-up recommendation letter for them. For incentive programs, the system identifies senior citizens who may already apply based on their age bracket, those who may apply early for ECAP, and those whose application period ends within 60 days. These results appear in the To-do lists and reports of the Head Admin and Barangay Admin so that they can help these seniors apply on time.
+
+The system also supports registration validation and masterlist checking. During registration, it reads the uploaded valid ID to check the senior's name, birthdate and age, requires a selfie that passes an aliveness check, and identifies possible duplicate records, duplicate OSCA ID numbers and incomplete documentary requirements. Before the masterlist is submitted to the LGU, the system identifies possible duplicate records, missing birthdates, and records showing ages below 60. These validation functions help authorized personnel review and correct records before approval or submission.
+
+The system will provide a centralized platform for managing senior citizen records, assistance programs, documentary requirements, beneficiary prioritization, and reports. By automating these processes, the system will help reduce errors, improve efficiency in public service operations, and provide a more organized approach to managing senior citizen assistance services.
+
+
+Objectives
+
+The OSCA of Bansud has long managed senior citizen services through manual processes. As the number of senior citizens grows, staff find it harder to keep records organized, process requests quickly and decide fairly who should receive assistance first.
+
+General Objective.
+To design, develop, and evaluate a web-based Decision Support System that improves the management of senior citizen assistance services in Bansud, Oriental Mindoro through organized records management, assistance monitoring, and beneficiary prioritization.
+
+Specific Objectives.
+Specifically, the study aims to:
+1. Understand how the current senior citizen assistance process of the OSCA of Bansud operates;
+2. Determine the problems encountered in the current manual process;
+3. Develop a web application that will:
+3.1 register and maintain senior citizen records, including identity verification, OSCA ID issuance, personal information, quarterly health status, assistance history, and the archiving of deceased or transferred seniors;
+3.2 manage assistance programs and requests, including regular services, the quarterly Social Pension release, allowance releases, and Provincial, Municipal, and National Elderly Cash Assistance Program (ECAP) incentives;
+3.3 validate and track the documentary requirements submitted by beneficiaries, including the reuse of documents already submitted;
+3.4 apply a Decision Support System (DSS) that evaluates senior citizen information using approved criteria, generates beneficiary priority scores and rankings, screens applicants based on Social Pension requirements, identifies health monitoring concerns and incentive eligibility, and supports registration and masterlist validation, while leaving all final decisions to authorized OSCA personnel;
+3.5 provide a messaging feature that allows senior citizens to communicate with OSCA personnel regarding their concerns and inquiries, and a help desk where concerns can be filed and tracked through a ticket number;
+3.6 provide e-services for senior citizens, including online registration, online applications and application tracking, with notifications through the system portal and email;
+3.7 generate reports for OSCA, barangay, MSWDO and LGU use; and
+3.8 provide role-based access for Senior Citizens, Barangay Admin, Encoder, Head Admin (OSCA Head), Federation President, MSWDO President, LGU Roster Officer, Treasurer's Office, Staff, Support Agent, and System Admin;
+4. Contribute to the United Nations Sustainable Development Goals (SDGs) by:
+4.1 Supporting SDG 3 - Good Health and Well-being by providing a centralized system for monitoring the quarterly health status of senior citizens, flagging those who may need a check-up, and managing assistance services that support their well-being;
+4.2 Contributing to SDG 10 - Reduced Inequalities by improving access to assistance services for senior citizens. The system provides information on the documentary requirements needed for the services, allows seniors to apply and follow up online, and gives priority to those with greater need, including verified Indigenous People;
+4.3 Contributing to SDG 11 - Sustainable Cities and Communities by enhancing the management and delivery of senior citizen services within the barangays, OSCA and partner offices. The system serves as a central repository for records, prioritizes beneficiaries, monitors assistance services, provides notifications, and generates reports to improve organized community service delivery.
+5. Determine whether the developed SeniorCare system is useful to its intended users, particularly senior citizens and OSCA personnel;
+6. Evaluate the perceived usefulness and user acceptance of the developed SeniorCare system among senior citizens and OSCA personnel using the Technology Acceptance Model 3 (TAM 3); and
+7. Provide an implementation plan for the proposed system.
+
+
+Scope and Limitations
+
+The Office of the Senior Citizens Affairs (OSCA) has long relied on manual processes in delivering its services. This section outlines the study's scope and limitations.
+
+Scope. The proposed SeniorCare: A Decision Support System for Senior Citizens Assistance Services is designed to improve the management of senior citizen records and assistance programs. The system covers online registration and identity checking, senior citizen profiling, OSCA ID issuance tracking, quarterly health status monitoring, beneficiary prioritization, records management, and report generation.
+
+The system supports the management of assistance programs, including regular services, the Social Pension Program, allowance releases, and Provincial, Municipal, and National Elderly Cash Assistance Program (ECAP) incentives. It enables authorized users to manage senior citizen records, monitor assistance requests, verify documentary requirements, process incentive claims, schedule payouts, record claims and no-shows, and identify priority beneficiaries based on established qualifications and conditions. It also provides a centralized database for efficient storage, retrieval, and updating of senior citizen information.
+
+The system is intended to be accessed by eleven types of users: Senior Citizens, Barangay Admin, Encoder, Head Admin (OSCA Head), Federation President, MSWDO President, LGU Roster Officer, Treasurer's Office, Staff, Support Agent, and System Admin. Each user will have specific functions and access permissions based on their assigned role. The system includes secure authentication, senior citizen registration, assistance applications and monitoring, beneficiary prioritization, messaging, a help desk, announcements, notifications through the portal and email, dashboard To-do lists, automatic daily backups and reminders, and report generation.
+
+The DSS covers beneficiary prioritization, Social Pension screening, health monitoring alerts, incentive eligibility checking, registration validation, and masterlist data checking. Beneficiary prioritization uses available senior citizen records and the criteria approved by the OSCA Head to generate priority scores, priority levels (High, Medium, Low), rankings, and explanations for assistance programs such as General Aid, Medical Assistance, Food Assistance, Livelihood, and Shelter. The criteria include low income, no recorded pension, unmet need for the program's assistance, untreated illness, PWD status, age 80 and above, and an application waiting for 30 days or more. Seniors whose Indigenous People (IP) status has been verified by the Barangay Admin or Encoder are listed ahead of other seniors. The system identifies missing information that may affect the assessment and keeps assessment records for review by authorized personnel.
+
+The study focuses on the implementation of the proposed system for senior citizen assistance services in Bansud, Oriental Mindoro. The information used in the development of the proposed system was gathered through observation, questionnaires, surveys, and analysis of existing forms and documents from the concerned personnel and stakeholders.
+
+The expected deliverable of the project is a web-based SeniorCare system that provides senior citizen registration and profiling, OSCA ID tracking, assistance program management, beneficiary prioritization, documentary requirements validation, quarterly health status monitoring, the Social Pension and allowance release process, records management, application tracking, messaging, a help desk, portal and email notifications, and report generation. The system will also support the verification, endorsement, payout scheduling, and recording of incentive claims.
+
+Limitations. The study is limited to the management of senior citizen assistance services and related records. The system does not include healthcare diagnosis, the actual handling of cash, or other unrelated government services. The payroll and fund release are recorded in the system, but the funds themselves are handled by the Treasurer's Office outside the system.
+
+The effectiveness and accessibility of the system may depend on internet connectivity and available computer resources. The Decision Support System provides recommendations based on the available senior citizen records and approved prioritization criteria. The system does not independently approve or deny assistance, as final decisions remain with authorized OSCA personnel.
+
+The system's DSS results depend on the accuracy and completeness of the information stored in the senior citizen records. Missing or incorrect information regarding income, pension, health condition, disability, age, assistance history, and verified IP status may affect the generated assessments and rankings.
+
+The system uses portal and email notifications. SMS notifications are not included in the current version and are left for future development. Seniors without an email address are reached by phone or through their Barangay Admin. Some system activities depend on the available hosting environment and its limitations; for example, automatic tasks such as backups and reminders run when an administrator first opens the system each day instead of at a fixed time. In addition, the reading of identification documents may produce inaccurate results when submitted images are unclear or blurry; therefore, uncertain results must be reviewed by authorized personnel, who check the original ID during the interview.
+
+System testing and evaluation will only be conducted among selected senior citizens, barangay senior citizen presidents, and OSCA personnel.
+
+
+SIGNIFICANCE OF THE STUDY
+
+The proposed SeniorCare: A Decision Support System for Senior Citizens Assistance Services is significant because it aims to improve the management of senior citizen assistance services through a centralized and organized system for managing records, assistance programs, beneficiary prioritization, and related services. The study may benefit the following:
+
+Senior Citizens. They are the primary end-users and beneficiaries of the system. They can register online, apply for services and incentives, reuse documents they have already submitted, view the status of their applications and OSCA ID, complete the quarterly health update, receive announcements, message the OSCA, and file concerns through the help desk without traveling to the municipal office.
+
+Barangay Senior Citizen Admins / Presidents. They will benefit from a list of their barangay's seniors and a To-do list of pending tasks, allowing them to register and interview seniors, decide registrations, confirm IP status, report deceased or transferred seniors, and record claims of assistance at the community level.
+
+Encoder. Encoders will benefit from a structured digital entry interface that allows them to register senior citizens individually or through bulk import, update records, correct flagged information, carry out archive requests, and submit the masterlist and scheduled reports to the LGU. These functions will help minimize manual paperwork, reduce data redundancy, and improve the accuracy of senior citizen records.
+
+Head Admin. The Head Admin will benefit from centralized management of senior citizen records, OSCA IDs, services, incentive claims, pension and allowance releases, announcements, events, and reports. The system will also provide decision-support rankings, Social Pension screening, health monitoring flags, and incentive eligibility lists to support the Head Admin in making informed decisions.
+
+OSCA Staff. Staff members will benefit from organized access to records, application monitoring, release records, attendance records, logbooks, and reports, within the access given by the Head Admin.
+
+Federation of Senior Citizens. The Federation President will benefit from organized coordination with the barangays through service application processing, distribution of release lists, broadcasts, and tracking of OSCA ID handoffs.
+
+MSWDO, LGU Bansud and the Municipal Treasurer's Office. These offices will benefit from organized senior citizen reports, a shared and traceable process for the Social Pension roster, payout schedule, payroll and fund release, and the online submission and acknowledgment of masterlists and office reports.
+
+System Admin and Support Agent. They will benefit from centralized account management, security settings, audit logs, backups, and a help desk where senior concerns are recorded, answered and tracked.
+
+Proponents. The study will provide the proponents with practical experience in system analysis, design, development, database management, and implementation. It will also enhance their technical, analytical, and problem-solving skills.
+
+Future Researchers. Potential researchers, system developers, and academic institutions will benefit from the findings, system design, and baseline data produced by this study, which can serve as a reference for future web-based decision support systems and public sector service automation projects.
+
+
+Definition of Terms
+
+To ensure an in-depth comprehension of the concepts used in this study, the following operational and conceptual definitions are provided:
+
+Aliveness Check. This term refers to the camera check during registration that confirms that the selfie is taken from a live person and not from a photo.
+
+Allowance Release. This term refers to a release of financial aid (ayuda) created by the Head Admin, which may be given to all eligible seniors, to a limited number of top-ranked seniors, or to verified Indigenous People only.
+
+Archive Request. This term refers to the report of a Barangay Admin that a senior has died or transferred, which the Encoder carries out by archiving the record.
+
+Barangay Admin. This term refers to the barangay senior citizen president who registers and interviews seniors in the barangay, approves or rejects their registration, confirms IP status, and records claims of assistance.
+
+Beneficiary Prioritization. This term refers to the process performed by the Decision Support System in evaluating senior citizen records using approved criteria, generating priority scores, levels and rankings, and recommending beneficiaries for assistance based on their recorded needs and qualifications.
+
+Decision Support System (DSS). This term refers to the part of the system that analyzes senior citizen information using approved criteria to generate scores, rankings, eligibility results, flags and recommendations that assist authorized OSCA personnel. It supports decision-making but does not replace the final judgment of authorized personnel.
+
+Documentary Requirements. This term refers to the documents submitted by senior citizens for the verification and processing of their requested services. Documents already saved in a senior's account are reused for later applications.
+
+ECAP (Expanded Centenarian and Octogenarian Cash Assistance Program). This term refers to the national cash gift from the National Commission of Senior Citizens (NCSC) given at ages 80, 85, 90, 95 and 100.
+
+E-Services. This term pertains to the online features of the system for senior citizens, allowing them to register, apply for assistance, view the status of their requests, update their health information, and submit required documents.
+
+Encoder. This term refers to the OSCA user who registers senior citizen records individually or by bulk import, approves contact detail changes, carries out archive requests, and submits the masterlist and office reports to the LGU.
+
+Federation President. This term refers to the president of the Senior Citizens Federation who decides regular service applications, distributes release lists to barangays, and sends broadcasts to Barangay Admins.
+
+Head Admin. This term refers to the OSCA Head who issues OSCA IDs, manages services and incentives, schedules pension and allowance releases, monitors health records, approves events and the DSS policy, and manages staff access.
+
+Help Desk Ticket. This term refers to a concern filed by a senior through the "Need help?" button, identified by a unique ticket number that the senior can use to track its status.
+
+LGU Roster Officer. This term refers to the LGU user who acknowledges submitted masterlists, uploads the Social Pension roster, prepares follow-up schedules for seniors who did not claim, and prepares the final pension report.
+
+Messaging Feature. This refers to the system feature that allows senior citizens to communicate with OSCA personnel regarding their concerns and inquiries about assistance programs and services.
+
+MSWDO President. This term refers to the user from the Municipal Social Welfare and Development Office who sets or agrees on the Social Pension payout date, views program reports, and posts announcements.
+
+OSCA. This term pertains to the Office of Senior Citizens Affairs in charge of managing and monitoring the records of senior citizens, verifying beneficiaries, and overseeing the assistance programs they availed.
+
+OSCA ID. This term refers to the identification card and number issued by the OSCA Head to an approved senior citizen.
+
+Pension Roster. This term refers to the official list of Social Pension beneficiaries uploaded by the LGU Roster Officer for a quarterly release.
+
+Provincial Incentive Program. This term refers to the cash incentive from the Provincial Social Welfare and Development Office (PSWDO), claimable once per age bracket from age 75.
+
+Municipal Incentive Program. This term refers to the cash incentive from the MSWDO of Bansud, claimable once per age bracket from age 85.
+
+SeniorCare. This term refers to the web-based Decision Support System designed to assist in managing senior citizen assistance services, including registration, profiling, document verification, assistance monitoring, beneficiary prioritization, records management, and report generation.
+
+Senior Citizens. This term refers to residents of Bansud aged 60 and above who are the primary end-users and beneficiaries of the system.
+
+Social Pension. This term refers to the monthly stipend for indigent senior citizens under Republic Act No. 11916, released quarterly and managed through the system.
+
+Staff. This term refers to the OSCA user who views records, monitors applications, records releases, keeps event attendance, and prints reports, within the access granted by the Head Admin.
+
+Support Agent. This term refers to the user who answers help desk tickets and sends concerns that need an override to the System Admin.
+
+System Admin. This term refers to the user who manages accounts, security, settings, backups, and account overrides such as unlocking accounts and resetting passwords.
+
+To-do List. This term refers to the list of pending tasks shown on each admin's dashboard.
+
+Treasurer's Office. This term refers to the user from the Municipal Treasurer's Office who prints the pension payroll and records the release of funds.
+
+Future Researcher. This term refers to the potential researchers, developers, or programmers interested in using this project's design and files for future modifications or enhancements.
+
+
+==========================================================================
+CHAPTER 2 - CORRECTIONS ONLY (the rest stays as written)
+==========================================================================
+
+1. Foreign Literature, first paragraph: "Nordin et al. (2021)" -> "Nordin et al. (2022)", to match the reference list. Same fix in the synthesis table.
+
+2. Foreign Literature, Ruiz-Ortega paragraph and synthesis table: "Ruň-Ortega" / "Ruñ-Ortega" -> "Ruíz-Ortega".
+
+3. Local Studies and synthesis table: "Te and Rivera (2017)" -> "Te and Rivera (2022)", to match the reference list.
+
+4. Synthesis table, Pogach (2020), "Response for SeniorCare" column, replace with:
+   SeniorCare provides an OSCA Assistant in the senior portal that answers common questions, a help desk for concerns, and organized information about each service and its requirements, available in Tagalog or English.
+
+5. Synthesis table, Ruíz-Ortega et al. (2025), "Response for SeniorCare" column, replace with:
+   SeniorCare applies defined criteria to help prioritize beneficiaries, while keeping the process accessible: seniors may register through their Barangay Admin, saved documents are reused, and the portal can be viewed in Tagalog.
+
+6. Synthesis table, Nunes and Jannach (2017), "Response for SeniorCare" column, replace with:
+   SeniorCare shows the reasons behind each priority score and each Social Pension screening result, so that authorized decision-makers can understand and check the recommendation.
+
+7. Foreign Studies, Nunes and Jannach paragraph, last sentence: change "the decision-making experience of senior citizens" to "the decision-making of OSCA personnel". (The DSS rankings are seen by OSCA personnel, not by seniors.)
+
+
+==========================================================================
+CHAPTER 3
+TECHNICAL BACKGROUND
+==========================================================================
+
+System design is the process of defining a system's architecture, components, modules, interfaces, and data to meet specified requirements. The main objectives of system design are practicality, efficiency, cost-effectiveness, flexibility, and security.
+
+This chapter presents the research approach, software development methodology, requirements analysis tools, and system requirements of the proposed SeniorCare: A Decision Support System for Senior Citizens Assistance Services.
+
+Research Approach
+
+The researchers used a descriptive quantitative research design to systematically examine and analyze the current operational processes, challenges, and service workflows of the Office of Senior Citizens Affairs (OSCA) in the Municipality of Bansud, Oriental Mindoro. This approach focuses on gathering factual, measurable data regarding system operations, record-keeping procedures, and service delivery efficiency.
+
+Data were collected using structured survey questionnaires and analysis of existing OSCA forms and records. Through these instruments, the researchers identified operational problems, including processing delays, manual record-keeping inefficiencies, and data management challenges. The findings served as the baseline for developing the proposed web-based application.
+
+The proposed SeniorCare system incorporates a Decision Support System (DSS) framework and will be evaluated using the Technology Acceptance Model (TAM) and the ISO/IEC 25010 quality standard. The system assists OSCA personnel in reviewing beneficiary information, assessing qualifications, and prioritizing beneficiaries based on established criteria, while ensuring that final decisions remain with authorized personnel.
+
+TAM Framework
+
+The Technology Acceptance Model (TAM), introduced by Davis (1989), will serve as a framework for understanding users' acceptance of the proposed SeniorCare system. TAM explains technology acceptance through two main factors: perceived usefulness and perceived ease of use.
+
+Perceived usefulness refers to the extent to which users believe that using a system can improve their task performance. In the context of SeniorCare, this refers to how the system may help OSCA personnel manage senior citizen records, review assistance requests, monitor releases, and access organized information for decision-making, and how it may help senior citizens apply for and follow up on assistance.
+
+Perceived ease of use refers to the extent to which users believe that a system can be used with minimal effort. For SeniorCare, this concerns whether the system's interface, navigation, and functions are understandable and convenient for its intended users, including OSCA personnel and senior citizens.
+
+The TAM framework will guide the researchers in considering the usefulness and ease of use of SeniorCare when evaluating user acceptance. The results can help identify aspects of the system that work well and areas that may need further improvement.
+
+Figure 1. Technology Acceptance Model
+
+Methodology
+
+To develop the proposed system, the researchers adopted the Scrum methodology, an Agile framework commonly used in managing software development projects. According to Schwaber and Sutherland (2020), Scrum follows an iterative and incremental process through short development cycles called Sprints, allowing continuous feedback and system improvement.
+
+Scrum was selected due to its flexibility and adaptability to user needs. Since the system includes multiple features such as online registration, service and incentive applications, the Social Pension release, notifications, and decision-support functions, Scrum enables the team to develop the system in phases, evaluate each feature, and improve it based on user feedback.
+
+https://www.scrum.org/resources/what-scrum-module
+Figure 2. Scrum Model
+
+This figure illustrates the core components of Scrum: Product Backlog, Sprint Planning, Sprint Backlog, Sprint, Daily Scrum, Sprint Review, Sprint Retrospective, and Increment.
+
+Product Backlog. The Product Backlog contains the complete list of system requirements identified by the researchers. These include features such as senior citizen registration, service and incentive applications, the Social Pension release, the help desk, notifications, and decision-support functions for OSCA personnel. The backlog is prioritized based on importance and user needs.
+
+Sprint Planning. Sprint Planning is conducted at the beginning of each Sprint. In this phase, the team selects tasks from the Product Backlog that can be completed within a specific time frame. These tasks are then transferred to the Sprint Backlog.
+
+Sprint Backlog. The Sprint Backlog is a set of selected tasks that the team plans to complete during a Sprint. It serves as a guide for organizing and tracking the development process.
+
+Sprint. The development of the SeniorCare system was divided into several Sprints, with each Sprint focusing on specific system features and development tasks. During each Sprint, the team planned the tasks to be completed and assigned responsibilities to the members. Each member contributed according to their assigned role, such as system development, database management, interface design, documentation, and testing.
+
+Daily Scrum. During the Daily Scrum, the team discussed the progress of the development, the tasks completed by each member, the tasks that needed to be accomplished, and the problems encountered. This allowed the members to communicate their progress, coordinate their responsibilities, and address issues during development.
+
+Sprint Review. At the end of each Sprint, the team reviewed and demonstrated the completed features of the SeniorCare system. The members checked whether the developed features met the planned requirements and discussed feedback and areas that needed improvement.
+
+Sprint Retrospective. After the Sprint Review, the team discussed the development process, including what went well, the problems encountered, and the improvements that could be applied to the next Sprint.
+
+Increment. The Increment represented the completed and functional features produced by the team during each Sprint. These features were integrated into the SeniorCare system and served as the output of the Sprint.
+
+[Optional: add a table of Sprints and the features finished in each, for example: Sprint 1 - registration, login and senior records; Sprint 2 - OSCA ID, services and applications; Sprint 3 - incentives; Sprint 4 - Social Pension roster, payout and payroll; Sprint 5 - DSS prioritization, screening and health monitoring; Sprint 6 - help desk, To-do lists, automation and reports. Adjust to what really happened.]
+
+Requirements Analysis
+
+To determine the functional and technical requirements of the proposed system, the researchers used the following data-gathering tools:
+
+Observation. The researchers conducted direct observation of the current OSCA operational processes. This allowed them to identify existing inefficiencies such as delays in service delivery, reliance on manual record handling, and difficulties in retrieving and updating senior citizen data. The information gathered also helped identify the requirements of the Decision Support System, particularly the information and criteria needed to assess beneficiary qualifications and prioritize senior citizens for assistance programs.
+
+Questionnaire. A questionnaire was distributed to senior citizens to gather quantitative data regarding their experiences with current OSCA services. It focused on accessibility, efficiency, reliability, and convenience of service delivery. The responses were used to determine user needs and expectations.
+
+Survey. A survey was administered to gather quantitative data regarding user satisfaction and the usability of the existing OSCA processes. The collected data provided measurable indicators of service effectiveness and highlighted areas requiring improvement.
+
+Form and Document Analysis. Existing OSCA forms, records, and documents, such as the registration form, masterlist, Social Pension roster and payroll, and incentive lists, were analyzed to identify inconsistencies, redundancies, and gaps in data management. This analysis supported the design of the system's forms, records, and reports.
+
+System Requirements
+
+Software. The SeniorCare system shall support senior citizen registration with ID reading and aliveness checking, records management, OSCA ID tracking, service and incentive applications, documentary requirements validation, application tracking, the Social Pension and allowance release process, messaging, a help desk, portal and email notifications, report generation, and Decision Support System functions. The DSS shall organize and analyze available beneficiary information based on established qualifications and criteria to assist OSCA personnel in assessing eligibility and identifying priority beneficiaries. It shall also generate priority scores and rankings based on the prioritization criteria approved by the OSCA Head.
+
+The system shall provide recommendations to support decision-making, while final decisions remain with authorized personnel.
+
+Furthermore, the system shall provide a user-friendly and accessible interface for both OSCA personnel and senior citizens, including a Tagalog or English option in the senior portal and a layout that works on mobile phones.
+
+Table 1. Software Specifications
+Software                         Specification
+Operating System                 Windows 11 Home 64-bit (10.0, Build 26100)
+Code Editor                      Visual Studio Code, Version 1.100.2
+Local Server                     XAMPP (Apache, MySQL, PHP)
+Programming Language             PHP 8.2, JavaScript, HTML, CSS
+Framework                        Laravel 12
+Database                         MySQL
+User Interface                   Bootstrap 5, Bootstrap Icons
+ID Reading (OCR)                 Tesseract.js
+Aliveness Check                  face-api.js (face detection in the browser)
+PDF Generation                   Laravel DomPDF
+Email                            SMTP
+Web Browser                      [e.g., Google Chrome]
+
+Hardware. The development and operation of the proposed system require appropriate hardware specifications to support system development, testing, and implementation. The table below presents the hardware specifications used during the development of the proposed system.
+
+Table 2. Hardware Specifications
+Hardware                         Specification
+Processor                        12th Gen Intel(R) Core(TM) i5-1235U (1.30 GHz)
+RAM                              8.00 GB (7.73 GB usable)
+Graphics                         Intel(R) UHD Graphics
+Storage                          477 GB
+Camera                           Webcam or phone camera (for the registration selfie and document photos)
+
+Peopleware. The successful development and implementation of the proposed system requires people with defined roles. For development, these are the members of the team (Project Manager / Scrum Master, Developers, Database Designer, UI Designer, Documentation, and Testers [assign names]). For operation, these are the eleven user types of the system: Senior Citizens, Barangay Admins, Encoder, Head Admin (OSCA Head), Federation President, MSWDO President, LGU Roster Officer, Treasurer's Office, Staff, Support Agent, and System Admin.
+
+Figure 3. Organizational Chart
+[Suggested structure:
+ OSCA Head (Head Admin)
+   - Encoder
+   - Staff
+   - Federation President
+       - Barangay Admins (one per barangay)
+ Partner offices linked to the OSCA Head: MSWDO President, LGU Roster Officer, Treasurer's Office
+ System support: System Admin - Support Agent]
+
+Figure 4. Conceptual Framework (Input - Process - Output)
+
+INPUT
+- Senior citizen registration data (personal, address, socio-economic, pension, mobility) with selfie and valid ID
+- Existing OSCA records for bulk import
+- Quarterly health updates
+- Service and incentive applications with documentary requirements
+- Social Pension roster from the LGU and the payout date from the MSWDO
+- Approved DSS prioritization criteria and weights
+- Verified IP status and interview results from the Barangay Admin
+- Reports of deceased or transferred seniors
+- Help desk concerns and messages
+
+PROCESS
+- Registration validation: ID reading, aliveness check, duplicate and requirement checking
+- Barangay interview and approval; OSCA ID issuance
+- Requirement checking and document reuse for applications
+- Service application processing (Federation) and incentive verification, endorsement and payout scheduling (OSCA Head)
+- Quarterly Social Pension process: roster matching, payout scheduling, payroll, claim and no-show recording, follow-up
+- DSS: beneficiary prioritization, Social Pension screening, health flags, incentive eligibility, masterlist data check
+- Notifications through the portal and email; To-do lists; daily automation
+- Help desk ticket handling and escalation
+
+OUTPUT
+- Centralized and validated senior citizen records and OSCA IDs
+- Approved, rejected or tracked applications with status updates
+- Priority scores, levels and rankings with explanations; Social Pension eligibility results with reasons
+- Health monitoring list and check-up recommendation letters
+- Lists of seniors who may apply for incentives or whose period ends soon
+- Endorsement lists, payroll, release and claim records, no-show schedules, and final pension reports
+- Masterlist and office reports for the LGU; printable reports for OSCA, barangays and the MSWDO
+- Resolved help desk tickets
+
+[Optional figure: insert docs/flowcharts/00-overview as the System Overview, and the per-role flowcharts (01 to 11) as the system flowcharts.]
+
+
+==========================================================================
+REFERENCES - CORRECTIONS ONLY
+==========================================================================
+
+The Ruíz-Ortega entry was split by the Simbulan entry. Use:
+
+Ruíz-Ortega, D., García-Domingo, M., Fuentes, V., & De la Fuente-Robles, Y. (2025). The impact of prioritisation and eligibility criteria on social services intake processes: An international systematic review (1993–2024). Social Sciences, 14(5), Article 262. https://doi.org/10.3390/socsci14050262
+
+Simbulan, M. (2022). 1KYUSI: A centralized web-based information management system for the local government of Quezon City [Capstone/Special Project, University of the Philippines Open University]. UPLOAD. https://hdl.handle.net/20.500.13073/1588
+
+Remove "?.com" at the end of the Albert et al. (2024), Albert et al. (2022), Castro et al. (2022), Esbieto et al. (2026), and Liwanag and Wyss (2020) links.
+
+Add the sources cited in the text but missing from the list:
+- Davis (1989) - Technology Acceptance Model
+- Schwaber and Sutherland (2020) - The Scrum Guide
+- DILG (2023)
+- Garcia and Reyes (2021)
+- Republic Act No. 9994 and Republic Act No. 11916

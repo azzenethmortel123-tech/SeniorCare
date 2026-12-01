@@ -1,0 +1,34 @@
+%% OSCA SeniorCare - Federation President (coordinates the barangays)
+flowchart TD
+    START([Admin login]) --> ROLE[Choose kind of admin: Federation President]
+    ROLE --> DASH[Federation dashboard + To-do list]
+    DASH --> G_BRGY[[Barangay Coordination]]
+    DASH --> G_INFO[[Information Sharing]]
+
+    G_BRGY --> INREP[Incoming Reports from Barangays: deceased, transferred, restore]
+    INREP --> PROOF[View document photo - Encoder implements]
+    G_BRGY --> IDH[OSCA ID Handoffs - track pickup per barangay]
+
+    G_BRGY --> SAPPS[Service Applications - non-incentive services]
+    SAPPS --> DECIDE{Decide}
+    DECIDE -->|Accept| PROC[Processing - Ready for Pickup - Claimed]
+    DECIDE -->|Reject| REJ[Rejected with reason - senior emailed]
+    DECIDE -->|Need document| ASK[Ask senior to upload a document]
+    SAPPS --> PRINT[Arrange and print requirement documents]
+
+    G_BRGY --> REL[Pension and Allowance Releases]
+    REL --> TABS{Tab}
+    TABS -->|Social Pension| PEN[Per barangay: beneficiaries, claimed, not yet, no show, amount]
+    TABS -->|Allowance / Ayuda| ALW[Same view for allowance releases]
+    PEN --> DIST[Distribute lists to Barangay Admins]
+    G_BRGY --> NOSHOW[Pension No-Show Schedules]
+    NOSHOW --> NOTIFYB[Notify barangays] --> CONSOL[Consolidate barangay reports for the Head]
+
+    G_INFO --> BROAD[Barangay Broadcasts: meetings, reminders - date tomorrow or later]
+    BROAD --> ACK[Barangays acknowledge]
+    G_INFO --> ANN[Announcements - view; posted by Head, Encoder, MSWDO]
+    G_INFO --> EVT[Events - forward approved events to barangays]
+    G_INFO --> RPT[Reports - choose columns, print]
+    G_INFO --> MSG[Messages with Barangay Admins]
+    G_INFO --> NOTIF[Notifications]
+    DASH --> OUT([Sign out])

@@ -1,0 +1,603 @@
+<?php
+
+namespace App\Services;
+
+use Carbon\Carbon;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use RuntimeException;
+
+class SocialPensionRosterService
+{
+    private const MAX_ROWS = 20000;
+
+    public function __construct(private readonly SeniorReferenceImportService $spreadsheetReader)
+    {
+    }
+
+    public function preview(UploadedFile $file, ?int $actorId): int
+    {
+        [$headers, $sourceRows] = $this->spreadsheetReader->readSpreadsheet($file);
+        $headers = array_map(fn ($header) => $this->canonicalHeader($header), $headers);
+        if (count(array_unique($headers)) !== count($headers)) {
+            throw new RuntimeException('Duplicate column names were found after OSCA header normalization.');
+        }
+        $required = ['osca_id_no', 'first_name', 'last_name', 'birthdate'];
+        $missing = array_values(array_diff($required, $headers));
+        if ($missing) {
+            throw new RuntimeException('Required Excel columns: OSCA ID No, First Name, Last Name, Birthdate. Leave OSCA ID blank only when matching by name and birthdate.');
+        }
+        if (count($sourceRows) > self::MAX_ROWS) {
+            throw new RuntimeException('The roster exceeds the 20,000-row limit.');
+        }
+
+        $seniors = DB::table('seniors')
+            ->leftJoin('barangays', 'seniors.barangay_id', '=', 'barangays.id')
+            ->select([
+                'seniors.id',
+                'seniors.osca_id_no',
+                'seniors.osca_id_normalized',
+                'seniors.first_name',
+                'seniors.middle_name',
+                'seniors.last_name',
+                'seniors.birthdate',
+                'seniors.status',
+                'seniors.active',
+                'seniors.is_deceased',
+                'seniors.barangay_id',
+                'barangays.name as barangay_name',
+            ])
+            ->get();
+
+        $seniorsByOsCaId = [];
+        $seniorsByIdentity = [];
+        foreach ($seniors as $senior) {
+            $oscaId = $this->normalizeId($senior->osca_id_normalized ?: $senior->osca_id_no);
+            if ($oscaId !== '') {
+                $seniorsByOsCaId[$oscaId][] = $senior;
+            }
+            $seniorsByIdentity[$this->identityKey(
+                $senior->first_name,
+                $senior->last_name,
+                $senior->birthdate
+            )][] = $senior;
+        }
+
+        $seenSeniorIds = [];
+        $entries = [];
+        foreach ($sourceRows as $index => $sourceRow) {
+            if (count($sourceRow) > count($headers)) {
+                $entries[] = [
+                    'row_number' => $index + 2,
+                    'senior_id' => null,
+                    'provided_osca_id' => null,
+                    'first_name' => null,
+                    'middle_name' => null,
+                    'last_name' => null,
+                    'birthdate' => null,
+                    'match_method' => null,
+                    'status' => 'invalid',
+                    'reason' => 'This row contains values beyond the header columns.',
+                ];
+                continue;
+            }
+            $values = array_pad(array_slice($sourceRow, 0, count($headers)), count($headers), '');
+            $row = array_combine($headers, $values);
+            if (count(array_filter($row, fn ($value) => trim((string) $value) !== '')) === 0) {
+                continue;
+            }
+
+            $oscaId = trim((string) ($row['osca_id_no'] ?? ''));
+            $firstName = trim((string) ($row['first_name'] ?? ''));
+            $middleName = trim((string) ($row['middle_name'] ?? ''));
+            $lastName = trim((string) ($row['last_name'] ?? ''));
+            $birthdate = $this->normalizeBirthdate($row['birthdate'] ?? '');
+            $matches = [];
+            $matchMethod = null;
+            $status = 'unmatched';
+            $reason = 'No senior record matched this row.';
+
+            if ($oscaId !== '') {
+                $matches = $seniorsByOsCaId[$this->normalizeId($oscaId)] ?? [];
+                $matchMethod = 'osca_id';
+            } elseif ($firstName !== '' && $lastName !== '' && $birthdate !== '') {
+                $matches = $seniorsByIdentity[$this->identityKey($firstName, $lastName, $birthdate)] ?? [];
+                if ($middleName !== '') {
+                    $middleKey = $this->normalizeName($middleName);
+                    $matches = array_values(array_filter(
+                        $matches,
+                        fn ($candidate) => $this->normalizeName($candidate->middle_name) === $middleKey
+                    ));
+                }
+                $matchMethod = 'name_birthdate';
+            } else {
+                $reason = 'Provide an OSCA ID or a first name, last name, and birthdate.';
+            }
+
+            $senior = null;
+            if (count($matches) > 1) {
+                $status = 'ambiguous';
+                $reason = 'More than one senior record matches; correct the source details before activation.';
+            } elseif (count($matches) === 1) {
+                $senior = $matches[0];
+                $identityMismatch = ($firstName !== '' && $this->normalizeName($firstName) !== $this->normalizeName($senior->first_name))
+                    || ($lastName !== '' && $this->normalizeName($lastName) !== $this->normalizeName($senior->last_name))
+                    || ($birthdate && $birthdate !== $senior->birthdate)
+                    || ($middleName !== '' && $senior->middle_name && $this->normalizeName($middleName) !== $this->normalizeName($senior->middle_name));
+                if ($identityMismatch) {
+                    $status = 'identity_mismatch';
+                    $reason = 'The OSCA ID matched, but the provided name or birthdate differs from the senior record.';
+                } elseif ((int) $senior->active !== 1
+                    || $senior->status !== 'Approved'
+                    || (int) $senior->is_deceased === 1) {
+                    $status = 'ineligible';
+                    $reason = 'The matching record is not active, approved, and living in OSCA.';
+                } elseif (isset($seenSeniorIds[$senior->id])) {
+                    $status = 'duplicate';
+                    $reason = 'This senior appears more than once in the uploaded roster.';
+                } else {
+                    $status = 'matched';
+                    $reason = null;
+                    $seenSeniorIds[$senior->id] = true;
+                }
+            }
+
+            $entries[] = [
+                'row_number' => $index + 2,
+                'senior_id' => $senior?->id,
+                'provided_osca_id' => $oscaId ?: null,
+                'first_name' => $firstName ?: null,
+                'middle_name' => $middleName ?: null,
+                'last_name' => $lastName ?: null,
+                'birthdate' => $birthdate ?: null,
+                'match_method' => $matchMethod,
+                'status' => $status,
+                'reason' => $reason,
+                'source_snapshot' => json_encode([
+                    'provided_osca_id' => $oscaId ?: null,
+                    'first_name' => $firstName ?: null,
+                    'middle_name' => $middleName ?: null,
+                    'last_name' => $lastName ?: null,
+                    'birthdate' => $birthdate ?: null,
+                ], JSON_THROW_ON_ERROR),
+            ];
+        }
+
+        if (!$entries) {
+            throw new RuntimeException('The Excel roster contains no recipient rows.');
+        }
+
+        return DB::transaction(function () use ($file, $actorId, $entries) {
+            $batchId = DB::table('social_pension_roster_imports')->insertGetId([
+                'file_name' => mb_substr($file->getClientOriginalName(), 0, 255),
+                'created_by' => $actorId,
+                'status' => 'preview',
+                'row_count' => count($entries),
+                'matched_count' => collect($entries)->where('status', 'matched')->count(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            foreach (array_chunk($entries, 500) as $chunk) {
+                $rows = array_map(function ($entry) use ($batchId) {
+                    if (!Schema::hasColumn('social_pension_roster_entries', 'source_snapshot')) {
+                        unset($entry['source_snapshot']);
+                    }
+
+                    return [
+                        'import_id' => $batchId,
+                        ...$entry,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ];
+                }, $chunk);
+                DB::table('social_pension_roster_entries')->insert($rows);
+            }
+
+            return $batchId;
+        });
+    }
+
+    public function activate(int $batchId): bool
+    {
+        return DB::transaction(function () use ($batchId) {
+            $batch = DB::table('social_pension_roster_imports')
+                ->where('id', $batchId)
+                ->lockForUpdate()
+                ->first();
+            if (!$batch
+                || $batch->status !== 'submitted'
+                || !$batch->created_by
+                || !DB::table('admins')
+                    ->where('id', $batch->created_by)
+                    ->where('role', 'lgu_admin')
+                    ->where('active', 1)
+                    ->exists()) {
+                return false;
+            }
+
+            $entryCounts = DB::table('social_pension_roster_entries')
+                ->where('import_id', $batchId)
+                ->selectRaw('COUNT(*) as total, SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as matched', ['matched'])
+                ->first();
+            if (!$entryCounts || (int) $entryCounts->total === 0 || (int) $entryCounts->total !== (int) $entryCounts->matched) {
+                return false;
+            }
+            $currentlyEligible = DB::table('social_pension_roster_entries')
+                ->join('seniors', 'seniors.id', '=', 'social_pension_roster_entries.senior_id')
+                ->where('social_pension_roster_entries.import_id', $batchId)
+                ->where('social_pension_roster_entries.status', 'matched')
+                ->where('seniors.status', 'Approved')
+                ->where('seniors.active', 1)
+                ->where('seniors.is_deceased', 0)
+                ->count();
+            if ((int) $currentlyEligible !== (int) $entryCounts->total) {
+                return false;
+            }
+
+            DB::table('social_pension_roster_imports')
+                ->where('status', 'active')
+                ->update(['status' => 'superseded', 'updated_at' => now()]);
+            $activationUpdates = ['status' => 'active', 'updated_at' => now()];
+            if (Schema::hasColumn('social_pension_roster_imports', 'reviewed_by')) {
+                $activationUpdates['reviewed_by'] = session('admin_id');
+                $activationUpdates['reviewed_at'] = now();
+            }
+            DB::table('social_pension_roster_imports')->where('id', $batchId)->update($activationUpdates);
+
+            return true;
+        });
+    }
+
+    public function activeRoster(?int $barangayId = null): array
+    {
+        $batch = DB::table('social_pension_roster_imports')
+            ->where('status', 'active')
+            ->orderByDesc('id')
+            ->first();
+
+        if (!$batch) {
+            return ['batch' => null, 'seniors' => collect(), 'barangayCounts' => collect()];
+        }
+
+        return [
+            'batch' => $batch,
+            'seniors' => $this->eligibleSeniors($barangayId),
+            'barangayCounts' => $this->barangayCounts(),
+        ];
+    }
+
+    public function eligibleSeniors(?int $barangayId = null, bool $lockForUpdate = false): Collection
+    {
+        $activeBatchId = DB::table('social_pension_roster_imports')
+            ->where('status', 'active')
+            ->orderByDesc('id')
+            ->value('id');
+        if (!$activeBatchId) {
+            return collect();
+        }
+
+        $query = DB::table('social_pension_roster_entries')
+            ->join('seniors', 'seniors.id', '=', 'social_pension_roster_entries.senior_id')
+            ->leftJoin('barangays', 'seniors.barangay_id', '=', 'barangays.id')
+            ->where('social_pension_roster_entries.import_id', $activeBatchId)
+            ->where('social_pension_roster_entries.status', 'matched')
+            ->where('seniors.status', 'Approved')
+            ->where('seniors.active', 1)
+            ->where('seniors.is_deceased', 0)
+            ->when($barangayId, fn ($query) => $query->where('seniors.barangay_id', $barangayId))
+            ->select('seniors.*', 'barangays.name as barangay_name')
+            ->orderBy('barangays.name')
+            ->orderBy('seniors.last_name')
+            ->orderBy('seniors.first_name');
+
+        if ($lockForUpdate) {
+            $query->lockForUpdate();
+        }
+
+        return $query->get();
+    }
+
+    public function barangayCounts(): Collection
+    {
+        $activeBatchId = DB::table('social_pension_roster_imports')
+            ->where('status', 'active')
+            ->orderByDesc('id')
+            ->value('id');
+        if (!$activeBatchId) {
+            return collect();
+        }
+
+        return DB::table('social_pension_roster_entries')
+            ->join('seniors', 'seniors.id', '=', 'social_pension_roster_entries.senior_id')
+            ->leftJoin('barangays', 'seniors.barangay_id', '=', 'barangays.id')
+            ->where('social_pension_roster_entries.import_id', $activeBatchId)
+            ->where('social_pension_roster_entries.status', 'matched')
+            ->where('seniors.status', 'Approved')
+            ->where('seniors.active', 1)
+            ->where('seniors.is_deceased', 0)
+            ->groupBy('seniors.barangay_id', 'barangays.name')
+            ->orderBy('barangays.name')
+            ->select('seniors.barangay_id', 'barangays.name as barangay_name', DB::raw('COUNT(*) as recipient_count'))
+            ->get();
+    }
+
+    public function previewBatch(int $batchId): ?object
+    {
+        $batch = DB::table('social_pension_roster_imports')->where('id', $batchId)->first();
+        if (!$batch) {
+            return null;
+        }
+
+        $batch->entries = DB::table('social_pension_roster_entries')
+            ->leftJoin('seniors', 'seniors.id', '=', 'social_pension_roster_entries.senior_id')
+            ->leftJoin('barangays', 'seniors.barangay_id', '=', 'barangays.id')
+            ->where('social_pension_roster_entries.import_id', $batchId)
+            ->orderByRaw('CASE WHEN seniors.id IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('barangays.name')
+            ->orderBy('seniors.last_name')
+            ->orderBy('seniors.first_name')
+            ->orderBy('social_pension_roster_entries.row_number')
+            ->select(
+                'social_pension_roster_entries.*',
+                'seniors.osca_id_no as matched_osca_id',
+                'barangays.name as barangay_name'
+            )
+            ->get();
+        $batch->barangayCounts = $batch->entries
+            ->where('status', 'matched')
+            ->groupBy(fn ($entry) => $entry->barangay_name ?: 'Unassigned')
+            ->map(fn (Collection $entries) => $entries->count())
+            ->sortKeys();
+
+        return $batch;
+    }
+
+    public function importsForOwner(int $ownerId): Collection
+    {
+        return DB::table('social_pension_roster_imports')
+            ->where('created_by', $ownerId)
+            ->orderByDesc('created_at')
+            ->get();
+    }
+
+    public function submitBatch(int $batchId, int $ownerId, array $values): bool
+    {
+        return DB::transaction(function () use ($batchId, $ownerId, $values) {
+            $batch = DB::table('social_pension_roster_imports')
+                ->where('id', $batchId)
+                ->where('created_by', $ownerId)
+                ->whereIn('status', ['preview', 'returned'])
+                ->lockForUpdate()
+                ->first();
+            if (!$batch) {
+                return false;
+            }
+
+            $entryCounts = DB::table('social_pension_roster_entries')
+                ->where('import_id', $batchId)
+                ->selectRaw('COUNT(*) as total, SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as matched', ['matched'])
+                ->first();
+            if (!$entryCounts || (int) $entryCounts->total === 0 || (int) $entryCounts->total !== (int) $entryCounts->matched) {
+                return false;
+            }
+
+            return DB::table('social_pension_roster_imports')
+                ->where('id', $batchId)
+                ->where('created_by', $ownerId)
+                ->whereIn('status', ['preview', 'returned'])
+                ->update([
+                    'release_title' => trim($values['release_title']),
+                    'funding_level' => $values['funding_level'],
+                    'funding_agency' => $values['funding_level'] === 'government_agency'
+                        ? trim((string) $values['funding_agency'])
+                        : null,
+                    'total_budget' => $values['total_budget'],
+                    'social_pension_monthly_amount' => $values['social_pension_monthly_amount'],
+                    'social_pension_coverage_months' => $values['social_pension_coverage_months'],
+                'status' => 'submitted',
+                'submitted_at' => now(),
+                'review_note' => null,
+                'updated_at' => now(),
+                ]) === 1;
+        });
+    }
+
+    public function returnBatch(int $batchId, string $note, int $reviewerId): bool
+    {
+        return DB::transaction(function () use ($batchId, $note, $reviewerId) {
+            $batch = DB::table('social_pension_roster_imports')
+                ->where('id', $batchId)
+                ->where('status', 'submitted')
+                ->lockForUpdate()
+                ->first();
+            if (!$batch) {
+                return false;
+            }
+
+            DB::table('social_pension_roster_imports')->where('id', $batchId)->update([
+                'status' => 'returned',
+                'reviewed_by' => $reviewerId,
+                'reviewed_at' => now(),
+                'review_note' => $note,
+                'updated_at' => now(),
+            ]);
+
+            return true;
+        });
+    }
+
+    public function editEntry(int $batchId, int $entryId, array $values, int $ownerId): bool
+    {
+        return DB::transaction(function () use ($batchId, $entryId, $values, $ownerId) {
+            $batch = DB::table('social_pension_roster_imports')
+                ->where('id', $batchId)
+                ->where('created_by', $ownerId)
+                ->whereIn('status', ['preview', 'returned'])
+                ->lockForUpdate()
+                ->first();
+            if (!$batch) {
+                return false;
+            }
+
+            $entry = DB::table('social_pension_roster_entries')
+                ->where('id', $entryId)
+                ->where('import_id', $batchId)
+                ->lockForUpdate()
+                ->first();
+            if (!$entry) {
+                return false;
+            }
+
+            $sourceValues = [
+                'provided_osca_id' => trim((string) ($values['provided_osca_id'] ?? '')) ?: null,
+                'first_name' => trim((string) $values['first_name']),
+                'middle_name' => trim((string) ($values['middle_name'] ?? '')) ?: null,
+                'last_name' => trim((string) $values['last_name']),
+                'birthdate' => $values['birthdate'],
+            ];
+            $matches = DB::table('seniors')
+                ->select([
+                    'id', 'osca_id_no', 'osca_id_normalized', 'first_name',
+                    'middle_name', 'last_name', 'birthdate', 'status',
+                    'active', 'is_deceased', 'barangay_id',
+                ])
+                ->get();
+            $oscaId = $this->normalizeId($sourceValues['provided_osca_id']);
+            if ($oscaId !== '') {
+                $candidates = $matches->filter(fn ($senior) =>
+                    $this->normalizeId($senior->osca_id_normalized ?: $senior->osca_id_no) === $oscaId
+                );
+            } else {
+                $key = $this->identityKey(
+                    $sourceValues['first_name'],
+                    $sourceValues['last_name'],
+                    $sourceValues['birthdate']
+                );
+                $candidates = $matches->filter(fn ($senior) =>
+                    $this->identityKey($senior->first_name, $senior->last_name, $senior->birthdate) === $key
+                    && (!$sourceValues['middle_name']
+                        || $this->normalizeName($senior->middle_name) === $this->normalizeName($sourceValues['middle_name']))
+                );
+            }
+
+            $matchedSenior = null;
+            $status = 'unmatched';
+            $reason = 'No senior record matched this row.';
+            if ($candidates->count() > 1) {
+                $status = 'ambiguous';
+                $reason = 'More than one senior record matches; correct the source details before activation.';
+            } elseif ($candidates->count() === 1) {
+                $candidate = $candidates->first();
+                $mismatch = $this->normalizeName($sourceValues['first_name']) !== $this->normalizeName($candidate->first_name)
+                    || $this->normalizeName($sourceValues['last_name']) !== $this->normalizeName($candidate->last_name)
+                    || $sourceValues['birthdate'] !== $candidate->birthdate
+                    || ($sourceValues['middle_name'] && $candidate->middle_name
+                        && $this->normalizeName($sourceValues['middle_name']) !== $this->normalizeName($candidate->middle_name));
+                if ($mismatch) {
+                    $status = 'identity_mismatch';
+                    $reason = 'The OSCA ID matched, but the provided name or birthdate differs from the senior record.';
+                } elseif ((int) $candidate->active !== 1 || $candidate->status !== 'Approved' || (int) $candidate->is_deceased === 1) {
+                    $status = 'ineligible';
+                    $reason = 'The matching record is not active, approved, and living in OSCA.';
+                } elseif (DB::table('social_pension_roster_entries')
+                    ->where('import_id', $batchId)
+                    ->where('senior_id', $candidate->id)
+                    ->where('status', 'matched')
+                    ->where('id', '!=', $entryId)
+                    ->exists()) {
+                    $status = 'duplicate';
+                    $reason = 'This senior appears more than once in the uploaded roster.';
+                } else {
+                    $status = 'matched';
+                    $reason = null;
+                    $matchedSenior = $candidate;
+                }
+            }
+
+            $beforeValues = collect($sourceValues)->map(fn ($value, $key) => $entry->{$key})->all();
+            $afterValues = [
+                ...$sourceValues,
+                'senior_id' => $matchedSenior?->id,
+                'match_method' => $oscaId !== '' ? 'osca_id' : 'name_birthdate',
+                'status' => $status,
+                'reason' => $reason,
+            ];
+            if (Schema::hasTable('social_pension_roster_entry_edits')) {
+                DB::table('social_pension_roster_entry_edits')->insert([
+                    'entry_id' => $entryId,
+                    'edited_by' => $ownerId,
+                    'before_values' => json_encode([
+                        ...$beforeValues,
+                        'senior_id' => $entry->senior_id,
+                        'status' => $entry->status,
+                    ], JSON_THROW_ON_ERROR),
+                    'after_values' => json_encode($afterValues, JSON_THROW_ON_ERROR),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            DB::table('social_pension_roster_entries')->where('id', $entryId)->update([
+                ...$afterValues,
+                'updated_at' => now(),
+            ]);
+            DB::table('social_pension_roster_imports')->where('id', $batchId)->update([
+                'matched_count' => DB::table('social_pension_roster_entries')
+                    ->where('import_id', $batchId)->where('status', 'matched')->count(),
+                'updated_at' => now(),
+            ]);
+
+            return true;
+        });
+    }
+
+    private function canonicalHeader(string $header): string
+    {
+        return match ($header) {
+            'o_s_c_a_i_d', 'o_s_c_a_i_d_no', 'osca_id', 'osca_id_number', 'osca_id_no' => 'osca_id_no',
+            'birth_date', 'date_of_birth' => 'birthdate',
+            default => $header,
+        };
+    }
+
+    private function normalizeId(?string $value): string
+    {
+        return strtoupper(preg_replace('/[^a-z0-9]/i', '', (string) $value));
+    }
+
+    private function normalizeName(?string $value): string
+    {
+        return Str::lower(preg_replace('/[^a-z0-9]/i', '', Str::ascii(trim((string) $value))));
+    }
+
+    private function identityKey(?string $firstName, ?string $lastName, ?string $birthdate): string
+    {
+        return implode('|', [
+            $this->normalizeName($firstName),
+            $this->normalizeName($lastName),
+            $birthdate ?: '',
+        ]);
+    }
+
+    private function normalizeBirthdate(mixed $value): ?string
+    {
+        $value = trim((string) $value);
+        if ($value === '') {
+            return null;
+        }
+        if (is_numeric($value) && (float) $value >= 1 && (float) $value < 100000) {
+            return Carbon::create(1899, 12, 30)->addDays((int) $value)->toDateString();
+        }
+        try {
+            $date = Carbon::parse($value);
+        } catch (\InvalidArgumentException) {
+            return null;
+        }
+
+        return $date->format('Y-m-d');
+    }
+}

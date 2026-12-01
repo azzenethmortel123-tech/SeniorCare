@@ -1,0 +1,20 @@
+%% OSCA SeniorCare - Treasurer's Office (payroll and funds)
+flowchart TD
+    START([Admin login]) --> ROLE[Choose kind of admin: Treasurer's Office]
+    ROLE --> DASH[Payouts and Payroll + To-do list]
+
+    DASH --> STEPS[How it works: 1 LGU roster, 2 payout date, 3 Head schedules, 4 payroll, 5 funds]
+    DASH --> COMING[Coming payouts: dates set, waiting for the OSCA Head]
+    COMING --> PREPARE[Prepare the funds for that date]
+
+    DASH --> RELS[Scheduled pension releases]
+    RELS --> PAYROLL[Open Payroll: names, OSCA ID, barangay, amount, total, signature column]
+    PAYROLL --> PRINT[Print or save as PDF - signed by Treasurer, MSWDO, OSCA Head]
+    RELS --> DAY{Payout day}
+    DAY --> HANDOVER[Hand over the funds]
+    HANDOVER --> REC[Press Funds released + optional note]
+    REC --> TOLD[OSCA Head and MSWDO notified]
+    REC --> DONE[Marked Released with date]
+
+    DASH --> NOTIF[Notifications: payout dates, payroll ready]
+    DASH --> OUT([Sign out])

@@ -1,0 +1,62 @@
+%% OSCA SeniorCare - OSCA Head Admin
+flowchart TD
+    START([Admin login]) --> ROLE[Choose kind of admin: Head Admin]
+    ROLE --> DASH[Head dashboard + To-do list]
+    DASH --> G_REC[[Senior Records]]
+    DASH --> G_SVC[[Services and Benefits]]
+    DASH --> G_PEN[[Pension]]
+    DASH --> G_COMM[[Community]]
+    DASH --> G_RPT[[Reports and DSS]]
+
+    %% ---------- Senior records ----------
+    G_REC --> ML[Masterlist - all barangays]
+    G_REC --> IDI[OSCA ID Issuance]
+    IDI --> IDREADY[Issue ID number, mark Ready for pickup - Barangay told]
+    G_REC --> ACCV[Account Verification - view only]
+    G_REC --> ARQ[Archive / Restore Requests - oversight]
+    G_REC --> HM[Health Monitoring - flags, health letters]
+    G_REC --> ARCH[Archived Records]
+    G_REC --> ACCTS[Manage Head, Encoder, Staff accounts]
+    ACCTS --> STAFFACC[Set Staff access: view health, documents, print masterlist]
+
+    %% ---------- Services ----------
+    G_SVC --> SVC[Services]
+    SVC --> ADDSVC[Add service: name, office, description]
+    ADDSVC --> REQS[Requirements: + button, kind of document, required or not]
+    REQS --> LIVE[Seniors see it; saved documents attached automatically]
+    SVC --> OPENCLOSE[Open or close an added service]
+    SVC --> SAPPS[Service applications - view, print documents]
+
+    G_SVC --> INC[Senior Incentives: Provincial, Municipal, National ECAP]
+    INC --> VER{Requirements complete?}
+    VER -->|Yes| VERIFY[Verify]
+    VER -->|No| REJ[Reject with reason - senior told]
+    VERIFY --> ENDORSE[Endorse quarterly list to PSWDO / MSWDO / NCSC - print]
+    ENDORSE --> SCHED[Schedule payout batch - date tomorrow or later, venue]
+    SCHED --> CLAIMED[Record claimed: senior or representative]
+    INC --> PAST[Record incentive already claimed before the system]
+
+    %% ---------- Pension ----------
+    G_PEN --> ROSTER[Roster and Release Setup]
+    ROSTER --> LGUR[Roster submitted by LGU]
+    LGUR --> DATE{Payout date set?}
+    DATE -->|No| WAIT[Wait: MSWDO sets it, or MSWDO and LGU agree for DSWD]
+    DATE -->|Yes| APPROVE[Review list and Approve and schedule payout]
+    APPROVE --> REL[Release created - Federation and Treasurer told, seniors emailed]
+    LGUR --> RETURN[Return roster to LGU with note]
+    ROSTER --> ALLOW[Create allowance release - DSS ranks beneficiaries]
+    G_PEN --> NOSHOW[Pension No-Show Schedules - review and submit to LGU]
+    G_PEN --> QREM[Quarterly reminder sent in its name to MSWDO and LGU - 2nd week before release month]
+
+    %% ---------- Community ----------
+    G_COMM --> EVTS[Programs and Events - approve Encoder events]
+    G_COMM --> ANN[Post announcement - live right away]
+    G_COMM --> MSG[Messages]
+
+    %% ---------- Reports and DSS ----------
+    G_RPT --> RPT[Reports: seniors, barangay, services, incentives, health, allowances, attendance, claimed, monthly]
+    RPT --> COLS[Choose columns, print or PDF]
+    G_RPT --> LGUSUB[LGU Submissions - masterlists]
+    G_RPT --> DSS[DSS Assessment, Policy and Criteria, DSS Reports]
+    G_COMM --> NOTIF[Notifications]
+    DASH --> OUT([Sign out])

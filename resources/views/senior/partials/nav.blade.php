@@ -1,0 +1,93 @@
+{{-- Senior navigation: sidebar on desktop, drawer + bottom bar on phones. Styles: assets/css/senior-ui.css.
+     Works with the older pages too: the sidebar keeps id="seniorSidebar" and the "show" class that
+     partials/sidebar_mobile_toggle toggles. --}}
+@php
+    $limited = (bool) session('senior_limited_access');
+    $navItems = $limited ? [] : [
+        ['senior.dashboard', 'senior.dashboard', 'bi-house-door-fill', 'Home'],
+        ['senior.services', 'senior.services', 'bi-gift-fill', 'Apply for a Service'],
+        ['senior.my_applications', ['senior.my_applications', 'senior.status_history'], 'bi-list-check', 'My Applications'],
+        ['senior.announcements', 'senior.announcements', 'bi-megaphone-fill', 'Announcements'],
+    ];
+    $healthItems = array_values(array_filter([
+        ['senior.health_profile', 'senior.health_profile*', 'bi-clipboard2-pulse-fill', 'Health Profile'],
+        $limited ? null : ['senior.health_update', 'senior.health_update*', 'bi-heart-pulse', 'Health Update'],
+    ]));
+    $accountItems = $limited ? [] : [
+        ['senior.profile', 'senior.profile*', 'bi-person-fill', 'My Profile'],
+        ['senior.account.settings', 'senior.account.settings*', 'bi-gear-fill', 'Account Settings'],
+        ['senior.chat.index', 'senior.chat.*', 'bi-chat-dots-fill', 'Messages'],
+        ['senior.about_osca', 'senior.about_osca', 'bi-building-fill', 'About OSCA'],
+    ];
+    $isActive = fn ($patterns) => request()->routeIs(...(array) $patterns);
+@endphp
+
+<aside class="sc-sidebar" id="seniorSidebar" aria-label="{{ __('Main menu') }}">
+    <div class="sc-brand">
+        <img src="{{ asset('assets/img/osca-logo.png') }}" alt="">
+        <div><strong>SENIORCARE</strong><span>OSCA BANSUD</span></div>
+    </div>
+    <button type="button" class="sc-close" data-sc-close aria-label="{{ __('Close') }}"><i class="bi bi-x-lg"></i></button>
+
+    <nav class="sc-nav">
+        @foreach([['', $navItems], ['My Health', $healthItems], ['My Account', $accountItems]] as [$group, $items])
+            @if($items)
+                @if($group)<span class="sc-nav-label">{{ __($group) }}</span>@endif
+                @foreach($items as [$route, $patterns, $icon, $label])
+                    <a href="{{ route($route) }}" class="{{ $isActive($patterns) ? 'active' : '' }}" @if($isActive($patterns)) aria-current="page" @endif>
+                        <i class="bi {{ $icon }}" aria-hidden="true"></i> {{ __($label) }}
+                    </a>
+                @endforeach
+            @endif
+        @endforeach
+    </nav>
+
+    <div class="sc-sidebar-foot">
+        <form method="POST" action="{{ route('portal.language') }}">
+            @csrf
+            <span class="sc-lang-label" id="scLangLabel"><i class="bi bi-translate" aria-hidden="true"></i> {{ __('Language') }}</span>
+            <div class="sc-lang" role="group" aria-labelledby="scLangLabel">
+                <button type="submit" name="locale" value="tl" aria-pressed="{{ app()->getLocale() === 'tl' ? 'true' : 'false' }}">Tagalog</button>
+                <button type="submit" name="locale" value="en" aria-pressed="{{ app()->getLocale() === 'en' ? 'true' : 'false' }}">English</button>
+            </div>
+        </form>
+        <form method="POST" action="{{ route('senior.logout') }}">
+            @csrf
+            <button type="submit" class="sc-logout"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> {{ __('Sign Out') }}</button>
+        </form>
+    </div>
+</aside>
+<div class="sc-backdrop" data-sc-close></div>
+
+<nav class="sc-bottomnav" aria-label="{{ __('Quick menu') }}">
+    @if($limited)
+        <a href="{{ route('senior.health_profile') }}" class="{{ $isActive('senior.health_profile*') ? 'active' : '' }}" style="grid-column: span 4;"><i class="bi bi-clipboard2-pulse-fill"></i>{{ __('Health Profile') }}</a>
+    @else
+        <a href="{{ route('senior.dashboard') }}" class="{{ $isActive('senior.dashboard') ? 'active' : '' }}"><i class="bi bi-house-door-fill"></i>{{ __('Home') }}</a>
+        <a href="{{ route('senior.services') }}" class="{{ $isActive('senior.services') ? 'active' : '' }}"><i class="bi bi-gift-fill"></i>{{ __('Services') }}</a>
+        <a href="{{ route('senior.my_applications') }}" class="{{ $isActive(['senior.my_applications', 'senior.status_history']) ? 'active' : '' }}"><i class="bi bi-list-check"></i>{{ __('Applications') }}</a>
+        <a href="{{ route('senior.profile') }}" class="{{ $isActive('senior.profile*') ? 'active' : '' }}"><i class="bi bi-person-fill"></i>{{ __('Profile') }}</a>
+    @endif
+    <button type="button" data-sc-menu aria-controls="seniorSidebar" aria-expanded="false"><i class="bi bi-grid-fill"></i>{{ __('More') }}</button>
+</nav>
+
+@once
+<script>
+    (() => {
+        const sidebar = document.getElementById('seniorSidebar');
+        const backdrop = document.querySelector('.sc-backdrop');
+        if (!sidebar) return;
+        const setOpen = (open) => {
+            sidebar.classList.toggle('show', open);
+            backdrop?.classList.toggle('show', open);
+            document.body.classList.toggle('sc-nav-open', open);
+            document.querySelectorAll('[data-sc-menu]').forEach((btn) => btn.setAttribute('aria-expanded', String(open)));
+            if (open) sidebar.querySelector('.sc-close')?.focus();
+        };
+        document.querySelectorAll('[data-sc-menu]').forEach((btn) => btn.addEventListener('click', () => setOpen(!sidebar.classList.contains('show'))));
+        document.querySelectorAll('[data-sc-close]').forEach((el) => el.addEventListener('click', () => setOpen(false)));
+        document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && sidebar.classList.contains('show')) setOpen(false); });
+        window.matchMedia('(min-width: 992px)').addEventListener('change', (event) => { if (event.matches) setOpen(false); });
+    })();
+</script>
+@endonce

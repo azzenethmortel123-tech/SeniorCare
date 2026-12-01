@@ -1,0 +1,44 @@
+%% OSCA SeniorCare - How the roles connect (main processes)
+flowchart LR
+    subgraph REG[1. Registration and account]
+        S1[Senior registers: New, Transfer, or has OSCA ID] --> B1[Barangay Admin interviews and approves]
+        B1 --> H1[OSCA Head issues OSCA ID]
+        H1 --> B2[Barangay tells senior ID is ready, marks collected]
+        S1 -->|Has OSCA ID, not matched| B3[Barangay links request to the record]
+        E1[Encoder bulk imports existing records] --> S1
+    end
+
+    subgraph SVC[2. Services and incentives]
+        S2[Senior applies - saved documents reused] --> F1[Federation decides regular services]
+        S2 --> H2[OSCA Head verifies incentives]
+        H2 --> H3[Endorse list, schedule payout]
+        H3 --> B4[Barangay or Staff records claim]
+        HA[OSCA Head adds new services and requirements] --> S2
+    end
+
+    subgraph PEN[3. Quarterly pension]
+        H4[OSCA Head reminder, 2nd week before release month] --> L1[LGU uploads roster]
+        L1 --> M1[MSWDO sets payout date; DSWD: MSWDO and LGU agree]
+        M1 --> H5[OSCA Head schedules release]
+        H5 --> T1[Treasurer prints payroll, prepares funds]
+        H5 --> F2[Federation distributes lists per barangay]
+        F2 --> B5[Barangay records claims and no-shows]
+        T1 --> T2[Treasurer records funds released]
+        B5 --> L2[LGU follow-up schedules and final report]
+    end
+
+    subgraph REC[4. Records and reports]
+        B6[Barangay reports deceased or transferred + photo] --> E2[Encoder implements archive]
+        E2 --> S3[Archived senior cannot log in - can file complaint]
+        E3[Encoder sends masterlist and office reports] --> L3[LGU acknowledges / marks received]
+        X[Head, Encoder, MSWDO post announcements] --> ALL[Seniors and officers notified at once]
+    end
+
+    subgraph HELP[5. Help desk]
+        S4[Senior: Need help? ticket] --> SA1[Support Agent answers]
+        SA1 -->|Needs override| SY1[System Admin restores, unlocks, resets, corrects]
+        SA1 --> S5[Senior tracks ticket number + email updates]
+        SY1 --> S5
+    end
+
+    S3 --> S4

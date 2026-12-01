@@ -1,0 +1,117 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
+use Throwable;
+
+class SystemSettingsService
+{
+    /**
+     * Default values used when no database record has been created yet.
+     */
+    public const DEFAULTS = [
+        'site_name' => 'OSCA SeniorCare',
+        // Link at the end of every message to seniors; System Admin can change it.
+        'public_site_url' => 'https://seniorcare.freepage.cc',
+        'maintenance_mode' => '0',
+        'maintenance_message' => 'Ang sistema ay pansamantalang hindi magagamit dahil sa maintenance. Bumalik po mamaya.',
+        'smtp_enabled' => '0',
+        'smtp_host' => '',
+        'smtp_port' => '587',
+        'smtp_encryption' => 'tls',
+        'smtp_username' => '',
+        'smtp_password' => '',
+        'smtp_from_address' => '',
+        'smtp_from_name' => 'OSCA SeniorCare',
+        'notifications_email_enabled' => '1',
+        'notifications_sms_enabled' => '1',
+        'notifications_in_app_enabled' => '1',
+        'security_lockout_attempts' => '3',
+        'security_lockout_hours' => '24',
+    ];
+
+    /** The site link for messages, always with https:// in front. */
+    public static function siteUrl(): string
+    {
+        $url = trim((string) self::get('public_site_url'));
+        $url = $url !== '' ? $url : self::DEFAULTS['public_site_url'];
+
+        return preg_match('#^https?://#i', $url) ? rtrim($url, '/') : 'https://' . rtrim($url, '/');
+    }
+
+    public static function get(string $key, ?string $default = null): ?string
+    {
+        $default = $default ?? (self::DEFAULTS[$key] ?? null);
+
+        if (!Schema::hasTable('system_settings')) {
+            return $default;
+        }
+
+        return Cache::remember("system_setting:{$key}", 60, function () use ($key, $default) {
+            $row = \App\Models\SystemSetting::where('setting_key', $key)->first();
+            return $row ? $row->setting_value : $default;
+        });
+    }
+
+    public static function set(string $key, ?string $value): void
+    {
+        if (!Schema::hasTable('system_settings')) {
+            return;
+        }
+
+        \App\Models\SystemSetting::updateOrCreate(
+            ['setting_key' => $key],
+            ['setting_value' => $value, 'updated_at' => now()]
+        );
+
+        Cache::forget("system_setting:{$key}");
+    }
+
+    public static function isMaintenanceMode(): bool
+    {
+        return self::get('maintenance_mode', '0') === '1';
+    }
+
+    public static function maintenanceMessage(): string
+    {
+        return self::get('maintenance_message', self::DEFAULTS['maintenance_message']);
+    }
+
+    public static function smtpPassword(): ?string
+    {
+        $encrypted = self::get('smtp_password');
+        if (!$encrypted) {
+            return null;
+        }
+
+        try {
+            return Crypt::decryptString($encrypted);
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    public static function applyMailConfig(): void
+    {
+        $enabled = self::get('smtp_enabled', '0') === '1';
+        $encryption = self::get('smtp_encryption', 'tls');
+
+        config([
+            'mail.default' => $enabled ? 'smtp' : config('mail.default_fallback', 'log'),
+            'mail.mailers.smtp.transport' => 'smtp',
+            'mail.mailers.smtp.scheme' => $encryption === 'ssl' ? 'smtps' : 'smtp',
+            'mail.mailers.smtp.host' => self::get('smtp_host', ''),
+            'mail.mailers.smtp.port' => (int) self::get('smtp_port', '587'),
+            'mail.mailers.smtp.username' => self::get('smtp_username', ''),
+            'mail.mailers.smtp.password' => self::smtpPassword(),
+            'mail.from.address' => self::get('smtp_from_address', config('mail.from.address')) ?: config('mail.from.address'),
+            'mail.from.name' => self::get('smtp_from_name', config('mail.from.name')) ?: config('mail.from.name'),
+        ]);
+
+        Mail::purge('smtp');
+    }
+}

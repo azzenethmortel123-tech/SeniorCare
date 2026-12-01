@@ -1,0 +1,268 @@
+@extends('layouts.senior')
+
+@section('title', __('My Profile'))
+@section('page_title', __('My Profile'))
+@section('page_subtitle', __('Personal information'))
+
+@php
+    $profilePhoto = \App\Models\Senior::profilePhotoPath($senior->id);
+    $profilePhotoUrl = $profilePhoto ? \App\Services\SeniorFiles::url($profilePhoto) : null;
+    $statusTone = ['Approved' => '', 'Rejected' => 'tone-red', 'Interview' => 'tone-teal'][$senior->status ?? 'Pending'] ?? 'tone-gold';
+@endphp
+
+@section('content')
+    @if(!empty($pendingChange) && $pendingChange->status === 'pending')
+        <div class="sc-notice tone-info" role="status">
+            <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+            <div><strong class="d-block">{{ __('Your new contact details are waiting for approval') }}</strong>{{ __('OSCA will update your record once it is approved.') }}</div>
+        </div>
+    @elseif(!empty($pendingChange) && $pendingChange->status === 'rejected' && \Illuminate\Support\Carbon::parse($pendingChange->reviewed_at)->gt(now()->subDays(14)))
+        <div class="sc-notice" role="status">
+            <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+            <div><strong class="d-block">{{ __('Your contact details change was not approved') }}</strong>{{ __('Reason') }}: {{ $pendingChange->review_notes }}</div>
+        </div>
+    @endif
+
+    <section class="sc-card d-flex flex-wrap gap-3 align-items-center">
+        @include('partials.senior_avatar', ['seniorId' => $senior->id, 'name' => $full_name, 'size' => 88])
+        <div class="flex-grow-1">
+            <h2 class="h5 mb-1">{{ $full_name }}</h2>
+            <div class="d-flex flex-wrap gap-2 align-items-center text-muted">
+                <span class="sc-pill {{ $statusTone }}">{{ __($senior->status ?? 'Pending') }}</span>
+                <span><i class="bi bi-geo-alt"></i> {{ __('Barangay') }} {{ $barangay_name }}</span>
+                <span><i class="bi bi-person-vcard"></i> {{ __('OSCA ID No.') }} {{ ($senior->osca_id_no ?? null) ?: __('None yet') }}</span>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 sc-inline">
+            @if($profilePhotoUrl)
+                <a href="{{ $profilePhotoUrl }}" target="_blank" rel="noopener" class="sc-btn outline small"><i class="bi bi-eye"></i> {{ __('View photo') }}</a>
+                <a href="{{ $profilePhotoUrl }}" download class="sc-btn outline small"><i class="bi bi-download"></i> {{ __('Download') }}</a>
+            @endif
+            <a href="{{ route('senior.profile.edit') }}" class="sc-btn small"><i class="bi bi-pencil"></i> {{ __('Edit Profile') }}</a>
+        </div>
+    </section>
+
+    <div class="sc-grid-2">
+        <section class="sc-card mb-0">
+            <div class="sc-card-head"><h2><i class="bi bi-person"></i> {{ __('Personal Information') }}</h2></div>
+            <dl class="sc-dl">
+                <div><dt>{{ __('Full Name') }}</dt><dd>{{ $full_name }}</dd></div>
+                <div><dt>{{ __('Birthdate') }}</dt><dd>{{ $senior->birthdate ? \Carbon\Carbon::parse($senior->birthdate)->format('F d, Y') : 'N/A' }} <span class="text-muted">({{ $senior->age ?? 'N/A' }} {{ __('yrs') }})</span></dd></div>
+                <div><dt>{{ __('Birthplace') }}</dt><dd>{{ $senior->birthplace ?? 'N/A' }}</dd></div>
+                <div><dt>{{ __('Sex') }}</dt><dd>{{ $senior->gender ?? 'N/A' }}</dd></div>
+                <div><dt>{{ __('Civil Status') }}</dt><dd>{{ $senior->civil_status ?? 'N/A' }}</dd></div>
+                <div><dt>{{ __('Spouse Name') }}</dt><dd>{{ $senior->spouse_name ?? 'N/A' }}</dd></div>
+            </dl>
+        </section>
+
+        <section class="sc-card mb-0">
+            <div class="sc-card-head">
+                <h2><i class="bi bi-telephone"></i> {{ __('Contact and Address') }}</h2>
+                <a href="{{ route('senior.profile.edit') }}" class="sc-btn outline small">{{ __('Edit') }}</a>
+            </div>
+            <dl class="sc-dl">
+                <div><dt>{{ __('Email') }}</dt><dd>{{ $senior->email ?? __('None registered') }}</dd></div>
+                <div><dt>{{ __('Contact Number') }}</dt><dd>{{ $senior->phone ?? 'N/A' }}</dd></div>
+                <div><dt>{{ __('Barangay') }}</dt><dd>{{ $barangay_name }}</dd></div>
+                <div><dt>{{ __('Sitio / Zone') }}</dt><dd>{{ $sitio_zone->name ?? 'N/A' }}</dd></div>
+            </dl>
+        </section>
+
+        <section class="sc-card mb-0">
+            <div class="sc-card-head"><h2><i class="bi bi-briefcase"></i> {{ __('Socio-Economic Status') }}</h2></div>
+            <dl class="sc-dl">
+                <div><dt>{{ __('Education') }}</dt><dd>{{ $senior->education_level ?? 'N/A' }}</dd></div>
+                <div><dt>{{ __('Annual Income') }}</dt><dd>{{ $senior->annual_income ?? 'N/A' }}</dd></div>
+                <div><dt>{{ __('Pension') }}</dt><dd>{{ __(($senior->receives_pension ?? '') === 'Oo' ? 'Yes' : 'No') }}@if(($senior->receives_pension ?? '') === 'Oo' && !empty($senior->pension_source)) <span class="text-muted">({{ $senior->pension_source }})</span>@endif</dd></div>
+                <div><dt>{{ __('Skills') }}</dt><dd>{{ $senior->skills ?? 'N/A' }}</dd></div>
+            </dl>
+        </section>
+
+        <section class="sc-card mb-0">
+            <div class="sc-card-head"><h2><i class="bi bi-heart-pulse"></i> {{ __('Illnesses') }} · {{ __('Assistance') }}</h2></div>
+            <ul class="sc-list">
+                @forelse($illnesses as $ill)
+                    <li><span class="sc-list-icon"><i class="bi bi-bandaid"></i></span><span class="sc-list-body"><strong>{{ $ill->illness_name }}</strong></span></li>
+                @empty
+                    <li class="text-muted">{{ __('No illnesses recorded.') }}</li>
+                @endforelse
+                @forelse($assistances as $asst)
+                    <li><span class="sc-list-icon"><i class="bi bi-hand-thumbs-up"></i></span><span class="sc-list-body"><strong>{{ $asst->assistance_type }}</strong></span></li>
+                @empty
+                    <li class="text-muted">{{ __('No assistance recorded.') }}</li>
+                @endforelse
+            </ul>
+        </section>
+    </div>
+
+    @include('senior.partials.doc_slot_styles')
+    <section class="sc-card mt-3" id="my-documents">
+        <div class="sc-card-head d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h2><i class="bi bi-folder2-open"></i> {{ __('My Documents') }}</h2>
+            <button type="button" class="sc-btn small" data-sc-open="addDocumentDialog"><i class="bi bi-plus-lg"></i> {{ __('Add document') }}</button>
+        </div>
+        <p class="sc-help">{{ __('Keep your IDs and documents here. When you apply for a service, the saved ones are used, so you do not upload them again. Bring the originals that the office asks for.') }}</p>
+
+        @if($documents->count())
+            <div class="table-responsive">
+                <table class="sc-doc-table">
+                    <thead><tr><th>{{ __('Document') }}</th><th>{{ __('Date') }}</th><th>{{ __('Check') }}</th><th><span class="visually-hidden">{{ __('Action') }}</span></th></tr></thead>
+                    <tbody>
+                        @foreach($documents as $doc)
+                            @php
+                                $docPath = $doc->file_path ?? '';
+                                $docType = (string) ($doc->doc_type ?? '');
+                                $isBack = \App\Services\RequirementDocuments::isBack($docType);
+                                $frontType = $isBack ? substr($docType, 0, -strlen(\App\Services\RequirementDocuments::BACK_SUFFIX)) : $docType;
+                                $reused = isset($documentTypes[\App\Services\RequirementDocuments::kindOfDocType($frontType)]);
+                                $savedOn = $doc->uploaded_at ?? $doc->created_at ?? null;
+                                $check = str_starts_with((string) ($doc->document_category ?? ''), 'check:') ? substr($doc->document_category, 6) : '';
+                                $match = str_contains($check, ':') ? substr($check, strpos($check, ':') + 1) : '';
+                            @endphp
+                            <tr>
+                                <td data-label="{{ __('Document') }}">
+                                    <strong>{{ $isBack ? $frontType . ' (' . __('back') . ')' : ($docType ?: __('Document')) }}</strong>
+                                    @if($reused && !$isBack)<small class="d-block text-muted">{{ __('Used for applications') }}</small>@endif
+                                </td>
+                                <td data-label="{{ __('Date') }}" class="text-nowrap">{{ $savedOn ? \Carbon\Carbon::parse($savedOn)->format('M d, Y') : '—' }}</td>
+                                <td data-label="{{ __('Check') }}">
+                                    @if($match === 'matched')
+                                        <span class="sc-doc-check is-matched"><i class="bi bi-check2"></i> {{ __('Matches your record') }}</span>
+                                    @elseif($match === 'partial')
+                                        <span class="sc-doc-check is-partial">{{ __('Partly matches, OSCA will check') }}</span>
+                                    @elseif($check !== '')
+                                        <span class="sc-doc-check is-none">{{ __('Clear') }}</span>
+                                    @else
+                                        <span class="sc-doc-check is-none">{{ __('OSCA will check') }}</span>
+                                    @endif
+                                </td>
+                                <td class="text-end">
+                                    @if($docPath)
+                                        <a href="{{ \App\Services\SeniorFiles::url($docPath) }}" target="_blank" rel="noopener" class="sc-btn outline small">{{ __('View') }}</a>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @else
+            <div class="sc-empty"><i class="bi bi-folder2"></i>{{ __('No documents uploaded yet.') }}</div>
+        @endif
+    </section>
+
+    @php $documentErrors = collect($errors->getMessages())->only(['doc_kind', 'id_type', 'document', 'document_back'])->flatten(); @endphp
+    <dialog class="sc-dialog" id="addDocumentDialog" aria-labelledby="addDocumentTitle">
+        <form method="POST" action="{{ route('senior.documents.upload') }}" enctype="multipart/form-data" class="sc-dialog-box" data-doc-form
+              data-person-first="{{ $senior->first_name }}" data-person-last="{{ $senior->last_name }}" data-person-birthdate="{{ substr((string) $senior->birthdate, 0, 10) }}">
+            @csrf
+            <div class="sc-dialog-head">
+                <h2 id="addDocumentTitle"><i class="bi bi-folder-plus text-success me-1"></i>{{ __('Add document') }}</h2>
+                <button type="button" class="sc-icon-btn" data-sc-dismiss aria-label="{{ __('Close') }}"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div class="sc-dialog-body">
+                @if($documentErrors->isNotEmpty())
+                    <div class="sc-notice tone-red" role="alert"><i class="bi bi-x-circle-fill" aria-hidden="true"></i>
+                        <div><ul class="mb-0 ps-3">@foreach($documentErrors as $error)<li>{{ $error }}</li>@endforeach</ul></div>
+                    </div>
+                @endif
+                <div class="row g-2 mb-2">
+                    <div class="col-sm-6">
+                        <label class="sc-label" for="docKind">{{ __('What document is this?') }}</label>
+                        <select id="docKind" name="doc_kind" class="form-select" required>
+                            <option value="">{{ __('Choose') }}</option>
+                            @foreach($documentTypes as $kind => $type)
+                                <option value="{{ $kind }}" data-photo="{{ $type['photo'] ? '1' : '0' }}" @selected(old('doc_kind') === $kind)>{{ __($type['label']) }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-sm-6" id="idTypeWrap" @if(old('doc_kind') !== 'Valid ID') hidden @endif>
+                        <label class="sc-label" for="idType">{{ __('Kind of ID') }}</label>
+                        <select id="idType" name="id_type" class="form-select">
+                            <option value="">{{ __('Choose') }}</option>
+                            @foreach($idTypes as $idType)
+                                <option value="{{ $idType }}" data-one-sided="{{ in_array($idType, \App\Services\RequirementDocuments::ONE_SIDED_IDS, true) ? '1' : '0' }}" @selected(old('id_type') === $idType)>{{ $idType }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
+                <div class="sc-doc-group">
+                    <div class="sc-doc-slot" data-doc-slot data-doc-required="1" data-doc-index="0" data-doc-label="{{ __('Document') }}" data-doc-match="0" data-doc-photo="0" id="docFront">
+                        <div class="sc-doc-head"><label for="docFile" data-front-label>{{ __('Document') }}</label><span class="sc-doc-tag is-required">{{ __('Required') }}</span></div>
+                        <div class="sc-doc-pick" data-doc-pick>
+                            <button type="button" class="sc-btn small" data-doc-camera-btn><i class="bi bi-camera"></i> {{ __('Take a photo') }}</button>
+                            <input type="file" accept="image/*" capture="environment" class="visually-hidden" tabindex="-1" aria-hidden="true" data-doc-camera>
+                            <label class="sc-btn outline small" for="docFile"><i class="bi bi-upload"></i> {{ __('Upload file') }}</label>
+                            <input type="file" id="docFile" name="document" accept=".pdf,.jpg,.jpeg,.png,image/*" class="visually-hidden" data-doc-input>
+                            <input type="hidden" name="document_quality" value="" data-doc-quality>
+                        </div>
+                        <div class="sc-doc-status is-idle" data-doc-status role="status" aria-live="polite"></div>
+                        <img alt="" class="sc-doc-preview" data-doc-preview hidden>
+                    </div>
+                    <div class="sc-doc-slot is-back" data-doc-slot data-doc-side="back" data-doc-required="0" data-doc-back-required="1" data-doc-back-of="0" data-doc-label="{{ __('Back of the card') }}" id="docBack" hidden>
+                        <div class="sc-doc-head"><label for="docFileBack">{{ __('Back of the card') }}</label><span class="sc-doc-tag is-required">{{ __('Required') }}</span></div>
+                        <div class="sc-doc-pick" data-doc-pick>
+                            <button type="button" class="sc-btn small" data-doc-camera-btn><i class="bi bi-camera"></i> {{ __('Take a photo') }}</button>
+                            <input type="file" accept="image/*" capture="environment" class="visually-hidden" tabindex="-1" aria-hidden="true" data-doc-camera>
+                            <label class="sc-btn outline small" for="docFileBack"><i class="bi bi-upload"></i> {{ __('Upload file') }}</label>
+                            <input type="file" id="docFileBack" name="document_back" accept=".pdf,.jpg,.jpeg,.png,image/*" class="visually-hidden" data-doc-input>
+                        </div>
+                        <div class="sc-doc-status is-idle" data-doc-status role="status" aria-live="polite"></div>
+                        <img alt="" class="sc-doc-preview" data-doc-preview hidden>
+                    </div>
+                </div>
+                <p class="sc-help mt-2 mb-0">{{ __('IDs are checked against your name and birthday. This does not replace the office check of the original.') }}</p>
+            </div>
+            <div class="sc-dialog-foot">
+                <button type="button" class="sc-btn outline small" data-sc-dismiss>{{ __('Cancel') }}</button>
+                <button type="submit" class="sc-btn small"><i class="bi bi-folder-plus"></i> {{ __('Save to my documents') }}</button>
+            </div>
+        </form>
+    </dialog>
+
+    @include('partials.message_popup')
+    <script src="/assets/js/osca-identity-check.js"></script>
+    <script src="/assets/js/osca-document-check.js"></script>
+    <script>
+    (function () {
+        const kind = document.getElementById('docKind');
+        const idWrap = document.getElementById('idTypeWrap');
+        const idType = document.getElementById('idType');
+        const front = document.getElementById('docFront');
+        const back = document.getElementById('docBack');
+        const frontLabel = front.querySelector('[data-front-label]');
+        const matched = @json(\App\Services\RequirementDocuments::MATCHED_KINDS);
+        const docText = @json(__('Document'));
+        const frontText = @json(__('front'));
+
+        // The type decides: compare with the record (IDs, certificates), picture only (photos), and a back (cards).
+        function update() {
+            const option = kind.options[kind.selectedIndex];
+            const isId = kind.value === 'Valid ID';
+            idWrap.hidden = !isId;
+            idType.required = isId;
+            const oneSided = isId && idType.options[idType.selectedIndex]?.dataset.oneSided === '1';
+            const card = kind.value === 'OSCA ID' || (isId && !oneSided);
+            back.hidden = !card;
+            front.dataset.docPhoto = option && option.dataset.photo === '1' ? '1' : '0';
+            front.dataset.docMatch = matched.includes(kind.value) ? '1' : '0';
+            const name = option && option.value ? option.text : docText;
+            front.dataset.docLabel = name;
+            frontLabel.textContent = card ? name + ' (' + frontText + ')' : name;
+        }
+        kind.addEventListener('change', () => {
+            update();
+            // A photo already chosen is checked again for the new type.
+            front.dispatchEvent(new Event('doc:recheck'));
+        });
+        idType.addEventListener('change', update);
+        update();
+        @if($documentErrors->isNotEmpty())
+            document.getElementById('addDocumentDialog').showModal();
+        @endif
+    })();
+    </script>
+
+    <p class="text-muted mb-0"><i class="bi bi-shield-check me-1"></i>{{ __('Keep your information correct and up to date.') }}</p>
+@endsection

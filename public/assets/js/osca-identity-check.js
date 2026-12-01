@@ -1,0 +1,438 @@
+/**
+ * OSCA identity checks (runs in the browser; no images leave the device for these checks).
+ *
+ *  - Reads the uploaded valid ID with OCR, compares the name and birthday with the form, and reads the
+ *    birthday on the ID itself. An ID birthday under 60 stops the registration.
+ *  - Aliveness check on the camera selfie: the person turns their head to one side, then the other,
+ *    so a printed photo or a picture on a screen does not pass. The selfie is not compared with the ID.
+ */
+(function () {
+    'use strict';
+
+    const TESSERACT_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+    const FACE_API_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js';
+    const FACE_MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/';
+    const MINIMUM_AGE = 60;
+    const LIVENESS_SECONDS = 20;
+
+    const MONTHS = {
+        JAN: 1, JANUARY: 1, ENE: 1, ENERO: 1,
+        FEB: 2, FEBRUARY: 2, PEB: 2, PEBRERO: 2,
+        MAR: 3, MARCH: 3, MARSO: 3,
+        APR: 4, APRIL: 4, ABR: 4, ABRIL: 4,
+        MAY: 5, MAYO: 5,
+        JUN: 6, JUNE: 6, HUN: 6, HUNYO: 6,
+        JUL: 7, JULY: 7, HUL: 7, HULYO: 7,
+        AUG: 8, AUGUST: 8, AGO: 8, AGOSTO: 8,
+        SEP: 9, SEPT: 9, SEPTEMBER: 9, SETYEMBRE: 9,
+        OCT: 10, OCTOBER: 10, OKT: 10, OKTUBRE: 10,
+        NOV: 11, NOVEMBER: 11, NOBYEMBRE: 11,
+        DEC: 12, DECEMBER: 12, DIS: 12, DISYEMBRE: 12,
+    };
+    const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+    const scriptPromises = {};
+    function loadScript(url) {
+        if (!scriptPromises[url]) {
+            scriptPromises[url] = new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = url;
+                script.async = true;
+                script.onload = resolve;
+                script.onerror = () => reject(new Error('Hindi ma-load ang ' + url));
+                document.head.appendChild(script);
+            });
+        }
+        return scriptPromises[url];
+    }
+
+    let faceApiReady = null;
+    function loadFaceApi() {
+        if (!faceApiReady) {
+            faceApiReady = loadScript(FACE_API_URL).then(async () => {
+                const api = window.faceapi;
+                await Promise.all([
+                    api.nets.tinyFaceDetector.loadFromUri(FACE_MODEL_URL),
+                    api.nets.faceLandmark68Net.loadFromUri(FACE_MODEL_URL),
+                ]);
+                return api;
+            });
+            faceApiReady.catch(() => { faceApiReady = null; });
+        }
+        return faceApiReady;
+    }
+
+    function fileToImage(file) {
+        return new Promise((resolve, reject) => {
+            const url = URL.createObjectURL(file);
+            const image = new Image();
+            image.onload = () => resolve(image);
+            image.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Hindi mabasa ang larawan.')); };
+            image.src = url;
+        });
+    }
+
+    const isImage = (file) => Boolean(file && /^image\//.test(file.type));
+
+    /** Whether a picked photo shows a face at all. */
+    async function hasFace(file) {
+        if (!isImage(file)) return false;
+        const api = await loadFaceApi();
+        const image = await fileToImage(file);
+        try {
+            return Boolean(await api.detectSingleFace(image, new api.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.4 })));
+        } finally {
+            URL.revokeObjectURL(image.src);
+        }
+    }
+
+    // ── Aliveness check ───────────────────────────────────────────────
+    /** Where the nose sits between the two sides of the jaw: about 0.5 facing the camera, lower or higher when turned. */
+    function turnRatio(landmarks) {
+        const points = landmarks.positions;
+        const left = points[0].x;
+        const right = points[16].x;
+        return right === left ? 0.5 : (points[30].x - left) / (right - left);
+    }
+
+    /**
+     * Watches the camera while the person turns their head both ways, then faces the camera again.
+     * Resolves { status: 'live' | 'not_live' | 'no_face' | 'not_checked' }. onHint(text) shows the next step.
+     */
+    async function runLiveness(video, onHint = () => {}) {
+        let api;
+        try {
+            onHint('Inihahanda ang aliveness check…');
+            api = await loadFaceApi();
+        } catch (error) {
+            console.error(error);
+            return { status: 'not_checked' };
+        }
+
+        const options = new api.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 });
+        const until = Date.now() + LIVENESS_SECONDS * 1000;
+        let turnedOne = false;
+        let turnedOther = false;
+        let firstSide = null;
+        let sawFace = false;
+
+        while (Date.now() < until) {
+            const result = await api.detectSingleFace(video, options).withFaceLandmarks();
+            if (!result) {
+                onHint('Ilagay ang buong mukha sa loob ng oval.');
+            } else {
+                sawFace = true;
+                const ratio = turnRatio(result.landmarks);
+                const side = ratio < 0.38 ? 'a' : (ratio > 0.62 ? 'b' : null);
+                if (side && !firstSide) { firstSide = side; turnedOne = true; }
+                if (side && firstSide && side !== firstSide) turnedOther = true;
+
+                if (!turnedOne) onHint('Dahan-dahang ilingon ang ulo sa isang gilid.');
+                else if (!turnedOther) onHint('Ngayon, ilingon naman sa kabilang gilid.');
+                else if (Math.abs(ratio - 0.5) < 0.09) {
+                    onHint('Salamat! Kinukunan na ang larawan…');
+                    return { status: 'live' };
+                } else onHint('Humarap muli nang diretso sa camera.');
+            }
+            await new Promise((resolve) => setTimeout(resolve, 120));
+        }
+
+        return { status: sawFace ? 'not_live' : 'no_face' };
+    }
+
+    // ── Reading the valid ID ──────────────────────────────────────────
+    async function readIdText(file) {
+        if (!isImage(file)) return null;
+        await loadScript(TESSERACT_URL);
+        const { data } = await window.Tesseract.recognize(file, 'eng');
+        return data && data.text ? data.text : '';
+    }
+
+    const normalize = (value) => String(value || '')
+        .normalize('NFD').replace(/[̀-ͯ]/g, '')
+        .toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+
+    function editDistance(a, b) {
+        const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+        for (let i = 1; i <= a.length; i++) {
+            let previous = row[0];
+            row[0] = i;
+            for (let j = 1; j <= b.length; j++) {
+                const current = row[j];
+                row[j] = Math.min(row[j] + 1, row[j - 1] + 1, previous + (a[i - 1] === b[j - 1] ? 0 : 1));
+                previous = current;
+            }
+        }
+        return row[b.length];
+    }
+
+    /** Each name word must appear in the ID text (one OCR typo allowed for longer words). */
+    function nameAppears(text, name) {
+        const words = normalize(name).split(' ').filter((word) => word.length >= 2);
+        if (!words.length) return false;
+        const tokens = normalize(text).split(' ');
+        return words.every((word) => tokens.some((token) =>
+            token === word || (word.length >= 4 && Math.abs(token.length - word.length) <= 1 && editDistance(token, word) <= 1)
+        ));
+    }
+
+    /** Dates found in the text as [y, m, d]; a date read day-first (less common on Philippine IDs) is marked as a second guess. */
+    function datesInText(text) {
+        const upper = normalize(text);
+        const found = [];
+        const add = (y, m, d, secondGuess = false) => {
+            y = Number(y); m = Number(m); d = Number(d);
+            const date = new Date(y, m - 1, d);
+            if (y >= 1900 && y <= 2100 && date.getMonth() === m - 1 && date.getDate() === d) {
+                const entry = [y, m, d];
+                entry.secondGuess = secondGuess;
+                found.push(entry);
+            }
+        };
+        let match;
+        const numeric = /\b(\d{1,4}) (\d{1,2}) (\d{1,4})\b/g;
+        while ((match = numeric.exec(upper))) {
+            const [, a, b, c] = match;
+            if (a.length === 4) add(a, b, c);              // YYYY MM DD
+            else if (c.length === 4) { add(c, a, b); add(c, b, a, Number(a) !== Number(b)); } // MM DD YYYY first, DD MM YYYY second
+        }
+        const monthFirst = /\b([A-Z]{3,9}) (\d{1,2}) (\d{4})\b/g;
+        while ((match = monthFirst.exec(upper))) if (MONTHS[match[1]]) add(match[3], MONTHS[match[1]], match[2]);
+        const dayFirst = /\b(\d{1,2}) ([A-Z]{3,9}) (\d{4})\b/g;
+        while ((match = dayFirst.exec(upper))) if (MONTHS[match[2]]) add(match[3], MONTHS[match[2]], match[1]);
+        const yearFirst = /\b(\d{4}) ([A-Z]{3,9}) (\d{1,2})\b/g;
+        while ((match = yearFirst.exec(upper))) if (MONTHS[match[2]]) add(match[1], MONTHS[match[2]], match[3]);
+        return found;
+    }
+
+    function ageOn([y, m, d], today = new Date()) {
+        let age = today.getFullYear() - y;
+        if (today.getMonth() + 1 < m || (today.getMonth() + 1 === m && today.getDate() < d)) age--;
+        return age;
+    }
+
+    const iso = ([y, m, d]) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const longDate = ([y, m, d]) => `${MONTH_NAMES[m - 1]} ${d}, ${y}`;
+
+    /**
+     * The birthday printed on the ID: the form's birthday when the ID shows it, otherwise the earliest
+     * past date (issue and expiry dates come later than a birthday).
+     */
+    function birthdateOnId(text, formBirthdate) {
+        const today = new Date();
+        const dates = datesInText(text).filter((date) => new Date(date[0], date[1] - 1, date[2]) <= today);
+        if (!dates.length) return null;
+        const same = dates.find((date) => iso(date) === formBirthdate);
+        if (same) return same;
+        const likely = dates.filter((date) => !date.secondGuess);
+        return (likely.length ? likely : dates).reduce((earliest, date) => (iso(date) < iso(earliest) ? date : earliest));
+    }
+
+    function compareIdText(text, person) {
+        const idDate = birthdateOnId(text, person.birthdate);
+        return {
+            nameMatch: nameAppears(text, person.lastName) && nameAppears(text, person.firstName),
+            birthdateMatch: Boolean(idDate) && iso(idDate) === person.birthdate,
+            idBirthdate: idDate ? iso(idDate) : null,
+            idBirthdateLabel: idDate ? longDate(idDate) : null,
+            idAge: idDate ? ageOn(idDate) : null,
+        };
+    }
+
+    // ── Registration panel ─────────────────────────────────────────────
+    const STATUS_TEXT = {
+        ocr: {
+            matched: ['success', 'Tugma ang pangalan at birthday sa valid ID.'],
+            partial: ['warning', 'Bahagyang tugma lang ang valid ID sa form — susuriin ito ng OSCA staff.'],
+            mismatch: ['danger', 'Hindi tugma ang pangalan at birthday sa valid ID — susuriin ito ng OSCA staff.'],
+            unreadable: ['warning', 'Hindi malinaw na mabasa ang valid ID — susuriin ito ng OSCA staff.'],
+            underage: ['danger', 'Ayon sa birthday sa valid ID, wala pang 60 taong gulang. 60 pataas lang ang puwedeng mag-register. Kung mali ang pagbasa, mag-upload ng mas malinaw na litrato ng ID.'],
+            not_checked: ['secondary', 'Hindi awtomatikong nasuri ang ID (PDF o walang ID) — susuriin ito ng OSCA staff.'],
+        },
+        face: {
+            live: ['success', 'Pumasa sa aliveness check ang selfie.'],
+            not_live: ['danger', 'Hindi pumasa sa aliveness check — kunan ulit at sundan ang nakasulat sa camera.'],
+            uploaded: ['secondary', 'In-upload na larawan: walang aliveness check. Susuriin ito ng OSCA staff.'],
+            no_face: ['warning', 'Walang malinaw na mukha sa selfie — kunan ulit.'],
+            not_checked: ['secondary', 'Hindi pa nasuri ang selfie.'],
+        },
+    };
+    const ICONS = { success: 'bi-check-circle-fill', warning: 'bi-exclamation-triangle-fill', danger: 'bi-x-octagon-fill', secondary: 'bi-dash-circle', info: 'bi-hourglass-split' };
+
+    function ensureStyles() {
+        if (document.getElementById('osca-idcheck-styles')) return;
+        const style = document.createElement('style');
+        style.id = 'osca-idcheck-styles';
+        style.textContent = `
+            .osca-idcheck { padding: 12px 14px; border: 1px solid #dbe5dc; border-radius: 10px; background: #f3f8f3; }
+            .osca-idcheck-head { margin-bottom: 6px; color: #123015; font-size: .86rem; font-weight: 800; }
+            .osca-idcheck-head i { color: #d97706; }
+            .osca-idcheck-line { display: flex; gap: 8px; align-items: flex-start; font-size: .86rem; font-weight: 600; line-height: 1.45; }
+            .osca-idcheck-line + .osca-idcheck-line { margin-top: 4px; }
+            .osca-idcheck-line i { margin-top: 2px; }
+            .osca-idcheck-use { margin-left: 6px; padding: 2px 8px; border: 1px solid #225026; border-radius: 4px; background: #fff; color: #225026; font-size: .78rem; font-weight: 700; }
+        `;
+        document.head.appendChild(style);
+    }
+
+    function attachRegistrationCheck({ form, photoInput, idInput, panel, person }) {
+        if (!form || !photoInput || !idInput) return null;
+        ensureStyles();
+
+        const hidden = {};
+        ['id_ocr_status', 'id_ocr_name_match', 'id_ocr_birthdate_match', 'id_ocr_birthdate', 'face_match_status']
+            .forEach((name) => {
+                const input = form.querySelector(`input[type="hidden"][name="${name}"]`) || Object.assign(document.createElement('input'), { type: 'hidden', name });
+                form.appendChild(input);
+                hidden[name] = input;
+            });
+
+        const state = { ocr: 'not_checked', face: 'not_checked', running: null, idText: null, id: null, live: null };
+        const escape = (value) => String(value).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+        function render(extra) {
+            if (!panel) return;
+            const line = (tone, text) => `<div class="osca-idcheck-line text-${tone === 'secondary' ? 'muted' : tone}"><i class="bi ${ICONS[tone]}" aria-hidden="true"></i><span>${text}</span></div>`;
+            if (extra) {
+                panel.innerHTML = line('info', escape(extra));
+                return;
+            }
+            let html = line(...STATUS_TEXT.ocr[state.ocr]);
+            if (state.id && state.id.idBirthdate) {
+                const differs = !state.id.birthdateMatch && state.id.idAge >= MINIMUM_AGE;
+                html += line(state.id.idAge >= MINIMUM_AGE ? 'success' : 'danger',
+                    `Birthday sa ID: ${escape(state.id.idBirthdateLabel)} (${state.id.idAge} taong gulang)`
+                    + (differs ? ` <button type="button" class="osca-idcheck-use" data-use-id-birthdate>Gamitin ito sa form</button>` : ''));
+            }
+            html += line(...STATUS_TEXT.face[state.face]);
+            panel.innerHTML = html;
+        }
+
+        function birthdateField() {
+            return form.querySelector('[name="birthdate"]');
+        }
+
+        /** Compares the ID text read earlier with the form, without reading the ID again. */
+        function compare() {
+            if (!state.idText) return;
+            state.id = compareIdText(state.idText, person());
+            if (state.id.idAge !== null && state.id.idAge < MINIMUM_AGE) {
+                state.ocr = 'underage';
+            } else {
+                state.ocr = state.id.nameMatch && state.id.birthdateMatch ? 'matched' : (state.id.nameMatch || state.id.birthdateMatch ? 'partial' : 'mismatch');
+            }
+            hidden.id_ocr_name_match.value = state.id.nameMatch ? '1' : '0';
+            hidden.id_ocr_birthdate_match.value = state.id.birthdateMatch ? '1' : '0';
+            hidden.id_ocr_birthdate.value = state.id.idBirthdate || '';
+            hidden.id_ocr_status.value = state.ocr;
+        }
+
+        async function run() {
+            const photo = photoInput.files && photoInput.files[0];
+            const idFile = idInput.files && idInput.files[0];
+            if (!photo && !idFile) return;
+            render('Sinusuri ang valid ID at selfie… (maaaring tumagal nang ilang segundo)');
+
+            try {
+                state.idText = null;
+                state.id = null;
+                hidden.id_ocr_birthdate.value = '';
+                if (isImage(idFile)) {
+                    const text = await readIdText(idFile);
+                    if (!text || normalize(text).length < 20) {
+                        state.ocr = 'unreadable';
+                        hidden.id_ocr_name_match.value = '0';
+                        hidden.id_ocr_birthdate_match.value = '0';
+                    } else {
+                        state.idText = text;
+                        compare();
+                    }
+                } else {
+                    state.ocr = 'not_checked';
+                }
+            } catch (error) {
+                console.error(error);
+                state.ocr = 'not_checked';
+            }
+
+            try {
+                if (!photo) {
+                    state.face = 'not_checked';
+                } else if (state.live) {
+                    state.face = state.live;          // from the camera aliveness check
+                } else {
+                    state.face = (await hasFace(photo)) ? 'uploaded' : 'no_face';
+                }
+            } catch (error) {
+                console.error(error);
+                state.face = state.live || 'uploaded';
+            }
+
+            hidden.id_ocr_status.value = state.ocr;
+            hidden.face_match_status.value = state.face;
+            render();
+        }
+
+        function recheck() {
+            state.running = run().finally(() => { state.running = null; });
+            return state.running;
+        }
+
+        photoInput.addEventListener('change', recheck);
+        idInput.addEventListener('change', recheck);
+        // A corrected birthday on the form is compared again with the ID already read.
+        form.addEventListener('change', (event) => {
+            if (event.target.name === 'birthdate' && state.idText) { compare(); render(); }
+        });
+        if (panel) {
+            panel.addEventListener('click', (event) => {
+                if (!event.target.closest('[data-use-id-birthdate]') || !state.id || !birthdateField()) return;
+                const field = birthdateField();
+                field.value = state.id.idBirthdate;
+                field.dispatchEvent(new Event('input', { bubbles: true }));
+                field.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+        }
+
+        const showMessage = (text) => (typeof window.oscaMessage === 'function' ? window.oscaMessage(text) : window.alert(text));
+
+        // Give a running check time to finish; an ID birthday under 60 stops the registration.
+        form.addEventListener('submit', (event) => {
+            if (state.running && !form.dataset.identityWaited) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                render('Tinatapos ang pagsusuri bago i-submit…');
+                const timeout = new Promise((resolve) => setTimeout(resolve, 25000));
+                Promise.race([state.running, timeout]).finally(() => {
+                    form.dataset.identityWaited = '1';
+                    form.requestSubmit ? form.requestSubmit(event.submitter || undefined) : form.submit();
+                });
+                return;
+            }
+            delete form.dataset.identityWaited;
+            if (state.ocr === 'underage') {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                render();
+                showMessage(STATUS_TEXT.ocr.underage[1]);
+            }
+        }, true);
+
+        hidden.id_ocr_status.value = state.ocr;
+        hidden.face_match_status.value = state.face;
+        render();
+
+        return {
+            recheck,
+            /** The camera aliveness result for the next photo ('live', 'not_live', ...), or null for a picked file. */
+            setLive(status) { state.live = status || null; },
+        };
+    }
+
+    window.OscaIdentity = {
+        loadFaceApi,
+        runLiveness,
+        compareIdText,
+        attachRegistrationCheck,
+    };
+})();

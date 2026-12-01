@@ -1,0 +1,162 @@
+<link rel="stylesheet" href="{{ asset('assets/css/dashboard-summary-cards.css') }}">
+<style>
+    #sidebarPanel.theme-encoder .enc-nav {
+        padding: 8px;
+    }
+
+    #sidebarPanel.theme-encoder .enc-nav > .enc-link {
+        min-height: 36px;
+        margin-bottom: 2px;
+        padding: 7px 10px;
+        gap: 9px;
+        font-size: .82rem;
+    }
+
+    #sidebarPanel.theme-encoder .enc-nav-group {
+        margin-bottom: 2px;
+    }
+
+    #sidebarPanel.theme-encoder .enc-nav-group > summary {
+        min-height: 36px;
+        padding: 7px 10px;
+        gap: 9px;
+        font-size: .82rem;
+    }
+
+    #sidebarPanel.theme-encoder .enc-nav-group-links {
+        gap: 1px;
+        margin: 1px 0 4px 19px;
+        padding-left: 6px;
+    }
+
+    #sidebarPanel.theme-encoder .enc-nav-group-links .enc-link {
+        min-height: 31px;
+        padding: 5px 8px;
+        font-size: .77rem;
+    }
+
+    .enc-nav .enc-link.is-disabled {
+        color: rgba(255, 255, 255, .56);
+        cursor: not-allowed;
+    }
+
+    .enc-nav .enc-link.is-disabled:hover {
+        background: transparent;
+        color: rgba(255, 255, 255, .56);
+    }
+</style>
+<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}">
+<aside class="enc-sidebar theme-encoder" id="sidebarPanel">
+    <div class="enc-logo-area">
+        <img src="{{ asset('assets/img/osca-logo.png') }}" alt="OSCA SeniorCare logo" style="width:42px;height:42px;object-fit:contain;border-radius:50%;">
+        <div class="enc-logo-copy">
+            <h5 class="enc-brand-title">SENIORCARE</h5>
+            <span class="text-white-50 d-block" style="font-size:0.7rem; font-weight:600;">ENCODER PORTAL</span>
+        </div>
+        @include('partials.admin_notification_bell')
+    </div>
+
+    <nav class="enc-nav">
+        <a class="enc-link {{ request()->routeIs('admin.encoder.dashboard') ? 'active' : '' }}"
+           href="{{ route('admin.encoder.dashboard') }}">
+            <i class="bi bi-grid-1x2-fill"></i> Dashboard
+        </a>
+
+        @php
+            $seniorRecordsActive = request()->routeIs(
+                'admin.encoder.senior_management.*',
+                'admin.senior_account_claims.*',
+                'admin.encoder.masterlists*',
+                'admin.encoder.report_calendar*'
+            );
+            $programsActive = request()->routeIs(
+                'admin.encoder.announcements*',
+                'admin.encoder.events*'
+            );
+            $reportsActive = request()->routeIs('admin.encoder.reports.*');
+        @endphp
+
+        <details class="enc-nav-group {{ $seniorRecordsActive ? 'has-active' : '' }}" {{ $seniorRecordsActive ? 'open' : '' }}>
+            <summary><i class="bi bi-people-fill"></i> Senior Records <i class="bi bi-chevron-down enc-chevron"></i></summary>
+            <div class="enc-nav-group-links">
+                <a class="enc-link {{ request()->routeIs('admin.encoder.senior_management.search.records*', 'admin.encoder.senior_management.show') ? 'active' : '' }}"
+                   href="{{ route('admin.encoder.senior_management.search.records') }}">
+                    <i class="bi bi-list-ul"></i> Masterlist
+                </a>
+                <a class="enc-link {{ request()->routeIs('admin.encoder.senior_management.register*') ? 'active' : '' }}"
+                   href="{{ route('admin.encoder.senior_management.register') }}">
+                    <i class="bi bi-person-plus"></i> Register Senior
+                </a>
+                <a class="enc-link {{ request()->routeIs('admin.encoder.senior_management.bulk.import*') ? 'active' : '' }}"
+                   href="{{ route('admin.encoder.senior_management.bulk.import') }}">
+                    <i class="bi bi-upload"></i> Bulk Import
+                </a>
+                <a class="enc-link {{ request()->routeIs('admin.encoder.masterlists*') ? 'active' : '' }}"
+                   href="{{ route('admin.encoder.masterlists') }}">
+                    <i class="bi bi-send-check"></i> Submit to LGU
+                </a>
+                <a class="enc-link {{ request()->routeIs('admin.encoder.report_calendar*') ? 'active' : '' }}"
+                   href="{{ route('admin.encoder.report_calendar') }}">
+                    <i class="bi bi-calendar2-check"></i> Reports to Submit
+                </a>
+                @if(config('osca_features.manual_account_verification'))
+                <a class="enc-link {{ request()->routeIs('admin.senior_account_claims.*') ? 'active' : '' }}"
+                   href="{{ route('admin.senior_account_claims.index') }}">
+                    <i class="bi bi-person-check"></i> Account Verification
+                </a>
+                @endif
+            </div>
+        </details>
+
+        <details class="enc-nav-group {{ $programsActive ? 'has-active' : '' }}" {{ $programsActive ? 'open' : '' }}>
+            <summary><i class="bi bi-calendar-event"></i> Programs <i class="bi bi-chevron-down enc-chevron"></i></summary>
+            <div class="enc-nav-group-links">
+                <a class="enc-link {{ request()->routeIs('admin.encoder.events*') ? 'active' : '' }}"
+                   href="{{ route('admin.encoder.events') }}">
+                    <i class="bi bi-calendar-event"></i> Events
+                </a>
+                <a class="enc-link {{ request()->routeIs('admin.encoder.announcements*') ? 'active' : '' }}"
+                   href="{{ route('admin.encoder.announcements') }}">
+                    <i class="bi bi-megaphone"></i> Announcements
+                </a>
+            </div>
+        </details>
+
+        <a class="enc-link {{ request()->routeIs('admin.encoder.allowances') ? 'active' : '' }}"
+           href="{{ route('admin.encoder.allowances') }}">
+            <i class="bi bi-cash-coin"></i> Allowance Releases
+        </a>
+
+        <a class="enc-link {{ $reportsActive ? 'active' : '' }}"
+           href="{{ route('admin.encoder.reports.registration') }}">
+            <i class="bi bi-bar-chart-line"></i> Reports
+        </a>
+
+        <a class="enc-link {{ request()->routeIs('admin.encoder.profile_changes*') ? 'active' : '' }}"
+           href="{{ route('admin.encoder.profile_changes') }}">
+            <i class="bi bi-person-lines-fill"></i> Contact Changes
+        </a>
+
+        <a class="enc-link {{ request()->routeIs('admin.encoder.archive_requests*') ? 'active' : '' }}"
+           href="{{ route('admin.encoder.archive_requests') }}">
+            <i class="bi bi-inbox-fill"></i> Archive Requests
+        </a>
+
+        <a class="enc-link {{ request()->routeIs('admin.encoder.archived') ? 'active' : '' }}"
+           href="{{ route('admin.encoder.archived') }}">
+            <i class="bi bi-archive"></i> Archived Records
+        </a>
+    </nav>
+
+    <div class="enc-footer">
+        <a href="{{ url('/encoder/logout') }}" class="btn-logout"
+           onclick="event.preventDefault(); document.getElementById('enc-logout-form').submit();">
+            <i class="bi bi-box-arrow-right"></i> Sign Out
+        </a>
+        <form id="enc-logout-form" action="{{ url('/encoder/logout') }}" method="POST" style="display:none;">@csrf</form>
+    </div>
+</aside>
+
+@include('partials.admin_floating_chat')
+@include('partials.admin_mobile_nav')
+@include('partials.confirm-modal')

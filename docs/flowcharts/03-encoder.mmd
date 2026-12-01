@@ -1,0 +1,44 @@
+%% OSCA SeniorCare - Encoder (OSCA office records)
+flowchart TD
+    START([Admin login]) --> ROLE[Choose kind of admin: Encoder]
+    ROLE --> DASH[Encoder dashboard + To-do list]
+    DASH --> G_REC[[Senior Records]]
+    DASH --> G_LGU[[LGU and Reports]]
+    DASH --> G_PROG[[Programs]]
+
+    %% ---------- Senior records ----------
+    G_REC --> ML[Masterlist - search, filter, view records]
+    G_REC --> REG[Register senior]
+    REG --> RTYPE{Registration type}
+    RTYPE -->|New| FORM[Full registration form + valid ID check]
+    RTYPE -->|Transfer| FORM
+    RTYPE -->|Existing record| BULKLINK[Use Bulk Import for existing records]
+    FORM --> SAVED[Saved - Barangay interviews and decides]
+    G_REC --> BULK[Bulk Import of reference records CSV/Excel]
+    BULK --> BRES[Import report: added, duplicates, transfer flagged]
+    G_LGU --> LGU[Submit masterlist to LGU]
+    LGU --> LGUACK{LGU acknowledges or returns with remarks}
+    G_LGU --> RTS[Reports to Submit - report calendar]
+    RTS --> RSEND[Upload monthly accomplishment, supplies, PMRF, 75+ list]
+    RSEND --> TOLGU[Send to LGU - LGU marks received]
+    G_REC --> ACCV[Account Verification - view only, Barangay decides]
+    G_REC --> CHG[Contact Changes from seniors]
+    CHG --> CHGD{Approve or reject email, phone, barangay change}
+    G_REC --> ARQ[Archive Requests from Barangays]
+    ARQ --> PROOF[View document photo]
+    PROOF --> IMPL{Implement?}
+    IMPL -->|Approve| ARCHD[Record archived or restored]
+    IMPL -->|Reject| REM[Reject with remarks to Barangay]
+    G_REC --> ARCHIVED[Archived Records]
+    G_REC --> UPD[Upload senior documents to a record]
+
+    %% ---------- Programs ----------
+    G_PROG --> EVT[Events - goes to OSCA Head for approval]
+    G_PROG --> ANN[Post announcement - live right away, no approval]
+    ANN --> AUD[Seniors and/or officers, all or chosen barangays - in-app + email]
+    G_PROG --> ALW[Allowance Releases - view]
+    G_LGU --> RPT[Reports - consistent tables, choose columns, print]
+    G_LGU --> INC[Incentive endorsement and payout lists - print]
+    G_PROG --> MSG[Messages chat]
+    G_PROG --> NOTIF[Notifications]
+    DASH --> OUT([Sign out])

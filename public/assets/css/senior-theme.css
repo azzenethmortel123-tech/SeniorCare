@@ -1,0 +1,200 @@
+/* ==========================================================================
+   OSCA SeniorCare — senior portal theme
+   Loaded after osca-theme.css on every signed-in senior page (partials/senior_sidebar).
+   Goal: easy to read and easy to tap for older users — larger text, bigger buttons,
+   strong contrast, calm colours. Layout and behaviour of each page stay the same.
+   ========================================================================== */
+
+html:has(#seniorSidebar) {
+    font-size: 17px;            /* every rem-based size grows ~6% */
+}
+
+html:has(#seniorSidebar) body {
+    color: #1b2a20;
+    background: #f4f7f2 !important;
+    line-height: 1.6;
+    -webkit-text-size-adjust: 100%;
+}
+
+/* ── Sidebar ───────────────────────────────────────────────────────── */
+html body #seniorSidebar.sidebar-panel {
+    width: 280px;
+    background: linear-gradient(180deg, #17381a 0%, #0d240f 100%);
+}
+html body:has(#seniorSidebar) :is(.main-workspace, .main-content) {
+    margin-left: 280px;
+}
+html body #seniorSidebar .sidebar-logo-area { padding: 20px 20px 16px; }
+html body #seniorSidebar .sidebar-brand-title { font-size: 1.2rem; letter-spacing: .04em; }
+html body #seniorSidebar .sidebar-nav { padding: 12px; }
+html body #seniorSidebar .sidebar-nav .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 52px;
+    margin-bottom: 6px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    color: #eef6ef;
+    font-size: 1.02rem;
+    font-weight: 700;
+}
+html body #seniorSidebar .sidebar-nav .nav-link i { width: 24px; font-size: 1.25rem; text-align: center; color: #f5b83d; }
+html body #seniorSidebar .sidebar-nav .nav-link:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+html body #seniorSidebar .sidebar-nav .nav-link.active {
+    background: #ffffff;
+    color: #123015 !important;
+    box-shadow: inset 5px 0 0 #f5b83d;
+}
+html body #seniorSidebar .sidebar-nav .nav-link.active i { color: #1e4d23; }
+html body #seniorSidebar .sidebar-nav-label {
+    display: block;
+    margin: 14px 8px 6px;
+    color: rgba(255, 255, 255, .55);
+    font-size: .74rem;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+/* Language switch + sign out at the bottom of the sidebar */
+html body #seniorSidebar .sidebar-footer { padding: 14px 16px 18px; border-top: 1px solid rgba(255, 255, 255, .12); }
+.senior-lang { margin-bottom: 12px; }
+.senior-lang-label { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; color: rgba(255, 255, 255, .7); font-size: .8rem; font-weight: 700; }
+.senior-lang-options { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; border-radius: 14px; background: rgba(255, 255, 255, .1); }
+.senior-lang-options button {
+    min-height: 44px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #eef6ef;
+    font-size: .95rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+.senior-lang-options button[aria-pressed="true"] { background: #f5b83d; color: #123015; }
+.senior-lang-options button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+html body #seniorSidebar .btn-logout {
+    min-height: 50px;
+    border-radius: 14px;
+    font-size: 1rem;
+    font-weight: 800;
+}
+
+/* ── Page header and content ───────────────────────────────────────── */
+html body:has(#seniorSidebar) :is(.topbar, .panel-topbar) {
+    min-height: 76px;
+    padding: 16px 28px;
+    border-bottom: 1px solid #dbe5dc;
+    background: #ffffff;
+}
+html body:has(#seniorSidebar) :is(.topbar, .panel-topbar) :is(h1, h2, h3, h4, h5) {
+    margin: 0;
+    color: #123015;
+    font-size: 1.35rem;
+    font-weight: 800;
+}
+html body:has(#seniorSidebar) :is(.page, .content-area, .dashboard-container, .page-wrap) {
+    padding: 24px 28px 40px;
+}
+html body:has(#seniorSidebar) :is(h1, .h1) { font-size: 1.9rem; }
+html body:has(#seniorSidebar) :is(h2, .h2) { font-size: 1.55rem; }
+html body:has(#seniorSidebar) :is(h3, .h3) { font-size: 1.3rem; }
+html body:has(#seniorSidebar) :is(h4, .h4, h5, .h5) { font-size: 1.15rem; }
+html body:has(#seniorSidebar) :is(h1, h2, h3, h4, h5, h6) { color: #123015; font-weight: 800; }
+html body:has(#seniorSidebar) :is(.small, small) { font-size: .9rem; }
+html body:has(#seniorSidebar) .text-muted { color: #4a5a50 !important; }
+
+/* Cards: roomy and clearly separated */
+html body:has(#seniorSidebar) :is(.card, .section-card, .content-card, .info-card, .profile-card, .welcome-card, .service-card, .announcement-card) {
+    border: 1px solid #dbe5dc !important;
+    border-radius: 18px !important;
+    background: #ffffff;
+    box-shadow: 0 2px 4px rgba(18, 48, 21, .04), 0 8px 22px rgba(18, 48, 21, .06) !important;
+}
+html body:has(#seniorSidebar) .card-body { padding: 1.25rem 1.35rem; }
+
+/* Buttons: big, bold, easy to tap */
+html body:has(#seniorSidebar) .btn {
+    min-height: 46px;
+    padding: .55rem 1.15rem;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 700;
+}
+html body:has(#seniorSidebar) .btn-sm { min-height: 40px; padding: .4rem .9rem; font-size: .92rem; }
+html body:has(#seniorSidebar) .btn-lg { min-height: 54px; font-size: 1.1rem; }
+html body:has(#seniorSidebar) :is(.btn-success, .btn-primary) { border-color: #1e4d23; background: #1e4d23; color: #fff; }
+html body:has(#seniorSidebar) :is(.btn-success, .btn-primary):hover { border-color: #123015; background: #123015; }
+
+/* Forms: larger fields, thicker borders, clear labels */
+html body:has(#seniorSidebar) :is(.form-control, .form-select) {
+    min-height: 48px;
+    border: 2px solid #c9d8cb;
+    border-radius: 12px;
+    font-size: 1rem;
+}
+html body:has(#seniorSidebar) textarea.form-control { min-height: 110px; }
+html body:has(#seniorSidebar) :is(.form-control, .form-select):focus { border-color: #1e4d23; box-shadow: 0 0 0 4px rgba(245, 184, 61, .35); }
+html body:has(#seniorSidebar) .form-label { color: #1b2a20; font-size: 1rem; font-weight: 700; }
+html body:has(#seniorSidebar) .form-check-input { width: 1.3em; height: 1.3em; }
+
+/* Focus ring everywhere for keyboard users */
+html body:has(#seniorSidebar) :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 3px solid #f5b83d;
+    outline-offset: 2px;
+}
+
+/* Tables: larger rows, scroll sideways instead of squeezing */
+html body:has(#seniorSidebar) .table { font-size: .98rem; }
+html body:has(#seniorSidebar) .table > :not(caption) > * > * { padding: .8rem .75rem; }
+html body:has(#seniorSidebar) .badge { padding: .45em .75em; font-size: .85rem; border-radius: 999px; }
+
+/* ── Self-service blocks (dashboard progress, requests) ─────────────── */
+.senior-progress { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-bottom: 22px; }
+.senior-progress-card { padding: 18px 20px; border: 1px solid #dbe5dc; border-left: 6px solid var(--sp-accent, #2f7d3a); border-radius: 18px; background: #fff; box-shadow: 0 8px 22px rgba(18, 48, 21, .06); }
+.senior-progress-card.tone-gold { --sp-accent: #d97706; }
+.senior-progress-card.tone-red { --sp-accent: #b42318; }
+.senior-progress-card.tone-teal { --sp-accent: #0e7490; }
+.senior-progress-card h3 { display: flex; gap: 10px; align-items: center; margin: 0 0 8px; font-size: 1.1rem; }
+.senior-progress-card h3 i { color: var(--sp-accent, #2f7d3a); font-size: 1.35rem; }
+.senior-progress-card p { margin: 0 0 10px; color: #334155; }
+.senior-steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.senior-steps li { padding: 6px 12px; border-radius: 999px; background: #eef2f0; color: #475569; font-size: .88rem; font-weight: 700; }
+.senior-steps li.done { background: #e7f4e9; color: #1e4d23; }
+.senior-steps li.current { background: #1e4d23; color: #fff; }
+.senior-notice { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 18px; padding: 16px 18px; border: 1px solid #f3d38a; border-left: 6px solid #d97706; border-radius: 16px; background: #fffbf0; }
+.senior-notice i { color: #b45309; font-size: 1.5rem; }
+.senior-notice.tone-info { border-color: #b9dfe6; border-left-color: #0e7490; background: #f0f9fb; }
+.senior-notice.tone-info i { color: #0e7490; }
+
+/* ── Mobile: aligned with partials/sidebar_mobile_toggle ───────────── */
+@media (max-width: 991.98px) {
+    html body:has(#seniorSidebar) :is(.main-workspace, .main-content) { margin-left: 0 !important; }
+    html body #seniorSidebar.sidebar-panel { width: min(300px, 88vw); }
+    html body .sidebar-toggle-btn {
+        top: 12px;
+        left: 12px;
+        width: 52px;
+        height: 52px;
+        border: 0;
+        border-radius: 16px;
+        background: #1e4d23;
+        color: #fff;
+        font-size: 1.5rem;
+        box-shadow: 0 8px 22px rgba(13, 36, 15, .3);
+    }
+    html body .sidebar-toggle-btn:hover, html body .sidebar-toggle-btn:focus-visible { background: #123015; color: #fff; }
+    html body .sidebar-backdrop { background: rgba(13, 36, 15, .5); }
+    html body:has(#seniorSidebar) :is(.topbar, .panel-topbar) { padding: 14px 16px 14px 78px !important; min-height: 76px; }
+    html body:has(#seniorSidebar) :is(.page, .content-area, .dashboard-container, .page-wrap) { padding: 18px 14px 32px; }
+    html body:has(#seniorSidebar) .table-responsive { -webkit-overflow-scrolling: touch; }
+}
+@media (max-width: 575.98px) {
+    html:has(#seniorSidebar) { font-size: 16.5px; }
+    html body:has(#seniorSidebar) .btn:not(.btn-sm) { width: auto; }
+    .senior-progress { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+    html body #seniorSidebar.sidebar-panel { transition: none !important; }
+}

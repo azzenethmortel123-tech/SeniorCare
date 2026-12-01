@@ -1,0 +1,146 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use App\Services\SeniorEmailNotificationService;
+use App\Services\SystemSettingsService;
+
+class Notification extends Model
+{
+    public $timestamps = false;
+
+    protected $fillable = [
+        'recipient_type', // 'admin' (Encoder/Head/Staff — shared inbox) | 'senior'
+        'recipient_role', // Admin role or senior
+        'recipient_id',   // seniors.id when recipient_type = 'senior'; null for 'admin' (shared)
+        'recipient_barangay_id',
+        'type',           // new_application | new_registration | status_update | birthday
+        'title',
+        'message',
+        'link',
+        'is_read',
+        'created_at',
+    ];
+
+    protected $casts = [
+        'is_read'    => 'boolean',
+        'created_at' => 'datetime',
+    ];
+
+    public static function notifyAdminsForRole(string $role, string $type, string $title, string $message, ?string $link = null): void
+    {
+        $data = [
+            'recipient_type' => 'admin',
+            'recipient_id'   => null,
+            'type'           => $type,
+            'title'          => $title,
+            'message'        => $message,
+            'link'           => $link,
+            'is_read'        => SystemSettingsService::get('notifications_in_app_enabled', '1') !== '1',
+            'created_at'     => now(),
+        ];
+
+        if (Schema::hasColumn('notifications', 'recipient_role')) {
+            $data['recipient_role'] = $role;
+        }
+
+        static::create($data);
+    }
+
+    public static function notifyAdmins(string $type, string $title, string $message, ?string $link = null): void
+    {
+        static::notifyAdminsForRole('head_admin', $type, $title, $message, $link);
+    }
+
+    /**
+     * In-app notice to a senior. A copy also goes to their email (in place of SMS for now);
+     * pass $email = false where the caller already sends its own email.
+     */
+    public static function notifySenior(int $seniorId, string $type, string $title, string $message, ?string $link = null, bool $email = true): void
+    {
+        if ($email) {
+            static::emailSeniors([$seniorId], $title, $message);
+        }
+
+        $data = [
+            'recipient_type' => 'senior',
+            'recipient_id'   => $seniorId,
+            'type'           => $type,
+            'title'          => $title,
+            'message'        => $message,
+            'link'           => $link,
+            'is_read'        => SystemSettingsService::get('notifications_in_app_enabled', '1') !== '1',
+            'created_at'     => now(),
+        ];
+
+        if (Schema::hasColumn('notifications', 'recipient_role')) {
+            $data['recipient_role'] = 'senior';
+        }
+
+        static::create($data);
+    }
+
+    /** Same notice for many seniors at once (e.g. a newly published announcement), inserted in batches. */
+    public static function notifySeniors(iterable $seniorIds, string $type, string $title, string $message, ?string $link = null, bool $email = false): int
+    {
+        if ($email) {
+            static::emailSeniors($seniorIds, $title, $message);
+        }
+        $isRead = SystemSettingsService::get('notifications_in_app_enabled', '1') !== '1';
+        $hasRole = Schema::hasColumn('notifications', 'recipient_role');
+        $rows = collect($seniorIds)->map(fn ($id) => (int) $id)->filter()->unique()->map(fn (int $id) => array_merge([
+            'recipient_type' => 'senior',
+            'recipient_id' => $id,
+            'type' => $type,
+            'title' => $title,
+            'message' => $message,
+            'link' => $link,
+            'is_read' => $isRead,
+            'created_at' => now(),
+        ], $hasRole ? ['recipient_role' => 'senior'] : []));
+
+        foreach ($rows->chunk(500) as $chunk) {
+            static::query()->insert($chunk->values()->all());
+        }
+
+        return $rows->count();
+    }
+
+    /** Emails the notice once the current database transaction (if any) is saved. A mail problem is only logged. */
+    private static function emailSeniors(iterable $seniorIds, string $title, string $message): void
+    {
+        $ids = collect($seniorIds)->map(fn ($id) => (int) $id)->filter()->unique()->values();
+        if ($ids->isEmpty() || !Schema::hasTable('seniors')) {
+            return;
+        }
+
+        DB::afterCommit(function () use ($ids, $title, $message) {
+            $seniors = DB::table('seniors')->whereIn('id', $ids)->whereNotNull('email')->where('email', '!=', '')->get(['id', 'first_name', 'email']);
+            app(SeniorEmailNotificationService::class)->sendToSeniors($seniors, $title, $message);
+        });
+    }
+
+    public static function notifyBarangayAdmins(int $barangayId, string $type, string $title, string $message, ?string $link = null): self
+    {
+        $data = [
+            'recipient_type' => 'admin',
+            'recipient_id' => null,
+            'recipient_barangay_id' => $barangayId,
+            'type' => $type,
+            'title' => $title,
+            'message' => $message,
+            'link' => $link,
+            'is_read' => SystemSettingsService::get('notifications_in_app_enabled', '1') !== '1',
+            'created_at' => now(),
+        ];
+
+        if (Schema::hasColumn('notifications', 'recipient_role')) {
+            $data['recipient_role'] = 'barangay_admin';
+        }
+
+        return static::create($data);
+    }
+}

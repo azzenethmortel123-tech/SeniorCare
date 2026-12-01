@@ -1,0 +1,370 @@
+<?php
+
+namespace App\Http\Controllers\Concerns;
+
+use App\Models\Senior;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rule;
+use App\Mail\SeniorRegistrationWelcomeMail;
+use App\Services\SeniorIdentityDuplicateChecker;
+use App\Services\SeniorIdentityVerification;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * Single source of truth for "register a senior" validation + saving.
+ *
+ * Used by encoder- and barangay-assisted registration. Public account
+ * registration is reference-based and does not create a seniors row.
+ *
+ * Keeping this in one place means all three entry points always agree on
+ * field names/values (has_osca_id, gender, civil_status, receives_pension,
+ * etc.) instead of drifting out of sync with each other.
+ */
+trait RegistersSeniors
+{
+    /**
+     * @param  string       $registeredByType  'senior' | 'encoder' | 'barangay_admin'
+     * @param  int|null     $registeredById    admin_id of the encoder/barangay admin, or null for self
+     * @param  int|null     $forcedBarangayId  when set (Barangay Admin), overrides whatever barangay_id was submitted
+     */
+    protected function validateAndRegisterSenior(
+        Request $request,
+        string $registeredByType,
+        ?int $registeredById = null,
+        ?int $forcedBarangayId = null
+    ): Senior {
+        $email = $this->normalizeSeniorEmail($request);
+        $rules = [
+            'has_osca_id'      => 'required|in:0,1',
+            'osca_id_no'       => 'nullable|string|max:255',
+            'last_name'        => 'required|string|max:255',
+            'first_name'       => 'required|string|max:255',
+            'middle_name'      => 'nullable|string|max:255',
+            'birthdate'        => 'required|date_format:Y-m-d|before_or_equal:today',
+            'birthplace'       => 'required|string|max:255',
+            'gender'           => ['required', Rule::in(['Male', 'Female', 'Lalaki', 'Babae'])],
+            'civil_status'     => ['required', Rule::in([
+                'Single', 'Married', 'Widowed', 'Separated',
+                'Binata', 'Dalaga', 'May asawa', 'Balo',
+                'Single / Walang Asawa', 'Married / May Asawa',
+                'Widowed / Balo', 'Separated / Hiwalay'
+            ])],
+            'spouse_name'      => 'nullable|string|max:255',
+            'ip_status'        => 'required|in:Yes,No',
+            'social_pensioner' => 'required|in:Yes,No',
+            'sss_gsis_pvao'    => 'required|in:Yes,No',
+            'is_pwd'           => 'nullable|boolean',
+            'remarks'          => 'nullable|string|max:255',
+            'weight_kg'        => 'required|numeric|min:1',
+            'height_in'        => 'required|numeric|min:1',
+            'sitio_zone_id'    => 'required|exists:sitio_zones,id',
+            'address_line'     => 'nullable|string|max:255',
+            'annual_income'    => 'required|string',
+            'education_level'  => 'required|string',
+            'course_taken'     => 'nullable|string|max:255',
+            'vocational'       => 'nullable|string|max:255',
+            'language_used'    => 'nullable|string|max:255',
+            'skills'           => 'nullable|string|max:255',
+            'receives_pension' => 'required|in:Oo,Hindi',
+            'pension_source'   => 'nullable|string|max:255',
+            'email'            => 'required|email|max:255',
+            'phone'            => 'required|string|max:255',
+            'username'         => 'required|string|max:255|unique:seniors,username',
+            'password'         => \App\Services\SeniorPassword::rules(),
+            'info_certified'   => 'accepted',
+            'id_photo'         => 'required|image|mimes:jpg,jpeg,png|max:3072',
+            'valid_id_document'=> 'required|file|mimes:pdf,jpg,jpeg,png|max:3072',
+        ];
+
+        // Data Privacy consent and mobility, once the columns exist (hosts without artisan add them by SQL).
+        if (Schema::hasColumn('seniors', 'privacy_consent_at')) {
+            $rules['privacy_consent'] = 'accepted';
+        }
+        if (Schema::hasColumn('seniors', 'mobility_status')) {
+            $rules['mobility_status'] = ['required', Rule::in(array_keys(Senior::MOBILITY))];
+        }
+
+        // Barangay is locked (Barangay Admin flow) vs picked from a dropdown (self/Encoder flow)
+        if ($forcedBarangayId === null) {
+            $rules['barangay_id'] = 'required|exists:barangays,id';
+        }
+
+        // Seniors give their street / purok; a barangay with no listed sitio needs no sitio choice.
+        if ($registeredByType === 'senior') {
+            $rules['address_line'] = 'required|string|max:255';
+        }
+        $chosenBarangay = $forcedBarangayId ?? $request->input('barangay_id');
+        if ($chosenBarangay && !DB::table('sitio_zones')->where('barangay_id', $chosenBarangay)->exists()) {
+            $rules['sitio_zone_id'] = 'nullable|exists:sitio_zones,id';
+        }
+
+        // Admin portals use the same form as senior self-registration, so the
+        // same rules apply no matter who encodes the record.
+        $rules['education_level'] = ['required', Rule::in([
+            'Elementary',
+            'Junior High School',
+            'Senior High School',
+            'College',
+            'Vocational/Technical',
+            "Master's",
+            'Doctorate',
+        ])];
+        $rules['education_completed'] = 'required|in:0,1';
+        $rules['spouse_name'] = $request->civil_status === 'Married'
+            ? 'required|string|max:255'
+            : 'nullable|string|max:255';
+
+        if ($request->education_completed === '0' || (
+            $request->education_level === 'College' && $request->education_completed === '1'
+        )) {
+            $rules['course_taken'] = 'required|string|max:255';
+        }
+        if ($request->education_level === 'Vocational/Technical') {
+            $rules['vocational'] = 'required|string|max:255';
+        }
+        if ($request->receives_pension === 'Oo') {
+            $rules['pension_source'] = ['required', Rule::in(['Government', 'Private', 'Relatives'])];
+        }
+
+        if ($request->has_osca_id == '1') {
+            $rules['osca_id_no'] = 'required|string|max:255';
+        }
+
+        // Transfer from another town: a new applicant here. The old OSCA ID, if they still have it, is only recorded.
+        $isTransfer = $request->input('registration_type') === 'transfer';
+        if ($isTransfer) {
+            $rules['transfer_osca_id_no'] = 'nullable|string|max:80';
+            $rules['transferred_from'] = 'required|string|max:255';
+        }
+
+        $request->validate($rules, \App\Services\SeniorPassword::messages() + [
+            'username.unique' => 'This username is already registered. Please choose another username.',
+            'email.unique' => 'This email address is already registered. Please use another email address.',
+            'birthdate.before_or_equal' => 'The birthday cannot be in the future.',
+            'course_taken.required' => 'Please enter the course/program or highest year/grade completed.',
+            'vocational.required' => 'Please enter the vocational/technical course.',
+            'spouse_name.required' => 'Please enter the spouse name for a married applicant.',
+            'pension_source.required' => 'Please select the pension source.',
+            'address_line.required' => 'Ilagay ang iyong street, purok o house number.',
+            'transferred_from.required' => 'Ilagay kung saang bayan o lungsod ka galing.',
+            'privacy_consent.accepted' => 'Kailangan ang pahintulot sa Data Privacy para maiproseso ang registration.',
+            'mobility_status.required' => 'Piliin ang kalagayan sa paglalakad.',
+            'receives_pension.required' => 'Pakisagot kung tumatanggap ng pension (Oo o Hindi).',
+            'ip_status.required' => 'Pakisagot kung kabilang sa Indigenous Peoples (Oo o Hindi).',
+            'social_pensioner.required' => 'Pakisagot kung tumatanggap ng Social Pension (Oo o Hindi).',
+            'sss_gsis_pvao.required' => 'Pakisagot kung may pension mula sa SSS / GSIS / PVAO (Oo o Hindi).',
+        ]);
+
+        $this->ensureSeniorEmailIsAvailable($email);
+
+        $age = Carbon::parse($request->birthdate)->age;
+        if ($age < 60) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'birthdate' => 'Applicant must be 60 years old or above',
+            ]);
+        }
+        // The birthday read from the valid ID also has to be 60 or above.
+        if (SeniorIdentityVerification::idShowsUnderage($request)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'valid_id_document' => 'Ayon sa birthday sa valid ID, wala pang 60 taong gulang ang aplikante. 60 pataas lang ang puwedeng mag-register. Kung mali ang pagbasa, mag-upload ng mas malinaw na litrato ng ID.',
+            ]);
+        }
+
+        if ($this->seniorIdentityExists(
+            $request->first_name,
+            $request->last_name,
+            $request->middle_name
+        )) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'last_name' => 'This first and last name is already registered, whether or not a middle name was provided. Please contact OSCA if this is a different person.',
+            ]);
+        }
+
+        $senior = new Senior();
+        $senior->has_osca_id   = (int) $request->has_osca_id;
+        $senior->osca_id_no    = $request->has_osca_id == '1' ? $request->osca_id_no : null;
+        $senior->osca_id_normalized = $senior->osca_id_no
+            ? strtoupper(preg_replace('/[^a-z0-9]/i', '', $senior->osca_id_no))
+            : null;
+
+        if (Schema::hasColumn('seniors', 'registration_type')) {
+            $senior->registration_type = $isTransfer ? 'transfer' : ($request->has_osca_id == '1' ? null : 'new');
+        }
+        if ($isTransfer && Schema::hasColumn('seniors', 'transfer_osca_id_no')) {
+            // OSCA Bansud treats a transfer as a new applicant: a new OSCA ID is issued after approval
+            // and the old one is collected. The old ID number is kept only as a record.
+            $senior->has_osca_id = 0;
+            $senior->osca_id_no = null;
+            $senior->osca_id_normalized = null;
+            $senior->transfer_osca_id_no = trim((string) $request->input('transfer_osca_id_no')) ?: null;
+            $senior->transferred_from = trim((string) $request->input('transferred_from'));
+        }
+
+        $senior->last_name     = $request->last_name;
+        $senior->first_name    = $request->first_name;
+        $senior->middle_name   = $request->middle_name;
+        $senior->birthdate     = $request->birthdate;
+        $senior->age           = $age;
+        $senior->birthplace    = $request->birthplace;
+        $senior->gender        = $request->gender;
+        $senior->civil_status  = $request->civil_status;
+        $senior->spouse_name   = in_array($request->civil_status, ['Married', 'Married / May Asawa', 'May asawa'], true)
+            ? $request->spouse_name
+            : null;
+        $senior->weight_kg     = $request->weight_kg;
+        $senior->height_in     = $request->height_in;
+
+        $senior->barangay_id   = $forcedBarangayId ?? $request->barangay_id;
+        $senior->sitio_zone_id = $request->sitio_zone_id ?: null;
+        if (Schema::hasColumn('seniors', 'address_line')) {
+            $senior->address_line = $request->filled('address_line') ? trim((string) $request->address_line) : null;
+        }
+
+        $senior->annual_income   = $request->annual_income;
+        $senior->education_level = $request->education_level;
+        $senior->course_taken = $request->course_taken;
+        if ($request->education_completed !== '0'
+            && !($request->education_level === 'College' && $request->education_completed === '1')) {
+            $senior->course_taken = null;
+        }
+        $senior->vocational      = $request->education_level === 'Vocational/Technical' ? $request->vocational : null;
+        $senior->language_used   = $request->language_used;
+        $senior->skills          = $request->skills;
+
+        $senior->receives_pension = $request->receives_pension;
+        $senior->pension_source   = $request->receives_pension === 'Oo'
+            ? $request->pension_source
+            : null;
+
+        $senior->ip_status        = $request->input('ip_status');
+        $senior->social_pensioner = $request->input('social_pensioner');
+        $senior->sss_gsis_pvao    = $request->input('sss_gsis_pvao');
+        $senior->is_pwd           = (bool) $request->boolean('is_pwd');
+        $senior->is_validated     = false;
+        $senior->is_deceased      = false;
+        $senior->remarks          = $request->remarks;
+
+        $senior->email    = $request->email;
+        $senior->phone     = $request->phone;
+        $senior->username = $request->username;
+        $senior->password = Hash::make($request->password);
+
+        $senior->org_affiliated = null;
+        $senior->org_position = null;
+        $senior->org_officer_name = null;
+        $senior->org_officer_position = null;
+
+        $senior->info_certified = 1;
+        $senior->certified_at   = now()->toDateString();
+        if (Schema::hasColumn('seniors', 'privacy_consent_at')) {
+            $senior->privacy_consent_at = now();
+        }
+        if (Schema::hasColumn('seniors', 'mobility_status')) {
+            $senior->mobility_status = $request->input('mobility_status');
+        }
+
+        $senior->registered_by_type = $registeredByType;
+        $senior->registered_by_id   = $registeredById;
+
+        $senior->status        = 'Pending';
+        $senior->active        = 1;
+        $senior->has_illnesses = null;
+
+        // Advisory ID/face check results from the form, reviewed by staff at the interview.
+        if (Schema::hasColumn('seniors', 'id_ocr_status')) {
+            foreach (app(SeniorIdentityVerification::class)->registrationAttributes($request) as $column => $value) {
+                $senior->{$column} = $value;
+            }
+        }
+
+        $senior->save();
+
+        // Files are saved right after the record, before email and notices, so a mail problem cannot lose them.
+        if ($request->hasFile('id_photo')) {
+            $photoPath = \App\Services\SeniorFiles::store($request->file('id_photo'), 'documents/photos');
+            $senior->documents()->create([
+                'doc_type'    => 'ID Photo',
+                'file_path'   => $photoPath,
+                'uploaded_at' => now(),
+            ]);
+        }
+
+        if ($request->hasFile('valid_id_document')) {
+            $idPath = \App\Services\SeniorFiles::store($request->file('valid_id_document'), 'documents/valid_ids');
+            $senior->documents()->create([
+                'doc_type'    => 'Valid ID',
+                'file_path'   => $idPath,
+                'uploaded_at' => now(),
+            ]);
+        }
+
+
+        try {
+            Mail::to($senior->email)->send(new SeniorRegistrationWelcomeMail($senior));
+        } catch (\Throwable $e) {
+            Log::warning('Hindi naipadala ang registration welcome email sa senior #' . $senior->id . ': ' . $e->getMessage());
+        }
+
+        $notificationLink = $senior->barangay_id
+            ? route('barangay.seniors', ['status' => 'Pending'])
+            : route('admin.head.seniors');
+
+        if ($senior->barangay_id) {
+            \App\Models\Notification::notifyBarangayAdmins(
+                (int) $senior->barangay_id,
+                'new_registration',
+                $isTransfer ? 'New transfer registration' : 'Bagong Senior Registration',
+                $isTransfer
+                    ? "{$senior->last_name}, {$senior->first_name} transferred from {$senior->transferred_from} and applies as a new member. Schedule the interview."
+                    : "{$senior->last_name}, {$senior->first_name} ay bagong nag-apply bilang senior citizen. I-schedule ang interview sa barangay.",
+                $notificationLink
+            );
+        } else {
+            \App\Models\Notification::notifyAdminsForRole(
+                'head_admin',
+                'new_registration',
+                'Senior Registration without Barangay',
+                "{$senior->last_name}, {$senior->first_name} ay nag-apply ngunit walang barangay na naka-assign.",
+                $notificationLink
+            );
+        }
+
+        return $senior;
+    }
+
+    protected function seniorIdentityExists(
+        string $firstName,
+        string $lastName,
+        ?string $middleName
+    ): bool {
+        return app(SeniorIdentityDuplicateChecker::class)->nameExists(
+            $firstName,
+            $lastName,
+            $middleName
+        );
+    }
+
+    protected function normalizeSeniorEmail(Request $request): string
+    {
+        $email = strtolower(trim((string) $request->input('email', '')));
+        $request->merge(['email' => $email]);
+
+        return $email;
+    }
+
+    protected function ensureSeniorEmailIsAvailable(?string $email): void
+    {
+        if (!$email || !Senior::query()->whereRaw('LOWER(TRIM(email)) = ?', [$email])->exists()) {
+            return;
+        }
+
+        throw \Illuminate\Validation\ValidationException::withMessages([
+            'email' => 'This email address is already registered. Please use another email address.',
+        ]);
+    }
+}

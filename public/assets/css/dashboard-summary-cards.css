@@ -1,0 +1,89 @@
+.metric-card,
+.stat-card,
+.stat-mini,
+.summary-card,
+.head-stat-card,
+.announcement-stat,
+.masterlist-stat,
+.stat-banner-card,
+.report-stat-card,
+.stat-mini-card,
+.mini-stat,
+.role-stat-card,
+.identity-stat,
+.identity-stat-card {
+    --summary-card-accent: var(--osca-status-total, #1e4d23);
+    border-top: 1px solid var(--osca-border, #dbe5dc) !important;
+    border-right: 1px solid var(--osca-border, #dbe5dc) !important;
+    border-bottom: 1px solid var(--osca-border, #dbe5dc) !important;
+    border-left-width: 4px !important;
+    border-radius: var(--osca-radius, 12px) !important;
+    background: #fff !important;
+    box-shadow: var(--osca-shadow, 0 2px 8px rgba(15, 23, 42, .06)) !important;
+}
+
+.metric-card .metric-icon,
+.stat-card .stat-icon,
+.stat-mini .stat-icon,
+.head-stat-card .head-stat-icon,
+.announcement-stat .announcement-stat-icon,
+.stat-banner-card .stat-banner-icon,
+.stat-mini-card .stat-mini-icon,
+.report-stat-card .stat-icon,
+.mini-stat .icon,
+.role-stat-card .role-stat-icon,
+.summary-card .summary-icon {
+    display: none !important;
+}
+
+.summary-card.high,
+.stat-banner-card.danger,
+.masterlist-stat.rejected,
+.stat-mini-card.rejected {
+    --summary-card-accent: var(--osca-status-rejected, #b42318);
+}
+
+.summary-card.medium,
+.stat-banner-card.warning,
+.masterlist-stat.pending,
+.stat-mini-card.pending {
+    --summary-card-accent: var(--osca-status-pending, #b45309);
+}
+
+.summary-card.low,
+.stat-banner-card.info,
+.masterlist-stat.interview,
+.stat-mini-card.interview {
+    --summary-card-accent: var(--osca-status-interview, #0e7490);
+}
+
+.stat-banner-card.success,
+.masterlist-stat.approved,
+.stat-mini-card.approved {
+    --summary-card-accent: var(--osca-status-approved, #2f7d3a);
+}
+
+.stat-banner-card.neutral,
+.masterlist-stat.other,
+.stat-mini-card.other {
+    --summary-card-accent: var(--osca-status-other, #64748b);
+}
+
+.metric-card .metric-value,
+.metric-card h2,
+.stat-card .num,
+.stat-card .value,
+.stat-mini .num,
+.summary-card .summary-value,
+.head-stat-card .head-stat-value,
+.stat-banner-card .stat-banner-value,
+.report-stat-card .value,
+.masterlist-stat .value,
+.stat-mini-card .stat-mini-value,
+.stat-mini-card .value,
+.mini-stat strong,
+.role-stat-card .role-stat-value,
+.identity-stat .identity-stat-value,
+.identity-stat-card .identity-stat-value {
+    color: var(--summary-card-accent) !important;
+}

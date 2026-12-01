@@ -1,0 +1,401 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Services\SeniorReferenceImportService;
+use App\Services\SocialPensionRosterService;
+use App\Http\Controllers\LguRosterController;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
+use ZipArchive;
+use Tests\TestCase;
+
+class SocialPensionRosterWorkflowTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Schema::disableForeignKeyConstraints();
+        foreach (['social_pension_roster_entry_edits', 'social_pension_roster_entries', 'social_pension_roster_imports', 'seniors', 'barangays', 'admins'] as $table) {
+            Schema::dropIfExists($table);
+        }
+        Schema::enableForeignKeyConstraints();
+
+        Schema::create('barangays', function (Blueprint $table) {
+            $table->id();
+            $table->string('name');
+        });
+        Schema::create('admins', function (Blueprint $table) {
+            $table->increments('id');
+            $table->string('role');
+            $table->boolean('active')->default(true);
+        });
+        DB::table('admins')->insert([
+            ['id' => 7, 'role' => 'lgu_admin', 'active' => 1],
+            ['id' => 8, 'role' => 'head_admin', 'active' => 1],
+        ]);
+        Schema::create('seniors', function (Blueprint $table) {
+            $table->id();
+            $table->string('osca_id_no')->nullable();
+            $table->string('osca_id_normalized')->nullable();
+            $table->string('first_name');
+            $table->string('middle_name')->nullable();
+            $table->string('last_name');
+            $table->date('birthdate')->nullable();
+            $table->unsignedBigInteger('barangay_id');
+            $table->string('status');
+            $table->boolean('active')->default(true);
+            $table->boolean('is_deceased')->default(false);
+        });
+        Schema::create('social_pension_roster_imports', function (Blueprint $table) {
+            $table->id();
+            $table->string('file_name');
+            $table->unsignedBigInteger('created_by')->nullable();
+            $table->string('status')->default('preview');
+            $table->unsignedInteger('row_count');
+            $table->unsignedInteger('matched_count');
+            $table->timestamp('submitted_at')->nullable();
+            $table->unsignedBigInteger('reviewed_by')->nullable();
+            $table->timestamp('reviewed_at')->nullable();
+            $table->text('review_note')->nullable();
+            $table->string('release_title')->nullable();
+            $table->string('funding_level', 40)->nullable();
+            $table->string('funding_agency', 150)->nullable();
+            $table->decimal('total_budget', 12, 2)->nullable();
+            $table->decimal('social_pension_monthly_amount', 10, 2)->nullable();
+            $table->unsignedTinyInteger('social_pension_coverage_months')->nullable();
+            $table->timestamps();
+        });
+        Schema::create('social_pension_roster_entries', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('import_id');
+            $table->unsignedInteger('row_number');
+            $table->unsignedBigInteger('senior_id')->nullable();
+            $table->string('provided_osca_id')->nullable();
+            $table->string('first_name')->nullable();
+            $table->string('middle_name')->nullable();
+            $table->string('last_name')->nullable();
+            $table->date('birthdate')->nullable();
+            $table->string('match_method')->nullable();
+            $table->string('status');
+            $table->text('reason')->nullable();
+            $table->json('source_snapshot')->nullable();
+            $table->timestamps();
+            $table->unique(['import_id', 'row_number']);
+        });
+        Schema::create('social_pension_roster_entry_edits', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('entry_id')->constrained('social_pension_roster_entries');
+            $table->unsignedBigInteger('edited_by');
+            $table->json('before_values');
+            $table->json('after_values');
+            $table->timestamps();
+            $table->index(['entry_id', 'created_at']);
+        });
+
+        DB::table('barangays')->insert([
+            ['id' => 1, 'name' => 'Alcantara'],
+            ['id' => 2, 'name' => 'Bago'],
+        ]);
+        DB::table('seniors')->insert([
+            [
+                'id' => 1, 'osca_id_no' => 'OSCA-001', 'osca_id_normalized' => 'OSCA001',
+                'first_name' => 'Amelia', 'middle_name' => 'Santos', 'last_name' => 'Reyes',
+                'birthdate' => '1940-04-20', 'barangay_id' => 1, 'status' => 'Approved', 'active' => 1, 'is_deceased' => 0,
+            ],
+            [
+                'id' => 2, 'osca_id_no' => null, 'osca_id_normalized' => null,
+                'first_name' => 'Jose', 'middle_name' => 'Cruz', 'last_name' => 'Garcia',
+                'birthdate' => '1942-08-11', 'barangay_id' => 2, 'status' => 'Approved', 'active' => 1, 'is_deceased' => 0,
+            ],
+        ]);
+    }
+
+    public function test_lgu_roster_matches_by_id_or_name_and_birthdate_and_requires_full_preview_resolution(): void
+    {
+        $service = $this->rosterService();
+        $previewId = $service->preview($this->upload([
+            ['OSCA-001', 'Amelia', 'Santos', 'Reyes', '1940-04-20'],
+            ['', 'Jose', 'Cruz', 'Garcia', '1942-08-11'],
+            ['OSCA-001', 'Amelia', 'Santos', 'Reyes', '1940-04-20'],
+            ['OSCA-001', 'Wrong', 'Name', 'Person', '1940-04-20'],
+        ]), 7);
+
+        $preview = $service->previewBatch($previewId);
+        $this->assertSame(2, (int) $preview->matched_count);
+        $this->assertSame(['matched', 'duplicate', 'identity_mismatch', 'matched'], $preview->entries->pluck('status')->all());
+        $this->assertSame(['Alcantara', 'Alcantara', 'Alcantara', 'Bago'], $preview->entries->pluck('barangay_name')->all());
+        $this->assertFalse($service->activate($previewId));
+        $this->assertNull($service->activeRoster()['batch']);
+
+        $activeId = $service->preview($this->upload([
+            ['OSCA-001', 'Amelia', 'Santos', 'Reyes', '1940-04-20'],
+            ['', 'Jose', 'Cruz', 'Garcia', '1942-08-11'],
+        ]), 7);
+        $this->assertTrue($service->submitBatch($activeId, 7, $this->releaseDetails()));
+        $this->assertTrue($service->activate($activeId));
+
+        $roster = $service->activeRoster();
+        $this->assertSame(2, $roster['seniors']->count());
+        $this->assertSame(['Alcantara', 'Bago'], $roster['barangayCounts']->pluck('barangay_name')->all());
+        $this->assertSame([1, 1], $roster['barangayCounts']->pluck('recipient_count')->map(fn ($count) => (int) $count)->all());
+    }
+
+    public function test_unresolved_replacement_does_not_deactivate_the_current_roster(): void
+    {
+        $service = $this->rosterService();
+        $currentId = $service->preview($this->upload([
+            ['OSCA-001', 'Amelia', 'Santos', 'Reyes', '1940-04-20'],
+        ]), 7);
+        $this->assertTrue($service->submitBatch($currentId, 7, $this->releaseDetails()));
+        $this->assertTrue($service->activate($currentId));
+
+        $unmatchedId = $service->preview($this->upload([
+            ['MISSING-99', 'Unknown', '', 'Person', '1940-04-20'],
+        ]), 7);
+        $this->assertFalse($service->activate($unmatchedId));
+        $this->assertSame($currentId, (int) $service->activeRoster()['batch']->id);
+
+        $replacementId = $service->preview($this->upload([
+            ['', 'Jose', 'Cruz', 'Garcia', '1942-08-11'],
+        ]), 7);
+        $this->assertTrue($service->submitBatch($replacementId, 7, $this->releaseDetails()));
+        $this->assertTrue($service->activate($replacementId));
+        $this->assertSame('superseded', DB::table('social_pension_roster_imports')->where('id', $currentId)->value('status'));
+        $this->assertSame(2, (int) $service->activeRoster()['seniors']->first()->id);
+    }
+
+    public function test_xlsx_roster_upload_is_parsed_from_the_first_worksheet(): void
+    {
+        $file = $this->xlsxUpload();
+        try {
+            $batchId = $this->rosterService()->preview($file, 7);
+        } finally {
+            @unlink($file->getPathname());
+        }
+
+        $preview = $this->rosterService()->previewBatch($batchId);
+        $this->assertSame(1, (int) $preview->matched_count);
+        $this->assertSame('matched', $preview->entries->first()->status);
+    }
+
+    public function test_lgu_roster_template_download_has_importable_headers_and_lgu_role_protection(): void
+    {
+        $route = Route::getRoutes()->getByName('admin.lgu.rosters.template');
+        $this->assertNotNull($route);
+        $this->assertContains('admin.role:lgu_admin', $route->gatherMiddleware());
+
+        $response = app(LguRosterController::class)->downloadTemplate();
+        $this->assertStringContainsString(
+            'lgu-social-pension-roster-template.xlsx',
+            $response->headers->get('content-disposition')
+        );
+
+        ob_start();
+        ($response->getCallback())();
+        $contents = ob_get_clean();
+        $this->assertNotFalse($contents);
+
+        $path = tempnam(sys_get_temp_dir(), 'lgu-roster-template-test-');
+        $this->assertNotFalse($path);
+
+        try {
+            file_put_contents($path, $contents);
+            $file = new UploadedFile(
+                $path,
+                'lgu-social-pension-roster-template.xlsx',
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                null,
+                true
+            );
+            [$headers, $rows] = app(SeniorReferenceImportService::class)->readSpreadsheet($file);
+
+            $this->assertSame(['o_s_c_a_i_d_no', 'first_name', 'middle_name', 'last_name', 'birthdate'], $headers);
+            $this->assertSame([], $rows);
+            try {
+                $this->rosterService()->preview($file, 7);
+                $this->fail('A header-only template must not create a roster batch.');
+            } catch (\RuntimeException $exception) {
+                $this->assertSame('The Excel roster contains no recipient rows.', $exception->getMessage());
+            }
+        } finally {
+            unlink($path);
+        }
+    }
+
+    public function test_lgu_batch_edits_preserve_upload_snapshot_and_record_change_history(): void
+    {
+        $service = $this->rosterService();
+        $batchId = $service->preview($this->upload([
+            ['OSCA-001', 'Amelia', 'Santos', 'Reyes', '1940-04-20'],
+        ]), 7);
+        $entry = $service->previewBatch($batchId)->entries->first();
+
+        $this->assertFalse($service->editEntry($batchId, $entry->id, [
+            'provided_osca_id' => 'OSCA-001',
+            'first_name' => 'AMELIA',
+            'middle_name' => 'Santos',
+            'last_name' => 'Reyes',
+            'birthdate' => '1940-04-20',
+        ], 8));
+
+        $this->assertTrue($service->editEntry($batchId, $entry->id, [
+            'provided_osca_id' => 'OSCA-001',
+            'first_name' => 'AMELIA',
+            'middle_name' => 'Santos',
+            'last_name' => 'Reyes',
+            'birthdate' => '1940-04-20',
+        ], 7));
+
+        $entry = DB::table('social_pension_roster_entries')->where('id', $entry->id)->first();
+        $this->assertSame('AMELIA', $entry->first_name);
+        $this->assertSame('Amelia', json_decode($entry->source_snapshot, true)['first_name']);
+        $this->assertSame('matched', $entry->status);
+
+        $edit = DB::table('social_pension_roster_entry_edits')->where('entry_id', $entry->id)->first();
+        $this->assertSame('Amelia', json_decode($edit->before_values, true)['first_name']);
+        $this->assertSame('AMELIA', json_decode($edit->after_values, true)['first_name']);
+    }
+
+    public function test_lgu_submission_return_and_resubmission_are_owner_scoped_and_state_guarded(): void
+    {
+        $service = $this->rosterService();
+        $batchId = $service->preview($this->upload([
+            ['OSCA-001', 'Amelia', 'Santos', 'Reyes', '1940-04-20'],
+        ]), 7);
+        $entry = $service->previewBatch($batchId)->entries->first();
+
+        $this->assertFalse($service->submitBatch($batchId, 8, $this->releaseDetails()));
+        $this->assertTrue($service->submitBatch($batchId, 7, $this->releaseDetails()));
+        $this->assertFalse($service->editEntry($batchId, $entry->id, [
+            'provided_osca_id' => 'OSCA-001',
+            'first_name' => 'Amelia',
+            'middle_name' => 'Santos',
+            'last_name' => 'Reyes',
+            'birthdate' => '1940-04-20',
+        ], 7));
+
+        $this->assertTrue($service->returnBatch($batchId, 'Please confirm the submitted data.', 99));
+        $batch = DB::table('social_pension_roster_imports')->where('id', $batchId)->first();
+        $this->assertSame('returned', $batch->status);
+        $this->assertSame('Please confirm the submitted data.', $batch->review_note);
+        $this->assertFalse($service->submitBatch($batchId, 8, $this->releaseDetails()));
+        $this->assertTrue($service->submitBatch($batchId, 7, $this->releaseDetails()));
+        $this->assertTrue($service->activate($batchId));
+        $this->assertSame('active', DB::table('social_pension_roster_imports')->where('id', $batchId)->value('status'));
+        $this->assertSame('active', $service->previewBatch($batchId)->status);
+    }
+
+    public function test_head_and_lgu_are_told_when_a_roster_is_submitted_or_returned(): void
+    {
+        Schema::dropIfExists('notifications');
+        Schema::create('notifications', function (Blueprint $table) {
+            $table->id();
+            $table->string('recipient_type');
+            $table->string('recipient_role')->nullable();
+            $table->unsignedBigInteger('recipient_id')->nullable();
+            $table->unsignedBigInteger('recipient_barangay_id')->nullable();
+            $table->string('type')->nullable();
+            $table->string('title')->nullable();
+            $table->text('message')->nullable();
+            $table->text('link')->nullable();
+            $table->boolean('is_read')->default(false);
+            $table->timestamp('created_at')->nullable();
+        });
+        Schema::dropIfExists('system_activity_logs');
+        Schema::create('system_activity_logs', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('actor_admin_id')->nullable();
+            $table->string('actor_name')->nullable();
+            $table->string('action');
+            $table->string('target_type')->nullable();
+            $table->unsignedBigInteger('target_id')->nullable();
+            $table->string('target_name')->nullable();
+            $table->text('description')->nullable();
+            $table->timestamp('created_at')->nullable();
+        });
+        $batchId = $this->rosterService()->preview($this->upload([
+            ['OSCA-001', 'Amelia', 'Santos', 'Reyes', '1940-04-20'],
+        ]), 7);
+
+        $this->withSession(['admin_id' => 7, 'role' => 'lgu_admin'])
+            ->post(route('admin.lgu.rosters.submit', $batchId), $this->releaseDetails())
+            ->assertRedirect();
+        $this->assertDatabaseHas('notifications', ['recipient_role' => 'head_admin', 'type' => 'pension_roster_submitted']);
+        session(['admin_id' => 8, 'role' => 'head_admin']);
+        $this->assertSame(1, app(\App\Services\AdminTodoList::class)->forCurrentAdmin()->firstWhere('key', 'head_pension_rosters')['count'] ?? null);
+
+        $this->withSession(['admin_id' => 8, 'role' => 'head_admin'])
+            ->post(route('admin.head.allowances.pension_roster.return', $batchId), ['review_note' => 'Check the birthdates.'])
+            ->assertRedirect();
+        $returned = DB::table('notifications')->where('recipient_role', 'lgu_admin')->where('type', 'pension_roster_returned')->first();
+        $this->assertNotNull($returned);
+        $this->assertStringContainsString('Check the birthdates.', $returned->message);
+        session(['admin_id' => 7, 'role' => 'lgu_admin']);
+        $this->assertSame(1, app(\App\Services\AdminTodoList::class)->forCurrentAdmin()->firstWhere('key', 'lgu_returned_rosters')['count'] ?? null);
+    }
+
+    public function test_only_submitted_batches_from_an_active_lgu_account_can_be_activated_once(): void
+    {
+        $service = $this->rosterService();
+        $batchId = $service->preview($this->upload([
+            ['OSCA-001', 'Amelia', 'Santos', 'Reyes', '1940-04-20'],
+        ]), 7);
+        $this->assertFalse($service->activate($batchId));
+
+        $this->assertTrue($service->submitBatch($batchId, 7, $this->releaseDetails()));
+        DB::table('admins')->where('id', 7)->update(['role' => 'head_admin']);
+        $this->assertFalse($service->activate($batchId));
+        DB::table('admins')->where('id', 7)->update(['role' => 'lgu_admin']);
+
+        $this->assertTrue($service->activate($batchId));
+        $this->assertFalse($service->activate($batchId));
+    }
+
+    private function releaseDetails(): array
+    {
+        return [
+            'release_title' => 'Social Pension Test',
+            'funding_level' => 'government_agency',
+            'funding_agency' => 'DSWD',
+            'total_budget' => 1000,
+            'social_pension_monthly_amount' => 1000,
+            'social_pension_coverage_months' => 1,
+        ];
+    }
+
+    private function rosterService(): SocialPensionRosterService
+    {
+        return new SocialPensionRosterService(app(SeniorReferenceImportService::class));
+    }
+
+    private function upload(array $rows): UploadedFile
+    {
+        $lines = ['OSCA ID No,First Name,Middle Name,Last Name,Birthdate'];
+        foreach ($rows as $row) {
+            $lines[] = implode(',', $row);
+        }
+
+        return UploadedFile::fake()->createWithContent('lgu-roster.csv', implode("\n", $lines));
+    }
+
+    private function xlsxUpload(): UploadedFile
+    {
+        $path = tempnam(sys_get_temp_dir(), 'osca-pension-roster-');
+        $zip = new ZipArchive();
+        $this->assertTrue($zip->open($path, ZipArchive::OVERWRITE) === true);
+        $zip->addFromString('[Content_Types].xml', '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/></Types>');
+        $zip->addFromString('xl/workbook.xml', '<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Roster" sheetId="1" r:id="rId1"/></sheets></workbook>');
+        $zip->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>');
+        $zip->addFromString('xl/worksheets/sheet1.xml', '<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'
+            . '<row r="1"><c r="A1" t="inlineStr"><is><t>OSCA ID No</t></is></c><c r="B1" t="inlineStr"><is><t>First Name</t></is></c><c r="C1" t="inlineStr"><is><t>Middle Name</t></is></c><c r="D1" t="inlineStr"><is><t>Last Name</t></is></c><c r="E1" t="inlineStr"><is><t>Birthdate</t></is></c></row>'
+            . '<row r="2"><c r="A2" t="inlineStr"><is><t>OSCA-001</t></is></c><c r="B2" t="inlineStr"><is><t>Amelia</t></is></c><c r="C2" t="inlineStr"><is><t>Santos</t></is></c><c r="D2" t="inlineStr"><is><t>Reyes</t></is></c><c r="E2" t="inlineStr"><is><t>1940-04-20</t></is></c></row>'
+            . '</sheetData></worksheet>');
+        $zip->close();
+
+        return new UploadedFile($path, 'lgu-roster.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+    }
+}

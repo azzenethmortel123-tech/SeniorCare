@@ -1,0 +1,33 @@
+%% OSCA SeniorCare - LGU Roster Officer (LGU Bansud)
+flowchart TD
+    START([Admin login]) --> ROLE[Choose kind of admin: LGU Roster Officer]
+    ROLE --> DASH[LGU portal + To-do list]
+
+    DASH --> ML[Senior Masterlists from the Encoder]
+    ML --> MLD{Review}
+    MLD -->|OK| MLACK[Acknowledge]
+    MLD -->|Problem| MLRET[Return with remarks]
+
+    DASH --> REM[Quarterly reminder from OSCA Head: submit roster]
+    REM --> ROSTER[Pension Roster: download template, upload Excel]
+    ROSTER --> MATCH[System matches rows to OSCA records]
+    MATCH --> FIX[Fix unmatched rows]
+    FIX --> DETAILS[Release title, funding source, budget, monthly amount, months]
+    DETAILS --> SUBMIT[Submit roster to OSCA Head]
+
+    DASH --> PAY[Payout Schedule]
+    PAY --> SRC{Funding}
+    SRC -->|LGU-funded| VIEW[MSWDO sets the date - view only]
+    SRC -->|DSWD| PROP[Propose a date or accept the MSWDO date]
+    PROP --> AGREED[Date agreed - Head schedules, Treasurer prepares funds]
+
+    SUBMIT --> HEADREV{OSCA Head}
+    HEADREV -->|Returned| ROSTER
+    HEADREV -->|Scheduled| PREP[Pension Reports: release summaries]
+    PREP --> NOSHOW[Create no-show follow-up schedules - tomorrow or later]
+    NOSHOW --> FINAL[Final itemized report after Head submits - print PDF]
+
+    DASH --> OSCAR[Reports from OSCA: accomplishment, supplies]
+    OSCAR --> RECV[Open file, mark received - OSCA told]
+    DASH --> NOTIF[Notifications]
+    DASH --> OUT([Sign out])

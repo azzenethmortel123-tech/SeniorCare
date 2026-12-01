@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Adds the OSCA loading screen (spinning logo) to every HTML page, so it shows
+ * while a form is being saved or the next page is loading.
+ */
+class InjectPageLoader
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        $response = $next($request);
+
+        if ($request->ajax() || $request->expectsJson()) {
+            return $response;
+        }
+        if (! str_contains((string) $response->headers->get('Content-Type'), 'text/html')) {
+            return $response;
+        }
+        if (! method_exists($response, 'getContent') || $response->headers->has('Content-Disposition')) {
+            return $response;
+        }
+
+        $content = $response->getContent();
+        if (! is_string($content) || $content === '' || str_contains($content, 'osca-loader.js')) {
+            return $response;
+        }
+        $at = strripos($content, '</body>');
+        if ($at === false) {
+            return $response;
+        }
+
+        // Admin pages speak English, senior and public pages Tagalog.
+        $lang = $request->is('admin', 'admin/*', 'barangay', 'barangay/*', 'staff', 'staff/*') ? 'en' : 'tl';
+        // Same-origin paths, so the page also works behind tunnels and other host names.
+        $path = fn (string $file) => (string) parse_url(asset($file), PHP_URL_PATH);
+        $script = '<script src="'.e($path('assets/js/osca-loader.js')).'?v=1" data-logo="'
+            .e($path('assets/img/osca-logo.png')).'" data-lang="'.$lang.'" defer></script>';
+        $response->setContent(substr($content, 0, $at).$script.substr($content, $at));
+        $response->headers->remove('Content-Length');
+
+        return $response;
+    }
+}
