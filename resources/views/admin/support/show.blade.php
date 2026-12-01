@@ -120,19 +120,7 @@
             @endunless
         </section>
 
-        @if(!$isSystemAdmin && !in_array($ticket->status, ['escalated', 'closed'], true))
-            <section class="hd-card">
-                <h2>Needs the System Admin?</h2>
-                <p class="small text-muted">For an archived account, a lock, a password, or a wrong record.</p>
-                <form method="POST" action="{{ route('admin.support.escalate', $ticket->id) }}">
-                    @csrf
-                    <textarea name="note" class="form-control form-control-sm mb-2" rows="2" maxlength="1000" required placeholder="What should the System Admin do?"></textarea>
-                    <button type="submit" class="btn btn-outline-danger btn-sm w-100"><i class="bi bi-arrow-up-right-circle"></i> Send to System Admin</button>
-                </form>
-            </section>
-        @endif
-
-        @if($isSystemAdmin && $senior)
+        @if($senior)
             <section class="hd-card hd-actions">
                 <h2>Overrides</h2>
                 @unless($senior->active)

@@ -19,7 +19,7 @@ class AdminAuthController extends Controller
         $request->validate([
             'username' => 'required|string',
             'password' => 'required|string',
-            'role'     => 'required|string|in:head_admin,encoder,staff,barangay_admin,system_admin,mswdo_president,federation_president,lgu_admin,treasurer,support_agent',
+            'role'     => 'required|string|in:head_admin,encoder,staff,barangay_admin,system_admin,mswdo_president,federation_president,lgu_admin,treasurer',
             'barangay' => 'nullable|string'
         ]);
 
@@ -29,7 +29,7 @@ class AdminAuthController extends Controller
         $lockout = app(AuthLockoutService::class);
 
         // Office and president accounts are stored in admins; barangay-appointed accounts remain separate.
-        if (\in_array($role, ['head_admin', 'encoder', 'staff', 'system_admin', 'mswdo_president', 'federation_president', 'lgu_admin', 'treasurer', 'support_agent'], true)) {
+        if (\in_array($role, ['head_admin', 'encoder', 'staff', 'system_admin', 'mswdo_president', 'federation_president', 'lgu_admin', 'treasurer'], true)) {
             $admin = DB::table('admins')
                 ->where('username', $username)
                 ->where('role', $role)
@@ -68,7 +68,6 @@ class AdminAuthController extends Controller
                         'mswdo_president' => redirect()->route('admin.mswdo.reports'),
                         'lgu_admin' => redirect()->route('admin.lgu.rosters'),
                         'treasurer' => redirect()->route('admin.treasurer.index'),
-                        'support_agent' => redirect()->route('admin.support.index'),
                     };
                 }
 

@@ -460,8 +460,7 @@
                 'mswdo_president' => ['MSWDO', 'Social Welfare Office', 'bi-heart-pulse-fill'],
                 'lgu_admin' => ['LGU Roster Officer', 'LGU Bansud', 'bi-bank2'],
                 'treasurer' => ["Treasurer's Office", 'Payroll and funds', 'bi-cash-coin'],
-                'support_agent' => ['Support Agent', 'Help desk tickets', 'bi-headset'],
-                'system_admin' => ['System Admin', 'Accounts and settings', 'bi-gear-fill'],
+                'system_admin' => ['System Admin', 'Accounts, settings, help desk', 'bi-gear-fill'],
             ];
             // Back from a failed login: go straight to the credentials of the same role.
             $chosenRole = array_key_exists((string) old('role'), $adminRoles) ? old('role') : null;

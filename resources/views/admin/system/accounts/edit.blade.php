@@ -23,12 +23,8 @@
                 </div>
 
                 <div class="mb-4">
-                    <label class="small fw-bold text-muted d-block mb-1">Role</label>
-                    <select name="role" class="form-select" required>
-                        @foreach(['head_admin' => 'Head Admin', 'encoder' => 'Encoder', 'staff' => 'Staff', 'system_admin' => 'System Admin', 'mswdo_president' => 'MSWDO President', 'federation_president' => 'Federation President', 'lgu_admin' => 'LGU Roster Officer', 'treasurer' => 'Treasurer\'s Office', 'support_agent' => 'Support Agent'] as $val => $label)
-                            <option value="{{ $val }}" {{ old('role', $account->role) == $val ? 'selected' : '' }}>{{ $label }}</option>
-                        @endforeach
-                    </select>
+                    <label for="editPosition" class="small fw-bold text-muted d-block mb-1">Position in the municipality</label>
+                    @include('admin.system.accounts.partials.position_select', ['selectId' => 'editPosition', 'selected' => old('position', $account->position)])
                 </div>
 
                 <div class="alert alert-light border small mb-4">

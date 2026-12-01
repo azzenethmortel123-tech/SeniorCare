@@ -153,7 +153,7 @@ class SupportDeskTest extends TestCase
         $ticket = DB::table('support_tickets')->first();
         $this->assertSame($seniorId, (int) $ticket->senior_id);
         $this->assertSame('ana@example.test', $ticket->email, 'Answers go to the email on the record.');
-        $this->assertTrue(DB::table('notifications')->where('recipient_role', 'support_agent')->exists());
+        $this->assertTrue(DB::table('notifications')->where('recipient_role', 'system_admin')->where('type', 'support_ticket')->exists(), 'New tickets go to the System Admin.');
         Mail::assertSent(\App\Mail\SeniorInformationMail::class, fn ($mail) => $mail->hasTo('ana@example.test'));
         $this->assertNotSame($ticketNo, SupportDesk::newTicketNo());
     }
@@ -164,7 +164,7 @@ class SupportDeskTest extends TestCase
         $ticketNo = $this->fileTicket()->json('ticket_no');
         $ticket = DB::table('support_tickets')->first();
 
-        session(['role' => 'support_agent', 'admin_id' => 9, 'full_name' => 'Agent']);
+        session(['role' => 'system_admin', 'admin_id' => 9, 'full_name' => 'Admin']);
         SupportDesk::reply($ticket, 'Internal: check with Encoder.', 'agent', null, true);
         SupportDesk::reply(DB::table('support_tickets')->first(), 'Inaasikaso na po namin.', 'agent');
 
@@ -177,24 +177,19 @@ class SupportDeskTest extends TestCase
         $this->get(route('help.track', ['ticket' => 'SC-ZZZZZZ']))->assertOk()->assertSee('Walang ticket na SC-ZZZZZZ');
     }
 
-    public function test_agent_answers_and_escalates_and_the_system_admin_restores_access(): void
+    public function test_system_admin_answers_and_restores_access(): void
     {
         $seniorId = $this->senior(['active' => 0, 'is_deceased' => 1, 'deactivation_reason' => 'Deceased']);
         $this->fileTicket();
         $id = DB::table('support_tickets')->value('id');
 
-        $agent = fn () => $this->withoutMiddleware()->withSession(['role' => 'support_agent', 'admin_id' => 9]);
-        $agent()->get(route('admin.support.index'))->assertOk()->assertSee(DB::table('support_tickets')->value('ticket_no'));
-        $agent()->get(route('admin.support.show', $id))->assertOk()->assertSee('Send to System Admin')->assertDontSee('Restore account access');
-        $agent()->post(route('admin.support.reply', $id), ['body' => 'Titingnan po namin.'])->assertSessionHas('success');
-        $this->assertSame('in_progress', DB::table('support_tickets')->value('status'));
-
-        $agent()->post(route('admin.support.escalate', $id), ['note' => 'Buhay pa raw; please restore.'])->assertSessionHas('success');
-        $this->assertSame('escalated', DB::table('support_tickets')->value('status'));
-        $this->assertTrue(DB::table('notifications')->where('recipient_role', 'system_admin')->where('type', 'support_ticket_escalated')->exists());
-
         $system = fn () => $this->withoutMiddleware()->withSession(['role' => 'system_admin', 'admin_id' => 1]);
-        $system()->get(route('admin.system.support.show', $id))->assertOk()->assertSee('Restore account access');
+        $system()->get(route('admin.system.support.index'))->assertOk()->assertSee(DB::table('support_tickets')->value('ticket_no'));
+        $system()->post(route('admin.system.support.reply', $id), ['body' => 'Titingnan po namin.'])->assertSessionHas('success');
+        $this->assertSame('in_progress', DB::table('support_tickets')->value('status'));
+        $this->assertSame(1, (int) DB::table('support_tickets')->value('assigned_to'));
+
+        $system()->get(route('admin.system.support.show', $id))->assertOk()->assertSee('Restore account access')->assertDontSee('Send to System Admin');
         $system()->post(route('admin.system.support.restore', $id))->assertSessionHas('success');
 
         $senior = DB::table('seniors')->find($seniorId);
@@ -203,7 +198,7 @@ class SupportDeskTest extends TestCase
         $this->assertNull($senior->deactivation_reason);
         $this->assertSame('resolved', DB::table('support_tickets')->value('status'));
 
-        $this->assertContains('admin.role:support_agent', Route::getRoutes()->getByName('admin.support.reply')->gatherMiddleware());
+        $this->assertFalse(Route::has('admin.support.reply'), 'There is no separate Support Agent desk any more.');
         $this->assertContains('admin.role:system_admin', Route::getRoutes()->getByName('admin.system.support.restore')->gatherMiddleware());
     }
 

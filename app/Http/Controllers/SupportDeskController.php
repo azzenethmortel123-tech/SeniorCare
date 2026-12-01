@@ -15,25 +15,14 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 /**
- * Tickets for the Support agent (answers common issues and questions) and the System Admin
- * (escalated tickets, with overrides: restore access, unlock, reset password, correct the record).
+ * Help desk tickets, handled by the System Admin: answer common issues and questions, and use the
+ * overrides (restore access, unlock, reset password, correct the record).
  */
 class SupportDeskController extends Controller
 {
-    private function isSystemAdmin(): bool
-    {
-        return session('role') === 'system_admin';
-    }
-
     private function view(string $name, array $data)
     {
-        $system = $this->isSystemAdmin();
-
-        return view($name, $data + [
-            'layout' => $system ? 'layouts.system_admin' : 'admin.support.layout',
-            'routePrefix' => $system ? 'admin.system.support' : 'admin.support',
-            'isSystemAdmin' => $system,
-        ]);
+        return view($name, $data + ['layout' => 'layouts.system_admin', 'routePrefix' => 'admin.system.support']);
     }
 
     private function ticket(int $id): object
@@ -47,7 +36,7 @@ class SupportDeskController extends Controller
     public function index(Request $request)
     {
         abort_unless(SupportDesk::ready(), 503, 'Run the help desk SQL first.');
-        $status = $request->query('status', $this->isSystemAdmin() ? 'escalated' : 'active');
+        $status = $request->query('status', 'active');
         $search = trim((string) $request->query('q', ''));
 
         $tickets = DB::table('support_tickets')
@@ -90,26 +79,15 @@ class SupportDeskController extends Controller
             'status' => ['nullable', Rule::in(array_keys(SupportDesk::STATUSES))],
             'internal' => 'nullable|boolean',
         ]);
-        SupportDesk::reply($ticket, $data['body'], $this->isSystemAdmin() ? 'system_admin' : 'agent', $data['status'] ?? null, (bool) ($data['internal'] ?? false));
+        SupportDesk::reply($ticket, $data['body'], 'system_admin', $data['status'] ?? null, (bool) ($data['internal'] ?? false));
 
         return back()->with('success', !empty($data['internal']) ? 'Internal note saved.' : 'Reply sent to the senior.');
-    }
-
-    public function escalate(Request $request, int $id)
-    {
-        abort_if($this->isSystemAdmin(), 403);
-        $ticket = $this->ticket($id);
-        $data = $request->validate(['note' => 'required|string|max:1000']);
-        SupportDesk::escalate($ticket, $data['note']);
-
-        return back()->with('success', 'Sent to the System Admin.');
     }
 
     // ── System Admin overrides ──────────────────────────────────────
 
     private function seniorOf(object $ticket): Senior
     {
-        abort_unless($this->isSystemAdmin(), 403);
         abort_unless($ticket->senior_id, 422, 'This ticket is not linked to a senior record.');
 
         return Senior::findOrFail($ticket->senior_id);

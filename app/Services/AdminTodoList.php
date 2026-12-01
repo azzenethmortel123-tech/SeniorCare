@@ -32,11 +32,6 @@ class AdminTodoList
             'lgu_admin' => $this->lguAdmin(),
             'mswdo_president' => $this->mswdo(),
             'treasurer' => $this->treasurer(),
-            'support_agent' => [
-                $this->item('support_open', 'Tickets to answer', 'New or ongoing concerns from seniors.', 'bi-headset', 'gold', 'Open',
-                    fn () => DB::table('support_tickets')->whereIn('status', ['open', 'in_progress'])->count(),
-                    'admin.support.index', [], ['support_tickets']),
-            ],
             default => [],
         };
 
@@ -205,8 +200,8 @@ class AdminTodoList
     private function systemAdmin(): array
     {
         return [
-            $this->item('system_support_escalated', 'Tickets escalated to you', 'Concerns that need an override: access, password or record.', 'bi-headset', 'red', 'Open',
-                fn () => DB::table('support_tickets')->where('status', 'escalated')->count(),
+            $this->item('system_support_open', 'Help desk tickets to answer', 'New or ongoing concerns from seniors: answer, or use an override.', 'bi-headset', 'gold', 'Open',
+                fn () => DB::table('support_tickets')->whereIn('status', ['open', 'in_progress', 'escalated'])->count(),
                 'admin.system.support.index', [], ['support_tickets']),
             $this->item('system_unlock', 'Account unlock requests', 'Locked accounts asking to be unlocked.', 'bi-unlock-fill', 'gold', 'Review',
                 fn () => DB::table('senior_unlock_requests')->where('status', 'Pending')->count(),

@@ -23,17 +23,14 @@
 </style>
 
 <p class="text-muted mb-3">
-    @if($isSystemAdmin)
-        Tickets the Support agent sent to you. Use the overrides on each ticket: restore access, unlock, reset the password or correct the record.
-    @else
-        Concerns and questions from seniors. Answer them here; the senior gets the answer by email and can track it with the ticket number. Send to the System Admin what needs an override.
-    @endif
+    Concerns and questions from seniors. Answer them here; the senior gets the answer by email and can track it with the ticket number.
+    Open a ticket for the overrides: restore access, unlock, reset the password or correct the record.
 </p>
 @includeWhen(view()->exists('partials.admin_todo'), 'partials.admin_todo')
 @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
 
 <nav class="hd-tabs" aria-label="Ticket status">
-    @foreach(['active' => 'Active', 'open' => 'New', 'in_progress' => 'In progress', 'escalated' => 'With System Admin', 'resolved' => 'Resolved', 'closed' => 'Closed', 'all' => 'All'] as $key => $label)
+    @foreach(['active' => 'Active', 'open' => 'New', 'in_progress' => 'In progress', 'escalated' => 'Escalated', 'resolved' => 'Resolved', 'closed' => 'Closed', 'all' => 'All'] as $key => $label)
         <a class="hd-tab {{ $status === $key ? 'active' : '' }}" href="{{ route($routePrefix . '.index', ['status' => $key, 'q' => $search ?: null]) }}">
             {{ $label }}@if(isset($counts[$key])) ({{ $counts[$key] }})@endif
         </a>

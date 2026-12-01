@@ -26,6 +26,7 @@ class SystemAdminAccountCreationTest extends TestCase
             $table->string('full_name')->nullable();
             $table->string('password');
             $table->string('role');
+            $table->string('position', 60)->nullable();
             $table->boolean('active')->default(true);
             $table->unsignedTinyInteger('failed_login_attempts')->default(0);
             $table->dateTime('login_locked_until')->nullable();
@@ -92,7 +93,9 @@ class SystemAdminAccountCreationTest extends TestCase
             'username' => 'lgu-roster-officer',
             'password' => 'secure-password',
             'password_confirmation' => 'secure-password',
-            'role' => 'lgu_admin',
+            'position' => 'lgu_roster',
+            // A role sent by hand is ignored: the position decides it.
+            'role' => 'system_admin',
         ])
             ->assertRedirect(route('admin.system.accounts'))
             ->assertSessionHas('success');
@@ -101,8 +104,47 @@ class SystemAdminAccountCreationTest extends TestCase
             'username' => 'lgu-roster-officer',
             'full_name' => 'LGU Roster Officer',
             'role' => 'lgu_admin',
+            'position' => 'lgu_roster',
             'active' => 1,
         ]);
+    }
+
+    public function test_the_position_decides_the_role(): void
+    {
+        $session = ['admin_id' => 1, 'account_source' => 'admins', 'role' => 'system_admin', 'full_name' => 'System Admin'];
+        $expected = ['job_order' => 'encoder', 'assistant_secretary' => 'encoder', 'executive' => 'staff', 'it_admin' => 'system_admin', 'treasurer' => 'treasurer'];
+        foreach ($expected as $position => $role) {
+            $this->withSession($session)->post(route('admin.system.accounts.store'), [
+                'full_name' => 'Person ' . $position,
+                'username' => 'user-' . $position,
+                'password' => 'secure-password',
+                'password_confirmation' => 'secure-password',
+                'position' => $position,
+            ])->assertSessionHas('success');
+            $this->assertDatabaseHas('admins', ['username' => 'user-' . $position, 'role' => $role, 'position' => $position]);
+        }
+
+        $this->withSession($session)->post(route('admin.system.accounts.store'), [
+            'full_name' => 'No Position', 'username' => 'no-position',
+            'password' => 'secure-password', 'password_confirmation' => 'secure-password', 'role' => 'head_admin',
+        ])->assertSessionHasErrors('position');
+        $this->assertDatabaseMissing('admins', ['username' => 'no-position']);
+
+        $this->withSession($session)->post(route('admin.system.accounts.store'), [
+            'full_name' => 'Agent', 'username' => 'agent',
+            'password' => 'secure-password', 'password_confirmation' => 'secure-password', 'position' => 'support_agent',
+        ])->assertSessionHasErrors('position');
+
+        $id = DB::table('admins')->where('username', 'user-job_order')->value('id');
+        $this->withSession($session)->post(route('admin.system.accounts.update', $id), [
+            'full_name' => 'Person job_order', 'username' => 'user-job_order', 'position' => 'executive',
+        ])->assertSessionHas('success');
+        $this->assertDatabaseHas('admins', ['id' => $id, 'role' => 'staff', 'position' => 'executive']);
+
+        $this->withSession($session)->post(route('admin.system.accounts.update', 1), [
+            'full_name' => 'System Admin', 'username' => 'system-admin', 'position' => 'job_order',
+        ])->assertSessionHas('error');
+        $this->assertDatabaseHas('admins', ['id' => 1, 'role' => 'system_admin']);
     }
 
     public function test_system_admin_can_save_smtp_settings_with_an_encrypted_password(): void

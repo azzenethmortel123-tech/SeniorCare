@@ -6,7 +6,7 @@
         .sc-doc-slot[data-doc-state="bad"] { border-color: #e8a3a3; background: #fff7f7; }
         .sc-doc-head { display: flex; flex-wrap: wrap; gap: 6px 10px; justify-content: space-between; align-items: flex-start; }
         .sc-doc-head label { font-weight: 600; line-height: 1.35; }
-        .sc-doc-tag { padding: 2px 8px; border-radius: 3px; background: #eef2f7; color: #475569; font-size: .75rem; font-weight: 700; white-space: nowrap; }
+        .sc-doc-tag { padding: 2px 8px; border-radius: 6px; background: #eef2f7; color: #475569; font-size: .75rem; font-weight: 700; white-space: nowrap; }
         .sc-doc-tag.is-required { background: #fdf3d0; color: #7a5c00; }
         .sc-doc-original { margin: 6px 0 0; color: #7a5c00; font-size: .85rem; }
         .sc-doc-pick, .sc-doc-saved { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
@@ -25,7 +25,7 @@
         .sc-doc-table { width: 100%; border-collapse: collapse; font-size: .95rem; }
         .sc-doc-table th { padding: 8px 10px; border-bottom: 2px solid var(--sc-line); background: var(--sc-green-tint); color: var(--sc-green-dark); font-size: .8rem; font-weight: 600; text-align: left; text-transform: uppercase; }
         .sc-doc-table td { padding: 9px 10px; border-bottom: 1px solid var(--sc-line); vertical-align: middle; }
-        .sc-doc-check { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+        .sc-doc-check { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: .78rem; font-weight: 700; white-space: nowrap; }
         .sc-doc-check.is-matched { background: #e3f1e5; color: #1f6b2a; }
         .sc-doc-check.is-partial { background: #fdf3d0; color: #7a5c00; }
         .sc-doc-check.is-none { background: #eef2f7; color: #475569; }

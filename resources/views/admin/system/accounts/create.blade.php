@@ -2,7 +2,7 @@
 
 @section('title', 'Gumawa ng Account')
 @section('page_title', 'Gumawa ng Bagong Account')
-@section('page_subtitle', 'For Head Admin, Encoder, Staff or System Admin only')
+@section('page_subtitle', 'The position decides the role in the system')
 
 @section('content')
 
@@ -23,20 +23,8 @@
                 </div>
 
                 <div class="mb-2">
-                    <label class="small fw-bold text-muted d-block mb-1">Role</label>
-                    <select name="role" class="form-select" required>
-                        <option value="" disabled selected>-- Piliin ang Role --</option>
-                        <option value="head_admin" {{ old('role')=='head_admin'?'selected':'' }}>Head Admin</option>
-                        <option value="encoder" {{ old('role')=='encoder'?'selected':'' }}>Encoder</option>
-                        <option value="staff" {{ old('role')=='staff'?'selected':'' }}>Staff</option>
-                        <option value="system_admin" {{ old('role')=='system_admin'?'selected':'' }}>System Admin</option>
-                        <option value="mswdo_president" {{ old('role')=='mswdo_president'?'selected':'' }}>MSWDO President</option>
-                        <option value="federation_president" {{ old('role')=='federation_president'?'selected':'' }}>Federation President</option>
-                        <option value="lgu_admin" {{ old('role')=='lgu_admin'?'selected':'' }}>LGU Roster Officer</option>
-                        <option value="treasurer" {{ old('role')=='treasurer'?'selected':'' }}>Treasurer's Office</option>
-                        <option value="support_agent" {{ old('role')=='support_agent'?'selected':'' }}>Support Agent</option>
-                    </select>
-                    <small class="text-muted d-block mt-1">Barangay Admin and Senior accounts are added elsewhere in the system, not here.</small>
+                    <label for="createPosition" class="small fw-bold text-muted d-block mb-1">Position in the municipality</label>
+                    @include('admin.system.accounts.partials.position_select', ['selectId' => 'createPosition', 'selected' => old('position')])
                 </div>
 
                 <div class="mb-2">

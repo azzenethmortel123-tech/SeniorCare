@@ -144,7 +144,7 @@ Route::middleware('admin.role:head_admin,encoder,staff,barangay_admin,system_adm
 });
 
 // Notifications are shared by every admin role, including MSWDO and LGU.
-Route::middleware('admin.role:head_admin,encoder,staff,barangay_admin,system_admin,federation_president,mswdo_president,lgu_admin,treasurer,support_agent')
+Route::middleware('admin.role:head_admin,encoder,staff,barangay_admin,system_admin,federation_president,mswdo_president,lgu_admin,treasurer')
     ->prefix('admin/notifications')
     ->name('admin.notifications.')
     ->group(function () {
@@ -382,18 +382,10 @@ Route::post('/barangay/logout', [AdminAuthController::class, 'logout'])
 |--------------------------------------------------------------------------
 */
 
-// Support agent: answers tickets; escalates what needs a System Admin override.
-Route::middleware('admin.role:support_agent')
-    ->prefix('admin/support')
-    ->name('admin.support.')
-    ->group(function () {
-        Route::get('/', [\App\Http\Controllers\SupportDeskController::class, 'index'])->name('index');
-        Route::get('/tickets/{id}', [\App\Http\Controllers\SupportDeskController::class, 'show'])->whereNumber('id')->name('show');
-        Route::post('/tickets/{id}/reply', [\App\Http\Controllers\SupportDeskController::class, 'reply'])->whereNumber('id')->name('reply');
-        Route::post('/tickets/{id}/escalate', [\App\Http\Controllers\SupportDeskController::class, 'escalate'])->whereNumber('id')->name('escalate');
-    });
+// Old Support Agent address: the help desk now belongs to the System Admin.
+Route::redirect('/admin/support', '/admin/system/support');
 
-// System Admin: escalated tickets and the overrides.
+// System Admin: help desk tickets and the overrides.
 Route::middleware('admin.role:system_admin')
     ->prefix('admin/system/support')
     ->name('admin.system.support.')

@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Throwable;
 use App\Models\SystemActivityLog;
+use App\Services\AdminPositions;
 use App\Services\AuthLockoutService;
 use App\Services\DatabaseBackupService;
 use App\Services\EmailTemplates;
@@ -273,7 +274,9 @@ class SystemAdminController extends Controller
             })->values();
         }
 
-        return view('admin.system.accounts.index', compact('accounts', 'roleSummary', 'roleTab', 'totalAccounts'));
+        $positions = Schema::hasColumn('admins', 'position') ? DB::table('admins')->pluck('position', 'id') : collect();
+
+        return view('admin.system.accounts.index', compact('accounts', 'roleSummary', 'roleTab', 'totalAccounts', 'positions'));
     }
 
     public function createAccountForm()
@@ -287,29 +290,37 @@ class SystemAdminController extends Controller
             'full_name' => 'required|string|max:150',
             'username'  => ['required', 'string', 'max:100', 'unique:admins,username', 'unique:barangay_admin_accounts,username'],
             'password'  => 'required|string|min:6|confirmed',
-            'role'      => 'required|in:head_admin,encoder,staff,system_admin,mswdo_president,federation_president,lgu_admin,treasurer,support_agent',
-        ]);
+            'position'  => ['required', Rule::in(AdminPositions::keys())],
+        ], ['position.required' => 'Choose the position of this person in the municipality.']);
 
-        $id = DB::table('admins')->insertGetId([
+        // The role comes from the position, never typed in by hand.
+        $role = AdminPositions::roleFor($request->position);
+        $row = [
             'full_name'  => $request->full_name,
             'username'   => $request->username,
             'password'   => Hash::make($request->password),
-            'role'       => $request->role,
+            'role'       => $role,
             'active'     => 1,
             'created_at' => now(),
-        ]);
+        ];
+        if (Schema::hasColumn('admins', 'position')) {
+            $row['position'] = $request->position;
+        }
+        $id = DB::table('admins')->insertGetId($row);
 
+        $roleLabel = AdminPositions::ROLE_LABELS[$role];
         $this->logActivity('created_account', 'admin', $id, $request->full_name,
-            'Bagong ' . str_replace('_', ' ', $request->role) . ' account.');
+            'Bagong account: ' . AdminPositions::label($request->position) . ' (' . $roleLabel . ').');
 
         return redirect()->route('admin.system.accounts')
-            ->with('success', 'New ' . str_replace('_', ' ', $request->role) . ' account created.');
+            ->with('success', 'New account created: ' . AdminPositions::label($request->position) . ', role ' . $roleLabel . '.');
     }
 
     public function editAccountForm($id)
     {
         $account = DB::table('admins')->find($id);
         abort_if(!$account, 404);
+        $account->position = ($account->position ?? null) ?: AdminPositions::defaultFor($account->role);
 
         return view('admin.system.accounts.edit', compact('account'));
     }
@@ -328,23 +339,28 @@ class SystemAdminController extends Controller
                 Rule::unique('admins', 'username')->ignore($id),
                 'unique:barangay_admin_accounts,username',
             ],
-            'role'      => 'required|in:head_admin,encoder,staff,system_admin,mswdo_president,federation_president,lgu_admin,treasurer,support_agent',
-        ]);
+            'position'  => ['required', Rule::in(AdminPositions::keys())],
+        ], ['position.required' => 'Choose the position of this person in the municipality.']);
+        $role = AdminPositions::roleFor($request->position);
 
-        if ($account->id == session('admin_id') && $account->role === 'system_admin' && $request->role !== 'system_admin') {
+        if ($account->id == session('admin_id') && $account->role === 'system_admin' && $role !== 'system_admin') {
             return redirect()->back()
                 ->with('error', 'You cannot change your own role away from System Admin.')
                 ->withInput();
         }
 
-        DB::table('admins')->where('id', $id)->update([
+        $row = [
             'full_name' => $request->full_name,
             'username'  => $request->username,
-            'role'      => $request->role,
-        ]);
+            'role'      => $role,
+        ];
+        if (Schema::hasColumn('admins', 'position')) {
+            $row['position'] = $request->position;
+        }
+        DB::table('admins')->where('id', $id)->update($row);
 
         $this->logActivity('updated_account', 'admin', $id, $request->full_name,
-            "Na-update ang detalye/role patungong {$request->role}.");
+            'Na-update ang detalye: ' . AdminPositions::label($request->position) . " ({$role}).");
 
         return redirect()->route('admin.system.accounts')->with('success', 'Account updated.');
     }
@@ -937,7 +953,6 @@ class SystemAdminController extends Controller
             'federation_president' => DB::table('admins')->where('role', 'federation_president')->count(),
             'lgu_admin'      => DB::table('admins')->where('role', 'lgu_admin')->count(),
             'treasurer'      => DB::table('admins')->where('role', 'treasurer')->count(),
-            'support_agent'  => DB::table('admins')->where('role', 'support_agent')->count(),
             'barangay_admin' => DB::table('admins')->where('role', 'barangay_admin')->count() + DB::table('barangay_admin_accounts')->where('role', 'barangay_admin')->whereNull('archived_at')->count(),
             'senior'         => DB::table('seniors')->count(),
         ];

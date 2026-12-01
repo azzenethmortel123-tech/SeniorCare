@@ -104,7 +104,6 @@
             'federation_president' => 'Federation President',
             'lgu_admin' => 'LGU Roster Officer',
             'treasurer' => 'Treasurer\'s Office',
-            'support_agent' => 'Support Agent',
             'barangay_admin' => 'Barangay Admin',
             'senior' => 'Senior',
         ];
@@ -124,7 +123,7 @@
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
-                        @if($errors->hasAny(['full_name', 'username', 'role', 'password']))
+                        @if($errors->hasAny(['full_name', 'username', 'position', 'password']))
                             <div class="alert alert-danger py-2 small">
                                 <ul class="mb-0 ps-3">
                                     @foreach($errors->all() as $error)
@@ -145,20 +144,8 @@
                         </div>
 
                         <div class="form-group">
-                            <label for="newAccountRole" class="small fw-bold text-muted d-block mb-1">Role</label>
-                            <select id="newAccountRole" name="role" class="form-select" required>
-                                <option value="" disabled {{ old('role') ? '' : 'selected' }}>-- Select a Role --</option>
-                                <option value="head_admin" {{ old('role') === 'head_admin' ? 'selected' : '' }}>Head Admin</option>
-                                <option value="encoder" {{ old('role') === 'encoder' ? 'selected' : '' }}>Encoder</option>
-                                <option value="staff" {{ old('role') === 'staff' ? 'selected' : '' }}>Staff</option>
-                                <option value="system_admin" {{ old('role') === 'system_admin' ? 'selected' : '' }}>System Admin</option>
-                                <option value="mswdo_president" {{ old('role') === 'mswdo_president' ? 'selected' : '' }}>MSWDO President</option>
-                                <option value="federation_president" {{ old('role') === 'federation_president' ? 'selected' : '' }}>Federation President</option>
-                                <option value="lgu_admin" {{ old('role') === 'lgu_admin' ? 'selected' : '' }}>LGU Roster Officer</option>
-                                <option value="treasurer" {{ old('role') === 'treasurer' ? 'selected' : '' }}>Treasurer's Office</option>
-                                <option value="support_agent" {{ old('role') === 'support_agent' ? 'selected' : '' }}>Support Agent</option>
-                            </select>
-                            <small class="text-muted d-block mt-1">Barangay Admin and Senior accounts are created in their respective system sections.</small>
+                            <label for="newAccountPosition" class="small fw-bold text-muted d-block mb-1">Position in the municipality</label>
+                            @include('admin.system.accounts.partials.position_select', ['selectId' => 'newAccountPosition', 'selected' => old('position')])
                         </div>
 
                         <div class="form-group">
@@ -194,7 +181,7 @@
         <div class="p-3">
             <form method="GET" class="d-flex flex-wrap gap-2 align-items-center">
                 <div class="btn-group flex-wrap gap-1" role="group" style="max-width:100%;">
-                    @foreach(['all' => 'Lahat', 'head_admin' => 'Head Admin', 'encoder' => 'Encoder', 'staff' => 'Staff', 'system_admin' => 'System Admin', 'mswdo_president' => 'MSWDO President', 'federation_president' => 'Federation President', 'lgu_admin' => 'LGU Roster Officer', 'treasurer' => 'Treasurer\'s Office', 'support_agent' => 'Support Agent', 'barangay_admin' => 'Barangay Admin', 'senior' => 'Senior'] as $key => $label)
+                    @foreach(['all' => 'Lahat', 'head_admin' => 'Head Admin', 'encoder' => 'Encoder', 'staff' => 'Staff', 'system_admin' => 'System Admin', 'mswdo_president' => 'MSWDO President', 'federation_president' => 'Federation President', 'lgu_admin' => 'LGU Roster Officer', 'treasurer' => 'Treasurer\'s Office', 'barangay_admin' => 'Barangay Admin', 'senior' => 'Senior'] as $key => $label)
                         <a href="{{ route('admin.system.accounts', ['role' => $key, 'q' => request('q')]) }}"
                            class="btn btn-sm {{ $roleTab === $key ? 'btn-sa-primary' : 'btn-sa-outline' }}">
                             {{ $label }} ({{ $key === 'all' ? $totalAccounts : ($roleSummary[$key] ?? 0) }})
@@ -227,7 +214,12 @@
                     <tr>
                         <td class="fw-semibold">{{ $a->display_name }}</td>
                         <td>{{ $a->username }}</td>
-                        <td><span class="sa-badge sa-badge-role">{{ $roleLabels[$a->role] ?? str_replace('_', ' ', $a->role) }}</span></td>
+                        <td>
+                            <span class="sa-badge sa-badge-role">{{ $roleLabels[$a->role] ?? str_replace('_', ' ', $a->role) }}</span>
+                            @if($a->source_key === 'admin' && \App\Services\AdminPositions::label($positions[$a->id] ?? null))
+                                <small class="text-muted d-block mt-1">{{ \App\Services\AdminPositions::label($positions[$a->id] ?? null) }}</small>
+                            @endif
+                        </td>
                         <td>
                             @if($a->active)
                                 <span class="sa-badge sa-badge-active">Active</span>

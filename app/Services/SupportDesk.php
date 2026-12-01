@@ -116,8 +116,8 @@ class SupportDesk
         });
 
         $ticket = DB::table('support_tickets')->find($id);
-        Notification::notifyAdminsForRole('support_agent', 'support_ticket', 'New ticket ' . $ticketNo,
-            self::CATEGORIES[$ticket->category] . ' · ' . $ticket->name, Route::has('admin.support.show') ? route('admin.support.show', $id) : null);
+        Notification::notifyAdminsForRole('system_admin', 'support_ticket', 'New ticket ' . $ticketNo,
+            self::CATEGORIES[$ticket->category] . ' · ' . $ticket->name, Route::has('admin.system.support.show') ? route('admin.system.support.show', $id) : null);
         self::tellRequester($ticket, 'Natanggap ang iyong ticket ' . $ticketNo,
             'Natanggap namin ang iyong concern. Ang ticket number mo ay ' . $ticketNo . '. Itago ito para ma-track ang update sa "Need help? > I-track ang ticket".');
 
@@ -152,7 +152,7 @@ class SupportDesk
         } elseif ($ticket->status === 'open' && !$internal) {
             $update['status'] = 'in_progress';
         }
-        if (!$ticket->assigned_to && session('role') === 'support_agent') {
+        if (!$ticket->assigned_to && session('role') === 'system_admin') {
             $update['assigned_to'] = session('admin_id');
         }
         DB::table('support_tickets')->where('id', $ticket->id)->update($update);
@@ -162,13 +162,6 @@ class SupportDesk
             self::tellRequester($fresh, 'Update sa ticket ' . $ticket->ticket_no, trim($body)
                 . ' (Status: ' . self::STATUSES[$fresh->status] . ')');
         }
-    }
-
-    public static function escalate(object $ticket, string $note): void
-    {
-        self::reply($ticket, $note, 'agent', 'escalated', true);
-        Notification::notifyAdminsForRole('system_admin', 'support_ticket_escalated', 'Ticket ' . $ticket->ticket_no . ' needs you',
-            'The Support agent escalated it: ' . Str::limit($note, 120), Route::has('admin.system.support.show') ? route('admin.system.support.show', $ticket->id) : null);
     }
 
     /** How answers reach the senior. Only email is set up for now; SMS can replace it later. */
