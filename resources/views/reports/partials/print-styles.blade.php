@@ -3,8 +3,8 @@
     margin: 14mm 13mm 20mm;
     @bottom-right {
         content: "Page " counter(page);
-        font-family: Arial, Helvetica, sans-serif;
-        font-size: 8pt;
+        font-family: "Times New Roman", Times, serif;
+        font-size: 10pt;
         color: #000;
     }
 }
@@ -190,6 +190,89 @@
 
     .legend-row .dot {
         display: none !important;
+    }
+
+    /* ── Formal document look: Times New Roman, plain black-ruled tables, no cards ──
+       "html body" outweighs the theme's "html body .table-card" rules in osca-theme.css. */
+    html body,
+    html body * {
+        font-family: "Times New Roman", Times, serif !important;
+        letter-spacing: normal !important;
+        text-shadow: none !important;
+    }
+
+    html body .content-card,
+    html body .table-card,
+    html body .report-table-card,
+    html body .metric-card,
+    html body .summary-card,
+    html body .card {
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: #fff !important;
+    }
+
+    html body .monthly-section,
+    html body .dashboard-container > section {
+        margin: 0 0 7mm !important;
+    }
+
+    html body h1, html body h2, html body h3,
+    html body h4, html body h5, html body h6,
+    html body .monthly-heading {
+        margin: 0 0 2.5mm !important;
+        padding: 0 !important;
+        color: #000 !important;
+        font-size: 12pt !important;
+        font-weight: 700 !important;
+        text-transform: none !important;
+    }
+
+    html body table,
+    html body table.osca-report-table {
+        width: 100% !important;
+        margin: 0 !important;
+        border: 1px solid #000 !important;
+        border-collapse: collapse !important;
+        font-size: 11pt !important;
+    }
+
+    html body table th,
+    html body table td,
+    html body table.osca-report-table > thead > tr > th,
+    html body table.osca-report-table > tbody > tr > td,
+    html body table.osca-report-table > tfoot > tr > td,
+    html body table.osca-report-table > tfoot > tr > th {
+        padding: 1.5mm 2mm !important;
+        border: 1px solid #000 !important;
+        background: #fff !important;
+        box-shadow: none !important;
+        color: #000 !important;
+        font-size: 11pt !important;
+        line-height: 1.3 !important;
+    }
+
+    html body table th,
+    html body table.osca-report-table > thead > tr > th {
+        font-weight: 700 !important;
+        text-align: center !important;
+        text-transform: none !important;
+        vertical-align: middle !important;
+    }
+
+    html body table td.text-center.text-muted,
+    html body table td .text-muted,
+    html body .text-muted,
+    html body .text-secondary {
+        color: #000 !important;
+        font-style: italic;
+    }
+
+    html body .print-signature {
+        font-size: 11pt !important;
     }
 
     .no-print,

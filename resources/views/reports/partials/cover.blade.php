@@ -64,11 +64,34 @@
     @media print {
         .osca-cover-editor { display: none !important; }
         html, body, main, .main-workspace, .dashboard-container, .main-content, .content-wrapper { background: #fff !important; }
+
+        /* Formal document: Times New Roman, black ruled tables, no cards, colours or shadows. */
+        html body, html body * { font-family: "Times New Roman", Times, serif !important; color: #000 !important; }
+        html body { font-size: 11pt !important; }
+        html body :is(.card, .table-card, .content-card, .metric-card, .summary-card, .report-card, .report-table-card, .stat-mini, .sa-card, .osca-panel, .table-responsive) {
+            border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: #fff !important; padding: 0 !important; margin-left: 0 !important; margin-right: 0 !important; overflow: visible !important;
+        }
+        html body :is(h1, h2, h3, h4, h5, h6) { font-weight: 700 !important; letter-spacing: 0 !important; }
+        html body :is(h5, h6, .monthly-heading):not(#osca-formal) { font-size: 12pt !important; margin: 6mm 0 2mm !important; padding: 0 !important; }
+        html body table:not(#osca-formal) { width: 100% !important; border-collapse: collapse !important; border: 1px solid #000 !important; font-size: 10.5pt !important; margin: 0 0 4mm !important; }
+        html body table :is(th, td):not(#osca-formal) {
+            color: #000 !important; font-family: "Times New Roman", Times, serif !important;
+            border: 1px solid #000 !important; padding: 3px 6px !important; background: #fff !important;
+            font-size: 10.5pt !important; line-height: 1.3 !important; vertical-align: top !important;
+            text-transform: none !important; letter-spacing: 0 !important; box-shadow: none !important;
+        }
+        html body table th:not(#osca-formal) { font-weight: 700 !important; text-align: center !important; vertical-align: middle !important; -webkit-print-color-adjust: economy !important; print-color-adjust: economy !important; }
+        html body table :is(td, th).text-end:not(#osca-formal) { text-align: right !important; }
+        html body table td[colspan]:not(#osca-formal) { text-align: center !important; font-style: italic; }
+        html body :is(.badge, .sc-pill, .summary-badge) { border: 0 !important; background: none !important; padding: 0 !important; font-weight: 400 !important; }
+        .osca-cover-title h1 { font-size: 22pt !important; }
+        .osca-cover-top p, .osca-cover-title p, .osca-cover-description { font-size: 12pt !important; }
+        .osca-cover-meta { font-size: 11pt !important; }
         .osca-print-cover {
             display: flex !important; flex-direction: column; justify-content: space-between;
             min-height: 240mm; padding: 10mm 6mm; box-sizing: border-box;
             break-after: page; page-break-after: always;
-            color: #000 !important; text-align: center; font-family: Arial, Helvetica, sans-serif;
+            color: #000 !important; text-align: center; font-family: "Times New Roman", Times, serif;
         }
         /* The cover replaces the old one-line heading at the top of the first page. */
         body:has(.osca-print-cover) .print-document-header { display: none !important; }
