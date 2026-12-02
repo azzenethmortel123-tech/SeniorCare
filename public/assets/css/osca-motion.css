@@ -1,0 +1,59 @@
+/* OSCA SeniorCare: smooth page changes and interaction feedback, on every page (senior and admin).
+   Added to each page by App\Http\Middleware\InjectPageLoader.
+   Rules use :where() so they never override a page's own styles. */
+
+/* 1. Page changes fade softly instead of flashing (Chrome / Edge; other browsers simply change page). */
+@view-transition { navigation: auto; }
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: .22s; animation-timing-function: ease-out; }
+
+/* 2. Cards, panels and tables rise in gently when the page opens.
+   "backwards" keeps no transform afterwards, so pop-ups and dropdowns inside them are not affected. */
+@keyframes oscaRise {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+}
+:where(.card, .sc-card, .sa-card, .osca-panel, .content-card, .stat-card, .summary-card, .panel-card,
+       .sc-hello, .sc-tile, .sc-stat, .table-responsive, .rc-box, .choice-card) {
+    animation: oscaRise .38s cubic-bezier(.2, .7, .3, 1) backwards;
+}
+/* Cards side by side appear one after another. */
+:where(.card, .sc-card, .sa-card, .content-card, .stat-card, .summary-card, .sc-tile, .sc-stat, .choice-card):nth-child(2) { animation-delay: .04s; }
+:where(.card, .sc-card, .sa-card, .content-card, .stat-card, .summary-card, .sc-tile, .sc-stat, .choice-card):nth-child(3) { animation-delay: .08s; }
+:where(.card, .sc-card, .sa-card, .content-card, .stat-card, .summary-card, .sc-tile, .sc-stat, .choice-card):nth-child(4) { animation-delay: .12s; }
+:where(.card, .sc-card, .sa-card, .content-card, .stat-card, .summary-card, .sc-tile, .sc-stat, .choice-card):nth-child(n+5) { animation-delay: .16s; }
+/* Pop-ups keep their own animation. */
+:where(.modal, dialog, .dropdown-menu, .offcanvas) :where(.card, .sc-card, .sa-card, .content-card, .table-responsive) { animation: none; }
+
+/* 3. Clear hover and press feedback on buttons, cards and menu links. */
+:where(.btn, button, [role="button"], a, .form-control, .form-select, .sc-tile, .choice-card, .card, .sa-card) {
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease, transform .12s ease;
+}
+:where(.btn, button, [role="button"], .rc-btn, .btn-sa-primary, .btn-sa-outline):active:not(:disabled) {
+    transform: translateY(1px) scale(.985);
+}
+:where(a.card, a.sc-tile, a.choice-card, a.stat-card):hover { box-shadow: 0 8px 20px rgba(34, 80, 38, .12); }
+
+/* Keyboard focus is always visible (gold ring, the OSCA accent). */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 3px solid rgba(201, 162, 39, .9);
+    outline-offset: 2px;
+}
+
+/* Smooth scrolling to anchors on the same page. */
+html { scroll-behavior: smooth; }
+
+/* 4. "Reduce motion" on the device: no animation at all. */
+@media (prefers-reduced-motion: reduce) {
+    @view-transition { navigation: none; }
+    html { scroll-behavior: auto; }
+    :where(.card, .sc-card, .sa-card, .osca-panel, .content-card, .stat-card, .summary-card, .panel-card,
+           .sc-hello, .sc-tile, .sc-stat, .table-responsive, .rc-box, .choice-card) { animation: none; }
+    :where(.btn, button, [role="button"], a, .form-control, .form-select, .sc-tile, .choice-card, .card, .sa-card) { transition: none; }
+    :where(.btn, button, [role="button"], .rc-btn, .btn-sa-primary, .btn-sa-outline):active:not(:disabled) { transform: none; }
+}
+
+/* Printing: no animation, so nothing prints half-faded. */
+@media print {
+    * { animation: none !important; transition: none !important; }
+}

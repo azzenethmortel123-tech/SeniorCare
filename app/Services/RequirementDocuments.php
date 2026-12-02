@@ -101,6 +101,21 @@ class RequirementDocuments
         return $types;
     }
 
+    /**
+     * Kinds of valid ID offered at registration: the ones in our requirements, plus common IDs
+     * seniors bring. Saved as "Valid ID - <kind>", so the library can reuse it for applications.
+     */
+    public static function registrationIdTypes(): array
+    {
+        $ids = array_values(array_unique(array_merge(self::idTypes(), [
+            'PhilSys / National ID', 'UMID', 'SSS ID', 'GSIS ID', "Driver's License", 'Passport', 'Postal ID',
+            'PRC ID', "Voter's ID", "Voter's Certification", 'PhilHealth ID', 'NBI Clearance', 'Police Clearance',
+        ])));
+        sort($ids);
+
+        return $ids;
+    }
+
     /** Kinds of valid ID, read from the "isa sa mga ito: ..." list of our requirements. */
     public static function idTypes(): array
     {

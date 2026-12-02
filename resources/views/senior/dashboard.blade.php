@@ -14,21 +14,10 @@
         </div>
     </section>
 
-    @include('senior.partials.progress', ['progress' => $progress ?? null])
+    {{-- What the senior has to do comes first. --}}
+    @include('senior.partials.todo', ['todo' => $progress['todo'] ?? []])
 
-    @if(($senior->status ?? 'Pending') === 'Interview')
-        <div class="sc-notice tone-info" role="status">
-            <i class="bi bi-people-fill" aria-hidden="true"></i>
-            <div>
-                <strong class="d-block">{{ __('Interview needed') }}</strong>
-                @if(!empty($senior->interview_at))
-                    {{ __('Schedule') }}: <strong>{{ \Carbon\Carbon::parse($senior->interview_at)->format('F d, Y g:i A') }}</strong>. {{ __('Visit the OSCA office or wait for a follow-up call.') }}
-                @else
-                    {{ __('Your registration needs an interview before approval. Visit the OSCA office for the schedule.') }}
-                @endif
-            </div>
-        </div>
-    @endif
+    @include('senior.partials.progress', ['progress' => $progress ?? null])
 
     <h2 class="visually-hidden">{{ __('Quick Access') }}</h2>
     <div class="sc-tiles">
@@ -67,7 +56,7 @@
                     @if(!empty($latest_ann->place))<li><span class="sc-list-icon"><i class="bi bi-geo-alt"></i></span><span class="sc-list-body"><strong>{{ $latest_ann->place }}</strong><span>{{ __('Place') }}</span></span></li>@endif
                 </ul>
             @else
-                <div class="sc-empty"><i class="bi bi-megaphone"></i>{{ __('There are no new announcements for your barangay right now.') }}</div>
+                @include('senior.partials.empty', ['card' => false, 'icon' => 'bi-megaphone', 'title' => __('No new announcements'), 'text' => __('There are no new announcements for your barangay right now.')])
             @endif
         </section>
 
@@ -92,7 +81,7 @@
                     @endforeach
                 </ul>
             @else
-                <div class="sc-empty"><i class="bi bi-clock-history"></i>{{ __('No recent health, event, announcement, or allowance history yet.') }}</div>
+                @include('senior.partials.empty', ['card' => false, 'icon' => 'bi-clock-history', 'title' => __('No history yet'), 'text' => __('No recent health, event, announcement, or allowance history yet.')])
             @endif
         </section>
     </div>

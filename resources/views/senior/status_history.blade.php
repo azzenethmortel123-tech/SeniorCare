@@ -7,13 +7,12 @@
 @section('content')
     @php
         $status = $senior->status ?? 'Pending';
-        $tone = ['Approved' => '', 'Rejected' => 'tone-red', 'Interview' => 'tone-teal'][$status] ?? 'tone-gold';
     @endphp
 
     <section class="sc-card">
         <div class="sc-card-head">
             <h2><i class="bi bi-flag"></i> {{ __('Current Status') }}</h2>
-            <span class="sc-pill {{ $tone }}">{{ __($status) }}</span>
+            @include('senior.partials.status_badge', ['status' => $status])
         </div>
         @if($status === 'Interview' && !empty($senior->interview_at))
             <div class="sc-app-note"><i class="bi bi-calendar-event me-1"></i>{{ __('Interview schedule') }}: <strong>{{ \Carbon\Carbon::parse($senior->interview_at)->format('F d, Y g:i A') }}</strong></div>
@@ -39,7 +38,7 @@
                 @endforeach
             </ol>
         @else
-            <div class="sc-empty"><i class="bi bi-inbox"></i>{{ __('No status changes recorded yet.') }}</div>
+            @include('senior.partials.empty', ['card' => false, 'icon' => 'bi-inbox', 'title' => __('No status changes recorded yet.')])
         @endif
     </section>
 

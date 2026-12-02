@@ -542,6 +542,9 @@
                                 </form>
                             </div>
 
+                            <div class="d-flex justify-content-end mb-3">
+                                <a href="{{ route('admin.seniors.documents', $senior->id) }}" class="btn btn-sm btn-success"><i class="bi bi-printer me-1"></i> Arrange &amp; print documents</a>
+                            </div>
                             @if($senior->documents && $senior->documents->count())
                                 <div class="row g-3">
                                     @foreach($senior->documents as $doc)

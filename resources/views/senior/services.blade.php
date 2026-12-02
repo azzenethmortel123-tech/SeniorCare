@@ -62,7 +62,7 @@
                                 @if($eligible)
                                     <button type="button" class="sc-btn small" data-sc-open="serviceApply-{{ $slug }}"><i class="bi bi-send"></i> {{ __('Apply') }}</button>
                                 @else
-                                    <span class="sc-pill tone-slate" title="{{ $service['ineligible_reason'] ?? '' }}"><i class="bi bi-slash-circle"></i> {{ __('Not Eligible') }}</span>
+                                    <span title="{{ $service['ineligible_reason'] ?? '' }}">@include('senior.partials.status_badge', ['status' => 'Not Eligible'])</span>
                                 @endif
                             </div>
 
@@ -114,7 +114,7 @@
                         </td>
                     </tr>
         @empty
-                    <tr><td colspan="3"><div class="sc-empty"><i class="bi bi-gift"></i>{{ __('There are no open services right now.') }}</div></td></tr>
+                    <tr><td colspan="3">@include('senior.partials.empty', ['card' => false, 'icon' => 'bi-gift', 'title' => __('There are no open services right now.'), 'text' => __('Check again soon, or ask your Barangay.')])</td></tr>
         @endforelse
                 </tbody>
             </table>
@@ -143,7 +143,7 @@
                             <tr>
                                 <td><strong>{{ $tier['age'] }}</strong></td>
                                 <td>{{ $tier['amount'] }}</td>
-                                <td><span class="sc-pill {{ ['Available' => '', 'Claimed' => '', 'Scheduled' => '', 'In progress' => 'tone-teal'][$tier['state']] ?? 'tone-slate' }}">{{ __($tier['state']) }}</span></td>
+                                <td>@include('senior.partials.status_badge', ['status' => $tier['state']])</td>
                             </tr>
                         @endforeach
                     </tbody>

@@ -18,7 +18,7 @@
     <title>@yield('title', __('Senior Citizen Portal')) - OSCA SeniorCare</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('assets/css/senior-ui.css') }}?v=20261201">
+    <link rel="stylesheet" href="{{ asset('assets/css/senior-ui.css') }}?v=20261202">
     @stack('styles')
 </head>
 <body class="sc-body">
@@ -69,6 +69,8 @@
     </header>
 
     <main id="main" class="sc-content">
+        {{-- The main button of the page, always in the same place. --}}
+        @hasSection('page_actions')<div class="sc-page-actions">@yield('page_actions')</div>@endif
         @yield('content')
     </main>
 </div>

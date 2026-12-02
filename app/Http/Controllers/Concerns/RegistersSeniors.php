@@ -86,6 +86,14 @@ trait RegistersSeniors
             'valid_id_document'=> 'required|file|mimes:pdf,jpg,jpeg,png|max:3072',
         ];
 
+        // Kind of valid ID and its back: a card has two sides, unless the front is a PDF holding both.
+        $docs = \App\Services\RequirementDocuments::class;
+        $frontId = $request->file('valid_id_document');
+        $needsIdBack = $docs::hasBack('Valid ID', (string) $request->input('valid_id_type'))
+            && !($frontId instanceof \Illuminate\Http\UploadedFile && $docs::isPdf($frontId));
+        $rules['valid_id_type'] = ['required', Rule::in($docs::registrationIdTypes())];
+        $rules['valid_id_back'] = [$needsIdBack ? 'required' : 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:3072'];
+
         // Data Privacy consent and mobility, once the columns exist (hosts without artisan add them by SQL).
         if (Schema::hasColumn('seniors', 'privacy_consent_at')) {
             $rules['privacy_consent'] = 'accepted';
@@ -157,6 +165,8 @@ trait RegistersSeniors
             'pension_source.required' => 'Please select the pension source.',
             'address_line.required' => 'Ilagay ang iyong street, purok o house number.',
             'transferred_from.required' => 'Ilagay kung saang bayan o lungsod ka galing.',
+            'valid_id_type.required' => 'Piliin kung anong klase ng valid ID ang in-upload.',
+            'valid_id_back.required' => 'Kailangan din ang likod ng valid ID (back).',
             'privacy_consent.accepted' => 'Kailangan ang pahintulot sa Data Privacy para maiproseso ang registration.',
             'mobility_status.required' => 'Piliin ang kalagayan sa paglalakad.',
             'receives_pension.required' => 'Pakisagot kung tumatanggap ng pension (Oo o Hindi).',
@@ -308,13 +318,18 @@ trait RegistersSeniors
             ]);
         }
 
-        if ($request->hasFile('valid_id_document')) {
-            $idPath = \App\Services\SeniorFiles::store($request->file('valid_id_document'), 'documents/valid_ids');
-            $senior->documents()->create([
-                'doc_type'    => 'Valid ID',
-                'file_path'   => $idPath,
-                'uploaded_at' => now(),
-            ]);
+        // Saved as "Valid ID - <kind>" (and its back), so My Documents reuses it when the senior applies.
+        $idDocType = 'Valid ID' . ($request->filled('valid_id_type')
+            ? \App\Services\RequirementDocuments::SUBTYPE_SEPARATOR . $request->input('valid_id_type')
+            : '');
+        foreach (['valid_id_document' => $idDocType, 'valid_id_back' => $idDocType . \App\Services\RequirementDocuments::BACK_SUFFIX] as $field => $docType) {
+            if ($request->hasFile($field)) {
+                $senior->documents()->create([
+                    'doc_type'    => $docType,
+                    'file_path'   => \App\Services\SeniorFiles::store($request->file($field), 'documents/valid_ids'),
+                    'uploaded_at' => now(),
+                ]);
+            }
         }
 
 

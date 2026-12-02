@@ -189,6 +189,7 @@ class EncoderSeniorMasterlistFieldsTest extends TestCase
             'id_photo' => UploadedFile::fake()->create('photo.jpg', 200, 'image/jpeg'),
             'valid_id_document' => UploadedFile::fake()->create('valid-id.pdf', 200, 'application/pdf'),
         ]);
+        $request->request->set('valid_id_type', 'PhilSys / National ID');
 
         $response = app(EncoderController::class)->storeSenior($request);
 

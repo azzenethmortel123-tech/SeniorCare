@@ -565,6 +565,7 @@
         <div class="panel-card">
             <div class="card-header">
                 <i class="bi bi-file-earmark-image me-2"></i> Documents
+                <a href="{{ route('admin.seniors.documents', $senior->id) }}" class="btn btn-sm btn-success float-end"><i class="bi bi-printer me-1"></i> Arrange &amp; print documents</a>
             </div>
             <div class="card-body">
                 @if($documents->isNotEmpty())

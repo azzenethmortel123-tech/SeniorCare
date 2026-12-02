@@ -3,11 +3,13 @@
 @section('title', __('My Profile'))
 @section('page_title', __('My Profile'))
 @section('page_subtitle', __('Personal information'))
+@section('page_actions')
+    <a href="{{ route('senior.profile.edit') }}" class="sc-btn"><i class="bi bi-pencil"></i> {{ __('Edit Profile') }}</a>
+@endsection
 
 @php
     $profilePhoto = \App\Models\Senior::profilePhotoPath($senior->id);
     $profilePhotoUrl = $profilePhoto ? \App\Services\SeniorFiles::url($profilePhoto) : null;
-    $statusTone = ['Approved' => '', 'Rejected' => 'tone-red', 'Interview' => 'tone-teal'][$senior->status ?? 'Pending'] ?? 'tone-gold';
 @endphp
 
 @section('content')
@@ -28,7 +30,7 @@
         <div class="flex-grow-1">
             <h2 class="h5 mb-1">{{ $full_name }}</h2>
             <div class="d-flex flex-wrap gap-2 align-items-center text-muted">
-                <span class="sc-pill {{ $statusTone }}">{{ __($senior->status ?? 'Pending') }}</span>
+                @include('senior.partials.status_badge', ['status' => $senior->status ?? 'Pending'])
                 <span><i class="bi bi-geo-alt"></i> {{ __('Barangay') }} {{ $barangay_name }}</span>
                 <span><i class="bi bi-person-vcard"></i> {{ __('OSCA ID No.') }} {{ ($senior->osca_id_no ?? null) ?: __('None yet') }}</span>
             </div>
@@ -38,7 +40,6 @@
                 <a href="{{ $profilePhotoUrl }}" target="_blank" rel="noopener" class="sc-btn outline small"><i class="bi bi-eye"></i> {{ __('View photo') }}</a>
                 <a href="{{ $profilePhotoUrl }}" download class="sc-btn outline small"><i class="bi bi-download"></i> {{ __('Download') }}</a>
             @endif
-            <a href="{{ route('senior.profile.edit') }}" class="sc-btn small"><i class="bi bi-pencil"></i> {{ __('Edit Profile') }}</a>
         </div>
     </section>
 
@@ -147,7 +148,7 @@
                 </table>
             </div>
         @else
-            <div class="sc-empty"><i class="bi bi-folder2"></i>{{ __('No documents uploaded yet.') }}</div>
+            @include('senior.partials.empty', ['card' => false, 'icon' => 'bi-folder2', 'title' => __('No documents uploaded yet.'), 'text' => __('Save your IDs and documents here so you do not upload them again when you apply.'), 'actionOpen' => 'addDocumentDialog', 'actionLabel' => __('Add document'), 'actionIcon' => 'bi-plus-lg'])
         @endif
     </section>
 

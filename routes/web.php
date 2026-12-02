@@ -172,6 +172,16 @@ Route::middleware('admin.role:head_admin,encoder,federation_president,barangay_a
         ->name('admin.applications.documents.file');
 });
 
+// Every document in a senior's record (registration IDs too), on printable A4 pages.
+Route::middleware('admin.role:head_admin,encoder,federation_president,barangay_admin,staff')->group(function () {
+    Route::get('/admin/seniors/{id}/documents', [\App\Http\Controllers\SeniorDocumentController::class, 'show'])
+        ->whereNumber('id')
+        ->name('admin.seniors.documents');
+    Route::get('/admin/seniors/{id}/documents/{document}', [\App\Http\Controllers\SeniorDocumentController::class, 'file'])
+        ->whereNumber(['id', 'document'])
+        ->name('admin.seniors.documents.file');
+});
+
 // Personal files of seniors; the controller checks who may open each one.
 Route::get('/files/{path}', [\App\Http\Controllers\SeniorFileController::class, 'show'])
     ->where('path', '.*')

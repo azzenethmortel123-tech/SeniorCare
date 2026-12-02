@@ -8,7 +8,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Adds the OSCA loading screen (spinning logo) to every HTML page, so it shows
- * while a form is being saved or the next page is loading.
+ * while a form is being saved or the next page is loading, plus the shared motion styles
+ * (soft page changes, cards rising in, button feedback).
  */
 class InjectPageLoader
 {
@@ -41,7 +42,14 @@ class InjectPageLoader
         $path = fn (string $file) => (string) parse_url(asset($file), PHP_URL_PATH);
         $script = '<script src="'.e($path('assets/js/osca-loader.js')).'?v=1" data-logo="'
             .e($path('assets/img/osca-logo.png')).'" data-lang="'.$lang.'" defer></script>';
-        $response->setContent(substr($content, 0, $at).$script.substr($content, $at));
+        $content = substr($content, 0, $at).$script.substr($content, $at);
+
+        // Smooth page changes and button feedback (assets/css/osca-motion.css), in the head so it applies from the start.
+        $head = stripos($content, '</head>');
+        if ($head !== false && !str_contains($content, 'osca-motion.css')) {
+            $content = substr($content, 0, $head).'<link rel="stylesheet" href="'.e($path('assets/css/osca-motion.css')).'?v=1">'.substr($content, $head);
+        }
+        $response->setContent($content);
         $response->headers->remove('Content-Length');
 
         return $response;

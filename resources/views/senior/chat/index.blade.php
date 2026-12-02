@@ -3,6 +3,9 @@
 @section('title', __('Messages'))
 @section('page_title', __('Messages'))
 @section('page_subtitle', __('Talk with the SeniorCare admins'))
+@section('page_actions')
+    <a href="{{ route('senior.chat.compose') }}" class="sc-btn"><i class="bi bi-plus-lg"></i> {{ __('New Message') }}</a>
+@endsection
 
 @php
     $roleLabels = [
@@ -21,7 +24,6 @@
         <aside class="sc-chat-inbox" aria-label="{{ __('Inbox') }}">
             <div class="sc-chat-inbox-head">
                 <h2>{{ __('Inbox') }} <span class="sc-pill tone-slate">{{ $conversations->count() }}</span></h2>
-                <a href="{{ route('senior.chat.compose') }}" class="sc-btn small"><i class="bi bi-plus-lg"></i> {{ __('New Message') }}</a>
             </div>
             <div class="sc-chat-list">
                 @forelse($conversations as $c)
@@ -36,7 +38,7 @@
                         </span>
                     </a>
                 @empty
-                    <div class="sc-empty"><i class="bi bi-chat-square-text"></i>{{ __('No messages found.') }}</div>
+                    @include('senior.partials.empty', ['card' => false, 'icon' => 'bi-chat-square-text', 'title' => __('No messages found.'), 'actionUrl' => route('senior.chat.compose'), 'actionLabel' => __('New Message')])
                 @endforelse
             </div>
         </aside>

@@ -1,23 +1,6 @@
 {{-- "My Progress" on the senior Home: requests waiting on the senior, OSCA ID steps, active applications. --}}
 @if(!empty($progress))
-    @foreach($progress['document_requests'] as $docRequest)
-        <div class="sc-notice" role="status">
-            <i class="bi bi-file-earmark-arrow-up-fill" aria-hidden="true"></i>
-            <div class="flex-grow-1">
-                <strong class="d-block">{{ __('A document is needed for your application') }}: {{ $docRequest->service_name }}</strong>
-                <span>{{ $docRequest->document_request }}</span>
-                <div class="mt-2"><a href="{{ route('senior.my_applications') }}#application-{{ $docRequest->id }}" class="sc-btn small"><i class="bi bi-upload"></i> {{ __('Upload now') }}</a></div>
-            </div>
-        </div>
-    @endforeach
-
-    @if($progress['pending_profile_change'])
-        <div class="sc-notice tone-info" role="status">
-            <i class="bi bi-hourglass-split" aria-hidden="true"></i>
-            <div><strong class="d-block">{{ __('Your new contact details are waiting for approval') }}</strong>{{ __('OSCA will update your record once it is approved.') }}</div>
-        </div>
-    @endif
-
+    {{-- Document requests and pending contact changes are in "Things to do" (partials/todo). --}}
     <div class="sc-grid-2 mb-2">
         @php($id = $progress['id'])
         <section class="sc-card" aria-labelledby="idProgressTitle">
@@ -40,10 +23,10 @@
             @forelse($progress['applications'] as $application)
                 <div class="d-flex justify-content-between align-items-center gap-2 py-2 {{ !$loop->last ? 'border-bottom' : '' }}">
                     <span class="fw-bold">{{ $application->service_name }}</span>
-                    <span class="sc-pill {{ $application->step_status === 'Ready for Pickup' ? '' : 'tone-teal' }}">{{ __($application->step_status) }}</span>
+                    @include('senior.partials.status_badge', ['status' => $application->step_status])
                 </div>
             @empty
-                <div class="sc-empty py-3"><i class="bi bi-inbox"></i>{{ __('You have no active applications.') }}</div>
+                @include('senior.partials.empty', ['card' => false, 'icon' => 'bi-inbox', 'title' => __('You have no active applications.'), 'actionUrl' => route('senior.services'), 'actionLabel' => __('Apply for a Service')])
             @endforelse
         </section>
     </div>

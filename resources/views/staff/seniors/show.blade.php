@@ -69,7 +69,10 @@
 </div>
 
 <div class="content-card mb-3">
-    <h5 class="fw-bold mb-2">Documents</h5>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <h5 class="fw-bold mb-0">Documents</h5>
+        @if($canDocuments)<a href="{{ route('admin.seniors.documents', $senior->id) }}" class="btn btn-sm btn-success"><i class="bi bi-printer me-1"></i> Arrange &amp; print documents</a>@endif
+    </div>
     @if($canDocuments)
         @forelse($documents as $document)
             <div class="d-flex justify-content-between align-items-center py-2 border-bottom">

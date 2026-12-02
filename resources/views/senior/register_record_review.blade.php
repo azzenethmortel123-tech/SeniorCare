@@ -39,7 +39,7 @@
                 <div class="rc-alert" role="alert">Pakisuri ang mga field na may pulang mensahe.</div>
             @endif
 
-            <form method="POST" action="{{ route('senior.register.record.save', [], false) }}" novalidate>
+            <form method="POST" action="{{ route('senior.register.record.save', [], false) }}" enctype="multipart/form-data" novalidate>
                 @csrf
                 <div class="rc-box">
                     <h3><i class="bi bi-person-vcard me-1"></i> Iyong impormasyon</h3>
@@ -118,6 +118,41 @@
                             @error('email')<div class="rc-error">{{ $message }}</div>@enderror
                         </div>
                     </div>
+                </div>
+
+                <div class="rc-box">
+                    <h3><i class="bi bi-camera me-1"></i> Litrato at valid ID</h3>
+                    <p class="rc-hint mb-2">Mase-save ang mga ito sa iyong My Documents, kaya hindi mo na kailangang i-upload ulit tuwing mag-a-apply.</p>
+                    <div class="rc-field">
+                        <label for="id_photo">1x1 ID picture o selfie</label>
+                        <input type="file" id="id_photo" name="id_photo" class="form-control" accept="image/jpeg,image/png" capture="user" required>
+                        <div class="rc-hint">Malinaw na mukha, nakaharap sa camera. JPG o PNG, hanggang 3 MB.</div>
+                        @error('id_photo')<div class="rc-error">{{ $message }}</div>@enderror
+                    </div>
+                    <div class="rc-field">
+                        <label for="valid_id_type">Uri ng valid ID</label>
+                        <select id="valid_id_type" name="valid_id_type" class="form-select" required data-valid-id-type>
+                            <option value="">-- Piliin --</option>
+                            @foreach(\App\Services\RequirementDocuments::registrationIdTypes() as $idType)
+                                <option value="{{ $idType }}" data-one-sided="{{ in_array($idType, \App\Services\RequirementDocuments::ONE_SIDED_IDS, true) ? '1' : '0' }}" @selected(old('valid_id_type') === $idType)>{{ $idType }}</option>
+                            @endforeach
+                        </select>
+                        @error('valid_id_type')<div class="rc-error">{{ $message }}</div>@enderror
+                    </div>
+                    <div class="rc-grid">
+                        <div class="rc-field">
+                            <label for="valid_id_document">Valid ID (harap)</label>
+                            <input type="file" id="valid_id_document" name="valid_id_document" class="form-control" accept="image/*,application/pdf" required data-valid-id-front>
+                            @error('valid_id_document')<div class="rc-error">{{ $message }}</div>@enderror
+                        </div>
+                        <div class="rc-field" data-valid-id-back-wrap>
+                            <label for="valid_id_back">Valid ID (likod)</label>
+                            <input type="file" id="valid_id_back" name="valid_id_back" class="form-control" accept="image/*,application/pdf" data-valid-id-back>
+                            @error('valid_id_back')<div class="rc-error">{{ $message }}</div>@enderror
+                        </div>
+                    </div>
+                    <div class="rc-hint">JPG, PNG o PDF, hanggang 3 MB. Kunan nang malinaw, walang flash. Dalhin pa rin ang orihinal kapag pupunta sa OSCA.</div>
+                    @include('partials.valid_id_sides_script')
                 </div>
 
                 <div class="rc-box">

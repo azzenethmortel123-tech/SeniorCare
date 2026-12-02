@@ -16,12 +16,15 @@
         </div>
         </div>
     </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+    <a href="{{ route('admin.seniors.documents', $senior->id) }}" class="btn btn-sm btn-success"><i class="bi bi-printer me-1"></i> Arrange &amp; print documents</a>
     <span class="badge fs-6 {{ match ($senior->status) {
         'Approved' => 'text-bg-success',
         'Rejected' => 'text-bg-danger',
         'Interview' => 'text-bg-info',
         default => 'text-bg-warning',
     } }}">{{ $senior->status ?? 'Pending' }}</span>
+    </div>
 </div>
 
 @include('partials.senior_transfer_flag', ['senior' => $senior])

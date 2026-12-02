@@ -467,15 +467,84 @@ public function seniorChatReply(Request $request, $id)
             ->limit(5)
             ->get();
 
+        $documentRequests = $hasDocumentColumns
+            ? $applications->filter(fn ($app) => filled($app->document_request) && empty($app->document_request_fulfilled_at))->values()
+            : collect();
+        $pendingProfileChange = \Illuminate\Support\Facades\Schema::hasTable('senior_profile_change_requests')
+            && DB::table('senior_profile_change_requests')->where('senior_id', $senior->id)->where('status', 'pending')->exists();
+
         return [
             'id' => ['steps' => $steps, 'current' => $current, 'message' => $message, 'tone' => $tone],
             'applications' => $applications,
-            'document_requests' => $hasDocumentColumns
-                ? $applications->filter(fn ($app) => filled($app->document_request) && empty($app->document_request_fulfilled_at))->values()
-                : collect(),
-            'pending_profile_change' => \Illuminate\Support\Facades\Schema::hasTable('senior_profile_change_requests')
-                && DB::table('senior_profile_change_requests')->where('senior_id', $senior->id)->where('status', 'pending')->exists(),
+            'document_requests' => $documentRequests,
+            'pending_profile_change' => $pendingProfileChange,
+            'todo' => $this->seniorTodo($senior, $documentRequests, $pendingProfileChange,
+                $handoff && !empty($handoff->id_ready_at) && empty($handoff->collected_at)),
         ];
+    }
+
+    /**
+     * "Kailangan mong gawin" on the senior Home, most urgent first: what the senior has to do or bring.
+     * Each item: tone (red / gold / teal / green), icon, title, detail, link, link label.
+     */
+    private function seniorTodo($senior, $documentRequests, bool $pendingProfileChange, bool $idReady): array
+    {
+        $todo = [];
+        foreach ($documentRequests as $app) {
+            $todo[] = ['tone' => 'tone-red', 'icon' => 'bi-file-earmark-arrow-up-fill',
+                'title' => __('A document is needed for your application') . ': ' . $app->service_name,
+                'detail' => (string) $app->document_request,
+                'url' => route('senior.my_applications') . '#application-' . $app->id, 'label' => __('Upload now')];
+        }
+
+        if (($senior->status ?? null) === 'Interview') {
+            $todo[] = ['tone' => 'tone-teal', 'icon' => 'bi-people-fill', 'title' => __('Interview needed'),
+                'detail' => !empty($senior->interview_at)
+                    ? __('Schedule') . ': ' . \Carbon\Carbon::parse($senior->interview_at)->format('F d, Y g:i A')
+                    : __('Your registration needs an interview before approval. Visit the OSCA office for the schedule.'),
+                'url' => null, 'label' => null];
+        }
+
+        if ($idReady) {
+            $todo[] = ['tone' => 'tone-gold', 'icon' => 'bi-person-vcard-fill', 'title' => __('Your OSCA ID is ready. Get it from your Barangay.'),
+                'detail' => __('Bring a valid ID when you get it.'), 'url' => null, 'label' => null];
+        }
+
+        $active = DB::table('service_applications')->where('senior_id', $senior->id)
+            ->whereIn('step_status', ['Ready for Pickup', 'Scheduled'])->orderBy('created_at')->get();
+        $batches = collect();
+        if (\Illuminate\Support\Facades\Schema::hasColumn('service_applications', 'payout_batch_id')
+            && \Illuminate\Support\Facades\Schema::hasTable('incentive_payout_batches')) {
+            $ids = $active->pluck('payout_batch_id')->filter()->unique();
+            $batches = $ids->isEmpty() ? collect() : DB::table('incentive_payout_batches')->whereIn('id', $ids)->get()->keyBy('id');
+        }
+        foreach ($active as $app) {
+            $link = route('senior.my_applications') . '#application-' . $app->id;
+            if ($app->step_status === 'Ready for Pickup') {
+                $todo[] = ['tone' => 'tone-green', 'icon' => 'bi-bag-check-fill', 'title' => __('Ready for pickup') . ': ' . $app->service_name,
+                    'detail' => __('Bring your OSCA ID.'), 'url' => $link, 'label' => __('View')];
+                continue;
+            }
+            $batch = $batches[$app->payout_batch_id ?? 0] ?? null;
+            if ($batch && \Carbon\Carbon::parse($batch->payout_date)->gte(today())) {
+                $todo[] = ['tone' => 'tone-green', 'icon' => 'bi-calendar-check-fill', 'title' => __('Payout') . ': ' . $app->service_name,
+                    'detail' => \Carbon\Carbon::parse($batch->payout_date)->format('M d, Y') . ($batch->payout_time ? ', ' . $batch->payout_time : '') . ' · ' . $batch->venue,
+                    'url' => $link, 'label' => __('View')];
+            }
+        }
+
+        if (\App\Services\SeniorHealthFlags::checkIsDue($senior)) {
+            $todo[] = ['tone' => 'tone-gold', 'icon' => 'bi-heart-pulse-fill', 'title' => __('Your Health Check'),
+                'detail' => __('Answer a few questions about your health this quarter.'),
+                'url' => route('senior.health_profile'), 'label' => __('Open')];
+        }
+
+        if ($pendingProfileChange) {
+            $todo[] = ['tone' => 'tone-teal', 'icon' => 'bi-hourglass-split', 'title' => __('Your new contact details are waiting for approval'),
+                'detail' => __('OSCA will update your record once it is approved.'), 'url' => null, 'label' => null];
+        }
+
+        return $todo;
     }
 
     // Profile

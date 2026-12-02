@@ -27,10 +27,6 @@
             </div>
         </article>
     @empty
-        <div class="sc-card sc-empty">
-            <i class="bi bi-megaphone"></i>
-            <strong class="d-block">{{ __('No new announcements') }}</strong>
-            {{ __('There are no notices for your barangay right now.') }}
-        </div>
+        @include('senior.partials.empty', ['icon' => 'bi-megaphone', 'title' => __('No new announcements'), 'text' => __('There are no notices for your barangay right now.')])
     @endforelse
 @endsection

@@ -3,6 +3,9 @@
 @section('title', __('My Applications'))
 @section('page_title', __('My Applications'))
 @section('page_subtitle', __('Track all your service applications here'))
+@section('page_actions')
+    <a href="{{ route('senior.services') }}" class="sc-btn"><i class="bi bi-plus-lg"></i> {{ __('Apply for a Service') }}</a>
+@endsection
 
 @section('content')
     @php
@@ -15,7 +18,6 @@
         <div class="sc-stat"><i class="bi bi-files"></i><div><b>{{ $applications->count() }}</b><span>{{ __('Total applications') }}</span></div></div>
         <div class="sc-stat"><i class="bi bi-hourglass-split"></i><div><b>{{ $active }}</b><span>{{ __('In progress') }}</span></div></div>
         <div class="sc-stat"><i class="bi bi-check2-circle"></i><div><b>{{ $claimed }}</b><span>{{ __('Claimed') }}</span></div></div>
-        <a href="{{ route('senior.services') }}" class="sc-btn small ms-auto align-self-center"><i class="bi bi-plus-lg"></i> {{ __('Apply for a Service') }}</a>
     </div>
 
     @forelse($applications as $app)
@@ -33,7 +35,7 @@
                     <h3>{{ $app->service_name }}</h3>
                     <small>{{ __('Applied on') }} {{ \Carbon\Carbon::parse($app->applied_at ?? $app->created_at)->format('M d, Y') }}</small>
                 </div>
-                <span class="sc-pill {{ $tone }}">{{ __($app->step_status) }}</span>
+                @include('senior.partials.status_badge', ['status' => $app->step_status])
             </div>
 
             @if($needsDocument)
@@ -81,11 +83,7 @@
             @endif
         </article>
     @empty
-        <div class="sc-card sc-empty">
-            <i class="bi bi-inbox"></i>
-            <strong class="d-block mb-2">{{ __('You have no applications yet') }}</strong>
-            <a href="{{ route('senior.services') }}" class="sc-btn small">{{ __('Apply for a Service') }}</a>
-        </div>
+        @include('senior.partials.empty', ['icon' => 'bi-inbox', 'title' => __('You have no applications yet'), 'text' => __('Choose a service and send your application here.'), 'actionUrl' => route('senior.services'), 'actionLabel' => __('Apply for a Service'), 'actionIcon' => 'bi-plus-lg'])
     @endforelse
 
     @include('senior.partials.service_history', ['applicationHistory' => $applicationHistory])

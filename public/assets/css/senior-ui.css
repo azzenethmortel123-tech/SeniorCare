@@ -507,3 +507,39 @@ body.sc-nav-open .senior-assistant-widget { display: none; }
 /* Health profile: normal-size Save / Cancel buttons, aligned right (they were full-width and large). */
 .sc-health .btn.w-100 { display: flex; width: auto !important; margin-left: auto; padding: .55rem 1.2rem; font-size: 1rem; align-items: center; gap: 6px; }
 .sc-health .btn-lg { font-size: 1rem; }
+
+/* ---------- Organized pages (Dec 2026) ---------- */
+/* Main button of a page: always in the same place, right under the page title. */
+.sc-page-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin: -4px 0 14px; }
+@media (max-width: 575px) { .sc-page-actions { justify-content: stretch; } .sc-page-actions > * { flex: 1 1 auto; justify-content: center; } }
+
+/* Status badges: one colour per kind of status (see App\Services\SeniorStatusBadge). */
+.sc-pill.tone-green { background: var(--sc-green-soft); color: var(--sc-green-dark); }
+.sc-pill > i { font-size: .9em; }
+
+/* "Nothing here yet": icon, message, next step. */
+.sc-empty-state { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 26px 18px; text-align: center; color: var(--sc-muted); }
+.sc-empty-state .sc-empty-icon { display: grid; width: 56px; height: 56px; place-items: center; margin-bottom: 4px; border-radius: 50%; background: var(--sc-green-soft); color: var(--sc-green); font-size: 1.5rem; }
+.sc-empty-state strong { color: var(--sc-text); font-size: 1.02rem; }
+.sc-empty-state p { max-width: 420px; margin: 0; font-size: .94rem; }
+.sc-empty-state .sc-btn { margin-top: 8px; }
+.sc-empty-state:not(.sc-card) { padding: 18px 10px; }
+
+/* Home: "Kailangan mong gawin" comes first. */
+.sc-todo { margin-bottom: 16px; }
+.sc-todo-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.sc-todo-item { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; padding: 12px 14px; border: 1px solid var(--sc-line); border-left: 5px solid var(--sc-gold); border-radius: 8px; background: #fff; }
+.sc-todo-item.tone-red { border-left-color: var(--sc-red); }
+.sc-todo-item.tone-teal { border-left-color: var(--sc-teal); }
+.sc-todo-item.tone-green { border-left-color: var(--sc-green); }
+.sc-todo-item > i { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 8px; background: var(--sc-gold-soft); color: var(--sc-gold-dark); font-size: 1.15rem; }
+.sc-todo-item.tone-red > i { background: var(--sc-red-soft); color: var(--sc-red); }
+.sc-todo-item.tone-teal > i { background: var(--sc-teal-soft); color: var(--sc-teal); }
+.sc-todo-item.tone-green > i { background: var(--sc-green-soft); color: var(--sc-green); }
+.sc-todo-body { min-width: 0; }
+.sc-todo-body strong { display: block; color: var(--sc-text); }
+.sc-todo-body span { display: block; color: var(--sc-muted); font-size: .92rem; overflow-wrap: anywhere; }
+.sc-todo-item .sc-btn { white-space: nowrap; }
+.sc-todo-clear { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border: 1px dashed var(--sc-line); border-radius: 8px; background: #fff; color: var(--sc-muted); }
+.sc-todo-clear i { color: var(--sc-green); font-size: 1.2rem; }
+@media (max-width: 575px) { .sc-todo-item { align-items: start; } .sc-todo-item .sc-btn { grid-column: 1 / -1; width: 100%; justify-content: center; } }

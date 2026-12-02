@@ -25,11 +25,10 @@
                     @foreach($historyGroups as $applicationId => $logs)
                         @php
                             $latest = $logs->sortByDesc('created_at')->first();
-                            $tone = $latest->to_step_status === 'Rejected' ? 'tone-red' : (in_array($latest->to_step_status, ['Ready for Pickup', 'Claimed'], true) ? '' : 'tone-teal');
                         @endphp
                         <tr>
                             <td data-label="{{ __('Service') }}"><strong>{{ $latest->service_name }}</strong><small class="d-block text-muted">{{ $logs->count() }} {{ __('updates') }}</small></td>
-                            <td data-label="{{ __('Latest status') }}"><span class="sc-pill {{ $tone }}">{{ __($latest->to_step_status) }}</span></td>
+                            <td data-label="{{ __('Latest status') }}">@include('senior.partials.status_badge', ['status' => $latest->to_step_status])</td>
                             <td data-label="{{ __('Last update') }}">{{ \Carbon\Carbon::parse($latest->created_at)->format('M d, Y') }}</td>
                             <td class="text-end"><button type="button" class="sc-btn outline small" data-sc-open="historyDialog-{{ $applicationId }}"><i class="bi bi-eye"></i> {{ __('View') }}</button></td>
                         </tr>
@@ -62,6 +61,6 @@
             </dialog>
         @endforeach
     @else
-        <div class="sc-empty"><i class="bi bi-clock-history"></i>{{ __('No service history yet.') }}</div>
+        @include('senior.partials.empty', ['card' => false, 'icon' => 'bi-clock-history', 'title' => __('No service history yet.')])
     @endif
 </section>

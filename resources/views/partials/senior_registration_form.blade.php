@@ -310,10 +310,25 @@
                     <div class="form-text">Malinaw na mukha, nakaharap sa camera. Ito ang magiging profile photo ng senior. JPG o PNG lamang. Max 3MB.</div>
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label" for="valid_id_document">Mag-upload ng kopya ng valid ID <span class="required-mark">*</span></label>
-                    <input type="file" name="valid_id_document" id="valid_id_document" accept="image/*,application/pdf" class="form-control" required>
+                    <label class="form-label" for="valid_id_type">Uri ng valid ID <span class="required-mark">*</span></label>
+                    <select name="valid_id_type" id="valid_id_type" class="form-select" required data-valid-id-type>
+                        <option value="">-- Piliin --</option>
+                        @foreach(\App\Services\RequirementDocuments::registrationIdTypes() as $idType)
+                            <option value="{{ $idType }}" data-one-sided="{{ in_array($idType, \App\Services\RequirementDocuments::ONE_SIDED_IDS, true) ? '1' : '0' }}" @selected(old('valid_id_type') === $idType)>{{ $idType }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="valid_id_document">Valid ID (harap) <span class="required-mark">*</span></label>
+                    <input type="file" name="valid_id_document" id="valid_id_document" accept="image/*,application/pdf" class="form-control" required data-valid-id-front>
                     <div class="form-text">JPG, PNG, o PDF lamang. Max 3MB.</div>
                 </div>
+                <div class="col-md-6" data-valid-id-back-wrap>
+                    <label class="form-label" for="valid_id_back">Valid ID (likod) <span class="required-mark">*</span></label>
+                    <input type="file" name="valid_id_back" id="valid_id_back" accept="image/*,application/pdf" class="form-control" data-valid-id-back>
+                    <div class="form-text">Hindi na kailangan kung PDF na may dalawang side, o kung papel o booklet ang ID.</div>
+                </div>
+                @include('partials.valid_id_sides_script')
                 <div class="col-12">
                     <div class="osca-idcheck" aria-live="polite">
                         <div class="osca-idcheck-head"><i class="bi bi-shield-check" aria-hidden="true"></i> Awtomatikong pagsusuri ng ID at mukha</div>

@@ -301,6 +301,7 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
             'password_confirmation' => 'Test-pass-123',
             'info_certified' => '1',
             'id_photo' => UploadedFile::fake()->create('photo.png', 100, 'image/png'),
+            'valid_id_type' => 'PhilSys / National ID',
             'valid_id_document' => UploadedFile::fake()->create('valid-id.pdf', 100, 'application/pdf'),
         ], $overrides);
     }
@@ -374,7 +375,7 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
             ->assertRedirect(route('senior.login.form', [], false));
 
         $seniorId = DB::table('seniors')->where('username', 'rosatransfer')->value('id');
-        $this->assertSame(['ID Photo', 'Valid ID'], DB::table('senior_documents')->where('senior_id', $seniorId)->orderBy('doc_type')->pluck('doc_type')->all());
+        $this->assertSame(['ID Photo', 'Valid ID - PhilSys / National ID'], DB::table('senior_documents')->where('senior_id', $seniorId)->orderBy('doc_type')->pluck('doc_type')->all());
     }
 
     public function test_registration_needs_privacy_consent_and_saves_mobility(): void
@@ -449,6 +450,7 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
             'password_confirmation' => 'Test-pass-123',
             'info_certified' => '1',
             'id_photo' => UploadedFile::fake()->create('photo.png', 100, 'image/png'),
+            'valid_id_type' => 'PhilSys / National ID',
             'valid_id_document' => UploadedFile::fake()->create('valid-id.pdf', 100, 'application/pdf'),
         ];
 
@@ -473,6 +475,7 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
             'email' => 'nena.unknown@example.test',
             'username' => 'nenaunknown',
             'id_photo' => UploadedFile::fake()->create('photo.png', 100, 'image/png'),
+            'valid_id_type' => 'PhilSys / National ID',
             'valid_id_document' => UploadedFile::fake()->create('valid-id.pdf', 100, 'application/pdf'),
         ]);
 
@@ -514,6 +517,7 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
             'password_confirmation' => 'Test-pass-123',
             'info_certified' => '1',
             'id_photo' => UploadedFile::fake()->create('photo.png', 100, 'image/png'),
+            'valid_id_type' => 'PhilSys / National ID',
             'valid_id_document' => UploadedFile::fake()->create('valid-id.pdf', 100, 'application/pdf'),
         ];
 
@@ -619,7 +623,17 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
             'password_confirmation' => 'Test-pass-123',
             'info_certified' => '1',
             'privacy_consent' => '1',
+            'id_photo' => UploadedFile::fake()->create('selfie.jpg', 120, 'image/jpeg'),
+            'valid_id_type' => 'UMID',
+            'valid_id_document' => UploadedFile::fake()->create('umid-front.jpg', 120, 'image/jpeg'),
+            'valid_id_back' => UploadedFile::fake()->create('umid-back.jpg', 120, 'image/jpeg'),
         ])->assertRedirect('/senior/login')->assertSessionHas('status');
+
+        // The photo and both sides of the ID are in My Documents, ready to reuse when applying.
+        $this->assertEqualsCanonicalizing(
+            ['ID Photo', 'Valid ID - UMID', 'Valid ID - UMID (back)'],
+            DB::table('senior_documents')->where('senior_id', $seniorId)->pluck('doc_type')->all()
+        );
 
         $senior = DB::table('seniors')->find($seniorId);
         $this->assertSame('active', $senior->account_claim_status, 'No admin approval needed.');
@@ -638,6 +652,63 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
         // Used once: the same record cannot be claimed again.
         $this->post('http://localhost/senior/register/record', ['osca_id_no' => '202400123', 'birthdate' => '1940-01-15'])
             ->assertSessionHasErrors('osca_id_no');
+    }
+
+    public function test_record_review_needs_the_photo_and_both_sides_of_a_card_id(): void
+    {
+        $this->createVerifiedReference('2024-00123');
+        $this->post('http://localhost/senior/register/record', ['osca_id_no' => '202400123', 'birthdate' => '1940-01-15']);
+        $base = [
+            'last_name' => 'Dela Cruz', 'first_name' => 'Maria', 'barangay_id' => 1, 'email' => 'maria.record@example.test',
+            'username' => 'mariadc', 'password' => 'Test-pass-123', 'password_confirmation' => 'Test-pass-123',
+            'info_certified' => '1', 'privacy_consent' => '1',
+        ];
+
+        $this->post('http://localhost/senior/register/record/review', $base + [
+            'valid_id_type' => 'UMID',
+            'valid_id_document' => UploadedFile::fake()->create('front.jpg', 120, 'image/jpeg'),
+        ])->assertSessionHasErrors(['id_photo', 'valid_id_back']);
+        $this->assertSame('unclaimed', DB::table('seniors')->value('account_claim_status'));
+
+        // A passport is one page: no back needed.
+        $this->post('http://localhost/senior/register/record/review', $base + [
+            'id_photo' => UploadedFile::fake()->create('selfie.jpg', 120, 'image/jpeg'),
+            'valid_id_type' => 'Passport',
+            'valid_id_document' => UploadedFile::fake()->create('passport.jpg', 120, 'image/jpeg'),
+        ])->assertRedirect('/senior/login');
+        $this->assertTrue(DB::table('senior_documents')->where('doc_type', 'Valid ID - Passport')->exists());
+    }
+
+    public function test_registration_saves_the_kind_and_both_sides_of_the_valid_id(): void
+    {
+        $this->addTransferColumns();
+        $payload = $this->transferPayload([
+            'valid_id_type' => 'UMID',
+            'valid_id_document' => UploadedFile::fake()->create('umid-front.jpg', 120, 'image/jpeg'),
+        ]);
+        $this->post('http://localhost/senior/register', $payload)->assertSessionHasErrors('valid_id_back');
+
+        $payload['valid_id_back'] = UploadedFile::fake()->create('umid-back.jpg', 120, 'image/jpeg');
+        $payload['valid_id_document'] = UploadedFile::fake()->create('umid-front.jpg', 120, 'image/jpeg');
+        $payload['id_photo'] = UploadedFile::fake()->create('photo.png', 100, 'image/png');
+        $this->post('http://localhost/senior/register', $payload)->assertRedirect();
+        $seniorId = DB::table('seniors')->where('username', 'rosatransfer')->value('id');
+        $this->assertEqualsCanonicalizing(
+            ['ID Photo', 'Valid ID - UMID', 'Valid ID - UMID (back)'],
+            DB::table('senior_documents')->where('senior_id', $seniorId)->pluck('doc_type')->all()
+        );
+
+        // The admins open every one of them on printable A4 pages.
+        $page = $this->withSession(['role' => 'encoder', 'admin_id' => 2])->withoutMiddleware()
+            ->get('http://localhost/admin/seniors/' . $seniorId . '/documents')->assertOk()
+            ->assertSee('Senior documents')
+            ->assertSee('Valid ID - UMID (back)');
+        $ids = DB::table('senior_documents')->where('senior_id', $seniorId)->orderBy('id')->pluck('id')->all();
+        $this->assertStringContainsString('/admin/seniors/' . $seniorId . '/documents/' . $ids[1], str_replace('\/', '/', $page->getContent()));
+
+        // A Barangay sees only its own seniors.
+        $this->withSession(['role' => 'barangay_admin', 'admin_id' => 12, 'barangay_id' => 2])->withoutMiddleware()
+            ->get('http://localhost/admin/seniors/' . $seniorId . '/documents')->assertForbidden();
     }
 
     public function test_record_needs_the_matching_birthday_and_the_review_step_expires_without_it(): void

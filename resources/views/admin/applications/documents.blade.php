@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Requirement Documents | OSCA SeniorCare</title>
+    <title>{{ $pageTitle ?? 'Requirement Documents' }} | OSCA SeniorCare</title>
     <link rel="icon" type="image/png" href="/assets/img/osca-logo.png">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
     <style id="pageSizeStyle">@page { size: A4; margin: 0; }</style>
@@ -78,7 +78,7 @@
 <body>
 <header class="bar">
     <a class="tb" href="{{ $backUrl }}"><i class="bi bi-arrow-left"></i> Back</a>
-    <h1>Requirement documents<small>{{ $application->last_name }}, {{ $application->first_name }} · {{ $application->service_name }}</small></h1>
+    <h1>{{ $pageTitle ?? 'Requirement documents' }}<small>{{ $application->last_name }}, {{ $application->first_name }} · {{ $application->service_name }}</small></h1>
     <div class="group" aria-label="Text style">
         <button type="button" class="tb" data-cmd="bold" title="Bold"><i class="bi bi-type-bold"></i></button>
         <button type="button" class="tb" data-cmd="italic" title="Italic"><i class="bi bi-type-italic"></i></button>
@@ -106,12 +106,12 @@
 <div class="layout">
     <aside class="side">
         <section class="card">
-            <h2>Application</h2>
+            <h2>{{ isset($pageTitle) ? 'Senior' : 'Application' }}</h2>
             <dl>
                 <dt>Senior</dt><dd>{{ trim($application->last_name . ', ' . $application->first_name . ' ' . $application->middle_name) }}</dd>
                 <dt>OSCA ID</dt><dd>{{ $application->osca_id_no ?: '—' }}</dd>
                 <dt>Barangay</dt><dd>{{ $application->barangay_name ?: '—' }}</dd>
-                <dt>Service</dt><dd>{{ $application->service_name }}</dd>
+                @unless(isset($pageTitle))<dt>Service</dt><dd>{{ $application->service_name }}</dd>@endunless
                 <dt>Status</dt><dd>{{ $application->step_status ?? $application->status }}</dd>
             </dl>
         </section>
@@ -142,7 +142,7 @@
 
     <main class="pages" id="pages">
         @if(empty($documents))
-            <div class="empty">No uploaded requirements on this application.</div>
+            <div class="empty">{{ isset($pageTitle) ? "No documents in this senior's record yet." : 'No uploaded requirements on this application.' }}</div>
         @else
             <div class="loading" id="loading"><i class="bi bi-hourglass-split"></i> Preparing the pages...</div>
         @endif

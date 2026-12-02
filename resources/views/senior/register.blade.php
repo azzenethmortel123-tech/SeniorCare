@@ -1415,11 +1415,28 @@ input[type="file"] {
             <div class="alert alert-info">
                 <strong>Dalhin sa interview:</strong> Magdala ng kahit alin sa mga sumusunod na valid ID na may malinaw na petsa ng kapanganakan: Philippine National ID (PhilSys ID/ePhilID), Philippine Passport, Driver’s License, Voter’s ID/Voter’s Certification, UMID/SSS/GSIS ID, Postal ID, PRC ID, NBI Clearance, o Police Clearance. Dalhin ang orihinal na dokumento para sa beripikasyon.
             </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label for="valid_id_type">Uri ng valid ID <span class="required-mark">*</span></label>
+                    <select name="valid_id_type" id="valid_id_type" required data-valid-id-type>
+                        <option value="">-- Piliin --</option>
+                        @foreach(\App\Services\RequirementDocuments::registrationIdTypes() as $idType)
+                            <option value="{{ $idType }}" data-one-sided="{{ in_array($idType, \App\Services\RequirementDocuments::ONE_SIDED_IDS, true) ? '1' : '0' }}" @selected(old('valid_id_type') === $idType)>{{ $idType }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
             <div class="form-group">
-                <label>Mag-upload ng kopya ng valid ID <span class="required-mark">*</span></label>
-                <input type="file" name="valid_id_document" accept="image/*,application/pdf" required>
+                <label>Mag-upload ng kopya ng valid ID (harap) <span class="required-mark">*</span></label>
+                <input type="file" name="valid_id_document" accept="image/*,application/pdf" required data-valid-id-front>
                 <small class="text-muted">JPG, PNG, o PDF lamang. Max 3MB. Mas mabuti ang malinaw na litrato kaysa PDF para awtomatikong masuri.</small>
             </div>
+            <div class="form-group" data-valid-id-back-wrap>
+                <label>Likod ng valid ID <span class="required-mark">*</span></label>
+                <input type="file" name="valid_id_back" accept="image/*,application/pdf" data-valid-id-back>
+                <small class="text-muted">Kunan din ang likod ng card. Hindi na kailangan kung PDF na may dalawang side, o kung papel o booklet ang ID.</small>
+            </div>
+            @include('partials.valid_id_sides_script')
 
             <div class="osca-idcheck" aria-live="polite">
                 <div class="osca-idcheck-head"><i class="bi bi-shield-check" aria-hidden="true"></i> Awtomatikong pagsusuri ng ID at mukha</div>

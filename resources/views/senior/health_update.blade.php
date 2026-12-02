@@ -189,7 +189,7 @@
                         @endif
                     </details>
                 @empty
-                    <div class="sc-empty"><i class="bi bi-heart"></i>{{ __('You have not submitted a health update yet.') }}</div>
+                    @include('senior.partials.empty', ['card' => false, 'icon' => 'bi-heart', 'title' => __('You have not submitted a health update yet.'), 'text' => __('Use the form on this page to send your first update.')])
                 @endforelse
             </section>
 

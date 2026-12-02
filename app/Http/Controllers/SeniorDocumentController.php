@@ -1,0 +1,119 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Services\RequirementDocuments;
+use App\Services\SeniorFiles;
+use App\Services\StaffPermissions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+
+/**
+ * Every document in a senior's record (registration ID photos, valid ID front and back, documents
+ * the senior saved in My Documents), on the same printable A4 pages as application requirements:
+ * each one centered on its own page, then resized, turned, noted and printed by the admin.
+ * Head, Encoder and Federation see all seniors; a Barangay only its own; Staff only when allowed.
+ */
+class SeniorDocumentController extends Controller
+{
+    public function show(int $id)
+    {
+        $senior = $this->senior($id);
+        $documents = [];
+        foreach ($this->rows($senior->id) as $row) {
+            $documents[] = [
+                'url' => route('admin.seniors.documents.file', ['id' => $senior->id, 'document' => $row->id]),
+                'label' => (string) $row->doc_type,
+                'name' => basename((string) $row->file_path),
+                'pdf' => str_ends_with(strtolower((string) $row->file_path), '.pdf'),
+            ];
+        }
+
+        // Same page as the application documents; it reads these fields.
+        $application = (object) [
+            'first_name' => $senior->first_name,
+            'middle_name' => $senior->middle_name,
+            'last_name' => $senior->last_name,
+            'osca_id_no' => $senior->osca_id_no,
+            'barangay_name' => $senior->barangay_name,
+            'service_name' => 'Senior documents',
+            'step_status' => $senior->status,
+            'status' => $senior->status,
+        ];
+        $requirements = [];
+        $originals = [];
+        $pageTitle = 'Senior documents';
+        $backUrl = url()->previous() !== url()->current() ? url()->previous() : $this->homeFor(session('role'), $senior->id);
+
+        return view('admin.applications.documents', compact('application', 'documents', 'requirements', 'originals', 'backUrl', 'pageTitle'));
+    }
+
+    public function file(int $id, int $document)
+    {
+        $senior = $this->senior($id);
+        $row = $this->rows($senior->id)->firstWhere('id', $document);
+        abort_unless($row, 404);
+        $disk = SeniorFiles::diskFor($row->file_path);
+        abort_unless($disk, 404);
+
+        return Storage::disk($disk)->response($row->file_path, basename($row->file_path), [
+            'Cache-Control' => 'private, max-age=300',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /** Front first, then its back, so a card's two sides sit on pages next to each other. */
+    private function rows(int $seniorId)
+    {
+        if (!Schema::hasTable('senior_documents')) {
+            return collect();
+        }
+        $rows = DB::table('senior_documents')->where('senior_id', $seniorId)->orderBy('id')->get()
+            ->filter(fn ($row) => filled($row->file_path) && SeniorFiles::diskFor($row->file_path));
+
+        $fronts = $rows->reject(fn ($row) => RequirementDocuments::isBack((string) $row->doc_type));
+        $backs = $rows->filter(fn ($row) => RequirementDocuments::isBack((string) $row->doc_type));
+        $ordered = collect();
+        foreach ($fronts as $front) {
+            $ordered->push($front);
+            $back = $backs->first(fn ($row) => $row->doc_type === $front->doc_type . RequirementDocuments::BACK_SUFFIX && $row->id > $front->id);
+            if ($back) {
+                $ordered->push($back);
+                $backs = $backs->reject(fn ($row) => $row->id === $back->id);
+            }
+        }
+
+        return $ordered->concat($backs)->values();
+    }
+
+    private function senior(int $id): object
+    {
+        $senior = DB::table('seniors')->leftJoin('barangays', 'seniors.barangay_id', '=', 'barangays.id')
+            ->where('seniors.id', $id)
+            ->first(['seniors.id', 'seniors.first_name', 'seniors.middle_name', 'seniors.last_name', 'seniors.osca_id_no',
+                'seniors.status', 'seniors.barangay_id', 'barangays.name as barangay_name']);
+        abort_if(!$senior, 404);
+
+        $role = session('role');
+        if ($role === 'barangay_admin') {
+            $barangayId = session('barangay_id') ?: DB::table('barangay_admin_accounts')->where('id', session('admin_id'))->value('barangay_id');
+            abort_unless((int) $barangayId === (int) $senior->barangay_id, 403);
+        }
+        if ($role === 'staff') {
+            abort_unless(StaffPermissions::allows('view_documents'), 403);
+        }
+
+        return $senior;
+    }
+
+    private function homeFor(?string $role, int $seniorId): string
+    {
+        return match ($role) {
+            'barangay_admin' => route('barangay.seniors.show', $seniorId),
+            'encoder' => route('admin.encoder.senior_management.show', $seniorId),
+            'staff' => route('staff.seniors.show', $seniorId),
+            default => route('admin.seniors.show', $seniorId),
+        };
+    }
+}
