@@ -46,11 +46,13 @@ class SeniorRecordClaimController extends Controller
 
     public function find(Request $request)
     {
+        $request->merge(['osca_id_no' => preg_replace('/\s+/', '', (string) $request->input('osca_id_no'))]);
         $data = $request->validate([
-            'osca_id_no' => ['required', 'string', 'max:80'],
+            'osca_id_no' => ['required', 'string', 'max:30', 'regex:/^[0-9]+$/'],
             'birthdate' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
         ], [
             'osca_id_no.required' => 'Ilagay ang iyong OSCA ID number.',
+            'osca_id_no.regex' => 'Numero lang ang OSCA ID (walang letra o simbolo).',
             'birthdate.required' => 'Ilagay ang iyong petsa ng kapanganakan.',
         ]);
 
@@ -63,7 +65,7 @@ class SeniorRecordClaimController extends Controller
         if (!$senior) {
             session(['record_claim_new_osca_id' => trim($data['osca_id_no'])]);
 
-            return redirect()->to(route('senior.register', ['type' => 'new'], false));
+            return redirect()->to(route('senior.register', ['type' => 'existing'], false));
         }
 
         if (!$senior->birthdate || Carbon::parse($senior->birthdate)->toDateString() !== $data['birthdate']) {

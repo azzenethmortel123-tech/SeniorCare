@@ -1029,7 +1029,7 @@ input[type="file"] {
 
     <!-- Steps -->
     <ol class="reg-stepper" aria-label="Mga hakbang">
-        <li data-stepper="1"><span>1</span><small>{{ ['new' => 'Simula', 'transfer' => 'OSCA ID', 'existing' => 'OSCA ID'][$registrationType] }}</small></li>
+        <li data-stepper="1"><span>1</span><small>{{ !empty($carriedOscaId) ? 'OSCA ID' : ['new' => 'Simula', 'transfer' => 'OSCA ID', 'existing' => 'OSCA ID'][$registrationType] }}</small></li>
         <li data-stepper="2"><span>2</span><small>Personal at Tirahan</small></li>
         <li data-stepper="3"><span>3</span><small>Account at Dokumento</small></li>
         <li data-stepper="4"><span>4</span><small>Review</small></li>
@@ -1053,13 +1053,17 @@ input[type="file"] {
         <!-- ==================== STEP 1: OSCA ==================== -->
         @php
             $typeLabels = ['new' => 'Bagong OSCA member', 'transfer' => 'Transfer mula sa ibang bayan', 'existing' => 'May record na sa OSCA'];
+            // OSCA ID searched on "May record na ako sa OSCA" but not in the list: still an OSCA member, same form.
+            if (!empty($carriedOscaId)) {
+                $typeLabels['new'] = 'May record na sa OSCA';
+            }
         @endphp
         <input type="hidden" name="registration_type" value="{{ $registrationType }}">
 
         <div class="form-step active" data-step="1">
             <div class="reg-type-bar">
                 <span><i class="bi bi-person-badge me-1"></i> Uri ng registration: <strong>{{ $typeLabels[$registrationType] }}</strong></span>
-                <a href="{{ route('senior.register', [], false) }}"><i class="bi bi-arrow-repeat me-1"></i>Palitan</a>
+                <a href="{{ !empty($carriedOscaId) ? route('senior.register.record', [], false) : route('senior.register', [], false) }}"><i class="bi bi-arrow-repeat me-1"></i>Palitan</a>
             </div>
 
             {{-- has_osca_id follows the chosen type; the form's own JS still reads it. --}}
@@ -1072,8 +1076,12 @@ input[type="file"] {
             </select>
 
             @if($registrationType === 'new' && !empty($carriedOscaId))
-                <h3 class="section-title">OSCA ID: {{ $carriedOscaId }}</h3>
-                <p class="text-muted mb-3">Wala pa sa listahan ng OSCA ang ID na ito, kaya ilagay ang buong impormasyon at gawin ang iyong account. Magagamit mo agad ang account, at itatala ang OSCA ID na ito sa iyong record. Ihanda ang mga ito:</p>
+                <h3 class="section-title">OSCA ID No.</h3>
+                <div class="form-group">
+                    <input type="text" value="{{ $carriedOscaId }}" readonly style="background:#f1f5f9;" aria-label="OSCA ID No.">
+                    <input type="hidden" name="record_member" value="1">
+                </div>
+                <p class="text-muted mb-3">Hindi pa nakalista sa system ang iyong record. Ilagay ang iyong impormasyon para maitala ito. Ihanda ang mga ito:</p>
                 <ul class="reg-checklist">
                     <li><i class="bi bi-camera"></i> 1x1 ID picture o selfie (puwedeng kunan gamit ang camera)</li>
                     <li><i class="bi bi-person-vcard"></i> Kopya ng valid ID na may petsa ng kapanganakan</li>
@@ -1474,7 +1482,7 @@ const registrationType = {{ \Illuminate\Support\Js::from($registrationType) }};
 let currentStep = 1;
 
 const stepNames = {
-    1: {{ \Illuminate\Support\Js::from(['new' => 'Bago magsimula', 'transfer' => 'OSCA ID mula sa dating bayan', 'existing' => 'OSCA ID / Reference'][$registrationType]) }},
+    1: {{ \Illuminate\Support\Js::from(!empty($carriedOscaId) ? 'OSCA ID' : ['new' => 'Bago magsimula', 'transfer' => 'OSCA ID mula sa dating bayan', 'existing' => 'OSCA ID / Reference'][$registrationType]) }},
     2: 'Personal at Tirahan',
     3: 'Account at Dokumento',
     4: 'Review at Pagpapadala'

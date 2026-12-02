@@ -31,7 +31,8 @@
                 @csrf
                 <div class="rc-field">
                     <label for="osca_id_no">OSCA ID No.</label>
-                    <input type="text" id="osca_id_no" name="osca_id_no" class="form-control" value="{{ old('osca_id_no') }}" maxlength="80" required autocomplete="off" placeholder="Hal. 2024-0123">
+                    <input type="text" id="osca_id_no" name="osca_id_no" class="form-control" value="{{ old('osca_id_no') }}" maxlength="30" required autocomplete="off" inputmode="numeric" pattern="[0-9]*" placeholder="Hal. 20240123"
+                        oninput="this.value = this.value.replace(/[^0-9]/g, '')">
                     @error('osca_id_no')<div class="rc-error">{{ $message }}</div>@enderror
                     @if(session('has_account'))
                         <a href="{{ route('senior.login.form', [], false) }}" class="rc-btn mt-2" style="min-height:38px;"><i class="bi bi-box-arrow-in-right"></i> Mag-sign in</a>

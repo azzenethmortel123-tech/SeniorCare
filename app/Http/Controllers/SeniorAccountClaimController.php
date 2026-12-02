@@ -42,13 +42,15 @@ class SeniorAccountClaimController extends Controller
         if (!in_array($registrationType, self::REGISTRATION_TYPES, true)) {
             return view('senior.register_choice');
         }
-        // A record already in OSCA has its own short flow: OSCA ID + birthday, then review.
-        if ($registrationType === 'existing' && !session('claim_otp_sent')) {
+        // OSCA ID searched on "May record na ako" but not in the OSCA list: the full form, keeping the ID.
+        // It stays in the "May record na sa OSCA" category; the form itself works like the new-member form.
+        $carriedOscaId = $registrationType === 'existing' ? session('record_claim_new_osca_id') : null;
+        if ($carriedOscaId) {
+            $registrationType = 'new';
+        } elseif ($registrationType === 'existing' && !session('claim_otp_sent')) {
+            // A record already in OSCA starts with the search: OSCA ID + birthday.
             return redirect()->to(route('senior.register.record', [], false));
         }
-
-        // OSCA ID typed on "May record na ako" but not in the OSCA list: the full form keeps it.
-        $carriedOscaId = $registrationType === 'new' ? session('record_claim_new_osca_id') : null;
         $barangays = DB::table('barangays')->orderBy('name')->get(['id', 'name']);
         return view('senior.register', compact('barangays', 'registrationType', 'carriedOscaId'));
     }
@@ -57,7 +59,9 @@ class SeniorAccountClaimController extends Controller
     {
         if ($request->input('has_osca_id') === '0' || $request->input('registration_type') === 'transfer') {
             // Came from "May record na ako sa OSCA" with an OSCA ID that is not in the list yet.
-            $carriedOscaId = $request->input('registration_type') === 'new' ? session('record_claim_new_osca_id') : null;
+            $carriedOscaId = $request->input('registration_type') === 'new' && $request->boolean('record_member')
+                ? session('record_claim_new_osca_id')
+                : null;
             if ($carriedOscaId && DB::table('seniors')->where('osca_id_normalized', \App\Http\Controllers\SeniorRecordClaimController::normalizeId($carriedOscaId))->exists()) {
                 $carriedOscaId = null;
             }

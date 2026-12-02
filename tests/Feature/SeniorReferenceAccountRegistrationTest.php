@@ -593,9 +593,11 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
 
     public function test_record_found_with_osca_id_and_birthday_is_reviewed_corrected_and_active_right_away(): void
     {
-        $seniorId = $this->createVerifiedReference('OSCA-00123');
+        $seniorId = $this->createVerifiedReference('2024-00123');
 
-        $this->post('http://localhost/senior/register/record', ['osca_id_no' => ' osca-001 23 ', 'birthdate' => '1940-01-15'])
+        $this->post('http://localhost/senior/register/record', ['osca_id_no' => 'OSCA-00123', 'birthdate' => '1940-01-15'])
+            ->assertSessionHasErrors(['osca_id_no' => 'Numero lang ang OSCA ID (walang letra o simbolo).']);
+        $this->post('http://localhost/senior/register/record', ['osca_id_no' => ' 2024 00123 ', 'birthdate' => '1940-01-15'])
             ->assertRedirect('/senior/register/record/review');
         $this->get('http://localhost/senior/register/record/review')
             ->assertOk()
@@ -634,15 +636,15 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
         $this->assertTrue(DB::table('notifications')->where('type', 'record_account_created')->where('recipient_role', 'encoder')->exists());
 
         // Used once: the same record cannot be claimed again.
-        $this->post('http://localhost/senior/register/record', ['osca_id_no' => 'OSCA-00123', 'birthdate' => '1940-01-15'])
+        $this->post('http://localhost/senior/register/record', ['osca_id_no' => '202400123', 'birthdate' => '1940-01-15'])
             ->assertSessionHasErrors('osca_id_no');
     }
 
     public function test_record_needs_the_matching_birthday_and_the_review_step_expires_without_it(): void
     {
-        $this->createVerifiedReference('OSCA-00123');
+        $this->createVerifiedReference('2024-00123');
 
-        $this->post('http://localhost/senior/register/record', ['osca_id_no' => 'OSCA-00123', 'birthdate' => '1941-01-15'])
+        $this->post('http://localhost/senior/register/record', ['osca_id_no' => '202400123', 'birthdate' => '1941-01-15'])
             ->assertSessionHasErrors('birthdate');
         $this->assertNull(session('record_claim'));
         $this->get('http://localhost/senior/register/record/review')->assertRedirect('/senior/register/record');
@@ -654,20 +656,23 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
     {
         $this->addTransferColumns();
 
-        $this->post('http://localhost/senior/register/record', ['osca_id_no' => 'BANSUD-7788', 'birthdate' => '1950-05-10'])
-            ->assertRedirect('/senior/register?type=new');
-        $this->get('http://localhost/senior/register?type=new')
+        $this->post('http://localhost/senior/register/record', ['osca_id_no' => '77880011', 'birthdate' => '1950-05-10'])
+            ->assertRedirect('/senior/register?type=existing');
+        $this->get('http://localhost/senior/register?type=existing')
             ->assertOk()
-            ->assertSee('OSCA ID: BANSUD-7788');
+            ->assertSee('value="77880011" readonly', false)
+            ->assertSee('May record na sa OSCA')
+            ->assertDontSee('Bagong OSCA member');
+        $this->get('http://localhost/senior/register?type=new')->assertOk()->assertSee('Bagong OSCA member');
 
-        $payload = $this->transferPayload(['registration_type' => 'new', 'username' => 'rosanew', 'email' => 'rosa.new@example.test']);
+        $payload = $this->transferPayload(['registration_type' => 'new', 'record_member' => '1', 'username' => 'rosanew', 'email' => 'rosa.new@example.test']);
         unset($payload['transfer_osca_id_no'], $payload['transferred_from']);
         $this->post('http://localhost/senior/register', $payload)
             ->assertRedirect('/senior/login')
             ->assertSessionHas('status', fn ($status) => str_contains($status, 'Handa na'));
 
         $senior = DB::table('seniors')->where('username', 'rosanew')->first();
-        $this->assertSame('BANSUD-7788', $senior->osca_id_no);
+        $this->assertSame('77880011', $senior->osca_id_no);
         $this->assertSame('Approved', $senior->status);
         $this->assertSame('not_in_list', $senior->registration_type);
         $this->assertSame('active', $senior->account_claim_status);
