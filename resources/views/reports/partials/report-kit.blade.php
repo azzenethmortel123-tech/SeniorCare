@@ -129,3 +129,7 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 })();
 </script>
+{{-- Every printed report gets a cover page; pages that did not add one get it here, titled from the page. --}}
+@unless(app()->bound('osca.report_cover'))
+    @include('reports.partials.cover', ['title' => null])
+@endunless

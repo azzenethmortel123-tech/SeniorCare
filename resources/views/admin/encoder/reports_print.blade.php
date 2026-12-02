@@ -163,5 +163,6 @@
         </div>
         <div class="footer-note">Generated via OSCA SeniorCare System</div>
     </div>
+@include('reports.partials.report-kit')
 </body>
 </html>

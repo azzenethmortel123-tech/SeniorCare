@@ -172,6 +172,11 @@ Route::middleware('admin.role:head_admin,encoder,federation_president,barangay_a
         ->name('admin.applications.documents.file');
 });
 
+// Cover page description of a printed report, saved per report page.
+Route::post('/admin/reports/cover', [\App\Http\Controllers\ReportCoverController::class, 'save'])
+    ->middleware('admin.role:head_admin,encoder,staff,barangay_admin,system_admin,federation_president,mswdo_president,lgu_admin,treasurer')
+    ->name('admin.reports.cover');
+
 // Every document in a senior's record (registration IDs too), on printable A4 pages.
 Route::middleware('admin.role:head_admin,encoder,federation_president,barangay_admin,staff')->group(function () {
     Route::get('/admin/seniors/{id}/documents', [\App\Http\Controllers\SeniorDocumentController::class, 'show'])

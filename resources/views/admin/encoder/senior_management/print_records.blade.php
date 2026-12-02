@@ -160,5 +160,6 @@
         </div>
     </div>
 
+@include('reports.partials.report-kit')
 </body>
 </html>

@@ -52,5 +52,6 @@
         </table>
         <p style="margin-top:28px;font-size:.82rem;">Printed by {{ session('full_name') ?? 'Staff' }} on {{ now()->format('F d, Y g:i A') }}</p>
     </article>
+@include('reports.partials.report-kit')
 </body>
 </html>

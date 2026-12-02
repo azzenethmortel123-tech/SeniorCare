@@ -171,5 +171,6 @@
         </table>
         <p class="generated">Generated {{ now()->format('F d, Y h:i A') }}</p>
     </main>
+@include('reports.partials.report-kit')
 </body>
 </html>

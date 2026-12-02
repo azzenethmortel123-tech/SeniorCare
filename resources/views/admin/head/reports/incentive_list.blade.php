@@ -110,5 +110,6 @@
             <div>Noted by:<div class="name">{{ $signatory->member_name ?? 'Name of OSCA Head' }}</div><div>{{ $signatory->position ?? 'OSCA Head' }}</div></div>
         </div>
     </article>
+@include('reports.partials.report-kit')
 </body>
 </html>

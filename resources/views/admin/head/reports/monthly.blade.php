@@ -543,7 +543,7 @@
         </header>
 
         <div class="dashboard-container">
-            @include('reports.partials.document-header', ['title' => 'Monthly OSCA Report'])
+            @include('reports.partials.document-header', ['title' => 'Monthly OSCA Report', 'period' => ($period ?? $month)])
             <div class="content-card no-print mb-4">
                 <form method="GET" class="row g-3 align-items-end">
                     <div class="col-md-4">
@@ -558,40 +558,127 @@
                 </form>
             </div>
 
-            <div class="row g-3 mb-4">
-                <div class="col-md-3">
-                    <div class="metric-card">
-                        <div class="text-muted small fw-bold text-uppercase mb-1">New Seniors</div>
-                        <h3 class="fw-bold mb-0 text-success">{{ $summary['new_seniors'] ?? 0 }}</h3>
-                    </div>
+            @php($details = $details ?? [])
+            {{-- Part I: the numbers. Parts II to V: the records behind them. --}}
+            <section class="table-card monthly-section">
+                <h6 class="monthly-heading">I. Summary for {{ $period ?? $month }}</h6>
+                <div class="table-responsive">
+                    <table class="table custom-table" data-report-columns="off">
+                        <thead><tr><th>Indicator</th><th class="text-end">Count</th></tr></thead>
+                        <tbody>
+                            <tr><td>New senior citizens registered</td><td class="text-end">{{ $summary['new_seniors'] ?? 0 }}</td></tr>
+                            <tr><td>Events held</td><td class="text-end">{{ $summary['events'] ?? 0 }}</td></tr>
+                            <tr><td>Seniors given allowances</td><td class="text-end">{{ $summary['allowances'] ?? 0 }}</td></tr>
+                            <tr><td>Service requests received</td><td class="text-end">{{ $summary['services'] ?? 0 }}</td></tr>
+                        </tbody>
+                    </table>
                 </div>
-                <div class="col-md-3">
-                    <div class="metric-card">
-                        <div class="text-muted small fw-bold text-uppercase mb-1">Events Held</div>
-                        <h3 class="fw-bold mb-0 text-primary">{{ $summary['events'] ?? 0 }}</h3>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="metric-card">
-                        <div class="text-muted small fw-bold text-uppercase mb-1">Allowances Released</div>
-                        <h3 class="fw-bold mb-0 text-warning">{{ $summary['allowances'] ?? 0 }}</h3>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="metric-card">
-                        <div class="text-muted small fw-bold text-uppercase mb-1">Service Requests</div>
-                        <h3 class="fw-bold mb-0 text-info">{{ $summary['services'] ?? 0 }}</h3>
-                    </div>
-                </div>
-            </div>
+            </section>
 
-            <div class="content-card">
-                <h6 class="fw-bold mb-3">Monthly Summary</h6>
-                <p class="text-muted mb-0">
-                    This report shows the consolidated activities for the selected month including new senior registrations,
-                    events conducted, allowance releases, and service requests processed by the OSCA office.
-                </p>
+            <section class="table-card monthly-section">
+                <h6 class="monthly-heading">II. New Senior Citizens Registered</h6>
+                <div class="table-responsive">
+                    <table class="table custom-table">
+                        <thead><tr><th>#</th><th>Name</th><th>Barangay</th><th>Sex</th><th>Birthdate</th><th>Status</th><th>Date registered</th></tr></thead>
+                        <tbody>
+                            @forelse($details['new_seniors'] ?? [] as $row)
+                                <tr>
+                                    <td>{{ $loop->iteration }}</td>
+                                    <td>{{ trim($row->last_name . ', ' . $row->first_name . ' ' . $row->middle_name) }}</td>
+                                    <td>{{ $row->barangay_name ?? '—' }}</td>
+                                    <td>{{ $row->gender ?? '—' }}</td>
+                                    <td>{{ $row->birthdate ? \Carbon\Carbon::parse($row->birthdate)->format('M d, Y') : '—' }}</td>
+                                    <td>{{ $row->status ?? '—' }}</td>
+                                    <td>{{ \Carbon\Carbon::parse($row->created_at)->format('M d, Y') }}</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="7" class="text-center text-muted">No new registrations this month.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="table-card monthly-section">
+                <h6 class="monthly-heading">III. Events Held</h6>
+                <div class="table-responsive">
+                    <table class="table custom-table">
+                        <thead><tr><th>#</th><th>Event</th><th>Date</th><th>Category</th><th>Audience</th><th>Status</th></tr></thead>
+                        <tbody>
+                            @forelse($details['events'] ?? [] as $row)
+                                <tr>
+                                    <td>{{ $loop->iteration }}</td>
+                                    <td>{{ $row->title }}</td>
+                                    <td>{{ \Carbon\Carbon::parse($row->date)->format('M d, Y') }}</td>
+                                    <td>{{ $row->category ?? '—' }}</td>
+                                    <td>{{ $row->target_audience ?? '—' }}</td>
+                                    <td>{{ ucfirst((string) ($row->approval_status ?? '—')) }}</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="6" class="text-center text-muted">No events this month.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="table-card monthly-section">
+                <h6 class="monthly-heading">IV. Allowance Releases</h6>
+                <div class="table-responsive">
+                    <table class="table custom-table">
+                        <thead><tr><th>#</th><th>Release</th><th>Date released</th><th>Type</th><th>Funding</th><th class="text-end">Beneficiaries</th><th class="text-end">Claimed</th><th class="text-end">Amount</th></tr></thead>
+                        <tbody>
+                            @forelse($details['allowances'] ?? [] as $row)
+                                <tr>
+                                    <td>{{ $loop->iteration }}</td>
+                                    <td>{{ $row->title ?: ('Release #' . $row->allowance_release_id) }}</td>
+                                    <td>{{ \Carbon\Carbon::parse($row->date_released)->format('M d, Y') }}</td>
+                                    <td>{{ $row->release_type ? ucwords(str_replace('_', ' ', $row->release_type)) : '—' }}</td>
+                                    <td>{{ $row->funding_agency ?: '—' }}</td>
+                                    <td class="text-end">{{ number_format((int) $row->beneficiaries) }}</td>
+                                    <td class="text-end">{{ number_format((int) $row->claimed) }}</td>
+                                    <td class="text-end">{{ $row->amount !== null ? '₱' . number_format((float) $row->amount, 2) : '—' }}</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="8" class="text-center text-muted">No allowance releases this month.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="table-card monthly-section">
+                <h6 class="monthly-heading">V. Service Requests</h6>
+                <div class="table-responsive">
+                    <table class="table custom-table">
+                        <thead><tr><th>#</th><th>Service</th><th>Senior</th><th>Barangay</th><th>Date filed</th><th>Status</th></tr></thead>
+                        <tbody>
+                            @forelse($details['services'] ?? [] as $row)
+                                <tr>
+                                    <td>{{ $loop->iteration }}</td>
+                                    <td>{{ $row->service_name }}</td>
+                                    <td>{{ trim(($row->last_name ?? '') . ', ' . ($row->first_name ?? ''), ', ') ?: '—' }}</td>
+                                    <td>{{ $row->barangay_name ?? '—' }}</td>
+                                    <td>{{ \Carbon\Carbon::parse($row->created_at)->format('M d, Y') }}</td>
+                                    <td>{{ $row->step_status ?? '—' }}</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="6" class="text-center text-muted">No service requests this month.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <div class="print-document-footer">
+                <div class="print-signature">Prepared by</div>
+                <div class="print-signature">Noted by: OSCA Head</div>
             </div>
+            <style>
+                .monthly-section { margin-bottom: 18px; }
+                .monthly-heading { margin: 0 0 10px; padding: 0 4px; color: #17381a; font-weight: 800; }
+                @media print { .monthly-section { margin-bottom: 8mm; overflow: visible !important; break-inside: auto; } .monthly-heading { padding: 0; font-size: 11pt; } }
+            </style>
         </div>
     </main>
 </div>

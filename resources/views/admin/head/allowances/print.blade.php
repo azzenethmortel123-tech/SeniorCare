@@ -58,5 +58,6 @@
         <p>Signature: _______________________________</p>
     </div>
 
+@include('reports.partials.report-kit')
 </body>
 </html>

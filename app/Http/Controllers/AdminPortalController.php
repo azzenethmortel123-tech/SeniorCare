@@ -4676,9 +4676,50 @@ class AdminPortalController extends Controller
                 ->count(),
         ];
 
+        // The records behind each number, shown as tables in the printed report.
+        $has = fn (string $table, string $column) => \Illuminate\Support\Facades\Schema::hasColumn($table, $column);
+        $details = [
+            'new_seniors' => DB::table('seniors')
+                ->leftJoin('barangays', 'seniors.barangay_id', '=', 'barangays.id')
+                ->whereBetween('seniors.created_at', [$start, $end . ' 23:59:59'])
+                ->orderBy('seniors.created_at')
+                ->get(['seniors.last_name', 'seniors.first_name', 'seniors.middle_name', 'seniors.birthdate', 'seniors.gender',
+                    'seniors.status', 'seniors.created_at', 'barangays.name as barangay_name']),
+            'events' => DB::table('events')
+                ->whereBetween('date', [$start, $end])
+                ->orderBy('date')
+                ->get(array_values(array_filter(['title', 'date', $has('events', 'category') ? 'category' : null,
+                    $has('events', 'target_audience') ? 'target_audience' : null, $has('events', 'approval_status') ? 'approval_status' : null]))),
+            // One row per release: how many seniors, how many claimed, and the amount.
+            'allowances' => $has('allowances', 'allowance_release_id') && \Illuminate\Support\Facades\Schema::hasTable('allowance_releases')
+                ? DB::table('allowances')
+                    ->leftJoin('allowance_releases', 'allowances.allowance_release_id', '=', 'allowance_releases.id')
+                    ->whereBetween('allowances.date_released', [$start, $end])
+                    ->groupBy('allowances.allowance_release_id')
+                    ->orderBy(DB::raw('MIN(allowances.date_released)'))
+                    ->select('allowances.allowance_release_id',
+                        DB::raw($has('allowance_releases', 'title') ? 'MAX(allowance_releases.title) as title' : 'NULL as title'),
+                        DB::raw($has('allowance_releases', 'release_type') ? 'MAX(allowance_releases.release_type) as release_type' : 'NULL as release_type'),
+                        DB::raw($has('allowance_releases', 'funding_agency') ? 'MAX(allowance_releases.funding_agency) as funding_agency' : 'NULL as funding_agency'),
+                        DB::raw('MIN(allowances.date_released) as date_released'),
+                        DB::raw('COUNT(*) as beneficiaries'),
+                        DB::raw("SUM(CASE WHEN allowances.status = 'Claimed' THEN 1 ELSE 0 END) as claimed"),
+                        DB::raw($has('allowances', 'amount') ? 'SUM(allowances.amount) as amount' : 'NULL as amount'))
+                    ->get()
+                : collect(),
+            'services' => DB::table('service_applications')
+                ->leftJoin('seniors', 'service_applications.senior_id', '=', 'seniors.id')
+                ->leftJoin('barangays', 'seniors.barangay_id', '=', 'barangays.id')
+                ->whereBetween('service_applications.created_at', [$start, $end . ' 23:59:59'])
+                ->orderBy('service_applications.created_at')
+                ->get(['service_applications.service_name', 'service_applications.step_status', 'service_applications.created_at',
+                    'seniors.last_name', 'seniors.first_name', 'barangays.name as barangay_name']),
+        ];
+        $period = \Carbon\Carbon::parse($start)->format('F Y');
+
         return view(
             'admin.head.reports.monthly',
-            compact('summary', 'month')
+            compact('summary', 'month', 'details', 'period')
         );
     }
 

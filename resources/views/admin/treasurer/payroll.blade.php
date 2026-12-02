@@ -68,5 +68,6 @@
         <div>Approved by<br><small>OSCA Head</small></div>
     </div>
 </div>
+@include('reports.partials.report-kit')
 </body>
 </html>
