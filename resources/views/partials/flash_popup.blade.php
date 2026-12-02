@@ -13,8 +13,18 @@
     $flashTagalog = !session()->has('role') && app()->getLocale() === 'tl';
     $flashTone = $flashItems->contains(fn ($item) => $item[0] === 'error') ? 'error'
         : ($flashItems->contains(fn ($item) => $item[0] === 'warning') ? 'warning' : 'success');
+    // Senior sign-in: only the welcome line, with the OSCA logo, no "Tapos na!".
+    $flashWelcome = $flashItems->isEmpty() && is_string(session('welcome')) ? session('welcome') : null;
 @endphp
-@if($flashItems->isNotEmpty())
+@if($flashWelcome)
+    <dialog class="osca-flash-dialog tone-success" id="oscaFlashDialog" aria-labelledby="oscaFlashTitle">
+        <div class="osca-flash-box is-welcome">
+            <button type="button" class="osca-flash-x" data-flash-close aria-label="{{ $flashTagalog ? 'Isara' : 'Close' }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+            <img src="/assets/img/osca-logo.png" alt="" class="osca-flash-logo" width="72" height="72">
+            <h2 id="oscaFlashTitle">{{ $flashWelcome }}</h2>
+        </div>
+    </dialog>
+@elseif($flashItems->isNotEmpty())
     <dialog class="osca-flash-dialog tone-{{ $flashTone }}" id="oscaFlashDialog" aria-labelledby="oscaFlashTitle">
         <div class="osca-flash-box">
             <div class="osca-flash-badge">
@@ -27,6 +37,8 @@
             <button type="button" class="btn {{ $flashTone === 'error' ? 'btn-danger' : 'btn-success' }} osca-flash-ok" data-flash-close autofocus>{{ $flashTagalog ? 'Sige' : 'OK' }}</button>
         </div>
     </dialog>
+@endif
+@if($flashWelcome || $flashItems->isNotEmpty())
     <style>
         .osca-flash-dialog { width: min(420px, calc(100vw - 32px)); padding: 0; border: 0; border-radius: 18px; background: transparent; }
         .osca-flash-dialog::backdrop { background: rgba(13, 36, 15, .45); backdrop-filter: blur(2px); }
@@ -36,6 +48,10 @@
         .osca-flash-dialog.tone-warning { --flash-accent: #d97706; --flash-soft: #fef3c7; }
         .osca-flash-dialog.tone-error { --flash-accent: #b42318; --flash-soft: #fdecea; }
         .osca-flash-badge { display: grid; width: 60px; height: 60px; margin: 0 auto 12px; place-items: center; border-radius: 50%; background: var(--flash-soft); color: var(--flash-accent); font-size: 1.8rem; }
+        .osca-flash-box.is-welcome { position: relative; padding: 30px 28px 26px; }
+        .osca-flash-x { position: absolute; top: 8px; right: 8px; display: grid; width: 32px; height: 32px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #64748b; font-size: .95rem; cursor: pointer; }
+        .osca-flash-x:hover { background: #f1f5f9; color: #123015; }
+        .osca-flash-logo { display: block; width: 72px; height: 72px; margin: 0 auto 12px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 4px #e7f4e9; }
         .osca-flash-box h2 { margin: 0 0 6px; color: #123015; font-size: 1.15rem; font-weight: 800; }
         .osca-flash-text { margin: 0 0 6px; color: #334155; font-size: .93rem; line-height: 1.5; white-space: pre-line; }
         .osca-flash-text.error { color: #b42318; }

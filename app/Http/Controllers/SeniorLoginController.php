@@ -181,7 +181,7 @@ class SeniorLoginController extends Controller
         }
 
         return redirect()->route('senior.dashboard')
-            ->with('status', 'Welcome to SeniorCare E-Services System');
+            ->with('welcome', 'Welcome to SeniorCare E-Services System');
     }
 
     public function logout(Request $request)
