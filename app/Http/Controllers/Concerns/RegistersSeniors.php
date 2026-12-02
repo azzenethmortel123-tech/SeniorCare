@@ -31,13 +31,18 @@ trait RegistersSeniors
      * @param  string       $registeredByType  'senior' | 'encoder' | 'barangay_admin'
      * @param  int|null     $registeredById    admin_id of the encoder/barangay admin, or null for self
      * @param  int|null     $forcedBarangayId  when set (Barangay Admin), overrides whatever barangay_id was submitted
+     * @param  array        $options           ['osca_id_no' => '...']: a senior who already holds this OSCA ID but is
+     *                                         not in the imported list. Saved with the ID and active right away;
+     *                                         the Barangay and the Encoder are only told.
      */
     protected function validateAndRegisterSenior(
         Request $request,
         string $registeredByType,
         ?int $registeredById = null,
-        ?int $forcedBarangayId = null
+        ?int $forcedBarangayId = null,
+        array $options = []
     ): Senior {
+        $listedOscaId = trim((string) ($options['osca_id_no'] ?? ''));
         $email = $this->normalizeSeniorEmail($request);
         $rules = [
             'has_osca_id'      => 'required|in:0,1',
@@ -273,6 +278,15 @@ trait RegistersSeniors
 
         $senior->status        = 'Pending';
         $senior->active        = 1;
+        if ($listedOscaId !== '') {
+            $senior->has_osca_id = 1;
+            $senior->osca_id_no = $listedOscaId;
+            $senior->osca_id_normalized = strtoupper(preg_replace('/[^a-z0-9]/i', '', $listedOscaId));
+            $senior->status = 'Approved';
+            if (Schema::hasColumn('seniors', 'registration_type')) {
+                $senior->registration_type = 'not_in_list';
+            }
+        }
         $senior->has_illnesses = null;
 
         // Advisory ID/face check results from the form, reviewed by staff at the interview.
@@ -305,7 +319,10 @@ trait RegistersSeniors
 
 
         try {
-            Mail::to($senior->email)->send(new SeniorRegistrationWelcomeMail($senior));
+            // The welcome email talks about the interview; an active account from "not in the list" has none.
+            if ($listedOscaId === '') {
+                Mail::to($senior->email)->send(new SeniorRegistrationWelcomeMail($senior));
+            }
         } catch (\Throwable $e) {
             Log::warning('Hindi naipadala ang registration welcome email sa senior #' . $senior->id . ': ' . $e->getMessage());
         }
@@ -314,7 +331,15 @@ trait RegistersSeniors
             ? route('barangay.seniors', ['status' => 'Pending'])
             : route('admin.head.seniors');
 
-        if ($senior->barangay_id) {
+        if ($listedOscaId !== '') {
+            $notice = "{$senior->last_name}, {$senior->first_name} (OSCA ID {$listedOscaId}) registered online with an OSCA ID that was not in the imported list. The account is active; check the record.";
+            if ($senior->barangay_id) {
+                \App\Models\Notification::notifyBarangayAdmins((int) $senior->barangay_id, 'record_account_created',
+                    'New record uploaded: OSCA ID not in the list', $notice, route('barangay.seniors'));
+            }
+            \App\Models\Notification::notifyAdminsForRole('encoder', 'record_account_created',
+                'New record uploaded: OSCA ID not in the list', $notice, null);
+        } elseif ($senior->barangay_id) {
             \App\Models\Notification::notifyBarangayAdmins(
                 (int) $senior->barangay_id,
                 'new_registration',

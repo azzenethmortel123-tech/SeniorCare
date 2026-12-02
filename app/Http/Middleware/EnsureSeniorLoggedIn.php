@@ -33,6 +33,7 @@ class EnsureSeniorLoggedIn
             return redirect()->route('senior.health_profile');
         }
 
-        return $next($request);
+        // Signed-in pages are not kept by the browser: Back after signing out cannot show them.
+        return NoStore::apply($next($request));
     }
 }

@@ -43,11 +43,11 @@ Route::get('/', function () {
         : collect();
 
     return view('welcome', compact('eventHistory'));
-});
+})->middleware('portal.guest');
 
 Route::get('/services', function () {
     return view('services');
-});
+})->middleware('portal.guest');
 
 // Need help?: file a concern (a ticket with a random number) and track it, without logging in.
 Route::post('/help/tickets', [\App\Http\Controllers\HelpController::class, 'store'])
@@ -59,7 +59,7 @@ Route::get('/help/track', [\App\Http\Controllers\HelpController::class, 'track']
 
 Route::get('/about', function () {
     return view('about');
-})->name('about');
+})->middleware('portal.guest')->name('about');
 
 Route::get('/osca', function () {
     $officeMembers = DB::table('osca_members')
@@ -91,11 +91,11 @@ Route::get('/osca', function () {
         ->get();
 
     return view('osca', compact('officeMembers', 'barangayPresidents'));
-});
+})->middleware('portal.guest');
 
 Route::get('/login', function () {
     return view('auth.login-choice');
-})->name('login.choice');
+})->middleware('portal.guest')->name('login.choice');
 
 
 /*
@@ -212,7 +212,22 @@ Route::middleware('senior.auth')->group(function () {
 */
 
 Route::get('/senior/register', [SeniorAccountClaimController::class, 'create'])
+    ->middleware('portal.guest')
     ->name('senior.register');
+
+// "May record na ako sa OSCA": OSCA ID + birthday, then review the record and create the account.
+Route::get('/senior/register/record', [\App\Http\Controllers\SeniorRecordClaimController::class, 'show'])
+    ->middleware('portal.guest')
+    ->name('senior.register.record');
+Route::post('/senior/register/record', [\App\Http\Controllers\SeniorRecordClaimController::class, 'find'])
+    ->middleware('throttle:10,1')
+    ->name('senior.register.record.find');
+Route::get('/senior/register/record/review', [\App\Http\Controllers\SeniorRecordClaimController::class, 'review'])
+    ->middleware('portal.guest')
+    ->name('senior.register.record.review');
+Route::post('/senior/register/record/review', [\App\Http\Controllers\SeniorRecordClaimController::class, 'save'])
+    ->middleware('throttle:5,1')
+    ->name('senior.register.record.save');
 
 Route::post('/senior/register', [SeniorAccountClaimController::class, 'store'])
     ->middleware('throttle:5,1')
@@ -230,6 +245,7 @@ Route::get('/get-sitios/{barangay_id}', [SeniorRegisterController::class, 'getSi
     ->name('get.sitios');
 
 Route::get('/senior/login', [SeniorLoginController::class, 'showLoginForm'])
+    ->middleware('portal.guest')
     ->name('senior.login.form');
 
 Route::post('/senior/login', [SeniorLoginController::class, 'login'])
@@ -239,6 +255,7 @@ Route::post('/senior/unlock-request', [SeniorLoginController::class, 'requestUnl
     ->name('senior.unlock.request');
 
 Route::get('/senior/forgot-password', [SeniorLoginController::class, 'showForgotPasswordForm'])
+    ->middleware('portal.guest')
     ->name('senior.password.request');
 
 Route::post('/senior/forgot-password', [SeniorLoginController::class, 'sendForgotPassword'])
@@ -342,6 +359,7 @@ Route::middleware('senior.auth')
 */
 
 Route::get('/admin/login', [AdminAuthController::class, 'showLogin'])
+    ->middleware('portal.guest')
     ->name('admin.login');
 
 Route::post('/admin/login', [AdminAuthController::class, 'login'])

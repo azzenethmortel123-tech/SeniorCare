@@ -1071,7 +1071,15 @@ input[type="file"] {
                 @endif
             </select>
 
-            @if($registrationType === 'new')
+            @if($registrationType === 'new' && !empty($carriedOscaId))
+                <h3 class="section-title">OSCA ID: {{ $carriedOscaId }}</h3>
+                <p class="text-muted mb-3">Wala pa sa listahan ng OSCA ang ID na ito, kaya ilagay ang buong impormasyon at gawin ang iyong account. Magagamit mo agad ang account, at itatala ang OSCA ID na ito sa iyong record. Ihanda ang mga ito:</p>
+                <ul class="reg-checklist">
+                    <li><i class="bi bi-camera"></i> 1x1 ID picture o selfie (puwedeng kunan gamit ang camera)</li>
+                    <li><i class="bi bi-person-vcard"></i> Kopya ng valid ID na may petsa ng kapanganakan</li>
+                    <li><i class="bi bi-envelope"></i> Email at numero ng telepono</li>
+                </ul>
+            @elseif($registrationType === 'new')
                 <h3 class="section-title">Bago ka magsimula</h3>
                 <p class="text-muted mb-3">Para ito sa mga 60 taong gulang pataas na wala pang OSCA ID. Ihanda ang mga ito:</p>
                 <ul class="reg-checklist">

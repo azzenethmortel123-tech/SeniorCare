@@ -200,7 +200,7 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
             ->assertSee('Anong uri ng registration?')
             ->assertSee('href="/senior/register?type=new"', false)
             ->assertSee('href="/senior/register?type=transfer"', false)
-            ->assertSee('href="/senior/register?type=existing"', false)
+            ->assertSee('href="/senior/register/record"', false)
             ->assertDontSee('id="seniorRegisterForm"', false);
 
         $this->get('http://localhost/senior/register?type=new')
@@ -218,7 +218,7 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
 
     public function test_registration_keeps_one_uniform_form_with_conditional_fields_and_photo_upload(): void
     {
-        $this->get('http://localhost/senior/register?type=existing')
+        $this->get('http://localhost/senior/register?type=new')
             ->assertOk()
             ->assertSee('auth-shell', false)
             ->assertSee('progressFill', false)
@@ -535,7 +535,7 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
 
     public function test_registration_uses_same_origin_urls_and_four_steps_on_https_tunnel_hosts(): void
     {
-        $this->get('https://seniorcare-example.ngrok-free.app/senior/register?type=existing')
+        $this->get('https://seniorcare-example.ngrok-free.app/senior/register?type=new')
             ->assertOk()
             ->assertSee('action="/senior/register"', false)
             ->assertSee('formaction="/senior/register/verify-reference"', false)
@@ -580,13 +580,100 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
 
     public function test_osca_id_query_uses_the_same_registration_design(): void
     {
+        // "May record na ako sa OSCA" now has its own short page.
         $this->get('http://localhost/senior/register?type=existing')
+            ->assertRedirect('/senior/register/record');
+        $this->get('https://seniorcare-example.ngrok-free.app/senior/register/record')
             ->assertOk()
-            ->assertSee('auth-shell', false)
-            ->assertSee('id="cameraVideo"', false)
-            ->assertSee('name="claim_otp"', false)
-            ->assertSee('name="sitio_zone_id"', false)
-            ->assertSee('name="address_line"', false);
+            ->assertSee('action="/senior/register/record"', false)
+            ->assertSee('name="osca_id_no"', false)
+            ->assertSee('name="birthdate"', false)
+            ->assertDontSee('action="https://seniorcare-example.ngrok-free.app/senior', false);
+    }
+
+    public function test_record_found_with_osca_id_and_birthday_is_reviewed_corrected_and_active_right_away(): void
+    {
+        $seniorId = $this->createVerifiedReference('OSCA-00123');
+
+        $this->post('http://localhost/senior/register/record', ['osca_id_no' => ' osca-001 23 ', 'birthdate' => '1940-01-15'])
+            ->assertRedirect('/senior/register/record/review');
+        $this->get('http://localhost/senior/register/record/review')
+            ->assertOk()
+            ->assertSee('Dela Cruz')
+            ->assertSee('maria.record@example.test')
+            ->assertSee('data-password-rules', false);
+
+        $this->post('http://localhost/senior/register/record/review', [
+            'last_name' => 'Dela Cruz',
+            'first_name' => 'Mariah',
+            'middle_name' => 'A',
+            'barangay_id' => 1,
+            'sitio_zone_id' => 2,
+            'address_line' => '12 Rizal Street',
+            'phone' => '09171234567',
+            'email' => 'Maria.New@Example.test',
+            'username' => 'mariadc',
+            'password' => 'Test-pass-123',
+            'password_confirmation' => 'Test-pass-123',
+            'info_certified' => '1',
+            'privacy_consent' => '1',
+        ])->assertRedirect('/senior/login')->assertSessionHas('status');
+
+        $senior = DB::table('seniors')->find($seniorId);
+        $this->assertSame('active', $senior->account_claim_status, 'No admin approval needed.');
+        $this->assertSame('mariadc', $senior->username);
+        $this->assertTrue(Hash::check('Test-pass-123', $senior->password));
+        $this->assertSame('Mariah', $senior->first_name);
+        $this->assertSame(2, (int) $senior->sitio_zone_id);
+        $this->assertSame('maria.new@example.test', $senior->email);
+
+        $notice = DB::table('notifications')->where('type', 'record_account_created')->where('recipient_barangay_id', 1)->first();
+        $this->assertNotNull($notice, 'The Barangay is told.');
+        $this->assertStringContainsString('First name: Maria → Mariah', $notice->message);
+        $this->assertStringContainsString('Sitio / Zone: Sitio Uno → Sitio Dos', $notice->message);
+        $this->assertTrue(DB::table('notifications')->where('type', 'record_account_created')->where('recipient_role', 'encoder')->exists());
+
+        // Used once: the same record cannot be claimed again.
+        $this->post('http://localhost/senior/register/record', ['osca_id_no' => 'OSCA-00123', 'birthdate' => '1940-01-15'])
+            ->assertSessionHasErrors('osca_id_no');
+    }
+
+    public function test_record_needs_the_matching_birthday_and_the_review_step_expires_without_it(): void
+    {
+        $this->createVerifiedReference('OSCA-00123');
+
+        $this->post('http://localhost/senior/register/record', ['osca_id_no' => 'OSCA-00123', 'birthdate' => '1941-01-15'])
+            ->assertSessionHasErrors('birthdate');
+        $this->assertNull(session('record_claim'));
+        $this->get('http://localhost/senior/register/record/review')->assertRedirect('/senior/register/record');
+        $this->post('http://localhost/senior/register/record/review', ['username' => 'someone'])->assertRedirect('/senior/register/record');
+        $this->assertNull(DB::table('seniors')->where('username', 'someone')->first());
+    }
+
+    public function test_osca_id_not_in_the_list_registers_with_the_full_form_and_is_active_right_away(): void
+    {
+        $this->addTransferColumns();
+
+        $this->post('http://localhost/senior/register/record', ['osca_id_no' => 'BANSUD-7788', 'birthdate' => '1950-05-10'])
+            ->assertRedirect('/senior/register?type=new');
+        $this->get('http://localhost/senior/register?type=new')
+            ->assertOk()
+            ->assertSee('OSCA ID: BANSUD-7788');
+
+        $payload = $this->transferPayload(['registration_type' => 'new', 'username' => 'rosanew', 'email' => 'rosa.new@example.test']);
+        unset($payload['transfer_osca_id_no'], $payload['transferred_from']);
+        $this->post('http://localhost/senior/register', $payload)
+            ->assertRedirect('/senior/login')
+            ->assertSessionHas('status', fn ($status) => str_contains($status, 'Handa na'));
+
+        $senior = DB::table('seniors')->where('username', 'rosanew')->first();
+        $this->assertSame('BANSUD-7788', $senior->osca_id_no);
+        $this->assertSame('Approved', $senior->status);
+        $this->assertSame('not_in_list', $senior->registration_type);
+        $this->assertSame('active', $senior->account_claim_status);
+        $this->assertTrue(DB::table('notifications')->where('type', 'record_account_created')->where('recipient_role', 'encoder')->exists());
+        $this->assertFalse(DB::table('notifications')->where('type', 'new_registration')->exists(), 'No interview request.');
+        $this->assertNull(session('record_claim_new_osca_id'));
     }
 
     public function test_choosing_no_osca_id_keeps_the_original_registration_submission_path(): void

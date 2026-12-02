@@ -14,6 +14,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin.role' => \App\Http\Middleware\EnsureAdminRole::class,
             'senior.auth' => \App\Http\Middleware\EnsureSeniorLoggedIn::class,
+            // Landing, login and register: a signed-in user goes back to their dashboard.
+            'portal.guest' => \App\Http\Middleware\RedirectIfSignedIn::class,
         ]);
 
         // Global: shows the maintenance page to everyone except a logged-in

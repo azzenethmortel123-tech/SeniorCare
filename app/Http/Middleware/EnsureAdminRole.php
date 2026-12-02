@@ -63,6 +63,7 @@ class EnsureAdminRole
             abort(403, 'You do not have access to this page.');
         }
 
-        return $next($request);
+        // Signed-in pages are not kept by the browser: Back after signing out cannot show them.
+        return NoStore::apply($next($request));
     }
 }

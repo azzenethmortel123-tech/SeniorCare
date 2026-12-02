@@ -44,7 +44,7 @@
                     <span><h3>Transfer</h3><p>Lumipat ka sa Bansud mula sa ibang bayan o lungsod. Bibigyan ka ng bagong OSCA ID.</p></span>
                     <i class="bi bi-arrow-right choice-arrow"></i>
                 </a>
-                <a href="{{ route('senior.register', ['type' => 'existing'], false) }}" class="choice-card">
+                <a href="{{ route('senior.register.record', [], false) }}" class="choice-card">
                     <span class="choice-icon"><i class="bi bi-person-vcard-fill"></i></span>
                     <span><h3>May record na ako sa OSCA</h3><p>Nakatala ka na sa OSCA Bansud pero wala ka pang online account.</p></span>
                     <i class="bi bi-arrow-right choice-arrow"></i>

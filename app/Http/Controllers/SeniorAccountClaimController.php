@@ -42,15 +42,33 @@ class SeniorAccountClaimController extends Controller
         if (!in_array($registrationType, self::REGISTRATION_TYPES, true)) {
             return view('senior.register_choice');
         }
+        // A record already in OSCA has its own short flow: OSCA ID + birthday, then review.
+        if ($registrationType === 'existing' && !session('claim_otp_sent')) {
+            return redirect()->to(route('senior.register.record', [], false));
+        }
 
+        // OSCA ID typed on "May record na ako" but not in the OSCA list: the full form keeps it.
+        $carriedOscaId = $registrationType === 'new' ? session('record_claim_new_osca_id') : null;
         $barangays = DB::table('barangays')->orderBy('name')->get(['id', 'name']);
-        return view('senior.register', compact('barangays', 'registrationType'));
+        return view('senior.register', compact('barangays', 'registrationType', 'carriedOscaId'));
     }
 
     public function store(Request $request)
     {
         if ($request->input('has_osca_id') === '0' || $request->input('registration_type') === 'transfer') {
-            $this->validateAndRegisterSenior($request, 'senior');
+            // Came from "May record na ako sa OSCA" with an OSCA ID that is not in the list yet.
+            $carriedOscaId = $request->input('registration_type') === 'new' ? session('record_claim_new_osca_id') : null;
+            if ($carriedOscaId && DB::table('seniors')->where('osca_id_normalized', \App\Http\Controllers\SeniorRecordClaimController::normalizeId($carriedOscaId))->exists()) {
+                $carriedOscaId = null;
+            }
+            $this->validateAndRegisterSenior($request, 'senior', null, null, $carriedOscaId ? ['osca_id_no' => $carriedOscaId] : []);
+
+            if ($carriedOscaId) {
+                session()->forget('record_claim_new_osca_id');
+
+                return redirect()->to(route('senior.login.form', [], false))->with('status',
+                    'Handa na ang iyong account. Mag-sign in gamit ang username at password na ginawa mo.');
+            }
 
             return redirect()->to(route('senior.login.form', [], false))->with(
                 'status',
