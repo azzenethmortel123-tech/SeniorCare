@@ -503,6 +503,8 @@ Route::middleware('admin.role:system_admin')
     Route::get('/activity', [SystemAdminController::class, 'activityIndex'])
         ->name('activity');
 
+    Route::get('/errors', [SystemAdminController::class, 'errorLog'])
+        ->name('errors');
     Route::get('/health', [SystemAdminController::class, 'health'])
         ->name('health');
 

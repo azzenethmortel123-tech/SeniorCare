@@ -293,7 +293,7 @@
     <nav class="sa-nav">
         @php
             $accountNavActive = request()->routeIs('admin.system.accounts*', 'admin.system.osca_members*', 'admin.system.reset_password*', 'admin.system.unlock_requests*');
-            $systemNavActive = request()->routeIs('admin.system.activity*', 'admin.system.settings*', 'admin.system.health');
+            $systemNavActive = request()->routeIs('admin.system.activity*', 'admin.system.settings*', 'admin.system.health', 'admin.system.errors');
             $settingsSection = request('section', 'general');
         @endphp
         <details class="sa-nav-group" open>
@@ -333,6 +333,9 @@
             <div class="sa-nav-group-links">
                 <a href="{{ route('admin.system.health') }}" class="{{ request()->routeIs('admin.system.health') ? 'active' : '' }}">
                     <i class="bi bi-heart-pulse"></i> System Health
+                </a>
+                <a href="{{ route('admin.system.errors') }}" class="{{ request()->routeIs('admin.system.errors') ? 'active' : '' }}">
+                    <i class="bi bi-bug"></i> Error Log
                 </a>
                 <a href="{{ route('admin.system.activity') }}" class="{{ request()->routeIs('admin.system.activity*') ? 'active' : '' }}">
                     <i class="bi bi-clipboard-data"></i> Monitoring &amp; Audit

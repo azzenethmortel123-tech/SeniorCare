@@ -197,6 +197,170 @@ class SystemHealthService
         ];
     }
 
+    /**
+     * Database updates added by SQL files on hosts without artisan: is each one applied?
+     * Each: [label, SQL file to run, applied?].
+     */
+    public function databaseUpdates(): array
+    {
+        $has = fn (callable $check) => (bool) rescue($check, false, false);
+        $updates = [
+            ['Pension payout schedule and Treasurer', 'infinityfree_payout.sql',
+                $has(fn () => Schema::hasColumn('social_pension_roster_imports', 'payout_date') && Schema::hasColumn('allowance_releases', 'funds_released_at'))],
+            ['Services and requirements', 'infinityfree_services_treasurer.sql',
+                $has(fn () => Schema::hasTable('osca_services') && Schema::hasTable('osca_service_requirements'))],
+            ['Help desk tickets and archive proof', 'infinityfree_helpdesk.sql',
+                $has(fn () => Schema::hasTable('support_tickets') && Schema::hasTable('support_ticket_messages'))],
+            ['Admin positions', 'infinityfree_admin_positions.sql',
+                $has(fn () => Schema::hasColumn('admins', 'position'))],
+        ];
+        $missing = array_values(array_filter($updates, fn ($update) => !$update[2]));
+
+        return [
+            'ok' => $missing === [],
+            'total' => count($updates),
+            'applied' => count($updates) - count($missing),
+            'missing' => $missing,
+            'updates' => $updates,
+        ];
+    }
+
+    /**
+     * Every entry of the application log (newest first), each with its level group:
+     * error (error, critical, alert, emergency), warning (warning, notice) or info (info, debug).
+     * Repeated messages in a row are grouped; paths inside the project are shortened to [osca].
+     */
+    public function logEntries(int $limit = 300): array
+    {
+        $file = storage_path('logs/laravel.log');
+        $result = ['entries' => [], 'file' => null, 'size' => 0, 'readable' => true, 'counts' => ['error' => 0, 'warning' => 0, 'info' => 0]];
+        if (!File::isFile($file)) {
+            return $result;
+        }
+        $result['file'] = 'storage/logs/laravel.log';
+        $result['size'] = (int) File::size($file);
+        if (!is_readable($file)) {
+            $result['readable'] = false;
+
+            return $result;
+        }
+
+        $handle = fopen($file, 'rb');
+        if ($result['size'] > self::LOG_TAIL_BYTES) {
+            fseek($handle, -self::LOG_TAIL_BYTES, SEEK_END);
+        }
+        $content = stream_get_contents($handle) ?: '';
+        fclose($handle);
+
+        preg_match_all('/^\[(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2})[^\]]*\]\s+[\w-]+\.([A-Z]+):\s+(.*)$/m', $content, $matches, PREG_SET_ORDER);
+        $groups = ['EMERGENCY' => 'error', 'ALERT' => 'error', 'CRITICAL' => 'error', 'ERROR' => 'error',
+            'WARNING' => 'warning', 'NOTICE' => 'warning', 'INFO' => 'info', 'DEBUG' => 'info'];
+        $base = str_replace('\\', '/', base_path());
+
+        $entries = [];
+        foreach (array_reverse($matches) as [, $timestamp, $level, $message]) {
+            $group = $groups[$level] ?? 'info';
+            $message = preg_replace('/\s*\{"(?:exception|userId)".*$/s', '', $message);
+            $message = str_ireplace([$base, str_replace('/', '\\', $base)], '[osca]', trim($message));
+            $message = mb_strimwidth($message, 0, 400, '…');
+            $result['counts'][$group]++;
+            $lastKey = array_key_last($entries);
+            // Same message again right after: count it instead of listing it again.
+            if ($lastKey !== null && $entries[$lastKey]['message'] === $message && $entries[$lastKey]['level'] === $level) {
+                $entries[$lastKey]['repeat']++;
+                continue;
+            }
+            if (count($entries) >= $limit) {
+                continue;
+            }
+            $entries[] = ['at' => rescue(fn () => Carbon::parse($timestamp), null, false), 'level' => $level, 'group' => $group, 'message' => $message, 'repeat' => 1];
+        }
+        $result['entries'] = $entries;
+
+        return $result;
+    }
+
+    /**
+     * The System Health page in one go: each check as a tile (ok or check), the overall score,
+     * and the list of what needs attention with a link to fix it.
+     */
+    public function overview(): array
+    {
+        $snapshot = $this->snapshot();
+        $updates = $this->databaseUpdates();
+        $security = $snapshot['security'];
+        $errors = $snapshot['errors'];
+        $db = $snapshot['database'];
+        $storage = $snapshot['storage'];
+        $size = function ($bytes) {
+            if ($bytes === null) {
+                return null;
+            }
+            $units = ['B', 'KB', 'MB', 'GB', 'TB'];
+            $i = 0;
+            while ($bytes >= 1024 && $i < count($units) - 1) {
+                $bytes /= 1024;
+                $i++;
+            }
+
+            return number_format($bytes, $i ? 1 : 0) . ' ' . $units[$i];
+        };
+
+        $tiles = [
+            ['key' => 'database', 'label' => 'Database', 'icon' => 'bi-database', 'ok' => $db['ok'],
+                'value' => $db['ok'] ? 'Reachable · ' . $db['latency_ms'] . ' ms' : 'Cannot connect',
+                'detail' => $db['ok'] && ($db['size_bytes'] ?? null) !== null ? $size($db['size_bytes']) . ' · ' . $db['tables'] . ' tables' : null,
+                'url' => null, 'fix' => 'The database cannot be reached. Check the database settings of the host.'],
+            ['key' => 'updates', 'label' => 'Database updates', 'icon' => 'bi-list-check', 'ok' => $updates['ok'],
+                'value' => $updates['ok'] ? 'Up to date' : count($updates['missing']) . ' SQL file(s) to run',
+                'detail' => $updates['applied'] . ' of ' . $updates['total'] . ' applied',
+                'url' => '#updates', 'fix' => 'Run in phpMyAdmin: ' . implode(', ', array_map(fn ($update) => $update[1], $updates['missing'])) . '.'],
+            ['key' => 'email', 'label' => 'Email', 'icon' => 'bi-envelope', 'ok' => $snapshot['mail']['ok'],
+                'value' => $snapshot['mail']['ok'] ? 'Configured' : ($snapshot['mail']['enabled'] ? 'No SMTP host' : 'Off'),
+                'detail' => $snapshot['mail']['ok'] ? $snapshot['mail']['message'] : null,
+                'url' => route('admin.system.settings', ['section' => 'smtp']), 'fix' => 'Emails to seniors and admins are not sent. Set up SMTP.'],
+            ['key' => 'backup', 'label' => 'Last backup', 'icon' => 'bi-cloud-arrow-down', 'ok' => $snapshot['backups']['ok'],
+                'value' => $snapshot['backups']['last_at'] ? $snapshot['backups']['last_at']->diffForHumans() : 'Never',
+                'detail' => $snapshot['backups']['last_file'],
+                'url' => route('admin.system.settings', ['section' => 'backup']),
+                'fix' => $snapshot['backups']['last_at'] ? 'The last database backup is more than 7 days old.' : 'No database backup has been made yet.'],
+            ['key' => 'storage', 'label' => 'Storage', 'icon' => 'bi-hdd', 'ok' => $storage['ok'],
+                'value' => $storage['used_percent'] !== null ? $storage['used_percent'] . '% used' : ($storage['ok'] ? 'Writable' : 'Not writable'),
+                'detail' => $storage['free_bytes'] !== null ? $size($storage['free_bytes']) . ' free' : null,
+                'url' => null, 'fix' => 'Files cannot be saved, or the disk is almost full.'],
+            ['key' => 'errors', 'label' => 'Errors (24 hours)', 'icon' => 'bi-bug', 'ok' => $errors['count_24h'] === 0,
+                'value' => $errors['count_24h'] === 0 ? 'None' : number_format($errors['count_24h']) . ' error(s)',
+                'detail' => null, 'url' => route('admin.system.errors'), 'fix' => 'The system logged errors in the last 24 hours.'],
+            ['key' => 'security', 'label' => 'Security (24 hours)', 'icon' => 'bi-shield-lock', 'ok' => $security['lockouts_24h'] === 0 && $security['pending_unlocks'] === 0,
+                'value' => $security['failed_logins_24h'] . ' failed login(s)',
+                'detail' => $security['locked_now'] . ' locked · ' . $security['pending_unlocks'] . ' unlock request(s)',
+                'url' => route('admin.system.unlock_requests'), 'fix' => 'Accounts were locked, or seniors are asking to be unlocked.'],
+            ['key' => 'maintenance', 'label' => 'Maintenance', 'icon' => 'bi-cone-striped', 'ok' => !$snapshot['app']['maintenance'],
+                'value' => $snapshot['app']['maintenance'] ? 'On' : 'Off',
+                'detail' => $snapshot['app']['maintenance'] ? 'Users cannot sign in' : null,
+                'url' => route('admin.system.settings', ['section' => 'general']), 'fix' => 'Maintenance mode is on: users cannot use the system.'],
+        ];
+        // Shown for information only; not counted in the score.
+        $info = [
+            ['key' => 'sms', 'label' => 'SMS', 'icon' => 'bi-phone', 'value' => 'Off', 'detail' => 'Replies go by email for now'],
+        ];
+        $attention = array_values(array_filter($tiles, fn ($tile) => !$tile['ok']));
+        if ($snapshot['app']['debug'] && $snapshot['app']['environment'] === 'production') {
+            $attention[] = ['key' => 'debug', 'label' => 'Debug mode', 'icon' => 'bi-exclamation-octagon', 'url' => null,
+                'fix' => 'APP_DEBUG is on in production: the public may see error details. Set APP_DEBUG=false in .env.'];
+        }
+
+        return [
+            'snapshot' => $snapshot,
+            'updates' => $updates,
+            'tiles' => $tiles,
+            'info' => $info,
+            'attention' => $attention,
+            'ok_count' => count(array_filter($tiles, fn ($tile) => $tile['ok'])),
+            'total' => count($tiles),
+        ];
+    }
+
     /** Everything for the System Health page and dashboard. */
     public function snapshot(): array
     {

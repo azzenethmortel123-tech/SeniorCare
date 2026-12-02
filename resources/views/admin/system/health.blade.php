@@ -2,34 +2,176 @@
 
 @section('title', 'System Health')
 @section('page_title', 'System Health')
-@section('page_subtitle', 'Database, storage, email, backups and system errors')
+@section('page_subtitle', 'Database, email, backups, storage, security and errors at a glance')
 
 @section('content')
 @php
     $app = $snapshot['app'];
     $storage = $snapshot['storage'];
     $logErrors = $snapshot['errors'];
+    $okCount = $overview['ok_count'];
+    $total = $overview['total'];
+    $attention = $overview['attention'];
+    $databaseDown = !$snapshot['database']['ok'];
+    [$stateTone, $stateIcon, $stateTitle, $stateText] = match (true) {
+        $databaseDown => ['bad', 'bi-x-octagon-fill', 'Not working', 'The database cannot be reached. Most pages will fail.'],
+        count($attention) === 0 => ['good', 'bi-check-circle-fill', 'All good', 'Every check passed.'],
+        default => ['warn', 'bi-exclamation-triangle-fill', 'Running, with notes', count($attention) . ' ' . (count($attention) === 1 ? 'item' : 'items') . ' to look at when you have time.'],
+    };
+    $percent = $total ? round($okCount / $total * 100) : 0;
 @endphp
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <p class="text-muted small mb-0"><i class="bi bi-clock me-1"></i> Sinuri noong {{ now()->format('M d, Y g:i:s A') }}</p>
-    <a href="{{ route('admin.system.health') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-clockwise"></i> I-refresh</a>
-</div>
+<style>
+    .hl-summary { display: flex; flex-wrap: wrap; gap: 16px 20px; align-items: center; justify-content: space-between; margin-bottom: 16px; padding: 18px 20px; border: 1px solid #e3e9e4; border-left: 5px solid var(--hl-accent); border-radius: 12px; background: #fff; }
+    .hl-summary.tone-good { --hl-accent: #2f7d3a; } .hl-summary.tone-warn { --hl-accent: #c9a227; } .hl-summary.tone-bad { --hl-accent: #b42318; }
+    .hl-score { display: flex; gap: 16px; align-items: center; min-width: 0; }
+    .hl-ring { position: relative; display: grid; flex: 0 0 76px; width: 76px; height: 76px; place-items: center; border-radius: 50%; background: conic-gradient(var(--hl-accent) {{ $percent }}%, #edf1ee 0); }
+    .hl-ring::before { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: #fff; }
+    .hl-ring span { position: relative; line-height: 1; text-align: center; color: #17381a; font-size: 1.35rem; font-weight: 800; }
+    .hl-ring small { display: block; color: #64748b; font-size: .75rem; font-weight: 600; }
+    .hl-state h2 { display: flex; gap: 8px; align-items: center; margin: 0 0 2px; color: #17381a; font-size: 1.15rem; font-weight: 800; }
+    .hl-state h2 i { color: var(--hl-accent); }
+    .hl-state p { margin: 0; color: #475569; }
+    .hl-state small { color: #64748b; }
+    .hl-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .hl-actions form { margin: 0; }
+    .hl-btn { display: inline-flex; gap: 6px; align-items: center; padding: 8px 14px; border: 1px solid #d6e4d8; border-radius: 8px; background: #fff; color: #17381a; font-size: .9rem; font-weight: 700; text-decoration: none; cursor: pointer; }
+    .hl-btn:hover { border-color: #225026; background: #f4f8f4; color: #17381a; }
+    .hl-btn.is-primary { border-color: #225026; background: #225026; color: #fff; }
+    .hl-btn.is-primary:hover { background: #17381a; color: #fff; }
 
-@if($app['debug'] && $app['environment'] === 'production')
-    <div class="alert alert-danger"><i class="bi bi-exclamation-octagon-fill me-1"></i> <strong>APP_DEBUG</strong> is on in production. The public may see error details. Set <code>APP_DEBUG=false</code> in <code>.env</code>.</div>
+    .hl-attention { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .hl-attention li { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; padding: 12px 14px; border: 1px solid #f1dfa6; border-left: 4px solid #c9a227; border-radius: 10px; background: #fffbef; }
+    .hl-attention li.is-bad { border-color: #f3c2bd; border-left-color: #b42318; background: #fff6f5; }
+    .hl-attention .hl-att-icon { display: grid; flex: 0 0 38px; width: 38px; height: 38px; place-items: center; border-radius: 10px; background: #fff3c4; color: #8a6d00; }
+    .hl-attention li.is-bad .hl-att-icon { background: #fdecea; color: #b42318; }
+    .hl-attention .hl-att-text { flex: 1 1 260px; min-width: 0; }
+    .hl-attention strong { display: block; color: #1e293b; }
+    .hl-attention small { color: #64748b; }
+
+    .hl-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+    .hl-tile { display: flex; gap: 12px; align-items: flex-start; min-width: 0; padding: 12px 14px; border: 1px solid #e3e9e4; border-radius: 10px; background: #fff; color: inherit; text-decoration: none; }
+    a.hl-tile:hover { border-color: #9fcca5; box-shadow: 0 6px 16px rgba(34, 80, 38, .08); color: inherit; }
+    .hl-tile.is-check { border-color: #f1dfa6; background: #fffbef; }
+    .hl-tile-icon { display: grid; flex: 0 0 40px; width: 40px; height: 40px; place-items: center; border-radius: 10px; background: #e7f4e9; color: #225026; font-size: 1.1rem; }
+    .hl-tile.is-check .hl-tile-icon { background: #fff3c4; color: #8a6d00; }
+    .hl-tile.is-info .hl-tile-icon { background: #eef2f6; color: #475569; }
+    .hl-tile-body { flex: 1 1 auto; min-width: 0; }
+    .hl-tile-body small { display: block; color: #64748b; font-size: .7rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+    .hl-tile-body strong { display: block; color: #1e293b; line-height: 1.3; overflow-wrap: anywhere; }
+    .hl-tile-body span { display: block; color: #64748b; font-size: .8rem; overflow-wrap: anywhere; }
+    .hl-badge { flex: 0 0 auto; padding: 2px 9px; border-radius: 999px; font-size: .72rem; font-weight: 800; }
+    .hl-badge.is-ok { background: #e7f4e9; color: #1f6b2a; }
+    .hl-badge.is-check { background: #fff3c4; color: #8a6d00; }
+    .hl-badge.is-info { background: #eef2f6; color: #475569; }
+    @media (max-width: 575px) { .hl-summary { padding: 14px; } .hl-actions { width: 100%; } .hl-actions > * { flex: 1 1 auto; } .hl-btn { width: 100%; justify-content: center; } }
+</style>
+
+{{-- Overall state, score and quick actions --}}
+<section class="hl-summary tone-{{ $stateTone }}" aria-label="Overall system state">
+    <div class="hl-score">
+        <div class="hl-ring" role="img" aria-label="{{ $okCount }} of {{ $total }} checks OK"><span>{{ $okCount }}<small>/{{ $total }}</small></span></div>
+        <div class="hl-state">
+            <h2><i class="bi {{ $stateIcon }}"></i> {{ $stateTitle }}</h2>
+            <p>{{ $stateText }}</p>
+            <small>{{ $okCount }} of {{ $total }} checks OK · checked {{ now()->format('M d, Y g:i A') }}</small>
+        </div>
+    </div>
+    <div class="hl-actions">
+        <a href="{{ route('admin.system.health') }}" class="hl-btn"><i class="bi bi-arrow-clockwise"></i> Check again</a>
+        <form method="POST" action="{{ route('admin.system.settings.backup.create') }}">
+            @csrf
+            <button type="submit" class="hl-btn"><i class="bi bi-database-down"></i> Back up database</button>
+        </form>
+        <a href="{{ route('admin.system.errors') }}" class="hl-btn"><i class="bi bi-bug"></i> Error log</a>
+    </div>
+</section>
+
+{{-- What needs attention, each with a way to fix it --}}
+@if($attention)
+    <section class="osca-panel mb-3">
+        <div class="osca-panel-head">
+            <div class="osca-panel-title">
+                <span class="osca-panel-icon"><i class="bi bi-list-task"></i></span>
+                <div><h2>Needs attention</h2><p>{{ count($attention) }} {{ count($attention) === 1 ? 'item' : 'items' }}</p></div>
+            </div>
+        </div>
+        <div class="osca-panel-body">
+            <ul class="hl-attention">
+                @foreach($attention as $item)
+                    @php $bad = in_array($item['key'], ['database', 'debug', 'maintenance'], true); @endphp
+                    <li class="{{ $bad ? 'is-bad' : '' }}">
+                        <span class="hl-att-icon"><i class="bi {{ $bad ? 'bi-exclamation-octagon-fill' : 'bi-exclamation-triangle-fill' }}"></i></span>
+                        <span class="hl-att-text"><strong>{{ $item['fix'] }}</strong><small>{{ $bad ? 'Fix now' : 'Should be looked at' }} · {{ $item['label'] }}</small></span>
+                        @if(!empty($item['url']))
+                            <a href="{{ $item['url'] }}" class="hl-btn">Open <i class="bi bi-arrow-right"></i></a>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+    </section>
 @endif
 
+{{-- Every check as a tile --}}
+<section class="osca-panel mb-3">
+    <div class="osca-panel-head">
+        <div class="osca-panel-title">
+            <span class="osca-panel-icon"><i class="bi bi-speedometer2"></i></span>
+            <div><h2>System at a glance</h2><p>{{ $okCount }} of {{ $total }} OK · click a tile to open it</p></div>
+        </div>
+    </div>
+    <div class="osca-panel-body">
+        <div class="hl-tiles">
+            @foreach($overview['tiles'] as $tile)
+                @php $tag = !empty($tile['url']) ? 'a' : 'div'; @endphp
+                <{{ $tag }} @if($tag === 'a') href="{{ $tile['url'] }}" @endif class="hl-tile {{ $tile['ok'] ? '' : 'is-check' }}">
+                    <span class="hl-tile-icon"><i class="bi {{ $tile['icon'] }}"></i></span>
+                    <span class="hl-tile-body">
+                        <small>{{ $tile['label'] }}</small>
+                        <strong>{{ $tile['value'] }}</strong>
+                        @if(!empty($tile['detail']))<span title="{{ $tile['detail'] }}">{{ $tile['detail'] }}</span>@endif
+                    </span>
+                    <span class="hl-badge {{ $tile['ok'] ? 'is-ok' : 'is-check' }}">{!! $tile['ok'] ? '<i class="bi bi-check-lg"></i> OK' : '! Check' !!}</span>
+                </{{ $tag }}>
+            @endforeach
+            @foreach($overview['info'] as $tile)
+                <div class="hl-tile is-info">
+                    <span class="hl-tile-icon"><i class="bi {{ $tile['icon'] }}"></i></span>
+                    <span class="hl-tile-body"><small>{{ $tile['label'] }}</small><strong>{{ $tile['value'] }}</strong><span>{{ $tile['detail'] }}</span></span>
+                    <span class="hl-badge is-info">Info</span>
+                </div>
+            @endforeach
+        </div>
+    </div>
+</section>
+
 <div class="row g-3">
+    {{-- SQL files for hosts without artisan --}}
     <div class="col-xl-6">
-        <section class="osca-panel h-100">
+        <section class="osca-panel h-100" id="updates">
             <div class="osca-panel-head">
                 <div class="osca-panel-title">
-                    <span class="osca-panel-icon"><i class="bi bi-heart-pulse-fill"></i></span>
-                    <div><h2>Status Checks</h2><p>Main parts of the system.</p></div>
+                    <span class="osca-panel-icon"><i class="bi bi-list-check"></i></span>
+                    <div><h2>Database updates</h2><p>{{ $overview['updates']['applied'] }} of {{ $overview['updates']['total'] }} applied · run the missing ones in phpMyAdmin</p></div>
                 </div>
             </div>
-            @include('admin.system.partials.health_status', ['snapshot' => $snapshot])
+            <div class="osca-panel-body">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead><tr><th>Update</th><th>SQL file</th><th class="text-end">Status</th></tr></thead>
+                        <tbody>
+                            @foreach($overview['updates']['updates'] as [$label, $file, $applied])
+                                <tr>
+                                    <td>{{ $label }}</td>
+                                    <td><code>{{ $file }}</code></td>
+                                    <td class="text-end"><span class="hl-badge {{ $applied ? 'is-ok' : 'is-check' }}">{{ $applied ? 'Applied' : 'Run it' }}</span></td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </section>
     </div>
 
@@ -49,23 +191,22 @@
                     <div><dt>Laravel</dt><dd>{{ $app['laravel'] }}</dd></div>
                     <div><dt>Database driver</dt><dd>{{ $snapshot['database']['driver'] }}</dd></div>
                     <div><dt>Timezone</dt><dd>{{ $app['timezone'] }}</dd></div>
-                    <div><dt>Logs folder</dt><dd>{{ $storage['logs_writable'] ? 'Writable' : 'Hindi writable' }}</dd></div>
-                    <div><dt>Uploads link (public/storage)</dt><dd>{{ $storage['public_link'] ? 'Naka-link' : 'Wala — patakbuhin ang php artisan storage:link' }}</dd></div>
+                    <div><dt>Logs folder</dt><dd>{{ $storage['logs_writable'] ? 'Writable' : 'Not writable' }}</dd></div>
+                    <div><dt>Uploads link (public/storage)</dt><dd>{{ $storage['public_link'] ? 'Linked' : 'Missing' }}</dd></div>
                 </dl>
             </div>
         </section>
     </div>
 </div>
 
+{{-- Latest errors; the full list is on the Error Log page --}}
 <section class="osca-panel mt-3" id="errors">
     <div class="osca-panel-head">
         <div class="osca-panel-title">
             <span class="osca-panel-icon"><i class="bi bi-bug-fill"></i></span>
-            <div>
-                <h2>Recent System Errors</h2>
-                <p>{{ number_format($logErrors['count_24h']) }} error sa nakaraang 24 oras · mula sa <code>storage/logs/laravel.log</code></p>
-            </div>
+            <div><h2>Recent errors</h2><p>{{ number_format($logErrors['count_24h']) }} in the last 24 hours</p></div>
         </div>
+        <a href="{{ route('admin.system.errors') }}" class="hl-btn">Open Error Log <i class="bi bi-arrow-right"></i></a>
     </div>
     <div class="osca-panel-body">
         @unless($logErrors['readable'])
@@ -73,30 +214,19 @@
         @endunless
         <div class="table-responsive">
             <table class="table align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th style="width:170px;">Kailan</th>
-                        <th style="width:110px;">Level</th>
-                        <th>Mensahe</th>
-                    </tr>
-                </thead>
+                <thead><tr><th style="width:170px;">When</th><th>Message</th></tr></thead>
                 <tbody>
-                    @forelse($logErrors['entries'] as $entry)
+                    @forelse(array_slice($logErrors['entries'], 0, 5) as $entry)
                         <tr>
-                            <td class="small text-nowrap">
-                                {{ $entry['at']?->format('M d, Y g:i A') ?? '—' }}
-                                @if($entry['at'])<span class="d-block text-muted">{{ $entry['at']->diffForHumans() }}</span>@endif
-                            </td>
-                            <td><span class="badge bg-danger-subtle text-danger-emphasis">{{ $entry['level'] }}</span></td>
+                            <td class="small text-nowrap">{{ $entry['at']?->format('M d, Y g:i A') ?? '—' }}@if($entry['at'])<span class="d-block text-muted">{{ $entry['at']->diffForHumans() }}</span>@endif</td>
                             <td class="small" style="word-break:break-word;"><code class="text-body">{{ $entry['message'] }}</code></td>
                         </tr>
                     @empty
-                        <tr><td colspan="3" class="text-center"><i class="bi bi-check2-circle fs-1"></i>Walang naitalang error kamakailan.</td></tr>
+                        <tr><td colspan="2" class="text-center text-muted py-4"><i class="bi bi-check2-circle me-1"></i> No errors recorded recently.</td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-        <p class="small text-muted mt-2 mb-0">Ipinapakita ang unang linya ng bawat error. Nasa log file ang buong detalye (stack trace) para sa developer.</p>
     </div>
 </section>
 @endsection

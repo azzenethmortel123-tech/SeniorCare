@@ -46,9 +46,24 @@ class SystemAdminController extends Controller
 
     public function health(SystemHealthService $health)
     {
-        $snapshot = $health->snapshot();
+        $overview = $health->overview();
+        $snapshot = $overview['snapshot'];
 
-        return view('admin.system.health', compact('snapshot'));
+        return view('admin.system.health', compact('overview', 'snapshot'));
+    }
+
+    /** Error Log: the application log with level filter, search, and repeated lines grouped. */
+    public function errorLog(Request $request, SystemHealthService $health)
+    {
+        $log = $health->logEntries();
+        $level = in_array($request->query('level'), ['error', 'warning', 'info', 'all'], true) ? $request->query('level') : 'all';
+        $search = trim((string) $request->query('q', ''));
+        $entries = collect($log['entries'])
+            ->when($level !== 'all', fn ($rows) => $rows->where('group', $level))
+            ->when($search !== '', fn ($rows) => $rows->filter(fn ($row) => stripos($row['message'], $search) !== false))
+            ->values();
+
+        return view('admin.system.errors', compact('log', 'entries', 'level', 'search'));
     }
 
     public function oscaMembers()
