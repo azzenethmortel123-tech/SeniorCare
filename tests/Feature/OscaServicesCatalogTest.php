@@ -126,6 +126,8 @@ class OscaServicesCatalogTest extends TestCase
             $table->text('description')->nullable();
             $table->timestamp('created_at')->nullable();
         });
+
+        $this->seedServiceSetup();
     }
 
     private function asHead()
@@ -133,45 +135,76 @@ class OscaServicesCatalogTest extends TestCase
         return $this->withoutMiddleware()->withSession(['role' => 'head_admin', 'admin_id' => 1]);
     }
 
+    /** A sub-class under "Financial Assistance" (from the first run of the migration). */
+    private function financialSubclass(): int
+    {
+        $classId = DB::table('service_classifications')->where('name', 'Financial Assistance')->value('id');
+        $this->asHead()->post(route('admin.services.subclasses.store', $classId), ['name' => 'Burial', 'agency' => 'MSWDO']);
+
+        return (int) DB::table('service_subclasses')->where('classification_id', $classId)->where('name', 'Burial')->value('id');
+    }
+
     private function addService(array $overrides = [])
     {
         return $this->asHead()->post(route('admin.services.store'), $overrides + [
+            'subclass_id' => $this->financialSubclass(),
+            'service_type' => 'standard',
             'title' => 'Burial Assistance',
             'office' => 'OSCA Office',
             'description' => 'Tulong sa pagpapalibing.',
+            'age_rule' => 'all',
             'requirements' => [
-                ['label' => 'OSCA ID ng namatay', 'kind' => 'auto', 'required' => '1'],
-                ['label' => 'Death Certificate', 'kind' => 'none', 'required' => '1'],
-                ['label' => 'Valid ID ng claimant', 'kind' => 'Valid ID', 'required' => '1'],
-                ['label' => 'Barangay Certification', 'kind' => 'auto'],
+                ['choice' => 'OSCA ID', 'required' => '1', 'copy_type' => 'photocopy', 'copies' => 1],
+                ['choice' => 'Death Certificate', 'required' => '1', 'copy_type' => 'original', 'copies' => 1],
+                ['choice' => 'UMID', 'required' => '1', 'copy_type' => 'photocopy', 'copies' => 2],
+                ['choice' => '__other', 'label' => 'Barangay Certification', 'required' => '0', 'copy_type' => 'photocopy'],
             ],
         ]);
     }
 
-    public function test_head_adds_a_service_with_requirements_in_their_own_table(): void
+    public function test_head_builds_classification_subclass_and_service(): void
     {
-        $this->asHead()->post(route('admin.services.store'), ['title' => 'Empty', 'requirements' => []])
-            ->assertSessionHasErrors('requirements');
+        // A classification that already exists is not added again, whatever the capital letters.
+        $this->asHead()->post(route('admin.services.classes.store'), ['name_choice' => 'Cash Incentives & Benefits'])->assertSessionHasErrors('class_name');
+        $this->asHead()->post(route('admin.services.classes.store'), ['name_choice' => '__other', 'name_other' => 'Livelihood Help', 'icon' => 'bi-tools'])
+            ->assertSessionHas('reopen_modal');
+        $this->asHead()->post(route('admin.services.classes.store'), ['name_choice' => '__other', 'name_other' => '  livelihood   help '])->assertSessionHasErrors('class_name');
+        $this->assertSame(1, DB::table('service_classifications')->where('name', 'Livelihood Help')->count());
 
+        $classId = DB::table('service_classifications')->where('name', 'Livelihood Help')->value('id');
+        $this->asHead()->post(route('admin.services.subclasses.store', $classId), ['name' => 'Municipal', 'agency' => 'MSWDO']);
+        $this->assertTrue(DB::table('service_subclasses')->where('classification_id', $classId)->where('name', 'Municipal')->exists());
+        $this->asHead()->post(route('admin.services.subclasses.store', $classId), ['name' => 'municipal'])->assertSessionHasErrors('name');
+
+        $this->asHead()->post(route('admin.services.store'), ['title' => 'Empty', 'subclass_id' => $this->financialSubclass(), 'requirements' => []])
+            ->assertSessionHasErrors('requirements');
         $this->addService()->assertRedirect(route('admin.head.services'));
 
-        $service = DB::table('osca_services')->first();
-        $this->assertSame('Burial Assistance', $service->title);
+        $service = DB::table('osca_services')->where('title', 'Burial Assistance')->first();
         $rows = DB::table('osca_service_requirements')->where('service_id', $service->id)->orderBy('sort_order')->get();
-        $this->assertSame(['OSCA ID ng namatay', 'Death Certificate', 'Valid ID ng claimant', 'Barangay Certification'], $rows->pluck('label')->all());
-        // Auto read "OSCA ID" from the words; "Other" stays an upload; the Head's choice is kept.
+        $this->assertSame(['OSCA ID', 'Death Certificate', 'UMID', 'Barangay Certification'], $rows->pluck('label')->all());
+        // An ID from the list is a "Valid ID"; others are read from the words.
         $this->assertSame(['OSCA ID', null, 'Valid ID', null], $rows->pluck('document_kind')->all());
         $this->assertSame([1, 1, 1, 0], $rows->pluck('is_required')->map(fn ($v) => (int) $v)->all());
+        $this->assertSame(['photocopy', 'original', 'photocopy', 'photocopy'], $rows->pluck('copy_type')->all());
+        $this->assertSame(2, (int) $rows[2]->copies);
 
         $catalog = ServiceCatalog::all();
-        $this->assertArrayHasKey('service-' . $service->id, $catalog);
-        $this->assertArrayHasKey('id_replacement', $catalog, 'Built-in services stay.');
+        $entry = $catalog['service-' . $service->id];
+        $this->assertSame(['Financial Assistance', 'Burial'], [$entry['classification'], $entry['subclass']]);
+        $this->assertArrayHasKey('id_replacement', $catalog, 'ID Replacement is a database row now.');
+        $this->assertFileDoesNotExist(config_path('osca_services.php'));
+
+        // The setup page shows the classifications and their pop-ups.
+        Schema::create('barangays', function ($table) { $table->id(); $table->string('name'); });
+        $this->asHead()->get(route('admin.head.services'))->assertOk()
+            ->assertSee('Livelihood Help')->assertSee('id="classModal-' . $classId . '"', false)->assertSee('id="serviceModal"', false);
     }
 
     public function test_senior_sees_the_new_service_and_their_saved_osca_id_is_attached(): void
     {
         $this->addService();
-        $slug = 'service-' . DB::table('osca_services')->value('id');
+        $slug = 'service-' . DB::table('osca_services')->where('title', 'Burial Assistance')->value('id');
         $seniorId = DB::table('seniors')->insertGetId(['first_name' => 'Ana', 'last_name' => 'Santos', 'birthdate' => now()->subYears(70), 'age' => 70]);
         Storage::disk('senior_files')->put('documents/osca.jpg', 'osca');
         Storage::disk('senior_files')->put('documents/umid.jpg', 'umid');
@@ -182,44 +215,43 @@ class OscaServicesCatalogTest extends TestCase
         $this->assertSame(['Death Certificate'], array_column($plan['to_upload'], 'short'));
 
         $this->withoutMiddleware()->withSession(['senior_id' => $seniorId])->get(route('senior.services'))
-            ->assertOk()->assertSee('Burial Assistance')->assertSee('name="library_doc[0]"', false);
+            ->assertOk()->assertSee('Burial Assistance')->assertSee('name="library_doc[0]"', false)
+            ->assertSee('Bring the original to the office:');
 
         $this->withoutMiddleware()->withSession(['senior_id' => $seniorId])->post(route('senior.services'), [
             'service_slug' => $slug,
             'library_doc' => [0 => $osca, 2 => $umid],
             'requirement_files' => [1 => UploadedFile::fake()->create('death.pdf', 20, 'application/pdf')],
-        ])->assertOk();
+        ])->assertOk()->assertSee('ORIHINAL ng: Death Certificate');
 
         $application = DB::table('service_applications')->first();
         $this->assertSame('Burial Assistance', $application->service_name);
         $this->assertContains('documents/osca.jpg', json_decode($application->requirement_file_path, true));
     }
 
-    public function test_services_are_grouped_by_category_and_the_form_can_be_downloaded(): void
+    public function test_services_are_grouped_by_classification_and_the_form_can_be_downloaded(): void
     {
         Storage::fake('local');
         $this->addService([
-            'category' => 'financial',
             'form' => UploadedFile::fake()->create('Burial Form.pdf', 40, 'application/pdf'),
         ])->assertRedirect(route('admin.head.services'));
-        $service = DB::table('osca_services')->first();
-        $this->assertSame('financial', $service->category);
+        $service = DB::table('osca_services')->where('title', 'Burial Assistance')->first();
         $this->assertSame('Burial Form.pdf', $service->form_name);
         Storage::disk('local')->assertExists($service->form_path);
 
         // The filled-out form is an optional requirement ("kung").
-        $catalogEntry = ServiceCatalog::find('service-' . $service->id);
-        $this->assertContains(ServiceCatalog::FORM_REQUIREMENT, $catalogEntry['requirements']);
-        $this->assertSame(['financial', 'OSCA Office'], ServiceCatalog::placement('service-' . $service->id, $catalogEntry));
-        $this->assertSame('cash', ServiceCatalog::placement('provincial_incentive_75', [])[0]);
-        $this->assertSame('ids', ServiceCatalog::placement('id_replacement', ['title' => 'ID Replacement'])[0]);
+        $this->assertContains(ServiceCatalog::FORM_REQUIREMENT, ServiceCatalog::find('service-' . $service->id)['requirements']);
 
+        $financial = DB::table('service_classifications')->where('name', 'Financial Assistance')->value('id');
+        $cash = DB::table('service_classifications')->where('name', 'Cash Incentives & Benefits')->value('id');
         $seniorId = DB::table('seniors')->insertGetId(['first_name' => 'Ana', 'last_name' => 'Santos', 'birthdate' => now()->subYears(70), 'age' => 70]);
         $page = $this->withoutMiddleware()->withSession(['senior_id' => $seniorId])->get(route('senior.services'))->assertOk();
-        $page->assertSee('data-sc-open="serviceCategory-financial"', false)
-            ->assertSee('id="serviceCategory-financial"', false)
-            ->assertSee(route('services.form', $service->id), false)
-            ->assertDontSee('class="sc-req-list"', false);
+        $page->assertSee('data-sc-open="serviceCategory-' . $financial . '"', false)
+            ->assertSee('id="serviceCategory-' . $cash . '"', false)
+            // The incentives are inside Cash Incentives, by sub-class, not a separate table.
+            ->assertSee('Provincial Age Incentive')->assertSee('Municipal Age Incentive')->assertSee('National Cash Gift (ECAP)')
+            ->assertDontSee('id="incentives"', false)
+            ->assertSee(route('services.form', $service->id), false);
 
         $this->withoutMiddleware()->withSession(['senior_id' => $seniorId])->get(route('services.form', $service->id))
             ->assertOk()->assertDownload('Burial Form.pdf');
@@ -230,11 +262,68 @@ class OscaServicesCatalogTest extends TestCase
     public function test_a_closed_service_cannot_be_applied_for(): void
     {
         $this->addService();
-        $id = DB::table('osca_services')->value('id');
+        $id = DB::table('osca_services')->where('title', 'Burial Assistance')->value('id');
         $this->asHead()->post(route('admin.services.updateStatus', $id), ['status' => 'Inactive'])->assertSessionHas('success');
 
         $this->assertArrayNotHasKey('service-' . $id, ServiceCatalog::all());
         $this->assertArrayHasKey('service-' . $id, ServiceCatalog::all(true));
+    }
+
+    public function test_head_sets_up_a_cash_incentive_by_age_group_and_services_by_age(): void
+    {
+        $cashSub = DB::table('service_subclasses')->where('name', 'Municipal')->value('id');
+        // A cash incentive for an age group, entered by hand: ages 70-79, ₱1,500 once.
+        $this->asHead()->post(route('admin.services.store'), [
+            'subclass_id' => $cashSub, 'service_type' => 'age_incentive', 'title' => 'Birthday Cash Gift',
+            'age_rule' => 'range', 'age_from' => 70, 'age_to' => 79, 'flat_amount' => 1500,
+            'requirements' => [['choice' => 'OSCA ID', 'required' => '1', 'copy_type' => 'photocopy']],
+        ])->assertSessionHasNoErrors();
+        $program = \App\Services\SeniorIncentives::programs()['birthday_cash_gift'];
+        $this->assertSame([70 => 1500.0], $program['tiers']);
+        $this->assertSame(79, $program['until']);
+
+        $at = fn (int $age) => (object) ['id' => 900 + $age, 'status' => 'Approved', 'active' => 1, 'birthdate' => now()->subYears($age)->subDay()->toDateString()];
+        $this->assertSame(70, \App\Services\SeniorIncentives::claimableIn('birthday_cash_gift', $at(72)));
+        $this->assertNull(\App\Services\SeniorIncentives::claimableIn('birthday_cash_gift', $at(80)));
+
+        // Brackets need at least one row; "all ages" needs an amount.
+        $this->asHead()->post(route('admin.services.store'), [
+            'subclass_id' => $cashSub, 'service_type' => 'age_incentive', 'title' => 'Empty brackets', 'age_rule' => 'brackets',
+            'requirements' => [['choice' => 'OSCA ID']],
+        ])->assertSessionHasErrors('tiers');
+        $this->asHead()->post(route('admin.services.store'), [
+            'subclass_id' => $cashSub, 'service_type' => 'age_incentive', 'title' => 'No amount', 'age_rule' => 'all',
+            'requirements' => [['choice' => 'OSCA ID']],
+        ])->assertSessionHasErrors('flat_amount');
+
+        // A regular service only for some ages.
+        $this->addService(['title' => 'Centenarian Visit', 'age_rule' => 'specific', 'specific_ages' => '100, 101']);
+        $slug = 'service-' . DB::table('osca_services')->where('title', 'Centenarian Visit')->value('id');
+        $this->assertSame('100, 101', ServiceCatalog::find($slug)['age_label']);
+        $seniorId = DB::table('seniors')->insertGetId(['first_name' => 'Ana', 'last_name' => 'Santos', 'birthdate' => now()->subYears(70), 'age' => 70]);
+        $this->withoutMiddleware()->withSession(['senior_id' => $seniorId])->get(route('senior.services'))
+            ->assertOk()->assertSee('Para lang ito sa edad: 100, 101.');
+    }
+
+    public function test_head_edits_and_removes_services_but_not_ones_with_applications(): void
+    {
+        $this->addService();
+        $id = DB::table('osca_services')->where('title', 'Burial Assistance')->value('id');
+        $sub = DB::table('osca_services')->where('id', $id)->value('subclass_id');
+        $this->asHead()->post(route('admin.services.update', $id), [
+            'subclass_id' => $sub, 'service_type' => 'standard', 'title' => 'Burial Aid', 'age_rule' => 'range', 'age_from' => 60, 'age_to' => 120,
+            'requirements' => [['choice' => 'Death Certificate', 'required' => '1', 'copy_type' => 'original']],
+        ])->assertSessionHasNoErrors();
+        $this->assertSame('Burial Aid', DB::table('osca_services')->where('id', $id)->value('title'));
+        $this->assertSame(['Death Certificate'], DB::table('osca_service_requirements')->where('service_id', $id)->pluck('label')->all());
+
+        DB::table('service_applications')->insert(['senior_id' => 1, 'service_slug' => 'service-' . $id, 'service_name' => 'Burial Aid']);
+        $this->asHead()->post(route('admin.services.destroy', $id));
+        $this->assertTrue(DB::table('osca_services')->where('id', $id)->exists(), 'Applied for: closed, not removed.');
+
+        // An empty sub-class and classification can be removed; one with services cannot.
+        $this->asHead()->post(route('admin.services.subclasses.destroy', $sub));
+        $this->assertTrue(DB::table('service_subclasses')->where('id', $sub)->exists());
     }
 
     public function test_head_cannot_reset_or_deactivate_accounts_it_does_not_manage(): void

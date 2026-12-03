@@ -67,6 +67,8 @@ class DailyAutomationTest extends TestCase
         });
         Schema::create('events', fn (Blueprint $t) => [$t->id(), $t->date('date')]);
         Schema::create('allowances', fn (Blueprint $t) => [$t->id(), $t->string('status'), $t->timestamp('claimed_at')->nullable()]);
+
+        $this->seedServiceSetup();
     }
 
     protected function tearDown(): void

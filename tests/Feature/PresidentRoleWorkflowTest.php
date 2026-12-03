@@ -376,6 +376,8 @@ class PresidentRoleWorkflowTest extends TestCase
             $table->json('senior_snapshot');
             $table->timestamps();
         });
+
+        $this->seedServiceSetup();
     }
 
     public function test_president_migration_creates_the_senior_list_report_table(): void

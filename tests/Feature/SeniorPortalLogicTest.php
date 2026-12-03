@@ -283,6 +283,8 @@ class SeniorPortalLogicTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+
+        $this->seedServiceSetup();
     }
 
     protected function invokeProtectedMethod(object $object, string $method, array $args = [])
@@ -327,7 +329,7 @@ class SeniorPortalLogicTest extends TestCase
         }
     }
 
-    public function test_service_catalog_uses_the_configured_id_replacement_only(): void
+    public function test_service_catalog_comes_from_the_database_not_the_old_services_table(): void
     {
         DB::table('services')->insert([
             [
@@ -369,7 +371,7 @@ class SeniorPortalLogicTest extends TestCase
         $this->assertSame([
             'Affidavit of Loss',
             'Barangay Certificate',
-            '1x1 ID picture',
+            '1x1 ID Picture',
         ], $catalog['id_replacement']['requirements']);
     }
 

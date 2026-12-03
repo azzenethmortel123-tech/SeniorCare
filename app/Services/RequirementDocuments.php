@@ -92,6 +92,43 @@ class RequirementDocuments
         ];
     }
 
+    /** "Any valid ID" requirement: one primary ID, or two secondary IDs. */
+    public const ANY_VALID_ID = 'Any valid ID (1 primary o 2 secondary)';
+
+    /** Documents and pictures the OSCA Head can pick as requirements (besides the IDs). */
+    public const REQUIREMENT_DOCUMENTS = [
+        'Documents' => [
+            'OSCA ID', 'Birth Certificate (PSA)', 'Barangay Residency', 'Barangay Certificate', 'Barangay Clearance',
+            'Certificate of Indigency', 'Medical Certificate', 'Medical Abstract', 'Hospital Bill / Statement of Account',
+            'Prescription', 'Death Certificate', 'Affidavit of Loss', 'Authorization Letter', 'Accomplished application form',
+        ],
+        'Pictures' => ['1x1 ID Picture', '2x2 ID Picture', 'Whole-body Picture'],
+    ];
+
+    /**
+     * Choices for a requirement in the Add service form, grouped: every primary and secondary ID,
+     * the other IDs, documents and pictures. "Others" (typed) is added by the form.
+     */
+    public static function requirementOptions(): array
+    {
+        return [
+            'Valid ID' => [self::ANY_VALID_ID],
+            'Primary ID' => self::PRIMARY_IDS,
+            'Secondary ID' => self::SECONDARY_IDS,
+            'Other IDs' => self::OTHER_IDS,
+        ] + self::REQUIREMENT_DOCUMENTS;
+    }
+
+    /** Library kind saved with a requirement: an ID is a "Valid ID"; others are read from the words. */
+    public static function kindForOption(string $label): ?string
+    {
+        if ($label === self::ANY_VALID_ID || in_array($label, self::idTypes(), true)) {
+            return 'Valid ID';
+        }
+
+        return self::guessKind($label);
+    }
+
     /** Kinds whose name and birthday are compared with the senior's record. */
     public const MATCHED_KINDS = ['OSCA ID', 'Valid ID', 'Birth Certificate'];
 
@@ -123,7 +160,7 @@ class RequirementDocuments
         foreach (ServiceCatalog::all(true) as $service) {
             $lists[] = (array) ($service['requirements'] ?? []);
         }
-        foreach (SeniorIncentives::PROGRAMS as $program) {
+        foreach (SeniorIncentives::programs() as $program) {
             $lists[] = (array) ($program['requirements'] ?? []);
         }
 
@@ -273,7 +310,10 @@ class RequirementDocuments
                 'photo' => in_array($kind, self::PHOTO_KINDS, true) || (bool) preg_match('/picture|larawan/i', $label),
                 'required' => ServiceCatalog::requirementMeta()[trim($label)]['required'] ?? !preg_match('/\bkung\b/i', $label),
                 'alternative_to' => null,
-                'original' => (bool) preg_match('/original|orihinal|naka-print|accomplished/i', $label),
+                // The OSCA Head marks a requirement "original" when the paper itself is brought to the office.
+                'original' => isset(ServiceCatalog::requirementMeta()[trim($label)]['copy_type'])
+                    ? ServiceCatalog::requirementMeta()[trim($label)]['copy_type'] === 'original'
+                    : (bool) preg_match('/original|orihinal|naka-print|accomplished/i', $label),
                 // Back of the card: required for the OSCA ID, optional for a valid ID of unknown kind.
                 'back' => in_array($kind, ['OSCA ID', 'Valid ID'], true),
                 'back_required' => $kind === 'OSCA ID',

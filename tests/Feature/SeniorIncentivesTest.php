@@ -100,6 +100,8 @@ class SeniorIncentivesTest extends TestCase
             $table->timestamps();
         });
         DB::table('barangays')->insert([['id' => 1, 'name' => 'Poblacion'], ['id' => 2, 'name' => 'Manihala']]);
+
+        $this->seedServiceSetup();
     }
 
     /** A senior whose birthday was 3 days ago (or $daysToBirthday days away when given). */

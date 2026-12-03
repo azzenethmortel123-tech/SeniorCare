@@ -67,7 +67,7 @@ class StaffSeniorController extends Controller
         $applications = DB::table('service_applications')
             ->join('seniors', 'seniors.id', '=', 'service_applications.senior_id')
             ->leftJoin('barangays', 'barangays.id', '=', 'seniors.barangay_id')
-            ->when($kind === 'incentives', fn ($q) => $q->where(fn ($w) => collect(SeniorIncentives::PROGRAMS)->each(fn ($program) => $w->orWhere('service_applications.service_slug', 'like', $program['prefix'] . '%'))))
+            ->when($kind === 'incentives', fn ($q) => $q->where(fn ($w) => SeniorIncentives::onlyIncentives($w, 'service_applications.service_slug')))
             ->when($kind === 'services', fn ($q) => SeniorIncentives::excludeFrom($q, 'service_applications.service_slug'))
             ->when($request->filled('status'), fn ($q) => $q->where('service_applications.step_status', $request->input('status')))
             ->when($request->filled('barangay'), fn ($q) => $q->where('seniors.barangay_id', $request->integer('barangay')))

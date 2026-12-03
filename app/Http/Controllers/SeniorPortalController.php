@@ -74,8 +74,14 @@ class SeniorPortalController extends Controller
                 'office' => $service['office'] ?? 'OSCA Office',
                 'location' => $service['location'] ?? null,
                 'requirements' => $service['requirements'] ?? [],
+                'age_rule' => $service['age_rule'] ?? 'all',
                 'age_from' => $service['age_from'] ?? null,
                 'age_to' => $service['age_to'] ?? null,
+                'specific_ages' => $service['specific_ages'] ?? null,
+                'age_label' => $service['age_label'] ?? null,
+                'classification_id' => $service['classification_id'] ?? null,
+                'subclass_id' => $service['subclass_id'] ?? null,
+                'requirement_rows' => $service['requirement_rows'] ?? [],
                 'target_audience' => $service['target_audience'] ?? 'Seniors',
                 'category' => $service['category'] ?? null,
                 'service_id' => $service['id'] ?? null,
@@ -86,7 +92,7 @@ class SeniorPortalController extends Controller
 
             $entry['eligible'] = $this->serviceMatchesSeniorCriteria($senior, $entry);
             if (!$entry['eligible']) {
-                $entry['ineligible_reason'] = 'Hindi ka kwalipikado para sa serbisyong ito batay sa iyong edad o eligibility criteria.';
+                $entry['ineligible_reason'] = 'Para lang ito sa edad: ' . ($entry['age_label'] ?? '') . '.';
             }
 
             $catalog[$slug] = $entry;
@@ -95,38 +101,17 @@ class SeniorPortalController extends Controller
         return SeniorIncentives::catalogFor($senior) + $catalog;
     }
 
+    /** Age rule the OSCA Head set for the service: all ages, specific ages, or an age group. */
     protected function serviceMatchesSeniorCriteria($senior, array $service): bool
     {
-        $age = (int) ($senior->age ?? 0);
-        $targetAudience = $service['target_audience'] ?? 'Seniors';
-        $ageFrom = $service['age_from'] ?? null;
-        $ageTo = $service['age_to'] ?? null;
+        $age = SeniorIncentives::ageOf($senior);
 
-        if (in_array($targetAudience, ['Members', 'Officers'], true)) {
-            return false;
-        }
-
-        if (is_numeric($ageFrom) || is_numeric($ageTo)) {
-            $minAge = $ageFrom !== null ? (int) $ageFrom : null;
-            $maxAge = $ageTo !== null ? (int) $ageTo : null;
-
-            return ($minAge === null || $age >= $minAge)
-                && ($maxAge === null || $age <= $maxAge);
-        }
-
-        $title = strtolower((string) ($service['title'] ?? ''));
-        $slug = strtolower((string) ($service['slug'] ?? ''));
-        $searchText = $title . ' ' . $slug;
-
-        if (preg_match('/(?:^|[_\s\-])(\d{2,3})(?:\s*years?\s*old|\s*yr\s*old|_up)?(?:$|\s)/i', $searchText, $matches)) {
-            return $age >= (int) $matches[1];
-        }
-
-        if (in_array($targetAudience, ['Seniors', 'Panglahatan'], true)) {
-            return $age >= 60;
-        }
-
-        return true;
+        return match ($service['age_rule'] ?? 'all') {
+            'specific' => in_array($age, array_map('intval', preg_split('/[\s,;]+/', (string) ($service['specific_ages'] ?? ''), -1, PREG_SPLIT_NO_EMPTY)), true),
+            'range' => (empty($service['age_from']) || $age >= (int) $service['age_from'])
+                && (empty($service['age_to']) || $age <= (int) $service['age_to']),
+            default => true,
+        };
     }
 
     protected function normalizeIllnessName(?string $value): string
@@ -843,15 +828,18 @@ public function seniorChatReply(Request $request, $id)
                             ? route('admin.reports.incentives', ['status' => 'pending'])
                             : route('admin.federation.service_applications.index')
                     );
+                    // Requirements the OSCA Head marked "original": the senior brings the paper to the office.
+                    $originals = \App\Services\ServiceCatalog::originalsOf($service['requirement_rows'] ?? []);
+                    $bringOriginals = $originals ? ' Dalhin sa opisina ang ORIHINAL ng: ' . implode(', ', $originals) . '.' : '';
                     $this->sendServiceApplicationEmail(
                         $senior,
                         $service['title'],
                         $service['office'],
                         $service['requirements'] ?? [],
                         'Pending',
-                        $isIncentive ? 'Natanggap na ang iyong aplikasyon. Susuriin ng OSCA ang iyong mga requirements.' : 'Matagumpay na natanggap ang iyong service application. Ire-review ito ng Federation President.'
+                        ($isIncentive ? 'Natanggap na ang iyong aplikasyon. Susuriin ng OSCA ang iyong mga requirements.' : 'Matagumpay na natanggap ang iyong service application. Ire-review ito ng Federation President.') . $bringOriginals
                     );
-                    $message = "Matagumpay na naipadala ang iyong aplikasyon! Pumunta sa tanggapan ({$service['office']}) dala ang mga kinakailangang requirements.";
+                    $message = "Matagumpay na naipadala ang iyong aplikasyon! Pumunta sa tanggapan ({$service['office']}) dala ang mga kinakailangang requirements." . $bringOriginals;
                     $message_type = "success";
                 }
             }

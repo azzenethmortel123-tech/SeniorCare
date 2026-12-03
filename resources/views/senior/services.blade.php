@@ -23,6 +23,10 @@
         .sc-svc-cat-arrow { color: var(--sc-muted); }
         .sc-svc-sub { margin: 14px 0 6px; color: var(--sc-green-dark); font-size: .82rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
         .sc-svc-sub:first-child { margin-top: 0; }
+        .sc-svc-sub small { color: var(--sc-muted); font-weight: 600; text-transform: none; letter-spacing: 0; }
+        .sc-incentive { margin-bottom: 10px; padding: 12px 14px; border: 1px solid var(--sc-line); border-radius: 10px; background: #fff; }
+        .sc-incentive-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+        .sc-incentive-head strong { color: var(--sc-green-dark); }
         .sc-svc-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
         .sc-svc-item { display: flex; gap: 10px; align-items: center; width: 100%; padding: 12px 14px; border: 1px solid var(--sc-line); border-radius: 8px; background: #fff; color: var(--sc-text); text-align: left; cursor: pointer; }
         .sc-svc-item:hover { border-color: var(--sc-green); background: var(--sc-green-tint); }
@@ -62,28 +66,39 @@
     </div>
 
     @php
-        // Category => sub-group (program or office) => services. Only categories with services are shown.
-        $groupedServices = [];
-        foreach ($catalog as $slug => $service) {
-            [$categoryKey, $subGroup] = \App\Services\ServiceCatalog::placement($slug, $service);
-            $groupedServices[$categoryKey][$subGroup][$slug] = $service;
+        // Classification > sub-class > services and cash incentives, all set up by the OSCA Head.
+        $incentivePrograms = \App\Services\SeniorIncentives::programs(true);
+        $claimableNow = \App\Services\SeniorIncentives::claimable($senior);
+        $tree = [];
+        foreach (\App\Services\ServiceCatalog::classifications() as $classId => $class) {
+            $groups = [];
+            foreach ($class['subclasses'] as $subId => $sub) {
+                $services = collect($catalog)->filter(fn ($service) => (int) ($service['subclass_id'] ?? 0) === $subId && empty($service['program']))->all();
+                $programs = collect($incentivePrograms)->filter(fn ($program) => (int) ($program['subclass_id'] ?? 0) === $subId)->all();
+                if ($services || $programs) {
+                    $groups[$subId] = ['sub' => $sub, 'services' => $services, 'programs' => $programs];
+                }
+            }
+            if ($groups) {
+                $tree[$classId] = ['class' => $class, 'groups' => $groups];
+            }
         }
-        $categoryOrder = array_intersect_key(\App\Services\ServiceCatalog::CATEGORIES, $groupedServices);
     @endphp
 
-    {{-- 1. Categories: tap one to see its services. --}}
-    @if($categoryOrder)
+    {{-- 1. Classifications: tap one to see its sub-classes and services. --}}
+    @if($tree)
         <section class="sc-svc-cats" aria-label="{{ __('Service categories') }}">
-            @foreach($categoryOrder as $categoryKey => [$categoryLabel, $categoryIcon])
+            @foreach($tree as $classId => $node)
                 @php
-                    $inCategory = collect($groupedServices[$categoryKey])->flatMap(fn ($items) => $items);
-                    $openCount = $inCategory->filter(fn ($service) => $service['eligible'] ?? true)->count();
+                    $count = collect($node['groups'])->sum(fn ($group) => count($group['services']) + count($group['programs']));
+                    $openCount = collect($node['groups'])->sum(fn ($group) => collect($group['services'])->filter(fn ($service) => $service['eligible'] ?? true)->count()
+                        + collect($group['programs'])->keys()->filter(fn ($key) => isset($claimableNow[$key]))->count());
                 @endphp
-                <button type="button" class="sc-svc-cat" data-sc-open="serviceCategory-{{ $categoryKey }}">
-                    <span class="sc-svc-cat-icon"><i class="bi {{ $categoryIcon }}"></i></span>
+                <button type="button" class="sc-svc-cat" data-sc-open="serviceCategory-{{ $classId }}">
+                    <span class="sc-svc-cat-icon"><i class="bi {{ $node['class']['icon'] }}"></i></span>
                     <span class="sc-svc-cat-body">
-                        <strong>{{ __($categoryLabel) }}</strong>
-                        <small>{{ $inCategory->count() }} {{ $inCategory->count() === 1 ? __('service') : __('services') }} · {{ $openCount }} {{ __('you can apply for') }}</small>
+                        <strong>{{ $node['class']['name'] }}</strong>
+                        <small>{{ $count }} {{ $count === 1 ? __('service') : __('services') }} · {{ $openCount }} {{ __('you can apply for') }}</small>
                     </span>
                     <i class="bi bi-chevron-right sc-svc-cat-arrow" aria-hidden="true"></i>
                 </button>
@@ -93,33 +108,73 @@
         @include('senior.partials.empty', ['icon' => 'bi-gift', 'title' => __('There are no open services right now.'), 'text' => __('Check again soon, or ask your Barangay.')])
     @endif
 
-    {{-- 2. Services of a category, grouped (e.g. Provincial, Municipal, National). --}}
-    @foreach($categoryOrder as $categoryKey => [$categoryLabel, $categoryIcon])
-        <dialog class="sc-dialog" id="serviceCategory-{{ $categoryKey }}" aria-labelledby="serviceCategoryTitle-{{ $categoryKey }}">
+    {{-- 2. A classification: its sub-classes (e.g. Provincial, Municipal, ECAP) with their services. --}}
+    @foreach($tree as $classId => $node)
+        <dialog class="sc-dialog" id="serviceCategory-{{ $classId }}" aria-labelledby="serviceCategoryTitle-{{ $classId }}">
             <div class="sc-dialog-box">
                 <div class="sc-dialog-head">
-                    <h2 id="serviceCategoryTitle-{{ $categoryKey }}"><i class="bi {{ $categoryIcon }} text-success me-1"></i>{{ __($categoryLabel) }}</h2>
+                    <h2 id="serviceCategoryTitle-{{ $classId }}"><i class="bi {{ $node['class']['icon'] }} text-success me-1"></i>{{ $node['class']['name'] }}</h2>
                     <button type="button" class="sc-icon-btn" data-sc-dismiss aria-label="{{ __('Close') }}"><i class="bi bi-x-lg"></i></button>
                 </div>
                 <div class="sc-dialog-body">
-                    @foreach($groupedServices[$categoryKey] as $subGroup => $items)
-                        <h3 class="sc-svc-sub">{{ __($subGroup) }}</h3>
-                        <ul class="sc-svc-list">
-                            @foreach($items as $slug => $service)
-                                @php($eligible = $service['eligible'] ?? true)
-                                <li>
-                                    <button type="button" class="sc-svc-item" data-sc-open="serviceDetails-{{ $slug }}">
-                                        <span class="sc-svc-item-body">
-                                            <strong>{{ $service['title'] }}</strong>
-                                            @if(!empty($service['description']))<small>{{ \Illuminate\Support\Str::limit($service['description'], 90) }}</small>@endif
-                                        </span>
-                                        @if(!empty($service['form_name']))<span class="sc-svc-form" title="{{ __('Has a form to download') }}"><i class="bi bi-file-earmark-arrow-down"></i></span>@endif
-                                        @unless($eligible)@include('senior.partials.status_badge', ['status' => 'Not Eligible'])@endunless
-                                        <i class="bi bi-chevron-right" aria-hidden="true"></i>
-                                    </button>
-                                </li>
-                            @endforeach
-                        </ul>
+                    @if(!empty($node['class']['description']))<p class="sc-help">{{ $node['class']['description'] }}</p>@endif
+                    @foreach($node['groups'] as $group)
+                        <h3 class="sc-svc-sub">{{ $group['sub']['name'] }}@if($group['sub']['agency']) <small>· {{ $group['sub']['agency'] }}</small>@endif</h3>
+                        @if(!empty($group['sub']['description']))<p class="sc-help mb-2">{{ $group['sub']['description'] }}</p>@endif
+
+                        @foreach($group['programs'] as $programKey => $program)
+                            @php
+                                $milestone = $claimableNow[$programKey] ?? null;
+                                $applySlug = $milestone ? \App\Services\SeniorIncentives::slug($programKey, $milestone) : null;
+                            @endphp
+                            <div class="sc-incentive">
+                                <div class="sc-incentive-head">
+                                    <strong>{{ $program['label'] }}</strong>
+                                    @if($applySlug && isset($catalog[$applySlug]))
+                                        <button type="button" class="sc-btn small" data-sc-open="serviceDetails-{{ $applySlug }}"><i class="bi bi-send"></i> {{ __('Apply') }}</button>
+                                    @endif
+                                </div>
+                                @if($program['description'])<p class="sc-help mb-2">{{ $program['description'] }}</p>@endif
+                                <div class="sc-table-wrap">
+                                    <table class="sc-ladder">
+                                        <thead><tr><th scope="col">{{ __('Age') }}</th><th scope="col">{{ __('Amount') }}</th><th scope="col">{{ __('Status') }}</th></tr></thead>
+                                        <tbody>
+                                            @foreach($incentiveLadder[$programKey] ?? [] as $tier)
+                                                <tr>
+                                                    <td><strong>{{ $tier['age'] }}</strong></td>
+                                                    <td>{{ $tier['amount'] }}</td>
+                                                    <td>@include('senior.partials.status_badge', ['status' => $tier['state']])</td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                                @if(!empty($program['location']))<p class="sc-help mt-1 mb-0"><i class="bi bi-geo-alt"></i> {{ $program['location'] }}</p>@endif
+                                @if(!empty($program['form_name']))
+                                    <a href="{{ route('services.form', $program['service_id']) }}" class="sc-btn outline small mt-2" data-no-loader><i class="bi bi-download"></i> {{ __('Download form') }}</a>
+                                @endif
+                                @if($program['apply_months_before'])<p class="sc-help mt-1 mb-0">{{ __('You can apply up to :months months before your birthday.', ['months' => $program['apply_months_before']]) }}</p>@endif
+                            </div>
+                        @endforeach
+
+                        @if($group['services'])
+                            <ul class="sc-svc-list">
+                                @foreach($group['services'] as $slug => $service)
+                                    @php $eligible = $service['eligible'] ?? true; @endphp
+                                    <li>
+                                        <button type="button" class="sc-svc-item" data-sc-open="serviceDetails-{{ $slug }}">
+                                            <span class="sc-svc-item-body">
+                                                <strong>{{ $service['title'] }}</strong>
+                                                @if(!empty($service['description']))<small>{{ \Illuminate\Support\Str::limit($service['description'], 90) }}</small>@endif
+                                            </span>
+                                            @if(!empty($service['form_name']))<span class="sc-svc-form" title="{{ __('Has a form to download') }}"><i class="bi bi-file-earmark-arrow-down"></i></span>@endif
+                                            @unless($eligible)@include('senior.partials.status_badge', ['status' => 'Not Eligible'])@endunless
+                                            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                                        </button>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
                     @endforeach
                 </div>
             </div>
@@ -128,7 +183,7 @@
 
     {{-- 3. Details of each service, with its form and the Apply button. --}}
     @foreach($catalog as $slug => $service)
-        @php($eligible = $service['eligible'] ?? true)
+        @php $eligible = $service['eligible'] ?? true; @endphp
         <dialog class="sc-dialog" id="serviceDetails-{{ $slug }}" aria-labelledby="serviceDetailsTitle-{{ $slug }}">
             <div class="sc-dialog-box">
                 <div class="sc-dialog-head">
@@ -152,7 +207,14 @@
                         </div>
                     @endif
                     <strong class="d-block mb-1">{{ __('Requirements') }}</strong>
-                    <ul class="mb-3">@foreach(collect($service['requirements'])->unique() as $req)<li>{{ $req }}</li>@endforeach</ul>
+                    @php
+                        $reqNotes = collect($service['requirement_rows'] ?? [])->mapWithKeys(fn ($row) => [trim(((object) $row)->label) => \App\Services\ServiceCatalog::copyNote($row)]);
+                        $originals = \App\Services\ServiceCatalog::originalsOf($service['requirement_rows'] ?? []);
+                    @endphp
+                    <ul class="mb-3">@foreach(collect($service['requirements'])->unique() as $req)<li>{{ $req }}@if($reqNotes->get(trim($req))) <span class="sc-pill {{ str_starts_with($reqNotes->get(trim($req)), 'original') ? 'tone-gold' : 'tone-green' }}">{{ $reqNotes->get(trim($req)) }}</span>@endif</li>@endforeach</ul>
+                    @if($originals)
+                        <div class="sc-notice mb-2" role="note"><i class="bi bi-building" aria-hidden="true"></i><div>{{ __('Bring the original to the office:') }} <strong>{{ implode(', ', $originals) }}</strong></div></div>
+                    @endif
                     @unless($eligible)<p class="sc-help text-danger mb-2">{{ $service['ineligible_reason'] ?? __('Not Eligible') }}</p>@endunless
                     <p class="sc-help mb-0">{{ __('After you apply, bring the documents above to the office. You can follow the status in My Applications.') }}</p>
                 </div>
@@ -186,38 +248,6 @@
             </dialog>
         @endif
     @endforeach
-
-    <section class="sc-card mt-3" id="incentives">
-        <div class="mb-2">
-            <h2 class="h6 fw-semibold mb-1"><i class="bi bi-gift text-success me-1"></i>{{ __('Incentives by Age') }}</h2>
-            <p class="sc-help mb-0">{{ __('One-time cash incentives for each age group. You can receive all three programs. You will be told when you can apply.') }}</p>
-        </div>
-        @foreach($incentiveLadder as $programKey => $ladder)
-            @php($programRules = \App\Services\SeniorIncentives::PROGRAMS[$programKey])
-            <h3 class="sc-ladder-title">{{ $programRules['label'] }} <small>· {{ $programRules['agency'] }}</small></h3>
-            <div class="sc-table-wrap">
-                <table class="sc-ladder">
-                    <thead>
-                        <tr>
-                            <th scope="col">{{ __('Age') }}</th>
-                            <th scope="col">{{ __('Amount') }}</th>
-                            <th scope="col">{{ __('Status') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($ladder as $tier)
-                            <tr>
-                                <td><strong>{{ $tier['age'] }}</strong></td>
-                                <td>{{ $tier['amount'] }}</td>
-                                <td>@include('senior.partials.status_badge', ['status' => $tier['state']])</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        @endforeach
-        <p class="sc-help mt-2 mb-0">{{ __('ECAP (80, 85, 90, 95, 100) can be applied for up to 6 months before the birthday.') }}</p>
-    </section>
 
     @include('senior.partials.service_history', ['applicationHistory' => $applicationHistory, 'historyTitle' => __('Application history')])
 

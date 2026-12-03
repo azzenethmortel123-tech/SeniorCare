@@ -68,7 +68,7 @@ class AdminTodoList
             $this->birthdaysToday('head_birthdays', 'admin.head.seniors'),
             $this->item('head_incentives_verify', 'Incentive applications to verify', 'Check the uploaded requirements, then verify or reject.', 'bi-gift-fill', 'gold', 'Verify',
                 fn () => DB::table('service_applications')->where('step_status', SeniorIncentives::PENDING)
-                    ->where(fn ($q) => collect(SeniorIncentives::PROGRAMS)->each(fn ($program) => $q->orWhere('service_slug', 'like', $program['prefix'] . '%')))
+                    ->where(fn ($q) => SeniorIncentives::onlyIncentives($q))
                     ->count(),
                 'admin.reports.incentives', ['status' => 'pending'], ['service_applications'], ['service_applications' => 'service_slug']),
             $this->item('head_incentives_ending', 'Incentives ending soon, not applied', 'Ask the barangay to help these seniors apply before their age bracket ends.', 'bi-hourglass-bottom', 'red', 'View',

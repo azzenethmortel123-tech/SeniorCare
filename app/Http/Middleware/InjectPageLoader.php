@@ -42,6 +42,12 @@ class InjectPageLoader
         $path = fn (string $file) => (string) parse_url(asset($file), PHP_URL_PATH);
         $script = '<script src="'.e($path('assets/js/osca-loader.js')).'?v=1" data-logo="'
             .e($path('assets/img/osca-logo.png').'?'.parse_url(osca_logo(), PHP_URL_QUERY)).'" data-lang="'.$lang.'" defer></script>';
+        // Admin pages: search suggestions while typing.
+        if ($request->is('admin', 'admin/*', 'barangay', 'barangay/*', 'staff', 'staff/*', 'head_admin', 'head_admin/*', 'encoder/*')
+            && session()->has('role') && ! $request->is('admin/login')) {
+            $script .= '<script src="'.e($path('assets/js/osca-search-suggest.js')).'?v=1" data-endpoint="'
+                .e((string) parse_url(route('admin.search.seniors'), PHP_URL_PATH)).'" defer></script>';
+        }
         $content = substr($content, 0, $at).$script.substr($content, $at);
 
         // Smooth page changes and button feedback (assets/css/osca-motion.css), in the head so it applies from the start.

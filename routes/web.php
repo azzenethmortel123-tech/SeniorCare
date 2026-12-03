@@ -135,6 +135,11 @@ Route::middleware('admin.role:head_admin,encoder,staff,barangay_admin,system_adm
         ->name('admin.chat.reply');
 });
 
+// Search suggestions while an admin types (seniors by name or OSCA ID).
+Route::middleware('admin.role:head_admin,encoder,staff,barangay_admin,system_admin,federation_president,mswdo_president,lgu_admin,treasurer')
+    ->get('/admin/search/seniors', [\App\Http\Controllers\SearchSuggestController::class, 'seniors'])
+    ->name('admin.search.seniors');
+
 // Notifications are shared by every admin role, including MSWDO and LGU.
 Route::middleware('admin.role:head_admin,encoder,staff,barangay_admin,system_admin,federation_president,mswdo_president,lgu_admin,treasurer')
     ->prefix('admin/notifications')
@@ -766,11 +771,20 @@ Route::middleware('admin.role:head_admin')->group(function () {
     Route::get('/head_admin/services', [AdminPortalController::class, 'servicesIndex'])
         ->name('admin.head.services');
 
-    Route::post('/admin/services/store', [AdminPortalController::class, 'storeService'])
+    Route::post('/admin/services/store', [\App\Http\Controllers\ServiceSetupController::class, 'storeService'])
         ->name('admin.services.store');
 
     Route::post('/admin/services/{id}/status', [AdminPortalController::class, 'updateServiceStatus'])
         ->name('admin.services.updateStatus');
+    // Service setup: classification > sub-class > service (pop-ups on the Services page).
+    Route::post('/admin/services/{id}/update', [\App\Http\Controllers\ServiceSetupController::class, 'updateService'])->whereNumber('id')->name('admin.services.update');
+    Route::post('/admin/services/{id}/delete', [\App\Http\Controllers\ServiceSetupController::class, 'destroyService'])->whereNumber('id')->name('admin.services.destroy');
+    Route::post('/admin/service-classes', [\App\Http\Controllers\ServiceSetupController::class, 'storeClass'])->name('admin.services.classes.store');
+    Route::post('/admin/service-classes/{id}/update', [\App\Http\Controllers\ServiceSetupController::class, 'updateClass'])->whereNumber('id')->name('admin.services.classes.update');
+    Route::post('/admin/service-classes/{id}/delete', [\App\Http\Controllers\ServiceSetupController::class, 'destroyClass'])->whereNumber('id')->name('admin.services.classes.destroy');
+    Route::post('/admin/service-classes/{classId}/subclasses', [\App\Http\Controllers\ServiceSetupController::class, 'storeSubclass'])->whereNumber('classId')->name('admin.services.subclasses.store');
+    Route::post('/admin/service-subclasses/{id}/update', [\App\Http\Controllers\ServiceSetupController::class, 'updateSubclass'])->whereNumber('id')->name('admin.services.subclasses.update');
+    Route::post('/admin/service-subclasses/{id}/delete', [\App\Http\Controllers\ServiceSetupController::class, 'destroySubclass'])->whereNumber('id')->name('admin.services.subclasses.destroy');
 
     // Events
     Route::get('/head_admin/events', [AdminPortalController::class, 'events'])

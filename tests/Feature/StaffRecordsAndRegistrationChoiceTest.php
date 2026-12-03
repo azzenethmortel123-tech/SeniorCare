@@ -50,6 +50,8 @@ class StaffRecordsAndRegistrationChoiceTest extends TestCase
         DB::table('seniors')->insert(['id' => 1, 'first_name' => 'Ana', 'last_name' => 'Santos', 'birthdate' => '1950-01-01', 'barangay_id' => 1]);
         DB::table('senior_illnesses')->insert(['senior_id' => 1, 'illness_name' => 'Diabetes Mellitus', 'treatment_status' => 'Hindi']);
         DB::table('admins')->insert(['id' => 3, 'username' => 'staff1', 'full_name' => 'Maria Staff', 'role' => 'staff']);
+
+        $this->seedServiceSetup();
     }
 
     private function staff()

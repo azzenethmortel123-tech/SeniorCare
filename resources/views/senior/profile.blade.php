@@ -10,6 +10,9 @@
 @php
     $profilePhoto = \App\Models\Senior::profilePhotoPath($senior->id);
     $profilePhotoUrl = $profilePhoto ? \App\Services\SeniorFiles::url($profilePhoto) : null;
+    // An empty detail: "Wala pa · Idagdag" with a link to the edit page, instead of "N/A".
+    $blank = '<span class="sc-blank">' . e(__('None yet')) . ' · <a href="' . e(route('senior.profile.edit')) . '">' . e(__('Add')) . '</a></span>';
+    $show = fn ($value) => filled($value) ? e($value) : $blank;
 @endphp
 
 @section('content')
@@ -25,11 +28,11 @@
         </div>
     @endif
 
-    <section class="sc-card d-flex flex-wrap gap-3 align-items-center">
-        @include('partials.senior_avatar', ['seniorId' => $senior->id, 'name' => $full_name, 'size' => 88])
+    <section class="sc-card sc-profile-hero">
+        @include('partials.senior_avatar', ['seniorId' => $senior->id, 'name' => $full_name, 'size' => 96])
         <div class="flex-grow-1">
-            <h2 class="h5 mb-1">{{ $full_name }}</h2>
-            <div class="d-flex flex-wrap gap-2 align-items-center text-muted">
+            <h2>{{ $full_name }}</h2>
+            <div class="sc-profile-meta">
                 @include('senior.partials.status_badge', ['status' => $senior->status ?? 'Pending'])
                 <span><i class="bi bi-geo-alt"></i> {{ __('Barangay') }} {{ $barangay_name }}</span>
                 <span><i class="bi bi-person-vcard"></i> {{ __('OSCA ID No.') }} {{ ($senior->osca_id_no ?? null) ?: __('None yet') }}</span>
@@ -48,34 +51,33 @@
             <div class="sc-card-head"><h2><i class="bi bi-person"></i> {{ __('Personal Information') }}</h2></div>
             <dl class="sc-dl">
                 <div><dt>{{ __('Full Name') }}</dt><dd>{{ $full_name }}</dd></div>
-                <div><dt>{{ __('Birthdate') }}</dt><dd>{{ $senior->birthdate ? \Carbon\Carbon::parse($senior->birthdate)->format('F d, Y') : 'N/A' }} <span class="text-muted">({{ $senior->age ?? 'N/A' }} {{ __('yrs') }})</span></dd></div>
-                <div><dt>{{ __('Birthplace') }}</dt><dd>{{ $senior->birthplace ?? 'N/A' }}</dd></div>
-                <div><dt>{{ __('Sex') }}</dt><dd>{{ $senior->gender ?? 'N/A' }}</dd></div>
-                <div><dt>{{ __('Civil Status') }}</dt><dd>{{ $senior->civil_status ?? 'N/A' }}</dd></div>
-                <div><dt>{{ __('Spouse Name') }}</dt><dd>{{ $senior->spouse_name ?? 'N/A' }}</dd></div>
+                <div><dt>{{ __('Birthdate') }}</dt><dd>@if(!empty($senior->birthdate)){{ \Carbon\Carbon::parse($senior->birthdate)->format('F d, Y') }} <span class="text-muted">({{ \Carbon\Carbon::parse($senior->birthdate)->age }} {{ __('yrs') }})</span>@else{!! $blank !!}@endif</dd></div>
+                <div><dt>{{ __('Birthplace') }}</dt><dd>{!! $show($senior->birthplace ?? null) !!}</dd></div>
+                <div><dt>{{ __('Sex') }}</dt><dd>{!! $show($senior->gender ?? null) !!}</dd></div>
+                <div><dt>{{ __('Civil Status') }}</dt><dd>{!! $show($senior->civil_status ?? null) !!}</dd></div>
+                @if(filled($senior->spouse_name ?? null) || in_array($senior->civil_status ?? null, ['Married', 'May asawa', 'Married / May Asawa'], true))<div><dt>{{ __('Spouse Name') }}</dt><dd>{!! $show($senior->spouse_name ?? null) !!}</dd></div>@endif
             </dl>
         </section>
 
         <section class="sc-card mb-0">
             <div class="sc-card-head">
                 <h2><i class="bi bi-telephone"></i> {{ __('Contact and Address') }}</h2>
-                <a href="{{ route('senior.profile.edit') }}" class="sc-btn outline small">{{ __('Edit') }}</a>
             </div>
             <dl class="sc-dl">
-                <div><dt>{{ __('Email') }}</dt><dd>{{ $senior->email ?? __('None registered') }}</dd></div>
-                <div><dt>{{ __('Contact Number') }}</dt><dd>{{ $senior->phone ?? 'N/A' }}</dd></div>
+                <div><dt>{{ __('Email') }}</dt><dd>{!! $show($senior->email ?? null) !!}</dd></div>
+                <div><dt>{{ __('Contact Number') }}</dt><dd>{!! $show($senior->phone ?? null) !!}</dd></div>
                 <div><dt>{{ __('Barangay') }}</dt><dd>{{ $barangay_name }}</dd></div>
-                <div><dt>{{ __('Sitio / Zone') }}</dt><dd>{{ $sitio_zone->name ?? 'N/A' }}</dd></div>
+                <div><dt>{{ __('Sitio / Zone') }}</dt><dd>{!! $show($sitio_zone->name ?? null) !!}</dd></div>
             </dl>
         </section>
 
         <section class="sc-card mb-0">
             <div class="sc-card-head"><h2><i class="bi bi-briefcase"></i> {{ __('Socio-Economic Status') }}</h2></div>
             <dl class="sc-dl">
-                <div><dt>{{ __('Education') }}</dt><dd>{{ $senior->education_level ?? 'N/A' }}</dd></div>
-                <div><dt>{{ __('Annual Income') }}</dt><dd>{{ $senior->annual_income ?? 'N/A' }}</dd></div>
+                <div><dt>{{ __('Education') }}</dt><dd>{!! $show($senior->education_level ?? null) !!}</dd></div>
+                <div><dt>{{ __('Annual Income') }}</dt><dd>{!! $show($senior->annual_income ?? null) !!}</dd></div>
                 <div><dt>{{ __('Pension') }}</dt><dd>{{ __(($senior->receives_pension ?? '') === 'Oo' ? 'Yes' : 'No') }}@if(($senior->receives_pension ?? '') === 'Oo' && !empty($senior->pension_source)) <span class="text-muted">({{ $senior->pension_source }})</span>@endif</dd></div>
-                <div><dt>{{ __('Skills') }}</dt><dd>{{ $senior->skills ?? 'N/A' }}</dd></div>
+                <div><dt>{{ __('Skills') }}</dt><dd>{!! $show($senior->skills ?? null) !!}</dd></div>
             </dl>
         </section>
 

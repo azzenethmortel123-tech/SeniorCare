@@ -540,75 +540,7 @@
                 Application status is read-only here for OSCA oversight. The Federation President accepts, rejects, and updates the processing status.
             </div>
 
-            {{-- Services offered by OSCA --}}
-            <div class="content-card">
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                    <div class="card-title mb-0"><i class="bi bi-grid-fill text-success"></i> Services Offered by OSCA</div>
-                    @if($servicesReady ?? false)
-                        <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#addServiceModal"><i class="bi bi-plus-lg me-1"></i>Add service</button>
-                    @endif
-                </div>
-                @unless($servicesReady ?? false)
-                    <div class="alert alert-warning small mb-2">Adding services needs the services SQL to be run on this server first.</div>
-                @endunless
-                @if($errors->hasAny(['title', 'description', 'office', 'requirements']) || collect($errors->keys())->contains(fn ($key) => str_starts_with($key, 'requirements.')))
-                    <div class="alert alert-danger small"><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
-                @endif
-                <div class="table-responsive">
-                    <table class="table custom-table align-middle mb-0 svc-table">
-                        <thead>
-                            <tr><th>Service</th><th>Requirements</th><th>Status</th><th class="text-end"><span class="visually-hidden">Action</span></th></tr>
-                        </thead>
-                        <tbody>
-                            @forelse(($services ?? []) as $service)
-                                <tr>
-                                    <td data-label="Service">
-                                        <div class="fw-semibold">{{ $service->title }}</div>
-                                        <small class="text-muted d-block">{{ $service->office ?? 'OSCA Office' }} · {{ \App\Services\ServiceCatalog::CATEGORIES[\App\Services\ServiceCatalog::placement((string) ($service->slug ?? ''), (array) $service)[0]][0] }}</small>
-                                        @if(!empty($service->form_name) && !empty($service->id))
-                                            <a href="{{ route('services.form', $service->id) }}" class="small d-inline-block mt-1"><i class="bi bi-file-earmark-arrow-down me-1"></i>{{ $service->form_name }}</a>
-                                        @endif
-                                        @if(!empty($service->description))<small class="text-muted d-block">{{ \Illuminate\Support\Str::limit($service->description, 90) }}</small>@endif
-                                    </td>
-                                    <td data-label="Requirements">
-                                        <ul class="svc-reqs">
-                                            @foreach($service->requirements ?? [] as $requirement)
-                                                @php $kind = \App\Services\RequirementDocuments::kindOf($requirement); @endphp
-                                                <li>{{ $requirement }}
-                                                    @if($kind)<span class="svc-kind" title="Taken from the senior's saved documents when available">{{ $kind }}</span>@endif
-                                                </li>
-                                            @endforeach
-                                        </ul>
-                                    </td>
-                                    <td data-label="Status">
-                                        @if(($service->source ?? '') === 'built-in')
-                                            <span class="badge text-bg-light border">Built-in</span>
-                                        @elseif(($service->status ?? 'Active') === 'Active')
-                                            <span class="badge text-bg-success">Open</span>
-                                        @else
-                                            <span class="badge text-bg-secondary">Closed</span>
-                                        @endif
-                                    </td>
-                                    <td class="text-end">
-                                        @if(($service->source ?? '') === 'added')
-                                            @php $open = ($service->status ?? 'Active') === 'Active'; @endphp
-                                            <form method="POST" action="{{ route('admin.services.updateStatus', $service->id) }}" class="d-inline"
-                                                  data-confirm="{{ $open ? 'Close this service? Seniors can no longer apply; existing applications continue.' : 'Open this service for applications again?' }}"
-                                                  data-confirm-ok="{{ $open ? 'Close' : 'Open' }}" data-confirm-tone="{{ $open ? 'danger' : 'success' }}">
-                                                @csrf
-                                                <input type="hidden" name="status" value="{{ $open ? 'Inactive' : 'Active' }}">
-                                                <button type="submit" class="btn btn-sm {{ $open ? 'btn-outline-secondary' : 'btn-outline-success' }}">{{ $open ? 'Close' : 'Open' }}</button>
-                                            </form>
-                                        @endif
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr><td colspan="4" class="text-center text-muted py-4">No services yet.</td></tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+            @include('admin.head.services.setup', ['part' => 'card'])
 
             {{-- Auto-filter applications --}}
             <div class="filter-container">
@@ -785,77 +717,6 @@
     </main>
 </div>
 
-{{-- Application Details Modal --}}
-@if($servicesReady ?? false)
-<div class="modal fade application-modal" id="addServiceModal" tabindex="-1" aria-labelledby="addServiceTitle">
-    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
-        <form method="POST" action="{{ route('admin.services.store') }}" class="modal-content border-0 shadow" id="addServiceForm" enctype="multipart/form-data">
-            @csrf
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold" id="addServiceTitle"><i class="bi bi-plus-square me-2"></i>Add service</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body p-3">
-                <div class="row g-2">
-                    <div class="col-md-8">
-                        <label class="form-label fw-semibold small" for="svcTitle">Service name</label>
-                        <input type="text" id="svcTitle" name="title" class="form-control" maxlength="150" value="{{ old('title') }}" required>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label fw-semibold small" for="svcOffice">Office</label>
-                        <input type="text" id="svcOffice" name="office" class="form-control" maxlength="100" value="{{ old('office', 'OSCA Office') }}">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold small" for="svcCategory">Category</label>
-                        <select id="svcCategory" name="category" class="form-select">
-                            @foreach(\App\Services\ServiceCatalog::CATEGORIES as $key => [$label])
-                                <option value="{{ $key }}" @selected(old('category', 'other') === $key)>{{ $label }}</option>
-                            @endforeach
-                        </select>
-                        <div class="form-text">Seniors see the services grouped by category.</div>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold small" for="svcForm">Downloadable form <span class="text-muted fw-normal">(optional)</span></label>
-                        <input type="file" id="svcForm" name="form" class="form-control" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
-                        <div class="form-text">PDF, Word or picture, up to 10 MB. Seniors can download it, fill it out and upload it when they apply.</div>
-                    </div>
-                </div>
-
-                <div class="d-flex justify-content-between align-items-center mt-3 mb-1">
-                    <span class="form-label fw-semibold small mb-0">Requirements</span>
-                    <button type="button" class="btn btn-sm btn-outline-success" id="addRequirementRow"><i class="bi bi-plus-lg"></i> Requirement</button>
-                </div>
-                <p class="small text-muted mb-2">Choose the kind of document for each one. If the senior already saved that document (e.g. OSCA ID), it is attached for them automatically. "Auto" reads it from the name.</p>
-                <div id="requirementRows" class="svc-req-rows">
-                    @php $oldRequirements = old('requirements', [['label' => '', 'kind' => 'auto', 'required' => '1']]); @endphp
-                    @foreach(array_values($oldRequirements) as $i => $row)
-                        <div class="svc-req-row" data-row>
-                            <input type="text" name="requirements[{{ $i }}][label]" class="form-control form-control-sm" maxlength="255" placeholder="e.g. OSCA ID (photocopy)" value="{{ $row['label'] ?? '' }}" required aria-label="Requirement">
-                            <select name="requirements[{{ $i }}][kind]" class="form-select form-select-sm" aria-label="Kind of document">
-                                <option value="auto" @selected(($row['kind'] ?? 'auto') === 'auto')>Auto</option>
-                                @foreach($documentKinds ?? [] as $kind)
-                                    <option value="{{ $kind }}" @selected(($row['kind'] ?? '') === $kind)>{{ $kind }}</option>
-                                @endforeach
-                                <option value="none" @selected(($row['kind'] ?? '') === 'none')>Other (always upload)</option>
-                            </select>
-                            <label class="svc-req-check"><input type="checkbox" name="requirements[{{ $i }}][required]" value="1" @checked(!empty($row['required']))> Required</label>
-                            <button type="button" class="btn btn-sm btn-outline-danger" data-remove-row aria-label="Remove requirement"><i class="bi bi-x-lg"></i></button>
-                        </div>
-                    @endforeach
-                </div>
-
-                <label class="form-label fw-semibold small mt-3" for="svcDescription">Description</label>
-                <textarea id="svcDescription" name="description" class="form-control" rows="3" maxlength="2000" placeholder="What the service is and who can apply">{{ old('description') }}</textarea>
-            </div>
-            <div class="modal-footer bg-light">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="submit" class="btn btn-success"><i class="bi bi-check2 me-1"></i>Save service</button>
-            </div>
-        </form>
-    </div>
-</div>
-@endif
-
 <div class="modal fade application-modal" id="applicationDetailsModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content border-0 shadow">
@@ -912,42 +773,6 @@
     if (searchInput) searchInput.addEventListener('input', debounceSubmit);
     if (barangayInput) barangayInput.addEventListener('input', debounceSubmit);
 
-    (function () {
-        const rows = document.getElementById('requirementRows');
-        const add = document.getElementById('addRequirementRow');
-        if (!rows || !add) return;
-        let next = rows.querySelectorAll('[data-row]').length;
-        function renumber() {
-            rows.querySelectorAll('[data-row] [data-remove-row]').forEach(button => {
-                button.disabled = rows.querySelectorAll('[data-row]').length === 1;
-            });
-        }
-        add.addEventListener('click', function () {
-            const template = rows.querySelector('[data-row]');
-            const row = template.cloneNode(true);
-            row.querySelectorAll('[name]').forEach(field => {
-                field.name = field.name.replace(/requirements\[\d+\]/, 'requirements[' + next + ']');
-                if (field.type === 'checkbox') field.checked = true;
-                else if (field.tagName === 'SELECT') field.value = 'auto';
-                else field.value = '';
-            });
-            next++;
-            rows.appendChild(row);
-            row.querySelector('input[type="text"]').focus();
-            renumber();
-        });
-        rows.addEventListener('click', function (event) {
-            const remove = event.target.closest('[data-remove-row]');
-            if (!remove || rows.querySelectorAll('[data-row]').length === 1) return;
-            remove.closest('[data-row]').remove();
-            renumber();
-        });
-        renumber();
-        @if($errors->has('title') || collect($errors->keys())->contains(fn ($key) => str_starts_with($key, 'requirements')))
-            new bootstrap.Modal(document.getElementById('addServiceModal')).show();
-        @endif
-    })();
-
     document.getElementById('applicationDetailsModal').addEventListener('show.bs.modal', function (event) {
         const btn = event.relatedTarget;
         const rawDate = btn.getAttribute('data-date');
@@ -970,5 +795,6 @@
         document.getElementById('modal-contact').textContent = btn.getAttribute('data-contact');
     });
 </script>
+@include('admin.head.services.setup', ['part' => 'modals'])
 </body>
 </html>

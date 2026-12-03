@@ -257,7 +257,7 @@
     @include('admin.head.partials.sidebar')
 
     @php
-        $programs = \App\Services\SeniorIncentives::PROGRAMS;
+        $programs = \App\Services\SeniorIncentives::programs();
         $buckets = [
             'pending' => 'To verify', 'verified' => 'Verified', 'endorsed' => 'Endorsed', 'scheduled' => 'Scheduled',
             'available' => 'Can apply, not yet applied', 'ending_soon' => 'Ending soon, not applied', 'upcoming' => 'Can apply early (ECAP)',

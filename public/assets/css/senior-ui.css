@@ -543,3 +543,14 @@ body.sc-nav-open .senior-assistant-widget { display: none; }
 .sc-todo-clear { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border: 1px dashed var(--sc-line); border-radius: 8px; background: #fff; color: var(--sc-muted); }
 .sc-todo-clear i { color: var(--sc-green); font-size: 1.2rem; }
 @media (max-width: 575px) { .sc-todo-item { align-items: start; } .sc-todo-item .sc-btn { grid-column: 1 / -1; width: 100%; justify-content: center; } }
+
+/* ---- Profile: round photo / initials, empty values with an "Add" link ---- */
+.osca-avatar { display: inline-grid; flex: 0 0 auto; place-items: center; border: 3px solid #fff; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--sc-gold, #f4d03f), 0 4px 12px rgba(18, 48, 21, .15); }
+.osca-avatar-initials { background: var(--sc-green, #225026); color: #fff; font-weight: 800; letter-spacing: .02em; }
+.sc-profile-hero { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; }
+.sc-profile-hero h2 { margin: 0 0 6px; font-size: 1.35rem; font-weight: 700; color: var(--sc-ink); }
+.sc-profile-meta { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; color: var(--sc-muted); }
+.sc-blank { color: var(--sc-muted); font-weight: 400; font-style: italic; }
+.sc-blank a { font-style: normal; font-weight: 600; color: var(--sc-green); text-decoration: none; }
+.sc-blank a:hover { text-decoration: underline; }
+@media (max-width: 575px) { .sc-profile-hero { flex-direction: column; text-align: center; } .sc-profile-meta { justify-content: center; } }

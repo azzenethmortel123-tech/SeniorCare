@@ -2316,16 +2316,17 @@ class AdminPortalController extends Controller
 
         public function servicesIndex(Request $request)
     {
-        // Built-in services (config/osca_services.php) and the ones added here (osca_services).
+        // Services the OSCA Head set up (osca_services), shown inside their classification and sub-class.
         $services = collect(\App\Services\ServiceCatalog::all(true))->map(function ($s, $slug) {
             return (object) array_merge($s, ['slug' => $slug]);
         })->values();
         $documentKinds = \App\Services\RequirementDocuments::documentKinds();
         $servicesReady = \App\Services\ServiceCatalog::ready();
+        $setup = \App\Services\ServiceSetupView::build();
 
         $applicationCounts = $this->serviceOutcomeCounts();
         $serviceSummary = [
-            'total' => $services->count(),
+            'total' => $setup['service_count'],
             'pending' => $applicationCounts['pending'],
             'completed' => $applicationCounts['completed'],
             'rejected' => $applicationCounts['rejected'],
@@ -2379,93 +2380,8 @@ class AdminPortalController extends Controller
 
         return view(
             'admin.head.services.index',
-            compact('services', 'applications', 'serviceSummary', 'documentKinds', 'servicesReady')
+            compact('services', 'applications', 'serviceSummary', 'documentKinds', 'servicesReady', 'setup')
         );
-    }
-
-    /**
-     * The OSCA Head adds a service: its name, description and requirements. Each requirement is a row
-     * of osca_service_requirements with the kind of saved document that satisfies it, so seniors who
-     * already have it in their documents do not upload it again.
-     */
-    public function storeService(Request $request)
-    {
-        abort_unless(\App\Services\ServiceCatalog::ready(), 409, 'Run the services SQL first.');
-        $kinds = \App\Services\RequirementDocuments::documentKinds();
-        $data = $request->validate([
-            'title' => 'required|string|max:150',
-            'description' => 'nullable|string|max:2000',
-            'office' => 'nullable|string|max:100',
-            'category' => ['nullable', \Illuminate\Validation\Rule::in(array_keys(\App\Services\ServiceCatalog::CATEGORIES))],
-            'form' => 'nullable|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:10240',
-            'requirements' => 'required|array|min:1|max:20',
-            'requirements.*.label' => 'required|string|max:255',
-            'requirements.*.kind' => ['nullable', \Illuminate\Validation\Rule::in(array_merge(['auto', 'none'], $kinds))],
-            'requirements.*.required' => 'nullable|boolean',
-        ], [
-            'requirements.required' => 'Add at least one requirement.',
-            'requirements.*.label.required' => 'Write the name of each requirement, or remove the empty row.',
-            'form.mimes' => 'The form must be a PDF, Word file or picture.',
-            'form.max' => 'The form can be up to 10 MB.',
-        ]);
-
-        // Optional downloadable form; the senior can download it and upload it filled out.
-        $formColumns = Schema::hasColumn('osca_services', 'form_path');
-        $formPath = $formColumns && $request->hasFile('form')
-            ? $request->file('form')->store(\App\Http\Controllers\ServiceFormController::FOLDER, \App\Http\Controllers\ServiceFormController::DISK)
-            : null;
-
-        $id = DB::transaction(function () use ($data, $formPath, $formColumns, $request) {
-            $row = [
-                'title' => trim($data['title']),
-                'description' => $data['description'] ?? null,
-                'office' => trim((string) ($data['office'] ?? '')) ?: 'OSCA Office',
-                'status' => 'Active',
-                'created_by' => session('admin_id'),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ];
-            if (Schema::hasColumn('osca_services', 'category')) {
-                $row['category'] = $data['category'] ?? 'other';
-            }
-            if ($formColumns && $formPath) {
-                $row['form_path'] = $formPath;
-                $row['form_name'] = mb_substr($request->file('form')->getClientOriginalName(), 0, 150);
-            }
-            $id = DB::table('osca_services')->insertGetId($row);
-
-            $seen = [];
-            foreach (array_values($data['requirements']) as $order => $requirement) {
-                $label = trim($requirement['label']);
-                if (isset($seen[mb_strtolower($label)])) {
-                    continue;
-                }
-                $seen[mb_strtolower($label)] = true;
-                $choice = $requirement['kind'] ?? 'auto';
-                // "Auto" reads the kind from the words (OSCA ID, birth certificate, ...); "none" is always uploaded.
-                $kind = match ($choice) {
-                    'none' => null,
-                    'auto', null, '' => \App\Services\RequirementDocuments::guessKind($label),
-                    default => $choice,
-                };
-                DB::table('osca_service_requirements')->insert([
-                    'service_id' => $id,
-                    'label' => $label,
-                    'document_kind' => $kind,
-                    'is_required' => (bool) ($requirement['required'] ?? false),
-                    'sort_order' => $order,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-            }
-
-            return $id;
-        });
-        \App\Services\ServiceCatalog::flush();
-
-        app(AuditLogService::class)->log('service_created', 'osca_service', $id, trim($data['title']), 'Added a service with ' . count($data['requirements']) . ' requirement(s).');
-
-        return redirect()->route('admin.head.services')->with('success', 'Service added. Seniors can now see it on their Services page.');
     }
 
     /** Opens or closes an added service for new applications. */

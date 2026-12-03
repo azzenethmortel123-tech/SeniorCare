@@ -93,6 +93,8 @@ class SeniorPortalAccessTest extends TestCase
             $table->timestamp('verified_at')->nullable();
             $table->timestamps();
         });
+
+        $this->seedServiceSetup();
     }
 
     public function test_public_senior_pages_load(): void

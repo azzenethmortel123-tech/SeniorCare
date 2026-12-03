@@ -12,7 +12,7 @@ class AdminIncentiveController extends Controller
 {
     public function index(Request $request)
     {
-        $program = isset(SeniorIncentives::PROGRAMS[$request->input('program')]) ? $request->input('program') : null;
+        $program = isset(SeniorIncentives::programs()[$request->input('program')]) ? $request->input('program') : null;
         $all = SeniorIncentives::report([
             'program' => $program,
             'barangay_id' => $request->input('barangay'),
@@ -41,9 +41,9 @@ class AdminIncentiveController extends Controller
                     return $batch;
                 })
             : collect();
-        $verifiedCounts = collect(SeniorIncentives::PROGRAMS)->map(fn ($rules) => DB::table('service_applications')
+        $verifiedCounts = collect(SeniorIncentives::programs())->map(fn ($rules) => DB::table('service_applications')
             ->where('service_slug', 'like', $rules['prefix'] . '%')->where('step_status', SeniorIncentives::VERIFIED)->count());
-        $endorsedCounts = collect(SeniorIncentives::PROGRAMS)->map(fn ($rules) => DB::table('service_applications')
+        $endorsedCounts = collect(SeniorIncentives::programs())->map(fn ($rules) => DB::table('service_applications')
             ->where('service_slug', 'like', $rules['prefix'] . '%')->where('step_status', SeniorIncentives::ENDORSED)->count());
         $quarter = SeniorIncentives::quarterLabel();
 
@@ -75,7 +75,7 @@ class AdminIncentiveController extends Controller
 
     public function endorse(Request $request)
     {
-        $data = $request->validate(['program' => ['required', Rule::in(array_keys(SeniorIncentives::PROGRAMS))]]);
+        $data = $request->validate(['program' => ['required', Rule::in(array_keys(SeniorIncentives::programs()))]]);
         abort_unless(SeniorIncentives::ready(), 409, 'Run the incentive payout SQL first.');
 
         $count = SeniorIncentives::endorse($data['program']);
@@ -90,7 +90,7 @@ class AdminIncentiveController extends Controller
     {
         abort_unless(SeniorIncentives::ready(), 409, 'Run the incentive payout SQL first.');
         $data = $request->validate([
-            'program' => ['required', Rule::in(array_keys(SeniorIncentives::PROGRAMS))],
+            'program' => ['required', Rule::in(array_keys(SeniorIncentives::programs()))],
             'title' => 'required|string|max:150',
             'payout_date' => 'required|date|after_or_equal:tomorrow',
             'payout_time' => 'nullable|string|max:40',
@@ -123,7 +123,7 @@ class AdminIncentiveController extends Controller
 
     public function recordPastClaim(Request $request, int $senior)
     {
-        $data = $request->validate(['program' => ['required', Rule::in(array_keys(SeniorIncentives::PROGRAMS))]]);
+        $data = $request->validate(['program' => ['required', Rule::in(array_keys(SeniorIncentives::programs()))]]);
         $record = DB::table('seniors')->where('id', $senior)->first();
         $milestone = SeniorIncentives::claimableIn($data['program'], $record);
         if (!$milestone) {
@@ -146,7 +146,7 @@ class AdminIncentiveController extends Controller
         abort_if($request->filled('batch') && !$batch, 404);
 
         $program = $batch->program ?? $request->input('program');
-        abort_unless(isset(SeniorIncentives::PROGRAMS[$program]), 404);
+        abort_unless(isset(SeniorIncentives::programs()[$program]), 404);
         $period = $batch ? null : ($request->input('period') ?: SeniorIncentives::quarterLabel());
 
         $rows = SeniorIncentives::listRows(['program' => $program, 'period' => $period, 'batch_id' => $batch->id ?? null]);

@@ -6,53 +6,39 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * The OSCA services seniors can apply for: the built-in ones (config/osca_services.php) and the
- * ones the OSCA Head adds (osca_services + osca_service_requirements). Incentives are separate
- * (SeniorIncentives). Added services use the slug "service-{id}".
+ * The OSCA services seniors can apply for, all from the database, in three levels:
+ * classification (service_classifications) > sub-class (service_subclasses) > service (osca_services).
+ * Nothing is written in the code. Age incentives are osca_services too (service_type "age_incentive");
+ * SeniorIncentives handles their brackets and claims, so all() lists only the other services.
+ * A service's slug is its "slug" column when set (kept for older applications), else "service-{id}".
  */
 class ServiceCatalog
 {
     public const SLUG_PREFIX = 'service-';
 
-    /** Groups on the senior Services page and in the Head's Add service form: key => [label, icon]. */
-    public const CATEGORIES = [
-        'cash' => ['Cash Incentives & Benefits', 'bi-cash-coin'],
-        'financial' => ['Financial Assistance', 'bi-wallet2'],
-        'ids' => ['IDs & Certificates', 'bi-person-vcard'],
-        'health' => ['Health & Medical', 'bi-heart-pulse'],
-        'other' => ['Other Services', 'bi-grid'],
+    public const TYPE_STANDARD = 'standard';
+    public const TYPE_AGE_INCENTIVE = 'age_incentive';
+
+    /** Names offered when the OSCA Head adds a classification (any other name can be typed). */
+    public const SUGGESTED_CLASSIFICATIONS = [
+        'Cash Incentives & Benefits' => 'bi-cash-coin',
+        'Financial Assistance' => 'bi-wallet2',
+        'IDs & Certificates' => 'bi-person-vcard',
+        'Health & Medical' => 'bi-heart-pulse',
+        'Burial Assistance' => 'bi-flower1',
+        'Livelihood & Training' => 'bi-tools',
+        'Social Pension' => 'bi-bank',
+        'Other Services' => 'bi-grid',
+    ];
+
+    /** Icons the Head can pick for a classification. */
+    public const ICONS = [
+        'bi-cash-coin', 'bi-wallet2', 'bi-person-vcard', 'bi-heart-pulse', 'bi-flower1', 'bi-tools',
+        'bi-bank', 'bi-gift', 'bi-house-heart', 'bi-capsule', 'bi-people', 'bi-grid',
     ];
 
     /** Requirement added when a service has a downloadable form; "kung" makes it optional. */
     public const FORM_REQUIREMENT = 'Nasagutang form ng serbisyo, kung na-download mo ito';
-
-    /**
-     * Category and sub-group of a service on the senior page. Incentives go under Cash, grouped by
-     * program (Provincial, Municipal, National ECAP); others under their category, grouped by office.
-     *
-     * @return array{0: string, 1: string} [category key, sub-group label]
-     */
-    public static function placement(string $slug, array $service): array
-    {
-        foreach (SeniorIncentives::PROGRAMS as $program) {
-            if (str_starts_with($slug, $program['prefix'])) {
-                return ['cash', $program['label']];
-            }
-        }
-        $category = $service['category'] ?? null;
-        if (!isset(self::CATEGORIES[$category])) {
-            $words = mb_strtolower(($service['title'] ?? '') . ' ' . ($service['description'] ?? ''));
-            $category = match (true) {
-                (bool) preg_match('/incentive|pension|cash|insentibo/u', $words) => 'cash',
-                (bool) preg_match('/\bid\b|certificate|certification|sertipiko/u', $words) => 'ids',
-                (bool) preg_match('/medical|medicine|health|hospital|gamot|check-?up|kalusugan/u', $words) => 'health',
-                (bool) preg_match('/burial|financial|assistance|aid|ayuda|tulong/u', $words) => 'financial',
-                default => 'other',
-            };
-        }
-
-        return [$category, $service['office'] ?? 'OSCA Office'];
-    }
 
     /** Cached per request in the container, so a new request (or test) reads fresh rows. */
     private static function memo(string $key, callable $build): array
@@ -70,49 +56,131 @@ class ServiceCatalog
         return Schema::hasTable('osca_services') && Schema::hasTable('osca_service_requirements');
     }
 
-    /** slug => [title, description, office, requirements (labels), source, id, status]; active ones only unless $all. */
+    /** True once the classification tables exist (run infinityfree_service_classes.sql on the host). */
+    public static function classesReady(): bool
+    {
+        return self::ready() && Schema::hasTable('service_classifications') && Schema::hasTable('service_subclasses')
+            && Schema::hasColumn('osca_services', 'subclass_id');
+    }
+
+    public static function slugFor(object $row): string
+    {
+        return filled($row->slug ?? null) ? $row->slug : self::SLUG_PREFIX . $row->id;
+    }
+
+    /**
+     * Classifications with their sub-classes, in order: id => [id, name, icon, description, active, subclasses].
+     * Hidden ones are left out unless $all.
+     */
+    public static function classifications(bool $all = false): array
+    {
+        $tree = self::memo('tree', function () {
+            if (!self::classesReady()) {
+                return [];
+            }
+            $subclasses = DB::table('service_subclasses')->orderBy('sort_order')->orderBy('name')->get()->groupBy('classification_id');
+            $tree = [];
+            foreach (DB::table('service_classifications')->orderBy('sort_order')->orderBy('name')->get() as $class) {
+                $tree[$class->id] = [
+                    'id' => (int) $class->id,
+                    'name' => $class->name,
+                    'icon' => $class->icon ?: 'bi-grid',
+                    'description' => $class->description,
+                    'active' => (bool) $class->is_active,
+                    'subclasses' => collect($subclasses->get($class->id, []))->mapWithKeys(fn ($sub) => [(int) $sub->id => [
+                        'id' => (int) $sub->id,
+                        'name' => $sub->name,
+                        'agency' => $sub->agency,
+                        'description' => $sub->description,
+                        'active' => (bool) $sub->is_active,
+                    ]])->all(),
+                ];
+            }
+
+            return $tree;
+        });
+        if ($all) {
+            return $tree;
+        }
+
+        return collect($tree)->filter(fn ($class) => $class['active'])
+            ->map(fn ($class) => ['subclasses' => array_filter($class['subclasses'], fn ($sub) => $sub['active'])] + $class)
+            ->all();
+    }
+
+    /** [classification, sub-class] of a sub-class id, or [null, null]. */
+    public static function locate(?int $subclassId): array
+    {
+        foreach (self::classifications(true) as $class) {
+            if ($subclassId && isset($class['subclasses'][$subclassId])) {
+                return [$class, $class['subclasses'][$subclassId]];
+            }
+        }
+
+        return [null, null];
+    }
+
+    /**
+     * slug => service, for every service except the age incentives: title, description, office,
+     * classification_id/classification, subclass_id/subclass, form_name, requirements (labels),
+     * requirement_rows, id, status. Only the ones seniors can see unless $all.
+     */
     public static function all(bool $all = false): array
     {
         $services = self::memo('all', function () {
-            $services = [];
-            foreach ((array) config('osca_services', []) as $slug => $service) {
-                $services[$slug] = $service + ['source' => 'built-in', 'id' => null, 'status' => 'Active'];
+            if (!self::ready()) {
+                return [];
             }
-
-            if (self::ready()) {
-                $rows = DB::table('osca_services')->orderBy('title')->get();
-                $requirements = DB::table('osca_service_requirements')
-                    ->whereIn('service_id', $rows->pluck('id'))
-                    ->orderBy('sort_order')
-                    ->orderBy('id')
-                    ->get()
-                    ->groupBy('service_id');
-                foreach ($rows as $row) {
-                    $labels = collect($requirements->get($row->id, []))->pluck('label')->all();
-                    $form = filled($row->form_path ?? null);
-                    // A downloadable form adds an optional requirement: upload it filled out.
-                    if ($form && !in_array(self::FORM_REQUIREMENT, $labels, true)) {
-                        $labels[] = self::FORM_REQUIREMENT;
-                    }
-                    $services[self::SLUG_PREFIX . $row->id] = [
-                        'title' => $row->title,
-                        'description' => (string) $row->description,
-                        'office' => $row->office ?: 'OSCA Office',
-                        'category' => $row->category ?? null,
-                        'form_name' => $form ? ($row->form_name ?: basename($row->form_path)) : null,
-                        'requirements' => $labels,
-                        'requirement_rows' => collect($requirements->get($row->id, []))->values()->all(),
-                        'source' => 'added',
-                        'id' => (int) $row->id,
-                        'status' => $row->status,
-                    ];
+            $hasType = Schema::hasColumn('osca_services', 'service_type');
+            $rows = DB::table('osca_services')
+                ->when($hasType, fn ($q) => $q->where(fn ($w) => $w->whereNull('service_type')->orWhere('service_type', '!=', self::TYPE_AGE_INCENTIVE)))
+                ->orderBy('title')
+                ->get();
+            $requirements = DB::table('osca_service_requirements')
+                ->whereIn('service_id', $rows->pluck('id'))
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get()
+                ->groupBy('service_id');
+            $services = [];
+            foreach ($rows as $row) {
+                $reqRows = collect($requirements->get($row->id, []))->values();
+                $labels = $reqRows->pluck('label')->all();
+                $form = filled($row->form_path ?? null);
+                // A downloadable form adds an optional requirement: upload it filled out.
+                if ($form && !in_array(self::FORM_REQUIREMENT, $labels, true)) {
+                    $labels[] = self::FORM_REQUIREMENT;
                 }
+                [$class, $sub] = self::locate(isset($row->subclass_id) ? (int) $row->subclass_id : null);
+                $services[self::slugFor($row)] = [
+                    'title' => $row->title,
+                    'description' => (string) $row->description,
+                    'office' => $row->office ?: 'OSCA Office',
+                    'location' => $row->location ?? null,
+                    'classification_id' => $class['id'] ?? null,
+                    'classification' => $class['name'] ?? null,
+                    'subclass_id' => $sub['id'] ?? null,
+                    'subclass' => $sub['name'] ?? null,
+                    'form_name' => $form ? ($row->form_name ?: basename($row->form_path)) : null,
+                    'age_rule' => $row->age_rule ?? 'all',
+                    'age_from' => $row->age_from ?? null,
+                    'age_to' => $row->age_to ?? null,
+                    'specific_ages' => $row->specific_ages ?? null,
+                    'age_label' => self::ageLabel($row),
+                    'requirements' => $labels,
+                    'requirement_rows' => $reqRows->all(),
+                    'source' => 'added',
+                    'id' => (int) $row->id,
+                    'status' => $row->status,
+                    // Seniors see it only while its classification and sub-class are shown too.
+                    'visible' => $row->status === 'Active' && (!$class || ($class['active'] && $sub['active'])),
+                ];
             }
 
             return $services;
         });
 
-        return $all ? $services : array_filter($services, fn ($service) => ($service['status'] ?? 'Active') === 'Active');
+        return $all ? $services : array_filter($services, fn ($service) => $service['visible']);
     }
 
     public static function find(?string $slug): ?array
@@ -121,7 +189,7 @@ class ServiceCatalog
     }
 
     /**
-     * What the Head chose for each requirement of an added service: label => [kind, required].
+     * What the Head chose for each requirement: label => [kind, required, copy_type, copies].
      * RequirementDocuments uses it before guessing from the words of the label.
      */
     public static function requirementMeta(): array
@@ -129,8 +197,14 @@ class ServiceCatalog
         return self::memo('meta', function () {
             $meta = [];
             if (self::ready()) {
-                foreach (DB::table('osca_service_requirements')->get(['label', 'document_kind', 'is_required']) as $row) {
-                    $meta[trim($row->label)] = ['kind' => $row->document_kind ?: null, 'required' => (bool) $row->is_required];
+                $hasCopy = Schema::hasColumn('osca_service_requirements', 'copy_type');
+                foreach (DB::table('osca_service_requirements')->get() as $row) {
+                    $meta[trim($row->label)] = [
+                        'kind' => $row->document_kind ?: null,
+                        'required' => (bool) $row->is_required,
+                        'copy_type' => $hasCopy ? ($row->copy_type ?: 'photocopy') : null,
+                        'copies' => $hasCopy ? max(1, (int) $row->copies) : 1,
+                    ];
                 }
             }
 
@@ -138,9 +212,46 @@ class ServiceCatalog
         });
     }
 
+    /** Who can apply by age, in words: "All ages", "80, 85", "70-79". */
+    public static function ageLabel($row): string
+    {
+        $row = (object) $row;
+
+        return match ($row->age_rule ?? 'all') {
+            'specific' => (string) ($row->specific_ages ?? ''),
+            'range' => ($row->age_from ?? '?') . '-' . ($row->age_to ?? '?'),
+            'brackets' => 'By age bracket',
+            default => 'All ages',
+        };
+    }
+
+    /** "photocopy, 2 kopya" / "original" for a requirement row, or null. */
+    public static function copyNote($row): ?string
+    {
+        $row = (object) $row;
+        if (empty($row->copy_type)) {
+            return null;
+        }
+        $copies = max(1, (int) ($row->copies ?? 1));
+
+        return $row->copy_type === 'original'
+            ? 'original' . ($copies > 1 ? ", {$copies} kopya" : '')
+            : 'photocopy' . ($copies > 1 ? ", {$copies} kopya" : '');
+    }
+
+    /** Requirements whose original paper has to be brought to the office. */
+    public static function originalsOf(array $requirementRows): array
+    {
+        return collect($requirementRows)->map(fn ($row) => (object) $row)
+            ->filter(fn ($row) => ($row->copy_type ?? null) === 'original')
+            ->pluck('label')->values()->all();
+    }
+
     public static function flush(): void
     {
-        app()->forgetInstance(self::class . '.all');
-        app()->forgetInstance(self::class . '.meta');
+        foreach (['all', 'meta', 'tree'] as $key) {
+            app()->forgetInstance(self::class . '.' . $key);
+        }
+        SeniorIncentives::flush();
     }
 }

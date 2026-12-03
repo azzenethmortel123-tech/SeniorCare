@@ -15,4 +15,21 @@ abstract class TestCase extends BaseTestCase
         \Illuminate\Support\Facades\Storage::fake(\App\Services\SeniorFiles::DISK);
         \Illuminate\Support\Facades\Storage::fake('public');
     }
+
+    /**
+     * Services live only in the database: builds the service tables on the test connection and fills
+     * them like the migrations do (classifications, the Provincial, Municipal and ECAP incentives with
+     * their brackets, ID Replacement).
+     */
+    protected function seedServiceSetup(): void
+    {
+        foreach ([
+            '2026_11_30_000001_create_osca_services_tables.php',
+            '2026_12_03_000001_add_category_and_form_to_osca_services.php',
+            '2026_12_04_000001_create_service_classifications_and_incentive_services.php',
+        ] as $file) {
+            (require database_path('migrations/' . $file))->up();
+        }
+        \App\Services\ServiceCatalog::flush();
+    }
 }

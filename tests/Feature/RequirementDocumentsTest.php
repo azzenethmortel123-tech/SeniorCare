@@ -98,6 +98,8 @@ class RequirementDocumentsTest extends TestCase
         });
         DB::table('barangays')->insert([['id' => 1, 'name' => 'Poblacion'], ['id' => 2, 'name' => 'Manihala']]);
         DB::table('barangay_admin_accounts')->insert([['id' => 21, 'barangay_id' => 1], ['id' => 22, 'barangay_id' => 2]]);
+
+        $this->seedServiceSetup();
     }
 
     private function senior(int $age): object
