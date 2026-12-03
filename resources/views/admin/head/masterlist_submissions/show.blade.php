@@ -22,7 +22,7 @@
                 <button class="btn btn-light d-lg-none border" id="sidebarToggle" type="button" aria-label="Open navigation"><i class="bi bi-list"></i></button>
                 <div>
                     <h1>Masterlist Submission</h1>
-                    <p>{{ $submission->reference_no }} · monitoring lamang; ang LGU ang magtatala ng acknowledgment.</p>
+                    <p>{{ $submission->reference_no }} · monitoring only; the LGU records the acknowledgment.</p>
                 </div>
             </div>
             <div id="headBellWrap">@include('partials.admin_notification_bell')</div>

@@ -309,7 +309,7 @@
                     <div class="stat-mini-icon" style="background:#e9fff1; color:#0f766e;"><i class="bi bi-check-circle-fill"></i></div>
                     <div>
                         <div class="stat-mini-value">{{ $stats['total_claimed'] ?? 0 }}</div>
-                        <div class="stat-mini-label">Na-claim Na</div>
+                        <div class="stat-mini-label">Claimed</div>
                     </div>
                 </div>
             </div>
@@ -318,7 +318,7 @@
                     <div class="stat-mini-icon" style="background:#eef2ff; color:#475569;"><i class="bi bi-archive-fill"></i></div>
                     <div>
                         <div class="stat-mini-value">{{ $stats['archived'] ?? 0 }}</div>
-                        <div class="stat-mini-label">Naka-archive</div>
+                        <div class="stat-mini-label">Archived</div>
                     </div>
                 </div>
             </div>
@@ -331,13 +331,13 @@
                         <label class="filter-label">Search Release Title</label>
                         <div class="input-group">
                             <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
-                            <input type="text" name="search" value="{{ request('search') }}" class="form-control border-start-0 ps-0" placeholder="Pamagat ng release..." autocomplete="off">
+                            <input type="text" name="search" value="{{ request('search') }}" class="form-control border-start-0 ps-0" placeholder="Release title..." autocomplete="off">
                         </div>
                     </div>
                     <div class="col-md-5">
                         <label class="filter-label">Barangay Scope</label>
                         <select name="barangay" class="form-select">
-                            <option value="">All Barangays (Lahat)</option>
+                            <option value="">All Barangays</option>
                             @foreach($barangays as $b)
                                 <option value="{{ $b->name }}" {{ request('barangay') == $b->name ? 'selected' : '' }}>{{ $b->name }}</option>
                             @endforeach
@@ -374,7 +374,7 @@
                             <th>Saklaw (Barangay)</th>
                             <th>Date Released</th>
                             <th class="text-center">Eligible</th>
-                            <th class="text-center">Na-claim</th>
+                            <th class="text-center">Claimed</th>
                             <th class="text-center">Action</th>
                         </tr>
                     </thead>
@@ -403,7 +403,7 @@
                             <tr>
                                 <td colspan="7" class="text-center text-muted py-5">
                                     <i class="bi bi-cash-stack fs-1 d-block mb-2 text-secondary" style="opacity: 0.5;"></i>
-                                    Walang nakitang allowance release.
+                                    No allowance release found.
                                 </td>
                             </tr>
                         @endforelse

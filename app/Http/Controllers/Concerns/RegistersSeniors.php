@@ -50,7 +50,7 @@ trait RegistersSeniors
             'last_name'        => 'required|string|max:255',
             'first_name'       => 'required|string|max:255',
             'middle_name'      => 'nullable|string|max:255',
-            'birthdate'        => 'required|date_format:Y-m-d|before_or_equal:today',
+            'birthdate'        => 'required|date_format:Y-m-d|after:1900-01-01|before_or_equal:today',
             'birthplace'       => 'required|string|max:255',
             'gender'           => ['required', Rule::in(['Male', 'Female', 'Lalaki', 'Babae'])],
             'civil_status'     => ['required', Rule::in([
@@ -65,8 +65,8 @@ trait RegistersSeniors
             'sss_gsis_pvao'    => 'required|in:Yes,No',
             'is_pwd'           => 'nullable|boolean',
             'remarks'          => 'nullable|string|max:255',
-            'weight_kg'        => 'required|numeric|min:1',
-            'height_in'        => 'required|numeric|min:1',
+            'weight_kg'        => 'required|numeric|min:1|max:300',
+            'height_in'        => 'required|numeric|min:1|max:100',
             'sitio_zone_id'    => 'required|exists:sitio_zones,id',
             'address_line'     => 'nullable|string|max:255',
             'annual_income'    => 'required|string',
@@ -86,13 +86,8 @@ trait RegistersSeniors
             'valid_id_document'=> 'required|file|mimes:pdf,jpg,jpeg,png|max:3072',
         ];
 
-        // Kind of valid ID and its back: a card has two sides, unless the front is a PDF holding both.
-        $docs = \App\Services\RequirementDocuments::class;
-        $frontId = $request->file('valid_id_document');
-        $needsIdBack = $docs::hasBack('Valid ID', (string) $request->input('valid_id_type'))
-            && !($frontId instanceof \Illuminate\Http\UploadedFile && $docs::isPdf($frontId));
-        $rules['valid_id_type'] = ['required', Rule::in($docs::registrationIdTypes())];
-        $rules['valid_id_back'] = [$needsIdBack ? 'required' : 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:3072'];
+        // Kind of valid ID, its back, and a second ID when the first is a secondary one.
+        $rules = array_merge($rules, \App\Services\RequirementDocuments::validIdRules($request));
 
         // Data Privacy consent and mobility, once the columns exist (hosts without artisan add them by SQL).
         if (Schema::hasColumn('seniors', 'privacy_consent_at')) {
@@ -112,8 +107,11 @@ trait RegistersSeniors
             $rules['address_line'] = 'required|string|max:255';
         }
         $chosenBarangay = $forcedBarangayId ?? $request->input('barangay_id');
+        // The sitio has to be one of the chosen barangay's sitios.
+        $sitioInBarangay = Rule::exists('sitio_zones', 'id')->where(fn ($q) => $q->where('barangay_id', $chosenBarangay));
+        $rules['sitio_zone_id'] = ['required', $sitioInBarangay];
         if ($chosenBarangay && !DB::table('sitio_zones')->where('barangay_id', $chosenBarangay)->exists()) {
-            $rules['sitio_zone_id'] = 'nullable|exists:sitio_zones,id';
+            $rules['sitio_zone_id'] = ['nullable', $sitioInBarangay];
         }
 
         // Admin portals use the same form as senior self-registration, so the
@@ -145,7 +143,15 @@ trait RegistersSeniors
         }
 
         if ($request->has_osca_id == '1') {
-            $rules['osca_id_no'] = 'required|string|max:255';
+            // OSCA ID: numbers only, and not already used by another record.
+            $request->merge(['osca_id_no' => preg_replace('/\s+/', '', (string) $request->input('osca_id_no'))]);
+            $rules['osca_id_no'] = ['required', 'string', 'max:30', 'regex:/^[0-9]+$/',
+                function (string $attribute, $value, \Closure $fail) {
+                    $normalized = strtoupper(preg_replace('/[^a-z0-9]/i', '', (string) $value));
+                    if ($normalized !== '' && Senior::query()->where('osca_id_normalized', $normalized)->exists()) {
+                        $fail('This OSCA ID is already used by another senior record.');
+                    }
+                }];
         }
 
         // Transfer from another town: a new applicant here. The old OSCA ID, if they still have it, is only recorded.
@@ -159,14 +165,16 @@ trait RegistersSeniors
             'username.unique' => 'This username is already registered. Please choose another username.',
             'email.unique' => 'This email address is already registered. Please use another email address.',
             'birthdate.before_or_equal' => 'The birthday cannot be in the future.',
+            'birthdate.after' => 'Please check the year of the birthday.',
+            'osca_id_no.regex' => 'The OSCA ID must contain numbers only.',
+            'sitio_zone_id.exists' => 'Choose a sitio / zone of the selected barangay.',
             'course_taken.required' => 'Please enter the course/program or highest year/grade completed.',
             'vocational.required' => 'Please enter the vocational/technical course.',
             'spouse_name.required' => 'Please enter the spouse name for a married applicant.',
             'pension_source.required' => 'Please select the pension source.',
             'address_line.required' => 'Ilagay ang iyong street, purok o house number.',
             'transferred_from.required' => 'Ilagay kung saang bayan o lungsod ka galing.',
-            'valid_id_type.required' => 'Piliin kung anong klase ng valid ID ang in-upload.',
-            'valid_id_back.required' => 'Kailangan din ang likod ng valid ID (back).',
+        ] + \App\Services\RequirementDocuments::validIdMessages() + [
             'privacy_consent.accepted' => 'Kailangan ang pahintulot sa Data Privacy para maiproseso ang registration.',
             'mobility_status.required' => 'Piliin ang kalagayan sa paglalakad.',
             'receives_pension.required' => 'Pakisagot kung tumatanggap ng pension (Oo o Hindi).',
@@ -318,18 +326,13 @@ trait RegistersSeniors
             ]);
         }
 
-        // Saved as "Valid ID - <kind>" (and its back), so My Documents reuses it when the senior applies.
-        $idDocType = 'Valid ID' . ($request->filled('valid_id_type')
-            ? \App\Services\RequirementDocuments::SUBTYPE_SEPARATOR . $request->input('valid_id_type')
-            : '');
-        foreach (['valid_id_document' => $idDocType, 'valid_id_back' => $idDocType . \App\Services\RequirementDocuments::BACK_SUFFIX] as $field => $docType) {
-            if ($request->hasFile($field)) {
-                $senior->documents()->create([
-                    'doc_type'    => $docType,
-                    'file_path'   => \App\Services\SeniorFiles::store($request->file($field), 'documents/valid_ids'),
-                    'uploaded_at' => now(),
-                ]);
-            }
+        // Saved as "Valid ID - <kind>" (and backs, and a second secondary ID), so My Documents reuses them.
+        foreach (\App\Services\RequirementDocuments::validIdUploads($request) as $field => $docType) {
+            $senior->documents()->create([
+                'doc_type'    => $docType,
+                'file_path'   => \App\Services\SeniorFiles::store($request->file($field), 'documents/valid_ids'),
+                'uploaded_at' => now(),
+            ]);
         }
 
 

@@ -13,29 +13,29 @@
 <div class="reg-choice-grid">
     <a href="{{ route($chooseRoute, ['type' => 'new']) }}" class="reg-choice">
         <span class="reg-choice-icon"><i class="bi bi-person-plus-fill"></i></span>
-        <h3>Bagong OSCA member</h3>
-        <p>Walang OSCA ID pa. Bibigyan ng OSCA ID pagka-approve.</p>
+        <h3>New OSCA member</h3>
+        <p>No OSCA ID yet. An OSCA ID is issued once approved.</p>
     </a>
     <a href="{{ route($chooseRoute, ['type' => 'transfer']) }}" class="reg-choice">
         <span class="reg-choice-icon"><i class="bi bi-arrow-left-right"></i></span>
         <h3>Transfer</h3>
-        <p>Lumipat sa Bansud mula sa ibang bayan. Ituturing na bagong applicant at bibigyan ng bagong OSCA ID; kukunin ang lumang ID.</p>
+        <p>Moved to Bansud from another town. Treated as a new applicant and given a new OSCA ID; the old ID is collected.</p>
     </a>
     @if(!empty($bulkImportUrl))
         <div class="reg-choice">
             <span class="reg-choice-icon"><i class="bi bi-person-vcard-fill"></i></span>
-            <h3>May record na sa OSCA</h3>
-            <p>Nasa OSCA na at may OSCA ID, pero wala pa sa system.</p>
+            <h3>Already has an OSCA record</h3>
+            <p>Already with OSCA and has an OSCA ID, but not yet in the system.</p>
             <div class="reg-choice-links">
-                <a href="{{ route($chooseRoute, ['type' => 'existing']) }}" class="btn btn-sm btn-outline-success"><i class="bi bi-person"></i> Isa-isang record</a>
+                <a href="{{ route($chooseRoute, ['type' => 'existing']) }}" class="btn btn-sm btn-outline-success"><i class="bi bi-person"></i> One record</a>
                 <a href="{{ $bulkImportUrl }}" class="btn btn-sm btn-success"><i class="bi bi-upload"></i> Bulk import</a>
             </div>
         </div>
     @else
         <div class="reg-choice" style="background:#f8fafc;">
             <span class="reg-choice-icon"><i class="bi bi-person-vcard-fill"></i></span>
-            <h3>May record na sa OSCA</h3>
-            <p>Ang mga may OSCA ID na pero wala pa sa system ay idinadagdag ng OSCA Encoder (isa-isa o bulk import).</p>
+            <h3>Already has an OSCA record</h3>
+            <p>Seniors who already have an OSCA ID but are not yet in the system are added by the OSCA Encoder (one at a time or by bulk import).</p>
         </div>
     @endif
 </div>

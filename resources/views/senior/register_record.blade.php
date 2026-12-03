@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>May Record sa OSCA - SeniorCare</title>
+    <title>Existing OSCA Record - SeniorCare</title>
     <link rel="icon" type="image/png" href="/assets/img/osca-logo.png">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
@@ -24,7 +24,7 @@
                 <a href="{{ route('senior.register', [], false) }}"><i class="bi bi-arrow-left me-1"></i>Bumalik</a>
                 <a href="{{ route('senior.login.form', [], false) }}"><i class="bi bi-box-arrow-in-right me-1"></i>Sign in</a>
             </div>
-            <h2>May record na ako sa OSCA</h2>
+            <h2>Existing OSCA Record</h2>
             <p class="rc-intro">Ilagay ang OSCA ID at petsa ng kapanganakan para mahanap ang iyong record.</p>
 
             <form method="POST" action="{{ route('senior.register.record.find', [], false) }}" class="rc-box">

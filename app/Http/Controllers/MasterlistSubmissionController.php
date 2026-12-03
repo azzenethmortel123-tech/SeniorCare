@@ -167,10 +167,10 @@ class MasterlistSubmissionController extends Controller
             'reviewed_at' => now(),
         ]);
 
-        $label = $data['status'] === 'acknowledged' ? 'tinanggap (acknowledged)' : 'ibinalik para sa pagwawasto';
-        $message = "Ang masterlist {$submission->reference_no} ay {$label} ng LGU." . (!empty($data['lgu_remarks']) ? " Remarks: {$data['lgu_remarks']}" : '');
-        Notification::notifyAdminsForRole('encoder', 'masterlist_reviewed', 'Update sa masterlist submission', $message, route('admin.encoder.masterlists.show', $submission->id));
-        Notification::notifyAdminsForRole('head_admin', 'masterlist_reviewed', 'Update sa masterlist submission', $message, route('admin.head.masterlists.show', $submission->id));
+        $label = $data['status'] === 'acknowledged' ? 'acknowledged' : 'returned for correction';
+        $message = "Masterlist {$submission->reference_no} was {$label} by the LGU." . (!empty($data['lgu_remarks']) ? " Remarks: {$data['lgu_remarks']}" : '');
+        Notification::notifyAdminsForRole('encoder', 'masterlist_reviewed', 'Masterlist submission update', $message, route('admin.encoder.masterlists.show', $submission->id));
+        Notification::notifyAdminsForRole('head_admin', 'masterlist_reviewed', 'Masterlist submission update', $message, route('admin.head.masterlists.show', $submission->id));
 
         return back()->with('success', 'Masterlist status updated.');
     }

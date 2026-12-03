@@ -251,7 +251,7 @@
                     @empty
                         <tr>
                             <td colspan="7" class="text-center text-muted py-4">
-                                Walang naka-archive na tugma sa filter na ito.
+                                No archived records match this filter.
                             </td>
                         </tr>
                     @endforelse

@@ -63,7 +63,7 @@
                 <small class="text-muted">Monitor and create admin accounts per role</small>
             </div>
             <a href="{{ route('admin.head.accounts.create') }}" class="btn fw-bold" style="background: var(--primary-green); color:#fff;">
-                <i class="bi bi-person-plus-fill me-1"></i> Bagong Account
+                <i class="bi bi-person-plus-fill me-1"></i> New Account
             </a>
         </header>
 
@@ -113,7 +113,7 @@
                     <div class="col-md-4">
                         <div class="filter-label">Role</div>
                         <select name="role" class="form-select">
-                            <option value="">Lahat</option>
+                            <option value="">All</option>
                             <option value="head_admin" {{ request('role') == 'head_admin' ? 'selected' : '' }}>Head Admin</option>
                             <option value="encoder" {{ request('role') == 'encoder' ? 'selected' : '' }}>Encoder</option>
                             <option value="staff" {{ request('role') == 'staff' ? 'selected' : '' }}>Staff</option>
@@ -121,8 +121,8 @@
                         </select>
                     </div>
                     <div class="col-md-5">
-                        <div class="filter-label">Maghanap</div>
-                        <input type="text" name="q" class="form-control" placeholder="Pangalan o username..." value="{{ request('q') }}">
+                        <div class="filter-label">Search</div>
+                        <input type="text" name="q" class="form-control" placeholder="Name or username..." value="{{ request('q') }}">
                     </div>
                     <div class="col-md-3">
                         <button type="submit" class="btn w-100 fw-bold" style="background: var(--primary-green); color:#fff;">
@@ -142,11 +142,11 @@
                     <table class="table custom-table align-middle mb-0">
                         <thead>
                             <tr>
-                                <th>Pangalan</th>
+                                <th>Name</th>
                                 <th>Username</th>
                                 <th>Role</th>
                                 <th>Status</th>
-                                <th>Ginawa noong</th>
+                                <th>Created</th>
                                 <th class="text-end">Aksyon</th>
                             </tr>
                         </thead>
@@ -208,7 +208,7 @@
                                             </form>
                                         @else
                                             <a href="{{ route('admin.head.barangay_admin') }}" class="btn btn-sm btn-outline-secondary btn-action">
-                                                <i class="bi bi-arrow-right-circle"></i> Pumunta sa Barangay Admins
+                                                <i class="bi bi-arrow-right-circle"></i> Go to Barangay Admins
                                             </a>
                                         @endif
                                     </td>
@@ -216,7 +216,7 @@
                             @empty
                                 <tr>
                                     <td colspan="6" class="text-center py-5 text-muted">
-                                        <i class="bi bi-inbox fs-1 d-block mb-2 opacity-50"></i> Walang nahanap na accounts.
+                                        <i class="bi bi-inbox fs-1 d-block mb-2 opacity-50"></i> No accounts found.
                                     </td>
                                 </tr>
                             @endforelse
@@ -227,8 +227,8 @@
 
             <div class="alert alert-light border mt-4 small text-muted">
                 <i class="bi bi-info-circle-fill me-1"></i>
-                Para sa Barangay Admin accounts, gamitin ang "Barangay Admins" page — doon ka rin
-                pwedeng mag-appoint ng bagong barangay admin per barangay.
+                For Barangay Admin accounts, use the "Barangay Admins" page, where you can also
+                appoint a new barangay admin for each barangay.
             </div>
         </div>
     </main>

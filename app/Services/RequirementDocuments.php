@@ -27,7 +27,7 @@ class RequirementDocuments
         '/^\s*kung walang birth certificate/i' => 'Valid ID',
         '/birth certificate/i' => 'Birth Certificate',
         '/osca id/i' => 'OSCA ID',
-        '/certificate of residency/i' => 'Certificate of Residency',
+        '/certificate of residency|barangay residency/i' => 'Certificate of Residency',
         '/valid id|national id|philsys/i' => 'Valid ID',
     ];
 
@@ -40,8 +40,57 @@ class RequirementDocuments
     /** The back of a card is kept as its own row: "OSCA ID (back)", "Valid ID - UMID (back)". */
     public const BACK_SUFFIX = ' (back)';
 
+    /** Primary IDs: one is enough. */
+    public const PRIMARY_IDS = ['PhilSys / National ID', 'UMID'];
+
+    /**
+     * "Mga tinatanggap na secondary IDs (kung walang primary ID)": any two of these, as posted at the OSCA office.
+     */
+    public const SECONDARY_IDS = [
+        'Passport',
+        'Certificate of Late Registration of Birth (PSA)',
+        'Senior Citizens ID (OSCA)',
+        "Driver's License",
+        'GSIS ID',
+        'SSS ID',
+        'PRC ID',
+        'Postal ID',
+        "Voter's ID",
+        'NCIP Certification',
+        'NCMF Certification',
+        'Birth Certificate ng panganay na anak',
+        'Marriage Certificate',
+        'Joint Affidavit ng 2 disinterested persons',
+        'School o employment records',
+        'Certificate of Membership (retirement / pension)',
+    ];
+
+    /** Other IDs and documents seniors bring, also counted as secondary. */
+    public const OTHER_IDS = ["Voter's Certification", 'PhilHealth ID', 'PhilHealth MDR', 'NBI Clearance', 'Police Clearance', 'Baptismal Certificate'];
+
     /** IDs printed on paper or a booklet page: only one side to upload. */
-    public const ONE_SIDED_IDS = ['NBI Clearance', 'Police Clearance', "Voter's Certification", 'PhilHealth MDR', 'Passport'];
+    public const ONE_SIDED_IDS = [
+        'NBI Clearance', 'Police Clearance', "Voter's Certification", 'PhilHealth MDR', 'Passport',
+        'Certificate of Late Registration of Birth (PSA)', 'NCIP Certification', 'NCMF Certification',
+        'Birth Certificate ng panganay na anak', 'Marriage Certificate', 'Joint Affidavit ng 2 disinterested persons',
+        'School o employment records', 'Certificate of Membership (retirement / pension)', 'Baptismal Certificate',
+    ];
+
+    /** "primary" (one is enough) or "secondary" (two are needed when there is no primary). */
+    public static function idCategory(?string $idType): string
+    {
+        return in_array((string) $idType, self::PRIMARY_IDS, true) ? 'primary' : 'secondary';
+    }
+
+    /** Valid ID kinds grouped for a select: label => list. */
+    public static function idGroups(): array
+    {
+        return [
+            'Primary ID' => self::PRIMARY_IDS,
+            'Secondary ID (2 needed if no primary ID)' => self::SECONDARY_IDS,
+            'Other IDs and documents (counted as secondary)' => self::OTHER_IDS,
+        ];
+    }
 
     /** Kinds whose name and birthday are compared with the senior's record. */
     public const MATCHED_KINDS = ['OSCA ID', 'Valid ID', 'Birth Certificate'];
@@ -102,43 +151,73 @@ class RequirementDocuments
     }
 
     /**
-     * Kinds of valid ID offered at registration: the ones in our requirements, plus common IDs
-     * seniors bring. Saved as "Valid ID - <kind>", so the library can reuse it for applications.
+     * Validation of the valid ID at registration: its kind, front and back. A secondary ID needs a second
+     * secondary ID (kind, front, back), as posted: "anumang dalawa kung walang primary ID".
      */
-    public static function registrationIdTypes(): array
+    public static function validIdRules(\Illuminate\Http\Request $request): array
     {
-        $ids = array_values(array_unique(array_merge(self::idTypes(), [
-            'PhilSys / National ID', 'UMID', 'SSS ID', 'GSIS ID', "Driver's License", 'Passport', 'Postal ID',
-            'PRC ID', "Voter's ID", "Voter's Certification", 'PhilHealth ID', 'NBI Clearance', 'Police Clearance',
-        ])));
-        sort($ids);
+        $needsBack = function (string $typeField, string $frontField) use ($request) {
+            $front = $request->file($frontField);
 
-        return $ids;
+            return self::hasBack('Valid ID', (string) $request->input($typeField))
+                && !($front instanceof UploadedFile && self::isPdf($front));
+        };
+        $file = ['file', 'mimes:pdf,jpg,jpeg,png', 'max:3072'];
+        $rules = [
+            'valid_id_type' => ['required', \Illuminate\Validation\Rule::in(self::idTypes())],
+            'valid_id_document' => array_merge(['required'], $file),
+            'valid_id_back' => array_merge([$needsBack('valid_id_type', 'valid_id_document') ? 'required' : 'nullable'], $file),
+        ];
+        if ($request->filled('valid_id_type') && self::idCategory($request->input('valid_id_type')) === 'secondary') {
+            $rules['valid_id_type_2'] = ['required', 'different:valid_id_type', \Illuminate\Validation\Rule::in(array_merge(self::SECONDARY_IDS, self::OTHER_IDS))];
+            $rules['valid_id_document_2'] = array_merge(['required'], $file);
+            $rules['valid_id_back_2'] = array_merge([$needsBack('valid_id_type_2', 'valid_id_document_2') ? 'required' : 'nullable'], $file);
+        }
+
+        return $rules;
     }
 
-    /** Kinds of valid ID, read from the "isa sa mga ito: ..." list of our requirements. */
-    public static function idTypes(): array
+    public static function validIdMessages(): array
     {
-        $ids = [];
-        foreach (self::allRequirementLists() as $requirements) {
-            foreach ($requirements as $requirement) {
-                if (!preg_match('/isa sa mga ito:\s*(.+)$/iu', (string) $requirement, $match)) {
-                    continue;
-                }
-                foreach (preg_split('/\s*,\s*|\s+o\s+/u', $match[1]) as $name) {
-                    $name = trim($name, " .	");
-                    if ($name !== '' && !preg_match('/ibang|dokumento|^o$/iu', $name)) {
-                        $ids[$name] = $name;
-                    }
-                }
+        return [
+            'valid_id_type.required' => 'Piliin kung anong klase ng valid ID.',
+            'valid_id_document.required' => 'Kunan o i-upload ang harap ng valid ID.',
+            'valid_id_back.required' => 'Kailangan din ang likod ng valid ID (back).',
+            'valid_id_type_2.required' => 'Secondary ID ang pinili mo: pumili ng pangalawang secondary ID.',
+            'valid_id_type_2.different' => 'Pumili ng ibang klase ng ID para sa pangalawang secondary ID.',
+            'valid_id_document_2.required' => 'Kunan o i-upload ang harap ng pangalawang ID.',
+            'valid_id_back_2.required' => 'Kailangan din ang likod ng pangalawang ID (back).',
+        ];
+    }
+
+    /** field => doc type to save, for every valid ID file sent at registration. */
+    public static function validIdUploads(\Illuminate\Http\Request $request): array
+    {
+        $uploads = [];
+        foreach (['' => 'valid_id_type', '_2' => 'valid_id_type_2'] as $suffix => $typeField) {
+            if (!$request->hasFile('valid_id_document' . $suffix)) {
+                continue;
+            }
+            $type = 'Valid ID' . ($request->filled($typeField) ? self::SUBTYPE_SEPARATOR . $request->input($typeField) : '');
+            $uploads['valid_id_document' . $suffix] = $type;
+            if ($request->hasFile('valid_id_back' . $suffix)) {
+                $uploads['valid_id_back' . $suffix] = $type . self::BACK_SUFFIX;
             }
         }
-        // Also on the valid ID list of the registration page.
-        foreach (['UMID', 'Police Clearance', 'Iba pang government ID'] as $extra) {
-            $ids[$extra] = $extra;
-        }
 
-        return array_values($ids);
+        return $uploads;
+    }
+
+    /** Every kind of valid ID, at registration and in My Documents. Saved as "Valid ID - <kind>". */
+    public static function registrationIdTypes(): array
+    {
+        return self::idTypes();
+    }
+
+    /** Kinds of valid ID: primary, secondary (from the posted list), then other documents. */
+    public static function idTypes(): array
+    {
+        return array_values(array_unique(array_merge(self::PRIMARY_IDS, self::SECONDARY_IDS, self::OTHER_IDS)));
     }
 
     /** Kinds of saved document a requirement can be matched to (for the Add Service form). */

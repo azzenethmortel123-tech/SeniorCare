@@ -9,7 +9,7 @@
         <h4 class="fw-bold mb-0">Attendance Summary</h4>
         <small class="text-muted">
             {{ $event->title }} &middot; {{ \Carbon\Carbon::parse($event->date)->format('F d, Y') }}
-            &middot; {{ $barangayName ?? 'your barangay' }} lang
+            &middot; {{ $barangayName ?? 'your barangay' }} only
         </small>
     </div>
     <div class="d-flex flex-wrap gap-2">
@@ -40,7 +40,7 @@
             <div class="stat-icon icon-green"><i class="bi bi-check-circle-fill"></i></div>
             <div>
                 <div class="fw-bold fs-4">{{ $summary['present'] }}</div>
-                <div class="text-muted small">Dumalo (Present)</div>
+                <div class="text-muted small">Present</div>
             </div>
         </div>
     </div>
@@ -49,7 +49,7 @@
             <div class="stat-icon icon-amber"><i class="bi bi-x-circle-fill"></i></div>
             <div>
                 <div class="fw-bold fs-4">{{ $summary['absent'] }}</div>
-                <div class="text-muted small">Hindi Dumalo</div>
+                <div class="text-muted small">Absent</div>
             </div>
         </div>
     </div>
@@ -58,7 +58,7 @@
             <div class="stat-icon icon-sky"><i class="bi bi-hourglass-split"></i></div>
             <div>
                 <div class="fw-bold fs-4">{{ $summary['registered_only'] }}</div>
-                <div class="text-muted small">Naka-Register Lang</div>
+                <div class="text-muted small">Registered Only</div>
             </div>
         </div>
     </div>
@@ -77,7 +77,7 @@
                 <tr>
                     <th class="ps-4">Name</th>
                     <th>Status</th>
-                    <th class="pe-4">Na-mark noong</th>
+                    <th class="pe-4">Marked On</th>
                     <th class="text-end pe-4">Mark attendance</th>
                 </tr>
             </thead>
@@ -116,7 +116,7 @@
                     <tr>
                         <td colspan="4" class="text-center py-5 text-muted">
                             <i class="bi bi-inbox fs-1 d-block mb-2 opacity-50"></i>
-                            Wala pang naka-register na senior mula sa barangay na ito para sa event na ito.
+                            No seniors from this barangay are registered for this event yet.
                         </td>
                     </tr>
                 @endforelse

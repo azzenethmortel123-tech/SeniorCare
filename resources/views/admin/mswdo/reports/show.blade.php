@@ -41,7 +41,7 @@
                             <td>{{ !empty($senior['registered_at']) ? \Carbon\Carbon::parse($senior['registered_at'])->format('M d, Y') : '—' }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="text-center text-muted py-5">Walang senior records sa report.</td></tr>
+                        <tr><td colspan="5" class="text-center text-muted py-5">No senior records in this report.</td></tr>
                     @endforelse
                 </tbody>
             </table>

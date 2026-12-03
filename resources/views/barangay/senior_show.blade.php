@@ -6,7 +6,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
     <div>
         <a href="{{ route('barangay.seniors') }}" class="btn btn-sm btn-outline-secondary mb-2">
-            <i class="bi bi-arrow-left me-1"></i> Bumalik sa Masterlist
+            <i class="bi bi-arrow-left me-1"></i> Back to Masterlist
         </a>
         <div class="d-flex align-items-center gap-3">
         @include('partials.senior_avatar', ['seniorId' => $senior->id, 'name' => $senior->first_name . ' ' . $senior->last_name, 'size' => 56])

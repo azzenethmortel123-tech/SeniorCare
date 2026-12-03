@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>I-review ang Record - SeniorCare</title>
+    <title>Review Record - SeniorCare</title>
     <link rel="icon" type="image/png" href="/assets/img/osca-logo.png">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
@@ -32,7 +32,7 @@
                 <a href="{{ route('senior.register.record', [], false) }}"><i class="bi bi-arrow-left me-1"></i>Bumalik</a>
                 <span class="rc-badge">OSCA ID {{ $senior->osca_id_no }}</span>
             </div>
-            <h2>Nahanap ang iyong record</h2>
+            <h2>Record Found</h2>
             <p class="rc-intro">Suriin ang impormasyon. Itama kung may mali, saka gawin ang iyong account.</p>
 
             @if($errors->any())
@@ -42,7 +42,7 @@
             <form method="POST" action="{{ route('senior.register.record.save', [], false) }}" enctype="multipart/form-data" novalidate>
                 @csrf
                 <div class="rc-box">
-                    <h3><i class="bi bi-person-vcard me-1"></i> Iyong impormasyon</h3>
+                    <h3><i class="bi bi-person-vcard me-1"></i> Your Information</h3>
                     <div class="rc-grid-3">
                         <div class="rc-field">
                             <label for="last_name">Apelyido</label>
@@ -121,7 +121,7 @@
                 </div>
 
                 <div class="rc-box">
-                    <h3><i class="bi bi-camera me-1"></i> Litrato at valid ID</h3>
+                    <h3><i class="bi bi-camera me-1"></i> Photo and Valid ID</h3>
                     <p class="rc-hint mb-2">Mase-save ang mga ito sa iyong My Documents, kaya hindi mo na kailangang i-upload ulit tuwing mag-a-apply.</p>
                     <div class="rc-field">
                         <label for="id_photo">1x1 ID picture o selfie</label>
@@ -129,34 +129,13 @@
                         <div class="rc-hint">Malinaw na mukha, nakaharap sa camera. JPG o PNG, hanggang 3 MB.</div>
                         @error('id_photo')<div class="rc-error">{{ $message }}</div>@enderror
                     </div>
-                    <div class="rc-field">
-                        <label for="valid_id_type">Uri ng valid ID</label>
-                        <select id="valid_id_type" name="valid_id_type" class="form-select" required data-valid-id-type>
-                            <option value="">-- Piliin --</option>
-                            @foreach(\App\Services\RequirementDocuments::registrationIdTypes() as $idType)
-                                <option value="{{ $idType }}" data-one-sided="{{ in_array($idType, \App\Services\RequirementDocuments::ONE_SIDED_IDS, true) ? '1' : '0' }}" @selected(old('valid_id_type') === $idType)>{{ $idType }}</option>
-                            @endforeach
-                        </select>
-                        @error('valid_id_type')<div class="rc-error">{{ $message }}</div>@enderror
-                    </div>
-                    <div class="rc-grid">
-                        <div class="rc-field">
-                            <label for="valid_id_document">Valid ID (harap)</label>
-                            <input type="file" id="valid_id_document" name="valid_id_document" class="form-control" accept="image/*,application/pdf" required data-valid-id-front>
-                            @error('valid_id_document')<div class="rc-error">{{ $message }}</div>@enderror
-                        </div>
-                        <div class="rc-field" data-valid-id-back-wrap>
-                            <label for="valid_id_back">Valid ID (likod)</label>
-                            <input type="file" id="valid_id_back" name="valid_id_back" class="form-control" accept="image/*,application/pdf" data-valid-id-back>
-                            @error('valid_id_back')<div class="rc-error">{{ $message }}</div>@enderror
-                        </div>
-                    </div>
-                    <div class="rc-hint">JPG, PNG o PDF, hanggang 3 MB. Kunan nang malinaw, walang flash. Dalhin pa rin ang orihinal kapag pupunta sa OSCA.</div>
-                    @include('partials.valid_id_sides_script')
+                    @include('partials.valid_id_fields', ['field' => 'rc-field', 'control' => 'form-control', 'hint' => 'rc-hint'])
+                    {{-- Same automatic ID check as the registration form: name and birthday on the ID vs the record. --}}
+                    <div class="osca-idcheck mt-2" id="recordIdentityPanel" aria-live="polite"></div>
                 </div>
 
                 <div class="rc-box">
-                    <h3><i class="bi bi-shield-lock me-1"></i> Iyong account</h3>
+                    <h3><i class="bi bi-shield-lock me-1"></i> Your Account</h3>
                     <div class="rc-field">
                         <label for="username">Username</label>
                         <input type="text" id="username" name="username" class="form-control" value="{{ old('username') }}" required minlength="4" maxlength="80" autocomplete="username">
@@ -184,6 +163,26 @@
         </section>
     </main>
     <script src="/assets/js/osca-password-rules.js"></script>
+    <script src="/assets/js/osca-identity-check.js?v=20261203"></script>
+    <script>
+        (function () {
+            var form = document.querySelector('form[action*="register/record"]');
+            if (!form || !window.OscaIdentity) return;
+            window.OscaIdentity.attachRegistrationCheck({
+                form: form,
+                photoInput: document.getElementById('id_photo'),
+                idInput: document.getElementById('valid_id_document'),
+                panel: document.getElementById('recordIdentityPanel'),
+                person: function () {
+                    return {
+                        firstName: document.getElementById('first_name').value,
+                        lastName: document.getElementById('last_name').value,
+                        birthdate: @json($senior->birthdate ? \Carbon\Carbon::parse($senior->birthdate)->toDateString() : ''),
+                    };
+                },
+            });
+        })();
+    </script>
     <script>
         // Sitio list follows the chosen barangay.
         (function () {

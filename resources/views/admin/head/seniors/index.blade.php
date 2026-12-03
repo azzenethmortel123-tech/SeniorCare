@@ -665,13 +665,13 @@
                                 <input type="text" name="search" id="filterSearch"
                                        value="{{ request('search') }}"
                                        class="form-control form-control-sm bg-light border-start-0"
-                                       placeholder="Pangalan o OSCA ID..." autocomplete="off">
+                                       placeholder="Name or OSCA ID..." autocomplete="off">
                             </div>
                         </div>
                         <div class="filter-field">
                             <label class="filter-label" for="filterStatus">Status</label>
                             <select id="filterStatus" name="status" class="form-select form-select-sm bg-light filter-select auto-filter">
-                                <option value="">Lahat</option>
+                                <option value="">All</option>
                                 <option value="Pending" @selected(request('status') === 'Pending')>Pending</option>
                                 <option value="Approved" @selected(request('status') === 'Approved')>Approved</option>
                                 <option value="Rejected" @selected(request('status') === 'Rejected')>Rejected</option>
@@ -680,17 +680,17 @@
                             </select>
                         </div>
                         <div class="filter-field">
-                            <label class="filter-label" for="filterGender">Kasarian</label>
+                            <label class="filter-label" for="filterGender">Sex</label>
                             <select id="filterGender" name="gender" class="form-select form-select-sm bg-light filter-select auto-filter">
-                                <option value="">Lahat</option>
+                                <option value="">All</option>
                                 <option value="Male" @selected(request('gender') === 'Male')>Lalaki</option>
                                 <option value="Female" @selected(request('gender') === 'Female')>Babae</option>
                             </select>
                         </div>
                         <div class="filter-field">
-                            <label class="filter-label" for="filterAgeGroup">Edad</label>
+                            <label class="filter-label" for="filterAgeGroup">Age</label>
                             <select id="filterAgeGroup" name="age_group" class="form-select form-select-sm bg-light filter-select auto-filter">
-                                <option value="">Lahat</option>
+                                <option value="">All</option>
                                 @foreach(['60-69', '70-79', '80-89', '90+'] as $ageGroup)
                                     <option value="{{ $ageGroup }}" @selected(request('age_group') === $ageGroup)>{{ $ageGroup }}</option>
                                 @endforeach
@@ -699,15 +699,15 @@
                         <div class="filter-field">
                             <label class="filter-label" for="filterOscaId">OSCA ID</label>
                             <select id="filterOscaId" name="has_osca_id" class="form-select form-select-sm bg-light filter-select auto-filter">
-                                <option value="">Lahat</option>
-                                <option value="1" @selected(request('has_osca_id') === '1')>Mayroon</option>
-                                <option value="0" @selected(request('has_osca_id') === '0')>Wala pa</option>
+                                <option value="">All</option>
+                                <option value="1" @selected(request('has_osca_id') === '1')>Has OSCA ID</option>
+                                <option value="0" @selected(request('has_osca_id') === '0')>None yet</option>
                             </select>
                         </div>
                         <div class="filter-field">
                             <label class="filter-label" for="filterSocialPension">Soc. Pension</label>
                             <select id="filterSocialPension" name="social_pensioner" class="form-select form-select-sm bg-light filter-select auto-filter">
-                                <option value="">Lahat</option>
+                                <option value="">All</option>
                                 <option value="Yes" @selected(request('social_pensioner') === 'Yes')>Yes</option>
                                 <option value="No" @selected(request('social_pensioner') === 'No')>No</option>
                             </select>
@@ -715,7 +715,7 @@
                         <div class="filter-field">
                             <label class="filter-label" for="filterPensionOs">Pension OS</label>
                             <select id="filterPensionOs" name="sss_gsis_pvao" class="form-select form-select-sm bg-light filter-select auto-filter">
-                                <option value="">Lahat</option>
+                                <option value="">All</option>
                                 <option value="Yes" @selected(request('sss_gsis_pvao') === 'Yes')>Yes</option>
                                 <option value="No" @selected(request('sss_gsis_pvao') === 'No')>No</option>
                             </select>
@@ -723,7 +723,7 @@
                         <div class="filter-field">
                             <label class="filter-label" for="filterIp">IP</label>
                             <select id="filterIp" name="ip_status" class="form-select form-select-sm bg-light filter-select auto-filter">
-                                <option value="">Lahat</option>
+                                <option value="">All</option>
                                 <option value="Yes" @selected(request('ip_status') === 'Yes')>Yes</option>
                                 <option value="No" @selected(request('ip_status') === 'No')>No</option>
                             </select>
@@ -731,7 +731,7 @@
                         <div class="filter-field">
                             <label class="filter-label" for="filterPwd">PWD</label>
                             <select id="filterPwd" name="is_pwd" class="form-select form-select-sm bg-light filter-select auto-filter">
-                                <option value="">Lahat</option>
+                                <option value="">All</option>
                                 <option value="1" @selected(request('is_pwd') === '1')>Yes</option>
                                 <option value="0" @selected(request('is_pwd') === '0')>No</option>
                             </select>
@@ -739,7 +739,7 @@
                         <div class="filter-field">
                             <label class="filter-label" for="filterActive">Active</label>
                             <select id="filterActive" name="active" class="form-select form-select-sm bg-light filter-select auto-filter">
-                                <option value="">Lahat</option>
+                                <option value="">All</option>
                                 <option value="1" @selected(request('active') === '1')>Yes</option>
                                 <option value="0" @selected(request('active') === '0')>No</option>
                             </select>
@@ -747,7 +747,7 @@
                         <div class="filter-field">
                             <label class="filter-label" for="filterDeceased">Deceased</label>
                             <select id="filterDeceased" name="is_deceased" class="form-select form-select-sm bg-light filter-select auto-filter">
-                                <option value="">Lahat</option>
+                                <option value="">All</option>
                                 <option value="1" @selected(request('is_deceased') === '1')>Yes</option>
                                 <option value="0" @selected(request('is_deceased') === '0')>No</option>
                             </select>
@@ -861,7 +861,7 @@
                                 <tr>
                                     <td colspan="17" class="text-center text-muted py-4">
                                         <i class="bi bi-people fs-2 d-block mb-1 text-secondary opacity-50"></i>
-                                        Walang nahanap na record ng senior.
+                                        No senior records found.
                                     </td>
                                 </tr>
                             @endforelse

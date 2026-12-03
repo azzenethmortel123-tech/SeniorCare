@@ -1671,7 +1671,7 @@ class AdminPortalController extends Controller
                 'senior',
                 $id,
                 trim(($senior->first_name ?? '') . ' ' . ($senior->last_name ?? '')),
-                'Na-update ang profile ng senior ng Head Admin.'
+                'Head Admin updated the senior profile.'
             );
 
         return redirect()
@@ -1730,7 +1730,7 @@ class AdminPortalController extends Controller
             try {
                 Mail::to($senior->email)->send(new SeniorStatusChangedMail(Senior::findOrFail($id), 'Approved'));
             } catch (\Throwable $e) {
-                Log::warning('Hindi naipadala ang approval email sa senior #' . $id . ': ' . $e->getMessage());
+                Log::warning('Approval email could not be sent to senior #' . $id . ': ' . $e->getMessage());
             }
         }
 
@@ -1767,7 +1767,7 @@ class AdminPortalController extends Controller
             try {
                 Mail::to($senior->email)->send(new SeniorStatusChangedMail(Senior::findOrFail($id), 'Rejected', $request->reject_reason));
             } catch (\Throwable $e) {
-                Log::warning('Hindi naipadala ang rejection email sa senior #' . $id . ': ' . $e->getMessage());
+                Log::warning('Rejection email could not be sent to senior #' . $id . ': ' . $e->getMessage());
             }
         }
 
@@ -1908,7 +1908,7 @@ class AdminPortalController extends Controller
             ->route('admin.head.accounts')
             ->with(
                 'success',
-                'Nagawa na ang bagong '
+                'Created the new '
                 . str_replace('_', ' ', $request->role)
                 . ' account.'
             );
@@ -1935,7 +1935,7 @@ class AdminPortalController extends Controller
                 ->route('admin.head.accounts')
                 ->with(
                     'error',
-                    'Hindi mo pwedeng i-deactivate ang sarili mong account.'
+                    'You cannot deactivate your own account.'
                 );
         }
 
@@ -1950,8 +1950,8 @@ class AdminPortalController extends Controller
             ->with(
                 'success',
                 $account->active
-                    ? 'Na-deactivate ang account.'
-                    : 'Na-activate ulit ang account.'
+                    ? 'Account deactivated.'
+                    : 'Account reactivated.'
             );
     }
 
@@ -1990,7 +1990,7 @@ class AdminPortalController extends Controller
             ->route('admin.head.accounts')
             ->with(
                 'success',
-                'Na-reset na ang password.'
+                'Password reset.'
             );
     }
 
@@ -2254,9 +2254,9 @@ class AdminPortalController extends Controller
             ->route($destination)
             ->with(
                 'success',
-                'Bagong Barangay Admin ang naitalaga sa ' .
+                'A new Barangay Admin was appointed for ' .
                 DB::table('barangays')->where('id', $id)->value('name') .
-                '; ang dating Barangay Admin lang ng barangay na ito ang na-archive.'
+                '; only the previous Barangay Admin of this barangay was archived.'
             );
     }
 
@@ -2396,6 +2396,8 @@ class AdminPortalController extends Controller
             'title' => 'required|string|max:150',
             'description' => 'nullable|string|max:2000',
             'office' => 'nullable|string|max:100',
+            'category' => ['nullable', \Illuminate\Validation\Rule::in(array_keys(\App\Services\ServiceCatalog::CATEGORIES))],
+            'form' => 'nullable|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:10240',
             'requirements' => 'required|array|min:1|max:20',
             'requirements.*.label' => 'required|string|max:255',
             'requirements.*.kind' => ['nullable', \Illuminate\Validation\Rule::in(array_merge(['auto', 'none'], $kinds))],
@@ -2403,10 +2405,18 @@ class AdminPortalController extends Controller
         ], [
             'requirements.required' => 'Add at least one requirement.',
             'requirements.*.label.required' => 'Write the name of each requirement, or remove the empty row.',
+            'form.mimes' => 'The form must be a PDF, Word file or picture.',
+            'form.max' => 'The form can be up to 10 MB.',
         ]);
 
-        $id = DB::transaction(function () use ($data) {
-            $id = DB::table('osca_services')->insertGetId([
+        // Optional downloadable form; the senior can download it and upload it filled out.
+        $formColumns = Schema::hasColumn('osca_services', 'form_path');
+        $formPath = $formColumns && $request->hasFile('form')
+            ? $request->file('form')->store(\App\Http\Controllers\ServiceFormController::FOLDER, \App\Http\Controllers\ServiceFormController::DISK)
+            : null;
+
+        $id = DB::transaction(function () use ($data, $formPath, $formColumns, $request) {
+            $row = [
                 'title' => trim($data['title']),
                 'description' => $data['description'] ?? null,
                 'office' => trim((string) ($data['office'] ?? '')) ?: 'OSCA Office',
@@ -2414,7 +2424,15 @@ class AdminPortalController extends Controller
                 'created_by' => session('admin_id'),
                 'created_at' => now(),
                 'updated_at' => now(),
-            ]);
+            ];
+            if (Schema::hasColumn('osca_services', 'category')) {
+                $row['category'] = $data['category'] ?? 'other';
+            }
+            if ($formColumns && $formPath) {
+                $row['form_path'] = $formPath;
+                $row['form_name'] = mb_substr($request->file('form')->getClientOriginalName(), 0, 150);
+            }
+            $id = DB::table('osca_services')->insertGetId($row);
 
             $seen = [];
             foreach (array_values($data['requirements']) as $order => $requirement) {
@@ -3464,10 +3482,10 @@ class AdminPortalController extends Controller
         if ($allEligible->isEmpty()) {
             return back()->withErrors([
                 'release_type' => $releaseType === 'pension'
-                    ? 'Walang recipient sa aktibong LGU Social Pension roster. Mag-import at kumpirmahin muna ang roster.'
+                    ? 'The active LGU Social Pension roster has no recipients. Import and confirm the roster first.'
                     : ($selectionMode === 'ip_only'
                         ? 'No verified IP seniors yet. Ask the Barangay to verify IP status first.'
-                        : 'Walang active at approved na senior sa kasalukuyang records.'),
+                        : 'There are no active, approved seniors in the current records.'),
             ])->withInput();
         }
 
@@ -3637,8 +3655,8 @@ class AdminPortalController extends Controller
         if (!$releaseId) {
             return back()->withErrors([
                 'release_type' => $releaseType === 'pension'
-                    ? 'Nagbago ang verified Social Pension eligibility list habang ginagawa ang release. I-refresh at subukan muli.'
-                    : 'Nagbago ang eligible senior list habang ginagawa ang release. I-refresh at subukan muli.',
+                    ? 'The verified Social Pension eligibility list changed while the release was being made. Refresh and try again.'
+                    : 'The eligible senior list changed while the release was being made. Refresh and try again.',
             ])->withInput();
         }
 
@@ -3673,7 +3691,7 @@ class AdminPortalController extends Controller
                 ->filter()
                 ->unique()
                 ->values();
-            $adminMessage = "{$validated['title']} ({$assistanceType}) ay inilabas para sa {$slotCount} senior. Halaga bawat senior: ₱"
+            $adminMessage = "{$validated['title']} ({$assistanceType}) was released for {$slotCount} senior(s). Amount per senior: ₱"
                 . number_format((float) $allocation['amount'], 2)
                 . '.';
 
@@ -3697,12 +3715,12 @@ class AdminPortalController extends Controller
 
         $remainder = (float) $allocation['unallocated_remainder'];
         $successMessage = sprintf(
-            'Nagawa ang release para sa %d approved senior(s). Pantay na halaga: ₱%s bawat isa.',
+            'Release created for %d approved senior(s). Equal amount: ₱%s each.',
             $slotCount,
             number_format((float) $allocation['amount'], 2)
         );
         if ($remainder > 0) {
-            $successMessage .= ' Hindi naipamahagi at nanatili sa budget ang ₱' . number_format($remainder, 2) . '.';
+            $successMessage .= ' Not distributed and kept in the budget: ₱' . number_format($remainder, 2) . '.';
         }
         $successMessage .= sprintf(
             ' Email sent to %d of %d senior(s).',
@@ -3711,14 +3729,14 @@ class AdminPortalController extends Controller
         );
         if ($emailReport['email_failed'] > 0) {
             $successMessage .= sprintf(
-                ' Nabigo ang %d email; tingnan ang application log.',
+                ' %d email(s) failed; see the application log.',
                 $emailReport['email_failed']
             );
         }
         $missingEmails = $emailReport['recipients'] - $emailReport['email_sent'] - $emailReport['email_failed'];
         if ($missingEmails > 0) {
             $successMessage .= sprintf(
-                ' Walang valid email address ang %d senior(s).',
+                ' %d senior(s) have no valid email address.',
                 $missingEmails
             );
         }

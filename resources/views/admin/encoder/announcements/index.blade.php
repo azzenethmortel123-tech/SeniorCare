@@ -304,7 +304,7 @@
                 <span class="osca-stat-icon"><i class="bi bi-calendar-day-fill"></i></span>
                 <span>
                     <span class="osca-stat-value d-block">{{ number_format($stats['today'] ?? 0) }}</span>
-                    <span class="osca-stat-label d-block">Ngayong Araw</span>
+                    <span class="osca-stat-label d-block">Today</span>
                 </span>
             </a>
             <a href="{{ $link(['period' => 'upcoming']) }}" class="osca-stat tone-green {{ $currentPeriod === 'upcoming' ? 'is-active' : '' }}">
@@ -318,7 +318,7 @@
                 <span class="osca-stat-icon"><i class="bi bi-archive-fill"></i></span>
                 <span>
                     <span class="osca-stat-value d-block">{{ number_format($stats['archived'] ?? 0) }}</span>
-                    <span class="osca-stat-label d-block">Naka-archive</span>
+                    <span class="osca-stat-label d-block">Archived</span>
                 </span>
             </a>
         </section>
@@ -329,7 +329,7 @@
                     <span class="osca-panel-icon"><i class="bi bi-megaphone-fill"></i></span>
                     <div>
                         <h2>Active Announcements</h2>
-                        <p>Ang bagong announcement ay ipapasa muna sa Head Admin bago makita ng mga senior.</p>
+                        <p>New announcements go to the Head Admin for review before seniors can see them.</p>
                     </div>
                 </div>
                 <div class="osca-panel-actions">
@@ -363,14 +363,14 @@
                     <label for="annSearch">Search</label>
                     <div class="input-group">
                         <span class="input-group-text"><i class="bi bi-search"></i></span>
-                        <input type="search" id="annSearch" name="q" value="{{ $query ?? '' }}" placeholder="Title, purpose, o lugar" class="form-control">
+                        <input type="search" id="annSearch" name="q" value="{{ $query ?? '' }}" placeholder="Title, purpose, or place" class="form-control">
                     </div>
                 </div>
                 <div>
                     <label for="annPeriod">Schedule</label>
                     <select id="annPeriod" name="period" class="form-select">
                         <option value="">All dates</option>
-                        <option value="today" @selected($currentPeriod === 'today')>Ngayong araw</option>
+                        <option value="today" @selected($currentPeriod === 'today')>Today</option>
                         <option value="upcoming" @selected($currentPeriod === 'upcoming')>Paparating</option>
                         <option value="past" @selected($currentPeriod === 'past')>Nakaraan</option>
                     </select>
@@ -403,9 +403,9 @@
 
             <div class="osca-panel-body">
                 <div class="osca-result-meta">
-                    <span>Ipinapakita ang <strong>{{ number_format($announcements->total()) }}</strong> announcement{{ $announcements->total() === 1 ? '' : 's' }}</span>
+                    <span>Showing <strong>{{ number_format($announcements->total()) }}</strong> announcement{{ $announcements->total() === 1 ? '' : 's' }}</span>
                     @if($hasFilters)
-                        <span class="osca-active-filter"><i class="bi bi-funnel-fill"></i> May naka-apply na filter</span>
+                        <span class="osca-active-filter"><i class="bi bi-funnel-fill"></i> Filter applied</span>
                     @endif
                 </div>
 
@@ -492,7 +492,7 @@
                                 <tr>
                                     <td colspan="7" class="text-center">
                                         <i class="bi bi-megaphone fs-1"></i>
-                                        {{ $hasFilters ? 'Walang tumugmang announcement sa filter.' : 'Wala pang aktibong announcement.' }}
+                                        {{ $hasFilters ? 'No announcement matches the filter.' : 'No active announcements yet.' }}
                                         <div class="mt-2 d-flex justify-content-center gap-2">
                                             @if($hasFilters)
                                                 <a href="{{ route('admin.encoder.announcements') }}" class="btn btn-sm btn-outline-secondary">Clear filters</a>

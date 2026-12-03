@@ -31,7 +31,7 @@
                             @include('partials.broadcast_schedule', ['broadcast' => $broadcast])
                             <p class="mb-2 text-break" style="white-space: pre-line;">{{ $broadcast->message }}</p>
                             @if(!empty($broadcast->minutes))
-                                <div class="mb-2 p-2 small rounded border-start border-4 border-warning bg-warning-subtle" style="white-space: pre-line;"><strong class="d-block">Minutes / Remarks ng Federation</strong>{{ $broadcast->minutes }}</div>
+                                <div class="mb-2 p-2 small rounded border-start border-4 border-warning bg-warning-subtle" style="white-space: pre-line;"><strong class="d-block">Federation Minutes / Remarks</strong>{{ $broadcast->minutes }}</div>
                             @endif
                             <small class="text-muted">Sent {{ \Illuminate\Support\Carbon::parse($broadcast->created_at)->format('M d, Y g:i A') }}</small>
                             @if(!$broadcast->is_read && $broadcast->notification_id)

@@ -197,7 +197,7 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
     {
         $this->get('http://localhost/senior/register')
             ->assertOk()
-            ->assertSee('Anong uri ng registration?')
+            ->assertSee('Registration Type')
             ->assertSee('href="/senior/register?type=new"', false)
             ->assertSee('href="/senior/register?type=transfer"', false)
             ->assertSee('href="/senior/register/record"', false)
@@ -205,7 +205,7 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
 
         $this->get('http://localhost/senior/register?type=new')
             ->assertOk()
-            ->assertSee('Bagong OSCA member')
+            ->assertSee('New OSCA member')
             ->assertSee('<option value="0" selected>Wala pa</option>', false)
             ->assertDontSee('name="transfer_osca_id_no"', false);
 
@@ -246,7 +246,7 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
         $this->get('http://localhost/admin/login')
             ->assertOk()
             ->assertSee('href="' . route('login.choice', [], false) . '"', false)
-            ->assertSee('Bumalik sa pagpili ng login');
+            ->assertSee('Back to login options');
 
         $this->get('http://localhost/senior/login')
             ->assertOk()
@@ -670,13 +670,21 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
         ])->assertSessionHasErrors(['id_photo', 'valid_id_back']);
         $this->assertSame('unclaimed', DB::table('seniors')->value('account_claim_status'));
 
-        // A passport is one page: no back needed.
-        $this->post('http://localhost/senior/register/record/review', $base + [
+        // A passport is a secondary ID (one page, no back): a second secondary ID is needed.
+        $passport = $base + [
             'id_photo' => UploadedFile::fake()->create('selfie.jpg', 120, 'image/jpeg'),
             'valid_id_type' => 'Passport',
             'valid_id_document' => UploadedFile::fake()->create('passport.jpg', 120, 'image/jpeg'),
+        ];
+        $this->post('http://localhost/senior/register/record/review', $passport)->assertSessionHasErrors(['valid_id_type_2', 'valid_id_document_2']);
+        $this->post('http://localhost/senior/register/record/review', $passport + [
+            'id_photo' => UploadedFile::fake()->create('selfie.jpg', 120, 'image/jpeg'),
+            'valid_id_document' => UploadedFile::fake()->create('passport.jpg', 120, 'image/jpeg'),
+            'valid_id_type_2' => 'Marriage Certificate',
+            'valid_id_document_2' => UploadedFile::fake()->createWithContent('marriage.pdf', 'marriage-certificate-bytes'),
         ])->assertRedirect('/senior/login');
         $this->assertTrue(DB::table('senior_documents')->where('doc_type', 'Valid ID - Passport')->exists());
+        $this->assertTrue(DB::table('senior_documents')->where('doc_type', 'Valid ID - Marriage Certificate')->exists());
     }
 
     public function test_registration_saves_the_kind_and_both_sides_of_the_valid_id(): void
@@ -732,9 +740,9 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
         $this->get('http://localhost/senior/register?type=existing')
             ->assertOk()
             ->assertSee('value="77880011" readonly', false)
-            ->assertSee('May record na sa OSCA')
-            ->assertDontSee('Bagong OSCA member');
-        $this->get('http://localhost/senior/register?type=new')->assertOk()->assertSee('Bagong OSCA member');
+            ->assertSee('Existing OSCA record')
+            ->assertDontSee('New OSCA member');
+        $this->get('http://localhost/senior/register?type=new')->assertOk()->assertSee('New OSCA member');
 
         $payload = $this->transferPayload(['registration_type' => 'new', 'record_member' => '1', 'username' => 'rosanew', 'email' => 'rosa.new@example.test']);
         unset($payload['transfer_osca_id_no'], $payload['transferred_from']);
@@ -1471,7 +1479,7 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
     {
         $html = $this->get('http://localhost/admin/login')
             ->assertOk()
-            ->assertSee('Anong uri ng admin ka?')
+            ->assertSee('What type of admin are you?')
             ->assertSee('data-role="treasurer"', false)
             ->assertSee('data-role="barangay_admin"', false)
             ->getContent();

@@ -1029,9 +1029,9 @@ input[type="file"] {
 
     <!-- Steps -->
     <ol class="reg-stepper" aria-label="Mga hakbang">
-        <li data-stepper="1"><span>1</span><small>{{ !empty($carriedOscaId) ? 'OSCA ID' : ['new' => 'Simula', 'transfer' => 'OSCA ID', 'existing' => 'OSCA ID'][$registrationType] }}</small></li>
-        <li data-stepper="2"><span>2</span><small>Personal at Tirahan</small></li>
-        <li data-stepper="3"><span>3</span><small>Account at Dokumento</small></li>
+        <li data-stepper="1"><span>1</span><small>{{ !empty($carriedOscaId) ? 'OSCA ID' : ['new' => 'Start', 'transfer' => 'OSCA ID', 'existing' => 'OSCA ID'][$registrationType] }}</small></li>
+        <li data-stepper="2"><span>2</span><small>Personal &amp; Address</small></li>
+        <li data-stepper="3"><span>3</span><small>Account &amp; Documents</small></li>
         <li data-stepper="4"><span>4</span><small>Review</small></li>
     </ol>
 
@@ -1052,10 +1052,10 @@ input[type="file"] {
 
         <!-- ==================== STEP 1: OSCA ==================== -->
         @php
-            $typeLabels = ['new' => 'Bagong OSCA member', 'transfer' => 'Transfer mula sa ibang bayan', 'existing' => 'May record na sa OSCA'];
+            $typeLabels = ['new' => 'New OSCA member', 'transfer' => 'Transfer from another town', 'existing' => 'Existing OSCA record'];
             // OSCA ID searched on "May record na ako sa OSCA" but not in the list: still an OSCA member, same form.
             if (!empty($carriedOscaId)) {
-                $typeLabels['new'] = 'May record na sa OSCA';
+                $typeLabels['new'] = 'Existing OSCA record';
             }
         @endphp
         <input type="hidden" name="registration_type" value="{{ $registrationType }}">
@@ -1088,7 +1088,7 @@ input[type="file"] {
                     <li><i class="bi bi-envelope"></i> Email at numero ng telepono</li>
                 </ul>
             @elseif($registrationType === 'new')
-                <h3 class="section-title">Bago ka magsimula</h3>
+                <h3 class="section-title">Before You Start</h3>
                 <p class="text-muted mb-3">Para ito sa mga 60 taong gulang pataas na wala pang OSCA ID. Ihanda ang mga ito:</p>
                 <ul class="reg-checklist">
                     <li><i class="bi bi-camera"></i> 1x1 ID picture o selfie (puwedeng kunan gamit ang camera)</li>
@@ -1096,7 +1096,7 @@ input[type="file"] {
                     <li><i class="bi bi-envelope"></i> Email at numero ng telepono</li>
                 </ul>
             @elseif($registrationType === 'transfer')
-                <h3 class="section-title">Galing sa ibang bayan</h3>
+                <h3 class="section-title">Transfer Details</h3>
                 <p class="text-muted mb-3">Bilang bagong miyembro sa Bansud, bibigyan ka ng <strong>bagong OSCA ID</strong> pagka-approve. Kung hawak mo pa ang dati mong OSCA ID, ilagay ang number at dalhin ito sa OSCA; kukunin ito kapag ibinigay na ang bago.</p>
                 <div class="grid-2">
                     <div class="form-group">
@@ -1113,7 +1113,7 @@ input[type="file"] {
                     <li><i class="bi bi-camera"></i> Ihanda ang 1x1 ID picture o selfie</li>
                 </ul>
             @else
-                <h3 class="section-title">Impormasyon ng OSCA ID</h3>
+                <h3 class="section-title">OSCA ID Information</h3>
                 <p class="text-muted mb-3">Ilagay ang iyong OSCA ID para mahanap ang record mo at makagawa ng online account.</p>
             @endif
 
@@ -1135,7 +1135,7 @@ input[type="file"] {
 
         <!-- ==================== STEP 2: Personal ==================== -->
         <div class="form-step" data-step="2">
-            <h3 class="section-title">Personal na Impormasyon</h3>
+            <h3 class="section-title">Personal Information</h3>
             <div class="grid-3">
                 <div class="form-group"><label>Apelyido <span class="required-mark">*</span></label><input type="text" name="last_name" value="{{ old('last_name') }}" required></div>
                 <div class="form-group"><label>Pangalan <span class="required-mark">*</span></label><input type="text" name="first_name" value="{{ old('first_name') }}" required></div>
@@ -1189,7 +1189,7 @@ input[type="file"] {
 
         <!-- ==================== STEP 3: Tirahan ==================== -->
         <div class="form-step" data-step="2">
-            <h3 class="section-title">Tirahan</h3>
+            <h3 class="section-title">Address</h3>
             <div class="grid-2">
                 <div class="form-group">
                     <label>Barangay <span class="required-mark">*</span></label>
@@ -1230,7 +1230,7 @@ input[type="file"] {
 
         <!-- ==================== STEP 4: Sosyo-Ekonomiko ==================== -->
         <div class="form-step" data-step="2" data-no-id-only>
-            <h3 class="section-title">Katayuang Sosyo-Ekonomiko</h3>
+            <h3 class="section-title">Socio-Economic Status</h3>
             <div class="grid-2">
                 <div class="form-group"><label>Taunang Kita <span class="required-mark">*</span></label>
                     <select name="annual_income" required>
@@ -1321,7 +1321,7 @@ input[type="file"] {
 
         <!-- ==================== STEP 6: Account + Contact ==================== -->
         <div class="form-step" data-step="3">
-            <h3 class="section-title">Account at Contact</h3>
+            <h3 class="section-title">Account and Contact</h3>
             <div id="manualReviewOnlyNotice" class="alert alert-info" hidden>
                 Ipapadala ang request sa iyong Barangay para itugma sa OSCA record mo. Gawin na ang username at password dito; magagamit mo ito kapag na-verify na ng Barangay. Aabisuhan ka sa email.
             </div>
@@ -1358,7 +1358,7 @@ input[type="file"] {
 
         <!-- ==================== STEP 7: Photo + Documents ==================== -->
         <div class="form-step" data-step="3" data-no-id-only>
-            <h3 class="section-title">Larawan at Valid ID</h3>
+            <h3 class="section-title">Photo and Valid ID</h3>
 
             <div class="form-group">
                 <label>1x1 ID Picture / Selfie <span class="required-mark">*</span></label>
@@ -1413,30 +1413,9 @@ input[type="file"] {
             </div>
 
             <div class="alert alert-info">
-                <strong>Dalhin sa interview:</strong> Magdala ng kahit alin sa mga sumusunod na valid ID na may malinaw na petsa ng kapanganakan: Philippine National ID (PhilSys ID/ePhilID), Philippine Passport, Driver’s License, Voter’s ID/Voter’s Certification, UMID/SSS/GSIS ID, Postal ID, PRC ID, NBI Clearance, o Police Clearance. Dalhin ang orihinal na dokumento para sa beripikasyon.
+                <strong>Dalhin sa interview:</strong> ang orihinal ng valid ID na in-upload mo. Isang <strong>primary ID</strong> (PhilSys / National ID o UMID), o kung wala, <strong>dalawang secondary ID</strong> (hal. Passport, Driver's License, SSS/GSIS ID, PRC, Postal ID, Voter's ID, Senior Citizens ID, Marriage Certificate).
             </div>
-            <div class="grid-2">
-                <div class="form-group">
-                    <label for="valid_id_type">Uri ng valid ID <span class="required-mark">*</span></label>
-                    <select name="valid_id_type" id="valid_id_type" required data-valid-id-type>
-                        <option value="">-- Piliin --</option>
-                        @foreach(\App\Services\RequirementDocuments::registrationIdTypes() as $idType)
-                            <option value="{{ $idType }}" data-one-sided="{{ in_array($idType, \App\Services\RequirementDocuments::ONE_SIDED_IDS, true) ? '1' : '0' }}" @selected(old('valid_id_type') === $idType)>{{ $idType }}</option>
-                        @endforeach
-                    </select>
-                </div>
-            </div>
-            <div class="form-group">
-                <label>Mag-upload ng kopya ng valid ID (harap) <span class="required-mark">*</span></label>
-                <input type="file" name="valid_id_document" accept="image/*,application/pdf" required data-valid-id-front>
-                <small class="text-muted">JPG, PNG, o PDF lamang. Max 3MB. Mas mabuti ang malinaw na litrato kaysa PDF para awtomatikong masuri.</small>
-            </div>
-            <div class="form-group" data-valid-id-back-wrap>
-                <label>Likod ng valid ID <span class="required-mark">*</span></label>
-                <input type="file" name="valid_id_back" accept="image/*,application/pdf" data-valid-id-back>
-                <small class="text-muted">Kunan din ang likod ng card. Hindi na kailangan kung PDF na may dalawang side, o kung papel o booklet ang ID.</small>
-            </div>
-            @include('partials.valid_id_sides_script')
+            @include('partials.valid_id_fields', ['field' => 'form-group', 'hint' => 'text-muted'])
 
             <div class="osca-idcheck" aria-live="polite">
                 <div class="osca-idcheck-head"><i class="bi bi-shield-check" aria-hidden="true"></i> Awtomatikong pagsusuri ng ID at mukha</div>
@@ -1448,7 +1427,7 @@ input[type="file"] {
 
         <!-- ==================== STEP 8: SUMMARY / REVIEW ==================== -->
         <div class="form-step" data-step="4">
-            <h3 class="section-title">Suriin ang Impormasyon</h3>
+            <h3 class="section-title">Review Your Information</h3>
             <p class="text-muted small mb-3">Pakitingnan muna ang lahat ng inilagay mo. Puwede mong i-edit kung may mali.</p>
 
             <div id="summaryContent">
@@ -1491,7 +1470,7 @@ input[type="file"] {
 </div>
 
 @include('partials.message_popup')
-<script src="/assets/js/osca-identity-check.js"></script>
+<script src="/assets/js/osca-identity-check.js?v=20261203"></script>
 <script src="/assets/js/osca-password-rules.js"></script>
 <script>
 const totalSteps = 4;
@@ -1676,7 +1655,7 @@ function buildSummary() {
     // OSCA
     html += `
     <div class="summary-section">
-        <h4>Impormasyon sa OSCA <button type="button" onclick="goToStep(1)">I-edit</button></h4>
+        <h4>OSCA Information <button type="button" onclick="goToStep(1)">I-edit</button></h4>
         <div class="summary-row"><span class="summary-label">Uri ng registration</span><span class="summary-value">${escapeHtml({{ \Illuminate\Support\Js::from($typeLabels[$registrationType]) }})}</span></div>
         ${registrationType === 'transfer' ? `
         <div class="summary-row"><span class="summary-label">Dating OSCA ID</span><span class="summary-value">${escapeHtml(getVal('transfer_osca_id_no') || '—')}</span></div>
@@ -1687,7 +1666,7 @@ function buildSummary() {
     // Personal
     html += `
     <div class="summary-section">
-        <h4>Personal na Impormasyon <button type="button" onclick="goToStep(2)">I-edit</button></h4>
+        <h4>Personal Information <button type="button" onclick="goToStep(2)">I-edit</button></h4>
         <div class="summary-row"><span class="summary-label">Apelyido</span><span class="summary-value">${escapeHtml(getVal('last_name'))}</span></div>
         <div class="summary-row"><span class="summary-label">Pangalan</span><span class="summary-value">${escapeHtml(getVal('first_name'))}</span></div>
         <div class="summary-row"><span class="summary-label">Gitnang Pangalan</span><span class="summary-value">${escapeHtml(getVal('middle_name'))}</span></div>
@@ -1706,7 +1685,7 @@ function buildSummary() {
     const sitioText = document.getElementById('sitio_zone').options[document.getElementById('sitio_zone').selectedIndex]?.text || '—';
     html += `
     <div class="summary-section">
-        <h4>Tirahan <button type="button" onclick="goToStep(2)">I-edit</button></h4>
+        <h4>Address <button type="button" onclick="goToStep(2)">I-edit</button></h4>
         <div class="summary-row"><span class="summary-label">Barangay</span><span class="summary-value">${escapeHtml(barangayText)}</span></div>
         <div class="summary-row"><span class="summary-label">Sitio / Zone</span><span class="summary-value">${escapeHtml(sitioText)}</span></div>
         <div class="summary-row"><span class="summary-label">Street / Address</span><span class="summary-value">${escapeHtml(getVal('address_line'))}</span></div>
@@ -1715,7 +1694,7 @@ function buildSummary() {
     // Sosyo
     html += `
     <div class="summary-section">
-        <h4>Katayuang Sosyo-Ekonomiko <button type="button" onclick="goToStep(2)">I-edit</button></h4>
+        <h4>Socio-Economic Status <button type="button" onclick="goToStep(2)">I-edit</button></h4>
         <div class="summary-row"><span class="summary-label">Taunang Kita</span><span class="summary-value">${escapeHtml(getSelectText('annual_income'))}</span></div>
         <div class="summary-row"><span class="summary-label">Educational Attainment</span><span class="summary-value">${escapeHtml(getSelectText('education_level'))}</span></div>
         <div class="summary-row"><span class="summary-label">Completion</span><span class="summary-value">${escapeHtml(getSelectText('education_completed'))}</span></div>
@@ -1739,7 +1718,7 @@ function buildSummary() {
     // Account
     html += `
     <div class="summary-section">
-        <h4>Account at Contact <button type="button" onclick="goToStep(3)">I-edit</button></h4>
+        <h4>Account and Contact <button type="button" onclick="goToStep(3)">I-edit</button></h4>
         <div class="summary-row"><span class="summary-label">Username</span><span class="summary-value">${escapeHtml(getVal('username'))}</span></div>
         <div class="summary-row"><span class="summary-label">Email</span><span class="summary-value">${escapeHtml(getVal('email'))}</span></div>
         <div class="summary-row"><span class="summary-label">Phone</span><span class="summary-value">${escapeHtml(getVal('phone'))}</span></div>
@@ -1751,7 +1730,7 @@ function buildSummary() {
     const hasValidId = form.querySelector('[name="valid_id_document"]').files?.length > 0;
     html += `
     <div class="summary-section">
-        <h4>Larawan at Dokumento <button type="button" onclick="goToStep(3)">I-edit</button></h4>
+        <h4>Photo and Documents <button type="button" onclick="goToStep(3)">I-edit</button></h4>
         <div class="summary-row"><span class="summary-label">1x1 Photo</span><span class="summary-value">${hasPhoto ? '✓ Mayroon' : 'Wala pa'}</span></div>
         <div class="summary-row"><span class="summary-label">Valid ID</span><span class="summary-value">${hasValidId ? '✓ Mayroon' : 'Wala pa'}</span></div>
     </div>`;

@@ -596,7 +596,7 @@ class FederationPresidentController extends Controller
                 $message
             ));
         } catch (\Throwable $exception) {
-            Log::warning('Hindi naipadala ang service application email sa senior #' . $senior->id . ': ' . $exception->getMessage());
+            Log::warning('Service application email could not be sent to senior #' . $senior->id . ': ' . $exception->getMessage());
         }
     }
 

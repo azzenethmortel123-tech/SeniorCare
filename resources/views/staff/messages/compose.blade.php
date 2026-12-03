@@ -6,7 +6,7 @@
 @section('content')
 <div class="page-header">
     <h5>Compose Message</h5>
-    <p>Magpadala ng mensahe sa isang senior citizen.</p>
+    <p>Send a message to a senior citizen.</p>
 </div>
 
 <div class="content-card p-3" style="max-width:620px;">
@@ -15,7 +15,7 @@
         <div class="mb-3">
             <label for="seniorId" class="form-label fw-semibold small">Recipient</label>
             <select id="seniorId" name="senior_id" class="form-select" required>
-                <option value="">Piliin ang senior</option>
+                <option value="">Select a senior</option>
                 @foreach($seniors as $senior)
                     <option value="{{ $senior->id }}" {{ old('senior_id') == $senior->id ? 'selected' : '' }}>
                         {{ $senior->last_name }}, {{ $senior->first_name }}
@@ -25,7 +25,7 @@
         </div>
         <div class="mb-3">
             <label for="messageBody" class="form-label fw-semibold small">Message</label>
-            <textarea id="messageBody" name="body" class="form-control" rows="4" maxlength="2000" required placeholder="I-type ang iyong mensahe...">{{ old('body') }}</textarea>
+            <textarea id="messageBody" name="body" class="form-control" rows="4" maxlength="2000" required placeholder="Type your message...">{{ old('body') }}</textarea>
         </div>
         <div class="d-flex justify-content-end gap-2">
             <a href="{{ route('staff.messages') }}" class="btn btn-outline-secondary btn-sm">Cancel</a>

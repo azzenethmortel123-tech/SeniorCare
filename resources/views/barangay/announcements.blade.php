@@ -9,7 +9,7 @@
     $statCards = [
         ['label' => 'Aktibo', 'value' => $stats['total'] ?? 0, 'icon' => 'bi-megaphone-fill', 'color' => '#225026'],
         ['label' => 'Paparating', 'value' => $stats['upcoming'] ?? 0, 'icon' => 'bi-calendar-event-fill', 'color' => '#225026'],
-        ['label' => 'Ngayong Araw', 'value' => $stats['today'] ?? 0, 'icon' => 'bi-calendar-day-fill', 'color' => '#f4d03f'],
+        ['label' => 'Today', 'value' => $stats['today'] ?? 0, 'icon' => 'bi-calendar-day-fill', 'color' => '#f4d03f'],
     ];
 @endphp
 
@@ -71,7 +71,7 @@
                 <td class="text-center"><button type="button" class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#announcementViewModal" data-title="{{ $announcement->title }}" data-purpose="{{ $announcement->purpose }}" data-place="{{ $announcement->place }}" data-date="{{ $date?->format('M d, Y') }}" data-time="{{ $announcement->time ? \Carbon\Carbon::parse($announcement->time)->format('g:i A') : '' }}" data-audience="{{ $audience }}"><i class="bi bi-eye"></i> View</button></td>
             </tr>
         @empty
-            <tr><td colspan="8" class="announcement-empty"><i class="bi bi-megaphone"></i><strong>No announcements found</strong><span>{{ $query ? 'Try a different search term.' : 'Walang bagong announcement sa ngayon.' }}</span></td></tr>
+            <tr><td colspan="8" class="announcement-empty"><i class="bi bi-megaphone"></i><strong>No announcements found</strong><span>{{ $query ? 'Try a different search term.' : 'No new announcements right now.' }}</span></td></tr>
         @endforelse
             </tbody>
         </table>

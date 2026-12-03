@@ -463,7 +463,7 @@
                         @endphp
                         <div class="mb-4">
                             <label class="form-label">Target Audience</label>
-                            <small class="d-block text-muted mb-2" style="font-size: 0.82rem; text-transform:none; letter-spacing:normal; font-weight:500;">Pwedeng pumili ng higit sa isa.</small>
+                            <small class="d-block text-muted mb-2" style="font-size: 0.82rem; text-transform:none; letter-spacing:normal; font-weight:500;">You can choose more than one.</small>
                             <div class="d-flex flex-wrap gap-2">
                                 <label class="check-pill flex-fill">
                                     <input type="checkbox" class="form-check-input m-0" value="Officers" disabled
@@ -478,7 +478,7 @@
                                 <label class="check-pill flex-fill">
                                     <input type="checkbox" class="form-check-input m-0" value="Panglahatan" disabled
                                         {{ in_array('Panglahatan', $currentAudience) ? 'checked' : '' }}>
-                                    <span><i class="bi bi-people-fill me-1 text-secondary"></i>Panglahatan (Lahat)</span>
+                                    <span><i class="bi bi-people-fill me-1 text-secondary"></i>All barangays</span>
                                 </label>
                             </div>
                         </div>
@@ -486,7 +486,7 @@
                         <!-- Barangay Coverage Checklist -->
                         <div class="mb-4">
                             <label class="form-label">Barangay Coverage</label>
-                            <small class="d-block text-muted mb-2" style="font-size: 0.82rem; text-transform:none; letter-spacing:normal; font-weight:500;">Piliin kung aling barangay/mga barangay ang saklaw ng event na ito.</small>
+                            <small class="d-block text-muted mb-2" style="font-size: 0.82rem; text-transform:none; letter-spacing:normal; font-weight:500;">Choose which barangay(s) this event covers.</small>
 
                             <div class="barangay-scroll">
                                 <div class="barangay-toolbar">

@@ -51,7 +51,7 @@
     </div>
     <div class="table-responsive">
         <table class="table custom-table align-middle mb-0">
-            <thead><tr><th>ID</th><th>Release Title</th><th>Saklaw (Barangay)</th><th>Date Released</th><th class="text-center">Eligible</th><th class="text-center">Na-claim</th><th class="text-center">Action</th></tr></thead>
+            <thead><tr><th>ID</th><th>Release Title</th><th>Coverage (Barangay)</th><th>Date Released</th><th class="text-center">Eligible</th><th class="text-center">Claimed</th><th class="text-center">Action</th></tr></thead>
             <tbody>
                 @forelse($releases as $release)
                     <tr>

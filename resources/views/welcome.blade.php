@@ -932,38 +932,11 @@
         </div>
     </section>
 
+    {{-- Photos of past events: a small "Events" heading and a carousel (partials/event_carousel). --}}
     @if(isset($eventHistory) && $eventHistory->isNotEmpty())
-        <section class="landing-events-section py-5 bg-white border-top border-bottom" aria-labelledby="event-history-title">
+        <section class="landing-events-section py-4 bg-white border-top border-bottom" aria-label="Events">
             <div class="container">
-                <div class="landing-section-heading">
-                    <div class="landing-section-label">COMMUNITY HIGHLIGHTS</div>
-                    <h2 id="event-history-title" class="landing-section-title">Recent OSCA Events</h2>
-                    <p class="landing-section-copy">Mga larawan at kuwento mula sa mga nagdaang programa ng OSCA.</p>
-                </div>
-                <div class="row g-3">
-                    @foreach($eventHistory as $event)
-                        <div class="col-md-6 col-lg-4">
-                            <article class="landing-event-card">
-                                <img
-                                    class="landing-event-photo"
-                                    src="{{ asset('storage/' . $event->photo_path) }}"
-                                    alt="Larawan mula sa event na {{ $event->title }}"
-                                    loading="lazy"
-                                >
-                                <div class="landing-event-content">
-                                    <h3 class="landing-event-title">{{ $event->title }}</h3>
-                                    <div class="landing-event-date">
-                                        <i class="bi bi-calendar3 me-1" aria-hidden="true"></i>
-                                        {{ \Carbon\Carbon::parse($event->date)->format('F d, Y') }}
-                                    </div>
-                                    @if($event->description)
-                                        <p class="mb-0 text-secondary">{{ $event->description }}</p>
-                                    @endif
-                                </div>
-                            </article>
-                        </div>
-                    @endforeach
-                </div>
+                @include('partials.event_carousel', ['events' => $eventHistory])
             </div>
         </section>
     @endif

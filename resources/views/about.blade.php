@@ -183,6 +183,10 @@
     </div>
 </section>
 
+<div class="container pt-4">
+    @include('partials.event_carousel', ['events' => \App\Services\EventGallery::recent()])
+</div>
+
 <main class="container py-5">
     <div class="row g-4">
         <div class="col-lg-8">
@@ -218,7 +222,7 @@
                         <span class="p-2 rounded-3 bg-success bg-opacity-10 text-success">
                             <i class="bi bi-geo-alt-fill fs-5" style="color:var(--brand-green);"></i>
                         </span>
-                        <h3 class="fw-bold text-dark m-0 fs-5">Paglilingkod sa Bayan ng Bansud</h3>
+                        <h3 class="fw-bold text-dark m-0 fs-5">Serving the People of Bansud</h3>
                     </div>
                     <span class="ra-badge">OSCA Bansud</span>
                 </div>

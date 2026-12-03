@@ -109,10 +109,6 @@ class SeniorRecordClaimController extends Controller
         }
 
         $request->merge(['email' => strtolower(trim((string) $request->input('email')))]);
-        // Photo and valid ID go to My Documents; a card needs its back unless the front is a PDF.
-        $frontId = $request->file('valid_id_document');
-        $needsIdBack = RequirementDocuments::hasBack('Valid ID', (string) $request->input('valid_id_type'))
-            && !($frontId instanceof \Illuminate\Http\UploadedFile && RequirementDocuments::isPdf($frontId));
         $data = $request->validate([
             'last_name' => ['required', 'string', 'max:255'],
             'first_name' => ['required', 'string', 'max:255'],
@@ -129,14 +125,8 @@ class SeniorRecordClaimController extends Controller
             'info_certified' => ['accepted'],
             'privacy_consent' => ['accepted'],
             'id_photo' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:3072'],
-            'valid_id_type' => ['required', Rule::in(RequirementDocuments::registrationIdTypes())],
-            'valid_id_document' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:3072'],
-            'valid_id_back' => [$needsIdBack ? 'required' : 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:3072'],
-        ], SeniorPassword::messages() + [
+        ] + RequirementDocuments::validIdRules($request), SeniorPassword::messages() + RequirementDocuments::validIdMessages() + [
             'id_photo.required' => 'Kumuha o mag-upload ng 1x1 picture o selfie.',
-            'valid_id_type.required' => 'Piliin kung anong klase ng valid ID.',
-            'valid_id_document.required' => 'Kunan o i-upload ang harap ng valid ID.',
-            'valid_id_back.required' => 'Kailangan din ang likod ng valid ID (back).',
             'email.required' => 'Kailangan ang email para sa pag-reset ng password at mga abiso.',
             'email.unique' => 'Ginagamit na ng ibang account ang email na ito.',
             'username.unique' => 'May gumagamit na ng username na ito. Pumili ng iba.',
@@ -145,7 +135,7 @@ class SeniorRecordClaimController extends Controller
         ]);
 
         $changes = [];
-        DB::transaction(function () use ($senior, $data, &$changes) {
+        DB::transaction(function () use ($senior, $data, $request, &$changes) {
             $fresh = Senior::query()->whereKey($senior->id)->lockForUpdate()->first();
             if (!$fresh || !self::claimable($fresh)) {
                 throw ValidationException::withMessages(['username' => 'May account na ang record na ito. Mag-sign in na lang.']);
@@ -174,6 +164,12 @@ class SeniorRecordClaimController extends Controller
             if (Schema::hasColumn('seniors', 'privacy_consent_at')) {
                 $fresh->privacy_consent_at = now();
             }
+            // Results of the automatic ID / selfie check on this page, shown to the admins with the record.
+            if (Schema::hasColumn('seniors', 'id_ocr_status')) {
+                foreach (app(\App\Services\SeniorIdentityVerification::class)->registrationAttributes($request) as $column => $value) {
+                    $fresh->{$column} = $value;
+                }
+            }
             $fresh->save();
 
             // An older request for this record waiting for the Barangay is no longer needed.
@@ -186,8 +182,7 @@ class SeniorRecordClaimController extends Controller
 
         $senior->refresh();
         // Into My Documents (no duplicates), so the senior does not upload them again when applying.
-        $idDocType = 'Valid ID' . RequirementDocuments::SUBTYPE_SEPARATOR . $data['valid_id_type'];
-        foreach (['id_photo' => 'ID Photo', 'valid_id_document' => $idDocType, 'valid_id_back' => $idDocType . RequirementDocuments::BACK_SUFFIX] as $field => $docType) {
+        foreach (['id_photo' => 'ID Photo'] + RequirementDocuments::validIdUploads($request) as $field => $docType) {
             $file = $request->file($field);
             if ($file) {
                 $path = SeniorFiles::store($file, $field === 'id_photo' ? 'documents/photos' : 'documents/valid_ids');

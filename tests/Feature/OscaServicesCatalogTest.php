@@ -30,6 +30,9 @@ class OscaServicesCatalogTest extends TestCase
             $table->string('title', 150);
             $table->text('description')->nullable();
             $table->string('office', 100)->default('OSCA Office');
+            $table->string('category', 20)->nullable();
+            $table->string('form_path')->nullable();
+            $table->string('form_name', 150)->nullable();
             $table->string('status', 20)->default('Active');
             $table->unsignedBigInteger('created_by')->nullable();
             $table->timestamps();
@@ -190,6 +193,38 @@ class OscaServicesCatalogTest extends TestCase
         $application = DB::table('service_applications')->first();
         $this->assertSame('Burial Assistance', $application->service_name);
         $this->assertContains('documents/osca.jpg', json_decode($application->requirement_file_path, true));
+    }
+
+    public function test_services_are_grouped_by_category_and_the_form_can_be_downloaded(): void
+    {
+        Storage::fake('local');
+        $this->addService([
+            'category' => 'financial',
+            'form' => UploadedFile::fake()->create('Burial Form.pdf', 40, 'application/pdf'),
+        ])->assertRedirect(route('admin.head.services'));
+        $service = DB::table('osca_services')->first();
+        $this->assertSame('financial', $service->category);
+        $this->assertSame('Burial Form.pdf', $service->form_name);
+        Storage::disk('local')->assertExists($service->form_path);
+
+        // The filled-out form is an optional requirement ("kung").
+        $catalogEntry = ServiceCatalog::find('service-' . $service->id);
+        $this->assertContains(ServiceCatalog::FORM_REQUIREMENT, $catalogEntry['requirements']);
+        $this->assertSame(['financial', 'OSCA Office'], ServiceCatalog::placement('service-' . $service->id, $catalogEntry));
+        $this->assertSame('cash', ServiceCatalog::placement('provincial_incentive_75', [])[0]);
+        $this->assertSame('ids', ServiceCatalog::placement('id_replacement', ['title' => 'ID Replacement'])[0]);
+
+        $seniorId = DB::table('seniors')->insertGetId(['first_name' => 'Ana', 'last_name' => 'Santos', 'birthdate' => now()->subYears(70), 'age' => 70]);
+        $page = $this->withoutMiddleware()->withSession(['senior_id' => $seniorId])->get(route('senior.services'))->assertOk();
+        $page->assertSee('data-sc-open="serviceCategory-financial"', false)
+            ->assertSee('id="serviceCategory-financial"', false)
+            ->assertSee(route('services.form', $service->id), false)
+            ->assertDontSee('class="sc-req-list"', false);
+
+        $this->withoutMiddleware()->withSession(['senior_id' => $seniorId])->get(route('services.form', $service->id))
+            ->assertOk()->assertDownload('Burial Form.pdf');
+        $this->flushSession();
+        $this->withoutMiddleware()->get(route('services.form', $service->id))->assertForbidden();
     }
 
     public function test_a_closed_service_cannot_be_applied_for(): void

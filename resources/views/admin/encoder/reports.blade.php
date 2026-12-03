@@ -568,7 +568,7 @@
                 @if($reportType === 'senior_list')
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-4 py-3 border-bottom d-print-none">
                         <div>
-                            <div class="fw-semibold">Ipadala ang kasalukuyang listahan sa MSWDO President</div>
+                            <div class="fw-semibold">Send the current list to the MSWDO President</div>
                             <small class="text-muted">Includes the status and filters selected for the report.</small>
                         </div>
                         <form method="POST" action="{{ route('admin.encoder.reports.senior.list.send') }}">

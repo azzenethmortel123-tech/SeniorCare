@@ -305,7 +305,7 @@
                 <span class="osca-stat-icon"><i class="bi bi-calendar-day-fill"></i></span>
                 <span>
                     <span class="osca-stat-value d-block">{{ number_format($stats['today'] ?? 0) }}</span>
-                    <span class="osca-stat-label d-block">Ngayong Araw</span>
+                    <span class="osca-stat-label d-block">Today</span>
                 </span>
             </a>
             <a href="{{ $link(['coverage' => 'unassigned']) }}" class="osca-stat tone-red {{ $currentCoverage === 'unassigned' ? 'is-active' : '' }}">
@@ -314,7 +314,7 @@
                     <span class="osca-stat-value d-block">{{ number_format($stats['unassigned'] ?? 0) }}</span>
                     <span class="osca-stat-label d-block">No Barangay</span>
                     @if(($stats['unassigned'] ?? 0) > 0)
-                        <span class="osca-stat-hint">Para sa lahat ng barangay</span>
+                        <span class="osca-stat-hint">For all barangays</span>
                     @endif
                 </span>
             </a>
@@ -326,7 +326,7 @@
                     <span class="osca-panel-icon"><i class="bi bi-calendar-event-fill"></i></span>
                     <div>
                         <h2>Scheduled Events</h2>
-                        <p>Mga aktibong event. Ang bagong event ay ipapasa muna sa Head Admin para ma-review.</p>
+                        <p>Active events. New events go to the Head Admin for review first.</p>
                     </div>
                 </div>
                 <div class="osca-panel-actions">
@@ -367,7 +367,7 @@
                     <label for="eventPeriod">Schedule</label>
                     <select id="eventPeriod" name="period" class="form-select">
                         <option value="">All dates</option>
-                        <option value="today" @selected($currentPeriod === 'today')>Ngayong araw</option>
+                        <option value="today" @selected($currentPeriod === 'today')>Today</option>
                         <option value="upcoming" @selected($currentPeriod === 'upcoming')>Paparating</option>
                         <option value="past" @selected($currentPeriod === 'past')>Nakaraan</option>
                     </select>
@@ -393,9 +393,9 @@
                 <div>
                     <label for="eventCoverage">Barangay Coverage</label>
                     <select id="eventCoverage" name="coverage" class="form-select">
-                        <option value="">Lahat</option>
+                        <option value="">All</option>
                         <option value="assigned" @selected($currentCoverage === 'assigned')>May piniling barangay</option>
-                        <option value="unassigned" @selected($currentCoverage === 'unassigned')>Lahat ng barangay</option>
+                        <option value="unassigned" @selected($currentCoverage === 'unassigned')>All barangays</option>
                     </select>
                 </div>
                 <div class="osca-filter-actions">
@@ -408,9 +408,9 @@
 
             <div class="osca-panel-body">
                 <div class="osca-result-meta">
-                    <span>Ipinapakita ang <strong>{{ number_format($events->total()) }}</strong> event{{ $events->total() === 1 ? '' : 's' }}</span>
+                    <span>Showing <strong>{{ number_format($events->total()) }}</strong> event{{ $events->total() === 1 ? '' : 's' }}</span>
                     @if($hasFilters)
-                        <span class="osca-active-filter"><i class="bi bi-funnel-fill"></i> May naka-apply na filter</span>
+                        <span class="osca-active-filter"><i class="bi bi-funnel-fill"></i> Filter applied</span>
                     @endif
                 </div>
 
@@ -466,7 +466,7 @@
                                                 <i class="bi bi-geo-alt-fill me-1" style="color:var(--osca-gold);"></i>{{ $barangayList->pluck('name')->take(2)->join(', ') }}@if($barangayList->count() > 2) <span class="text-muted">+{{ $barangayList->count() - 2 }} pa</span>@endif
                                             </span>
                                         @else
-                                            <span class="text-muted"><i class="bi bi-globe2 me-1"></i>Lahat ng barangay</span>
+                                            <span class="text-muted"><i class="bi bi-globe2 me-1"></i>All barangays</span>
                                         @endif
                                     </td>
                                     <td>
@@ -505,7 +505,7 @@
                                 <tr>
                                     <td colspan="7" class="text-center">
                                         <i class="bi bi-calendar-event fs-1"></i>
-                                        {{ $hasFilters ? 'Walang tumugmang event sa filter.' : 'Wala pang naka-schedule na event.' }}
+                                        {{ $hasFilters ? 'No event matches the filter.' : 'No events scheduled yet.' }}
                                         <div class="mt-2 d-flex justify-content-center gap-2">
                                             @if($hasFilters)
                                                 <a href="{{ route('admin.encoder.events') }}" class="btn btn-sm btn-outline-secondary">Clear filters</a>

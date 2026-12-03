@@ -1,6 +1,6 @@
-{{-- Tab strip para sa pinagsamang Announcements/Events/Allowances module.
-     I-include sa itaas ng dashboard-container, pagkatapos ng session alert.
-     Kailangan ng $activeModuleTab variable: 'announcements' | 'events' | 'allowances' --}}
+{{-- Tab strip for the combined Announcements/Events/Allowances module.
+     Include above the dashboard-container, after the session alert.
+     Needs the $activeModuleTab variable: 'announcements' | 'events' | 'allowances' --}}
 <ul class="nav nav-tabs mb-3" style="border-bottom: 2px solid var(--card-border);">
     <li class="nav-item">
         <a class="nav-link {{ ($activeModuleTab ?? '') === 'announcements' ? 'active fw-bold' : '' }}"

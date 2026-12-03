@@ -77,10 +77,10 @@
     <div class="messages-header">
         <div>
         <h4><i class="bi bi-chat-dots-fill me-2"></i>Messages</h4>
-        <small>Private na usapan ninyo sa kapwa admin at senior.</small>
+        <small>Your private conversations with other admins and seniors.</small>
         </div>
         <a href="{{ route('admin.chat.compose', request('embed') ? ['embed' => 1] : []) }}" class="messages-compose">
-            <i class="bi bi-pencil-square"></i><span>Bagong mensahe</span>
+            <i class="bi bi-pencil-square"></i><span>New message</span>
         </a>
     </div>
     @forelse($conversations as $c)
@@ -100,10 +100,10 @@
     @empty
         <div class="conv-empty">
             <span class="conv-empty-icon"><i class="bi bi-chat-heart"></i></span>
-            <strong class="d-block text-dark mb-1">Wala pang mensahe</strong>
-            <span class="small">Dito lalabas ang private na usapan mo sa kapwa admin at senior sa barangay.</span>
+            <strong class="d-block text-dark mb-1">No messages yet</strong>
+            <span class="small">Your private conversations with other admins and seniors in the barangay appear here.</span>
             <a href="{{ route('admin.chat.compose', request('embed') ? ['embed' => 1] : []) }}" class="conv-empty-action">
-                <i class="bi bi-pencil-square"></i> Magsimula ng usapan
+                <i class="bi bi-pencil-square"></i> Start a conversation
             </a>
         </div>
     @endforelse

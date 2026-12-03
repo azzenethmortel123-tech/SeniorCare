@@ -51,9 +51,9 @@ class AllowanceBudgetAllocator
         $requiredCents = $perRecipientCents * $recipientCount;
         if ($budgetCents < $requiredCents) {
             throw new InvalidArgumentException(
-                'Hindi sapat ang budget. Kailangan ng ₱'
+                'The budget is not enough. ₱'
                 . number_format($requiredCents / 100, 2)
-                . ' para sa lahat ng qualified seniors para sa buong covered period.'
+                . ' is needed for all qualified seniors for the whole covered period.'
             );
         }
 

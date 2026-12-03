@@ -5,6 +5,7 @@
 @section('page_subtitle', __('About OSCA and its leaders'))
 
 @section('content')
+    <div class="mb-3">@include('partials.event_carousel', ['events' => \App\Services\EventGallery::recent()])</div>
     <div class="sc-grid-2">
         <section class="sc-card mb-0">
             <div class="sc-card-head">

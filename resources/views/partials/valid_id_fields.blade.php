@@ -1,0 +1,69 @@
+{{--
+    Valid ID at registration: kind (Primary / Secondary), front and back; a secondary ID asks for a second one.
+    Optional: $field (wrapper class, default "form-group"), $control (input/select class), $hint (small text class).
+--}}
+@php
+    $field = $field ?? 'form-group';
+    $control = $control ?? '';
+    $hint = $hint ?? 'text-muted';
+    $docs = \App\Services\RequirementDocuments::class;
+    $optionsFor = function (array $groups, ?string $selected) use ($docs) {
+        $html = '';
+        foreach ($groups as $label => $types) {
+            $html .= '<optgroup label="' . e($label) . '">';
+            foreach ($types as $type) {
+                $html .= '<option value="' . e($type) . '" data-one-sided="' . (in_array($type, $docs::ONE_SIDED_IDS, true) ? '1' : '0') . '"'
+                    . ' data-category="' . $docs::idCategory($type) . '"' . ($selected === $type ? ' selected' : '') . '>' . e($type) . '</option>';
+            }
+            $html .= '</optgroup>';
+        }
+
+        return $html;
+    };
+    $secondaryGroups = array_slice($docs::idGroups(), 1, null, true);
+@endphp
+<div class="{{ $field }}">
+    <label for="valid_id_type">{{ __('Valid ID type') }} <span class="required-mark">*</span></label>
+    <select name="valid_id_type" id="valid_id_type" class="{{ $control }}" required data-valid-id-type>
+        <option value="">{{ __('-- Select --') }}</option>
+        {!! $optionsFor($docs::idGroups(), old('valid_id_type')) !!}
+    </select>
+    <small class="{{ $hint }} d-block mt-1">{{ __('One primary ID is required. Without a primary ID, two secondary IDs.') }}</small>
+    @error('valid_id_type')<div class="field-error rc-error text-danger small">{{ $message }}</div>@enderror
+</div>
+<div class="{{ $field }}">
+    <label for="valid_id_document">{{ __('Valid ID (front)') }} <span class="required-mark">*</span></label>
+    <input type="file" name="valid_id_document" id="valid_id_document" class="{{ $control }}" accept="image/*,application/pdf" required data-valid-id-front>
+    <small class="{{ $hint }} d-block mt-1">{{ __('JPG, PNG, or PDF. Max 3 MB.') }}</small>
+    @error('valid_id_document')<div class="field-error rc-error text-danger small">{{ $message }}</div>@enderror
+</div>
+<div class="{{ $field }}" data-valid-id-back-wrap hidden>
+    <label for="valid_id_back">{{ __('Valid ID (back)') }} <span class="required-mark">*</span></label>
+    <input type="file" name="valid_id_back" id="valid_id_back" class="{{ $control }}" accept="image/*,application/pdf" data-valid-id-back>
+    <small class="{{ $hint }} d-block mt-1">{{ __('Not needed for a PDF with both sides, or for a paper or booklet ID.') }}</small>
+    @error('valid_id_back')<div class="field-error rc-error text-danger small">{{ $message }}</div>@enderror
+</div>
+
+{{-- Second secondary ID: shown only when the first one is a secondary ID. --}}
+<div class="valid-id-second" data-valid-id-second hidden>
+    <p class="valid-id-second-note"><i class="bi bi-info-circle me-1"></i> {!! __('You chose a secondary ID. Upload <strong>one more secondary ID</strong>.') !!}</p>
+    <div class="{{ $field }}">
+        <label for="valid_id_type_2">{{ __('Second secondary ID') }} <span class="required-mark">*</span></label>
+        <select name="valid_id_type_2" id="valid_id_type_2" class="{{ $control }}" data-valid-id-type-2>
+            <option value="">{{ __('-- Select --') }}</option>
+            {!! $optionsFor($secondaryGroups, old('valid_id_type_2')) !!}
+        </select>
+        @error('valid_id_type_2')<div class="field-error rc-error text-danger small">{{ $message }}</div>@enderror
+    </div>
+    <div class="{{ $field }}">
+        <label for="valid_id_document_2">{{ __('Second ID (front)') }} <span class="required-mark">*</span></label>
+        <input type="file" name="valid_id_document_2" id="valid_id_document_2" class="{{ $control }}" accept="image/*,application/pdf" data-valid-id-front-2>
+        @error('valid_id_document_2')<div class="field-error rc-error text-danger small">{{ $message }}</div>@enderror
+    </div>
+    <div class="{{ $field }}" data-valid-id-back-wrap-2 hidden>
+        <label for="valid_id_back_2">{{ __('Second ID (back)') }} <span class="required-mark">*</span></label>
+        <input type="file" name="valid_id_back_2" id="valid_id_back_2" class="{{ $control }}" accept="image/*,application/pdf" data-valid-id-back-2>
+        @error('valid_id_back_2')<div class="field-error rc-error text-danger small">{{ $message }}</div>@enderror
+    </div>
+</div>
+@include('partials.valid_id_sides_script')

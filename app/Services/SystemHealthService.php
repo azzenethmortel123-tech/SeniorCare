@@ -84,7 +84,7 @@ class SystemHealthService
         return [
             'ok' => $enabled && $host !== '',
             'enabled' => $enabled,
-            'message' => !$enabled ? 'Naka-off ang SMTP' : ($host === '' ? 'Walang SMTP host' : "SMTP: {$host}"),
+            'message' => !$enabled ? 'SMTP is off' : ($host === '' ? 'No SMTP host' : "SMTP: {$host}"),
         ];
     }
 
@@ -213,6 +213,8 @@ class SystemHealthService
                 $has(fn () => Schema::hasTable('support_tickets') && Schema::hasTable('support_ticket_messages'))],
             ['Admin positions', 'infinityfree_admin_positions.sql',
                 $has(fn () => Schema::hasColumn('admins', 'position'))],
+            ['Service categories and downloadable forms', 'infinityfree_service_categories.sql',
+                $has(fn () => Schema::hasColumn('osca_services', 'category') && Schema::hasColumn('osca_services', 'form_path'))],
         ];
         $missing = array_values(array_filter($updates, fn ($update) => !$update[2]));
 

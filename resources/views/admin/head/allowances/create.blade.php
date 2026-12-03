@@ -405,7 +405,7 @@
         <div class="dashboard-container">
             @if($errors->any())
                 <div class="alert alert-danger">
-                    <strong>Hindi na-save ang release. Pakisuri ang mga sumusunod:</strong>
+                    <strong>The release was not saved. Please check the following:</strong>
                     <ul class="mb-0 mt-2">
                         @foreach($errors->all() as $error)
                             <li>{{ $error }}</li>

@@ -95,7 +95,7 @@
     <div class="admin-calendar-header">
         <div>
             <h6><i class="bi bi-calendar3 me-2"></i>{{ $calendarToday->format('F Y') }}</h6>
-            <p>Events, allowance releases, at announcements sa admin calendar.</p>
+            <p>Events, allowance releases, and announcements on the admin calendar.</p>
         </div>
         <span class="admin-calendar-today"><i class="bi bi-clock me-1"></i>Today: {{ $calendarToday->format('M d, Y') }}</span>
     </div>
@@ -139,7 +139,7 @@
                 <span class="admin-calendar-detail">{{ $item->detail }}</span>
             </div>
         @empty
-            <div class="admin-calendar-empty">Walang event, allowance release, o announcement ngayong araw.</div>
+            <div class="admin-calendar-empty">No event, allowance release, or announcement today.</div>
         @endforelse
     </div>
 </div>

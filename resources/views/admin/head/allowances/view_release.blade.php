@@ -378,7 +378,7 @@
 
             <div class="mb-3">
                 <a href="{{ route('admin.head.allowances') }}" class="btn btn-outline-secondary btn-sm fw-semibold">
-                    <i class="bi bi-arrow-left me-1"></i> Bumalik sa Allowances
+                    <i class="bi bi-arrow-left me-1"></i> Back to Allowances
                 </a>
             </div>
 
@@ -387,18 +387,18 @@
                 <div class="row g-3 align-items-center">
                     <div class="col-md-3">
                         <div class="filter-label mb-1">Saklaw (Barangay)</div>
-                        <div class="fw-bold"><i class="bi bi-geo-alt-fill text-warning me-1"></i>{{ $release->barangay_name ?? 'Panglahatan (Lahat)' }}</div>
+                        <div class="fw-bold"><i class="bi bi-geo-alt-fill text-warning me-1"></i>{{ $release->barangay_name ?? 'All barangays' }}</div>
                     </div>
                     <div class="col-md-3">
                         <div class="filter-label mb-1">Date Released</div>
                         <div class="fw-bold"><i class="bi bi-calendar3 text-muted me-1"></i>{{ \Carbon\Carbon::parse($release->date_released)->format('M d, Y') }}</div>
                     </div>
                     <div class="col-md-3">
-                        <div class="filter-label mb-1">Uri ng Release</div>
+                        <div class="filter-label mb-1">Release Type</div>
                         <div class="fw-bold">{{ ($release->release_type ?? '') === 'pension' ? 'Social Pension' : 'Ayuda' }}</div>
                     </div>
                     <div class="col-md-3">
-                        <div class="filter-label mb-1">Pinagmulan ng Pondo</div>
+                        <div class="filter-label mb-1">Source of Funds</div>
                         <div class="fw-bold">
                             {{ config('portal_content.allowance_funding_levels.' . ($release->funding_level ?? ''), 'Not recorded') }}
                             @if($release->funding_agency)<small class="d-block text-muted">{{ $release->funding_agency }}</small>@endif
@@ -409,7 +409,7 @@
                         <div class="fw-bold">₱{{ number_format((float) ($release->total_budget ?? 0), 2) }}</div>
                     </div>
                     <div class="col-md-3">
-                        <div class="filter-label mb-1">Halaga bawat senior</div>
+                        <div class="filter-label mb-1">Amount per senior</div>
                         <div class="fw-bold">₱{{ number_format((float) ($release->equal_amount ?? 0), 2) }}</div>
                     </div>
                     @if(($release->release_type ?? '') === 'pension')
@@ -417,12 +417,12 @@
                             <div class="filter-label mb-1">Buwanang stipend / covered months</div>
                             <div class="fw-bold">
                                 ₱{{ number_format((float) ($release->social_pension_monthly_amount ?? 0), 2) }}
-                                × {{ $release->social_pension_coverage_months ?? '—' }} buwan
+                                × {{ $release->social_pension_coverage_months ?? '—' }} months
                             </div>
                         </div>
                     @endif
                     <div class="col-md-3">
-                        <div class="filter-label mb-1">Beneficiaries / Na-claim</div>
+                        <div class="filter-label mb-1">Beneficiaries / Claimed</div>
                         <div class="fw-bold">
                             <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle" style="font-size: 0.85rem;">
                                 {{ $claimedCount }} / {{ $eligibleCount }}
@@ -447,7 +447,7 @@
                     </div>
                     <div class="col-md-3 text-md-end">
                         <a href="{{ route('admin.head.allowances.print_release', $release->id) }}" class="btn btn-outline-success btn-sm fw-semibold" target="_blank">
-                            <i class="bi bi-printer me-1"></i> I-print ang Listahan
+                            <i class="bi bi-printer me-1"></i> Print List
                         </a>
                     </div>
                     @if($release->remarks)
@@ -509,18 +509,18 @@
                 <form method="GET" action="{{ route('admin.head.allowances.view', $release->id) }}" id="filterForm">
                     <div class="row g-3 align-items-end">
                         <div class="col-md-5">
-                            <label class="filter-label">Maghanap ng Senior</label>
+                            <label class="filter-label">Search Senior</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
                                 <input type="text" name="search" id="filterSearch" value="{{ request('search') }}"
                                        class="form-control bg-light border-start-0 ps-0"
-                                       placeholder="Pangalan..." autocomplete="off">
+                                       placeholder="Name..." autocomplete="off">
                             </div>
                         </div>
                         <div class="col-md-4">
                             <label class="filter-label">Status</label>
                             <select name="status" class="form-select bg-light auto-filter">
-                                <option value="">Lahat</option>
+                                <option value="">All</option>
                                 <option value="Claimed" {{ request('status') == 'Claimed' ? 'selected' : '' }}>Claimed</option>
                                 <option value="Not Yet Claimed" {{ request('status') == 'Not Yet Claimed' ? 'selected' : '' }}>Not Yet Claimed</option>
                                 <option value="No Show" {{ request('status') == 'No Show' ? 'selected' : '' }}>No Show</option>
@@ -544,10 +544,10 @@
                         <thead>
                             <tr>
                                 <th>Rank / Score</th>
-                                <th class="ps-4">Pangalan</th>
-                                <th>Edad</th>
+                                <th class="ps-4">Name</th>
+                                <th>Age</th>
                                 <th>Barangay</th>
-                                <th>Halaga</th>
+                                <th>Amount</th>
                                 <th>Status</th>
                                 <th>Representative</th>
                                 <th>Patunay</th>
@@ -599,7 +599,7 @@
                                     <td class="small">
                                         @if($b->proof_document_path)
                                             <a href="{{ \App\Services\SeniorFiles::url($b->proof_document_path) }}" target="_blank" class="text-decoration-none">
-                                                <i class="bi bi-file-earmark-check text-success me-1"></i>Tingnan
+                                                <i class="bi bi-file-earmark-check text-success me-1"></i>View
                                             </a>
                                         @elseif($b->proof_notes)
                                             <span class="text-muted" title="{{ $b->proof_notes }}"><i class="bi bi-chat-left-text me-1"></i>{{ \Illuminate\Support\Str::limit($b->proof_notes, 20) }}</span>
@@ -619,7 +619,7 @@
                                 <tr>
                                     <td colspan="9" class="text-center text-muted py-5">
                                         <i class="bi bi-people fs-1 d-block mb-2 text-secondary" style="opacity: 0.5;"></i>
-                                        Walang nakitang beneficiary na tumugma sa filter.
+                                        No beneficiary matches the filter.
                                     </td>
                                 </tr>
                             @endforelse

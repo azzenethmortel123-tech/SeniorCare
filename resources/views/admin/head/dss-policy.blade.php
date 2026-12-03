@@ -173,7 +173,7 @@
                                     <td>{{ \Illuminate\Support\Carbon::parse($approval->approved_at ?: $approval->created_at)->format('M d, Y g:i A') }}</td>
                                 </tr>
                             @empty
-                                <tr><td colspan="6" class="text-muted text-center py-3">Wala pang recorded policy approval.</td></tr>
+                                <tr><td colspan="6" class="text-muted text-center py-3">No policy approval recorded yet.</td></tr>
                             @endforelse
                         </tbody>
                     </table>

@@ -133,10 +133,13 @@ class SeniorIncentivesTest extends TestCase
 
     public function test_amounts_follow_each_program_table(): void
     {
-        $this->assertSame('₱1,500.00', SeniorIncentives::amountLabel('provincial', 75));
-        $this->assertSame('₱20,000.00', SeniorIncentives::amountLabel('provincial', 99));
-        $this->assertSame('₱100,000.00 & plaque of recognition', SeniorIncentives::amountLabel('provincial', 100));
-        $this->assertSame('₱5,000.00', SeniorIncentives::amountLabel('provincial', 104));
+        // As posted at the OSCA office: Provincial 85-89 2,000; 90-94 3,000; 95-99 10,000; 100 50,000.
+        $this->assertSame('₱2,000.00', SeniorIncentives::amountLabel('provincial', 85));
+        $this->assertSame('₱3,000.00', SeniorIncentives::amountLabel('provincial', 90));
+        $this->assertSame('₱10,000.00', SeniorIncentives::amountLabel('provincial', 95));
+        $this->assertSame('₱50,000.00', SeniorIncentives::amountLabel('provincial', 100));
+        $this->assertNull(SeniorIncentives::bracketFor('provincial', 104), 'No yearly Provincial grant after 100.');
+        $this->assertNull(SeniorIncentives::bracketFor('provincial', 80), 'Provincial starts at 85.');
         $this->assertSame('₱1,000.00', SeniorIncentives::amountLabel('municipal', 85));
         $this->assertSame('₱6,000.00', SeniorIncentives::amountLabel('municipal', 98));
         $this->assertSame('₱20,000.00', SeniorIncentives::amountLabel('municipal', 100));
@@ -147,9 +150,9 @@ class SeniorIncentivesTest extends TestCase
 
     public function test_brackets_follow_each_program_table(): void
     {
-        $this->assertSame('75-79', SeniorIncentives::bracketLabel('provincial', 75));
-        $this->assertSame('95-98', SeniorIncentives::bracketLabel('provincial', 95));
-        $this->assertSame('99', SeniorIncentives::bracketLabel('provincial', 99));
+        $this->assertSame('85-89', SeniorIncentives::bracketLabel('provincial', 85));
+        $this->assertSame('95-99', SeniorIncentives::bracketLabel('provincial', 95));
+        $this->assertSame('100', SeniorIncentives::bracketLabel('provincial', 100));
         $this->assertSame('85-89', SeniorIncentives::bracketLabel('municipal', 85));
         $this->assertSame('95', SeniorIncentives::bracketLabel('municipal', 95));
         $this->assertSame('80', SeniorIncentives::bracketLabel('national', 80));
@@ -158,22 +161,22 @@ class SeniorIncentivesTest extends TestCase
     public function test_a_senior_can_apply_to_every_program_for_the_current_bracket(): void
     {
         $this->assertSame([], SeniorIncentives::claimable($this->senior(74)));
-        $this->assertSame(['provincial' => 75], SeniorIncentives::claimable($this->senior(77)));
+        $this->assertSame([], SeniorIncentives::claimable($this->senior(77)), 'Provincial starts at 85 now.');
         $this->assertSame(['provincial' => 85, 'municipal' => 85, 'national' => 85], SeniorIncentives::claimable($this->senior(85)));
         $this->assertSame(['provincial' => 85, 'municipal' => 85], SeniorIncentives::claimable($this->senior(86)));
-        $this->assertSame(['provincial' => 103, 'municipal' => 103], SeniorIncentives::claimable($this->senior(103)));
+        $this->assertSame(['municipal' => 103], SeniorIncentives::claimable($this->senior(103)));
     }
 
     public function test_ecap_can_be_applied_for_six_months_before_the_birthday(): void
     {
         $this->assertSame(80, SeniorIncentives::claimableIn('national', $this->senior(79, [], 120)));
         $this->assertNull(SeniorIncentives::claimableIn('national', $this->senior(79, [], 250)));
-        $this->assertTrue(SeniorIncentives::popupFor($this->senior(79, [], 120))['items'][1]['upcoming']);
+        $this->assertTrue(SeniorIncentives::popupFor($this->senior(79, [], 120))['items'][0]['upcoming']);
     }
 
     public function test_age_comes_from_the_birthdate_not_the_stored_age(): void
     {
-        $this->assertSame(75, SeniorIncentives::claimableIn('provincial', $this->senior(75, ['age' => 70])));
+        $this->assertSame(85, SeniorIncentives::claimableIn('provincial', $this->senior(85, ['age' => 70])));
     }
 
     public function test_an_unapproved_or_deceased_senior_cannot_apply(): void
@@ -189,20 +192,21 @@ class SeniorIncentivesTest extends TestCase
         $this->application($senior, 'provincial', 85, 'Claimed');
         $this->assertSame(['municipal' => 85], SeniorIncentives::claimable($senior));
 
-        $rejected = $this->senior(77);
-        $this->application($rejected, 'provincial', 75, 'Rejected');
-        $this->assertSame(75, SeniorIncentives::claimableIn('provincial', $rejected));
+        $rejected = $this->senior(92);
+        $this->application($rejected, 'provincial', 90, 'Rejected');
+        $this->assertSame(90, SeniorIncentives::claimableIn('provincial', $rejected));
     }
 
     public function test_senior_applies_with_requirements_but_only_once_and_osca_is_told(): void
     {
-        $senior = $this->senior(77);
-        $slug = SeniorIncentives::slug('provincial', 75);
+        $senior = $this->senior(87);
+        $slug = SeniorIncentives::slug('provincial', 85);
         $post = fn () => $this->withoutMiddleware()->withSession(['senior_id' => $senior->id])->post(route('senior.services'), [
             'service_slug' => $slug,
             'requirement_files' => [
                 0 => UploadedFile::fake()->create('osca-id.pdf', 10, 'application/pdf'),
                 1 => UploadedFile::fake()->create('birth.pdf', 10, 'application/pdf'),
+                2 => UploadedFile::fake()->create('residency.pdf', 10, 'application/pdf'),
             ],
         ]);
 
@@ -227,8 +231,8 @@ class SeniorIncentivesTest extends TestCase
 
     public function test_full_flow_verify_endorse_schedule_and_receive_by_a_representative(): void
     {
-        $senior = $this->senior(77);
-        $id = $this->application($senior, 'provincial', 75, 'Pending');
+        $senior = $this->senior(87);
+        $id = $this->application($senior, 'provincial', 85, 'Pending');
 
         $this->assertFalse(SeniorIncentives::recordClaim($id, 'OSCA Office'));
         $this->assertTrue(SeniorIncentives::verify($id));
@@ -252,8 +256,8 @@ class SeniorIncentivesTest extends TestCase
 
     public function test_schedule_only_takes_endorsed_applications_of_that_program_and_barangay(): void
     {
-        $here = $this->application($this->senior(77, ['barangay_id' => 1]), 'provincial', 75, 'Endorsed');
-        $there = $this->application($this->senior(77, ['barangay_id' => 2]), 'provincial', 75, 'Endorsed');
+        $here = $this->application($this->senior(87, ['barangay_id' => 1]), 'provincial', 85, 'Endorsed');
+        $there = $this->application($this->senior(87, ['barangay_id' => 2]), 'provincial', 85, 'Endorsed');
         $other = $this->application($this->senior(86), 'municipal', 85, 'Endorsed');
 
         [, $count] = SeniorIncentives::schedulePayout([
@@ -267,7 +271,7 @@ class SeniorIncentivesTest extends TestCase
 
     public function test_a_barangay_only_records_its_own_senior(): void
     {
-        $id = $this->application($this->senior(77, ['barangay_id' => 1]), 'provincial', 75, 'Scheduled');
+        $id = $this->application($this->senior(87, ['barangay_id' => 1]), 'provincial', 85, 'Scheduled');
 
         $this->assertFalse(SeniorIncentives::recordClaim($id, 'Barangay Manihala', 'senior', null, null, 2));
         $this->assertTrue(SeniorIncentives::recordClaim($id, 'Barangay Poblacion', 'senior', null, null, 1));
@@ -275,7 +279,7 @@ class SeniorIncentivesTest extends TestCase
 
     public function test_reject_tells_the_reason_and_another_service_is_not_touched(): void
     {
-        $id = $this->application($this->senior(77), 'provincial', 75, 'Pending');
+        $id = $this->application($this->senior(87), 'provincial', 85, 'Pending');
         $this->assertTrue(SeniorIncentives::reject($id, 'Malabo ang birth certificate.'));
         $this->assertSame('Malabo ang birth certificate.', DB::table('service_applications')->where('id', $id)->value('reject_reason'));
 
@@ -298,10 +302,10 @@ class SeniorIncentivesTest extends TestCase
 
     public function test_report_lists_who_can_apply_ending_soon_and_each_application(): void
     {
-        $this->senior(79, ['last_name' => 'EndingSoon'], 20);
-        $this->senior(75, ['last_name' => 'Available']);
-        $this->application($this->senior(80, ['last_name' => 'Pending']), 'provincial', 80, 'Pending');
-        $this->senior(70, ['last_name' => 'Young']);
+        $this->senior(89, ['last_name' => 'EndingSoon'], 20);
+        $this->senior(85, ['last_name' => 'Available']);
+        $this->application($this->senior(90, ['last_name' => 'Pending']), 'provincial', 90, 'Pending');
+        $this->senior(80, ['last_name' => 'Young']);
 
         $rows = SeniorIncentives::report(['program' => 'provincial']);
 
@@ -313,7 +317,7 @@ class SeniorIncentivesTest extends TestCase
 
     public function test_federation_lists_leave_incentives_out(): void
     {
-        $this->application($this->senior(77), 'provincial', 75, 'Pending');
+        $this->application($this->senior(87), 'provincial', 85, 'Pending');
         DB::table('service_applications')->insert(['senior_id' => 1, 'service_slug' => 'id_replacement', 'service_name' => 'ID', 'step_status' => 'Pending']);
 
         $this->assertSame(['id_replacement'], SeniorIncentives::excludeFrom(DB::table('service_applications'))->pluck('service_slug')->all());
@@ -321,40 +325,44 @@ class SeniorIncentivesTest extends TestCase
 
     public function test_ladder_shows_where_the_senior_stands_in_each_program(): void
     {
-        $senior = $this->senior(80);
-        $this->application($senior, 'provincial', 75, 'Claimed');
+        $senior = $this->senior(90);
+        $this->application($senior, 'provincial', 85, 'Claimed');
 
         $ladders = SeniorIncentives::ladderFor($senior);
         $provincial = collect($ladders['provincial'])->pluck('state', 'age');
 
-        $this->assertSame('Claimed', $provincial['75-79']);
-        $this->assertSame('Available', $provincial['80-84']);
-        $this->assertSame('Not yet', $provincial['101+']);
-        $this->assertSame('Available', collect($ladders['national'])->pluck('state', 'age')['80']);
-        $this->assertSame('Not yet', collect($ladders['municipal'])->pluck('state', 'age')['85-89']);
+        $this->assertSame('Claimed', $provincial['85-89']);
+        $this->assertSame('Available', $provincial['90-94']);
+        $this->assertSame('Not yet', $provincial['100']);
+        $this->assertArrayNotHasKey('101+', $provincial->all());
+        $this->assertSame('Available', collect($ladders['national'])->pluck('state', 'age')['90']);
+        $this->assertSame('Available', collect($ladders['municipal'])->pluck('state', 'age')['90-94']);
     }
 
     public function test_month_list_has_new_brackets_and_ecap_six_months_ahead(): void
     {
         $this->travelTo(now()->setDate(2026, 11, 1));
-        $this->senior(0, ['birthdate' => '1951-11-14', 'last_name' => 'Turning75']);
-        $this->senior(0, ['birthdate' => '1950-11-14', 'last_name' => 'Turning76']);
+        $this->senior(0, ['birthdate' => '1936-11-14', 'last_name' => 'Turning90']);
+        $this->senior(0, ['birthdate' => '1935-11-14', 'last_name' => 'Turning91']);
         $this->senior(0, ['birthdate' => '1947-05-10', 'last_name' => 'Turning80InMay']);
 
         $rows = SeniorIncentives::reachingThisMonth();
 
-        $this->assertSame([['provincial', 75], ['national', 80]], $rows->map(fn ($row) => [$row->program, $row->milestone])->all());
+        $this->assertEqualsCanonicalizing(
+            [['provincial', 90], ['municipal', 90], ['national', 80]],
+            $rows->map(fn ($row) => [$row->program, $row->milestone])->all()
+        );
     }
 
     public function test_printed_lists_show_the_quarter_and_the_payout(): void
     {
-        $senior = $this->senior(77, ['osca_id_no' => 'BAN-1']);
-        $id = $this->application($senior, 'provincial', 75, 'Verified');
+        $senior = $this->senior(87, ['osca_id_no' => 'BAN-1']);
+        $id = $this->application($senior, 'provincial', 85, 'Verified');
         SeniorIncentives::endorse('provincial');
 
         $rows = SeniorIncentives::listRows(['program' => 'provincial', 'period' => SeniorIncentives::quarterLabel()]);
         $this->assertSame(['BAN-1'], $rows->pluck('osca_id_no')->all());
-        $this->assertSame(1500, $rows->sum('amount'));
+        $this->assertSame(2000, $rows->sum('amount'));
         $this->assertSame($id, $rows->first()->id);
     }
 }

@@ -31,12 +31,12 @@
         </aside>
         <main class="choice-panel">
             <div class="choice-topbar"><span class="choice-tag">Senior Registration</span><a href="{{ route('senior.login.form', [], false) }}" class="choice-home"><i class="bi bi-box-arrow-in-right me-1"></i>Sign in</a></div>
-            <h2>Anong uri ng registration?</h2>
+            <h2>Registration Type</h2>
             <p class="choice-panel-intro">Piliin ang tumutugma sa iyo.</p>
             <div class="choice-grid">
                 <a href="{{ route('senior.register', ['type' => 'new'], false) }}" class="choice-card">
                     <span class="choice-icon"><i class="bi bi-person-plus-fill"></i></span>
-                    <span><h3>Bagong OSCA member</h3><p>Wala ka pang OSCA ID. Magpaparehistro ka sa unang pagkakataon.</p></span>
+                    <span><h3>New OSCA member</h3><p>Wala ka pang OSCA ID. Magpaparehistro ka sa unang pagkakataon.</p></span>
                     <i class="bi bi-arrow-right choice-arrow"></i>
                 </a>
                 <a href="{{ route('senior.register', ['type' => 'transfer'], false) }}" class="choice-card">
@@ -46,7 +46,7 @@
                 </a>
                 <a href="{{ route('senior.register.record', [], false) }}" class="choice-card">
                     <span class="choice-icon"><i class="bi bi-person-vcard-fill"></i></span>
-                    <span><h3>May record na ako sa OSCA</h3><p>Nakatala ka na sa OSCA Bansud pero wala ka pang online account.</p></span>
+                    <span><h3>Existing OSCA record</h3><p>Nakatala ka na sa OSCA Bansud pero wala ka pang online account.</p></span>
                     <i class="bi bi-arrow-right choice-arrow"></i>
                 </a>
             </div>

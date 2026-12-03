@@ -661,9 +661,9 @@
                 <div>
                     <h6 class="fw-bold text-dark mb-1">Application Pending</h6>
                     <p class="text-muted small mb-0">
-                        Ang pag-approve, pag-reject, o pag-deactivate ng senior account ay ginagawa
-                        na lamang sa Encoder Portal para maiwasan ang
-                        magkasalungat na pagbabago. Ang page na ito ay para sa oversight/viewing lamang.
+                        Approving, rejecting, or deactivating a senior account is done
+                        in the Encoder Portal only, to avoid
+                        conflicting changes. This page is for oversight and viewing only.
                     </p>
                 </div>
             </div>

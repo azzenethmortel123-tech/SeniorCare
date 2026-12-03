@@ -77,6 +77,9 @@ class SeniorPortalController extends Controller
                 'age_from' => $service['age_from'] ?? null,
                 'age_to' => $service['age_to'] ?? null,
                 'target_audience' => $service['target_audience'] ?? 'Seniors',
+                'category' => $service['category'] ?? null,
+                'service_id' => $service['id'] ?? null,
+                'form_name' => $service['form_name'] ?? null,
                 'eligible' => true,
                 'ineligible_reason' => null,
             ];

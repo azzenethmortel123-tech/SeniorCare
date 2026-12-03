@@ -148,15 +148,15 @@
                 <h2>No messages yet</h2>
                 <p>
                     @if(session('role') === 'federation_president')
-                        Dito lalabas ang mga private na usapan mo sa Barangay Admins.
+                        Your private conversations with Barangay Admins appear here.
                     @else
-                        Dito lalabas ang mga private na usapan mo sa kapwa admin at senior.
+                        Your private conversations with other admins and seniors appear here.
                     @endif
                 </p>
                 <a href="{{ route('admin.chat.compose', ['embed' => request('embed') ? 1 : null]) }}" class="inbox-empty-action">
-                    <i class="bi bi-pencil-square"></i> Magsimula ng usapan
+                    <i class="bi bi-pencil-square"></i> Start a conversation
                 </a>
-                <span class="inbox-empty-note">Ikaw at ang recipient lang ang makakakita sa admin messages.</span>
+                <span class="inbox-empty-note">Only you and the recipient can see admin messages.</span>
             </div>
         @endforelse
     </div>

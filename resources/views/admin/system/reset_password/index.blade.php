@@ -9,7 +9,7 @@
     <div class="sa-card mb-3">
         <div class="p-3">
             <form method="GET" class="d-flex gap-2">
-                <input type="text" name="q" value="{{ request('q') }}" class="form-control" placeholder="Maghanap ng pangalan o username...">
+                <input type="text" name="q" value="{{ request('q') }}" class="form-control" placeholder="Search name or username...">
                 <button class="btn-sa-outline"><i class="bi bi-search"></i></button>
             </form>
         </div>
@@ -20,7 +20,7 @@
             <table class="sa-table">
                 <thead>
                     <tr>
-                        <th>Pangalan</th>
+                        <th>Name</th>
                         <th>Username</th>
                         <th>Role</th>
                         <th>Status</th>
@@ -56,21 +56,21 @@
                                             </div>
                                             <div class="modal-body">
                                                 <div class="mb-3">
-                                                    <label class="small fw-bold text-muted d-block mb-1">Bagong Password</label>
+                                                    <label class="small fw-bold text-muted d-block mb-1">New Password</label>
                                                     <div class="input-group">
                                                         <input type="text" name="password" class="form-control pw-field" minlength="6" required>
                                                         <button type="button" class="btn-sa-outline gen-pw-btn">Generate</button>
                                                     </div>
                                                 </div>
                                                 <div class="mb-2">
-                                                    <label class="small fw-bold text-muted d-block mb-1">Kumpirmahin ang Password</label>
+                                                    <label class="small fw-bold text-muted d-block mb-1">Confirm Password</label>
                                                     <input type="text" name="password_confirmation" class="form-control pw-confirm-field" minlength="6" required>
                                                 </div>
                                                 <small class="text-muted">Share it with the account owner another way (the system does not send it).</small>
                                             </div>
                                             <div class="modal-footer">
                                                 <button type="button" class="btn-sa-outline btn-sm" data-bs-dismiss="modal">Kanselahin</button>
-                                                <button type="submit" class="btn-sa-primary btn-sm">I-reset ang Password</button>
+                                                <button type="submit" class="btn-sa-primary btn-sm">Reset Password</button>
                                             </div>
                                         </form>
                                     </div>
@@ -79,7 +79,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="text-center text-muted py-4">Walang nahanap na account.</td></tr>
+                    <tr><td colspan="5" class="text-center text-muted py-4">No accounts found.</td></tr>
                 @endforelse
                 </tbody>
             </table>

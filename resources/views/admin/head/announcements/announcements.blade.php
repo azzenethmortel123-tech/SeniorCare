@@ -450,7 +450,7 @@
                             <span class="osca-stat-value d-block">{{ number_format($stats['pending'] ?? 0) }}</span>
                             <span class="osca-stat-label d-block">Pending Review</span>
                             @if(($stats['pending'] ?? 0) > 0)
-                                <span class="osca-stat-hint">Kailangang suriin</span>
+                                <span class="osca-stat-hint">Needs review</span>
                             @endif
                         </span>
                     </a>
@@ -465,7 +465,7 @@
                         <span class="osca-stat-icon"><i class="bi bi-calendar-check-fill"></i></span>
                         <span>
                             <span class="osca-stat-value d-block">{{ number_format($stats['today'] ?? 0) }}</span>
-                            <span class="osca-stat-label d-block">Ngayong Araw</span>
+                            <span class="osca-stat-label d-block">Today</span>
                         </span>
                     </a>
                     <a href="{{ $link(['period' => 'upcoming', 'status' => 'approved']) }}" class="osca-stat {{ $currentPeriod === 'upcoming' ? 'is-active' : '' }}">

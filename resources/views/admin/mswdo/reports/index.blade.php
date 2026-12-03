@@ -41,7 +41,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="text-center text-muted py-5">Wala pang naipapadalang senior list report.</td></tr>
+                        <tr><td colspan="5" class="text-center text-muted py-5">No senior list report has been sent yet.</td></tr>
                     @endforelse
                 </tbody>
             </table>

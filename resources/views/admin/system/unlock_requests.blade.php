@@ -63,7 +63,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="7" class="text-center text-muted py-4">Wala pang unlock requests.</td></tr>
+                <tr><td colspan="7" class="text-center text-muted py-4">No unlock requests yet.</td></tr>
             @endforelse
             </tbody>
         </table>

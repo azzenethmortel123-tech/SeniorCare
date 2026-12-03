@@ -967,8 +967,8 @@ class PresidentRoleWorkflowTest extends TestCase
             $table->string('step_status')->default('Pending');
         });
         DB::table('service_applications')->insert([
-            ['senior_id' => 1, 'service_slug' => 'provincial_incentive_75', 'service_name' => 'Age 75', 'status' => 'Completed', 'step_status' => 'Claimed'],
-            ['senior_id' => 2, 'service_slug' => 'provincial_incentive_80', 'service_name' => 'Age 80', 'status' => 'Pending', 'step_status' => 'Pending'],
+            ['senior_id' => 1, 'service_slug' => 'provincial_incentive_90', 'service_name' => 'Age 90', 'status' => 'Completed', 'step_status' => 'Claimed'],
+            ['senior_id' => 2, 'service_slug' => 'provincial_incentive_85', 'service_name' => 'Age 85', 'status' => 'Pending', 'step_status' => 'Pending'],
         ]);
 
         $this->withSession(['admin_id' => 1, 'role' => 'mswdo_president'])
@@ -977,7 +977,7 @@ class PresidentRoleWorkflowTest extends TestCase
             ->assertSee('₱2,000.00')
             ->assertSee('₱900.00')
             ->assertSee('67% claim rate')
-            ->assertSee('₱1,500.00')
+            ->assertSee('₱3,000.00')
             ->assertSee('1 in process')
             ->assertSee('Medical Aid A')
             ->assertDontSee('Pending Aid');

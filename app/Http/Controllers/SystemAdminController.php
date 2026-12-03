@@ -152,7 +152,7 @@ class SystemAdminController extends Controller
             'osca_member',
             $id,
             $validated['member_name'],
-            'Nagdagdag ng miyembro sa ' . self::OSCA_MEMBER_GROUPS[$validated['group_key']] . '.'
+            'Added a member to ' . self::OSCA_MEMBER_GROUPS[$validated['group_key']] . '.'
         );
 
         return redirect()->route('admin.system.osca_members')->with('success', 'Member added to About OSCA.');
@@ -375,7 +375,7 @@ class SystemAdminController extends Controller
         DB::table('admins')->where('id', $id)->update($row);
 
         $this->logActivity('updated_account', 'admin', $id, $request->full_name,
-            'Na-update ang detalye: ' . AdminPositions::label($request->position) . " ({$role}).");
+            'Details updated: ' . AdminPositions::label($request->position) . " ({$role}).");
 
         return redirect()->route('admin.system.accounts')->with('success', 'Account updated.');
     }
@@ -426,7 +426,7 @@ class SystemAdminController extends Controller
             'barangay_admin',
             $id,
             $validated['brgy_staff_name'],
-            'Na-update ang account details para sa Barangay ID ' . $account->barangay_id . '.'
+            'Account details updated for Barangay ID ' . $account->barangay_id . '.'
         );
 
         return redirect()->route('admin.system.accounts')
@@ -472,7 +472,7 @@ class SystemAdminController extends Controller
 
         DB::table($table)->where('id', $id)->update($updates);
 
-        $this->logActivity('account_unlocked', $source, $id, null, 'Na-unlock ang account sa pamamagitan ng System Admin.');
+        $this->logActivity('account_unlocked', $source, $id, null, 'Account unlocked by the System Admin.');
 
         return redirect()->back()->with('success', 'Account unlocked.');
     }
@@ -523,7 +523,7 @@ class SystemAdminController extends Controller
             'senior',
             $unlockRequest->senior_id,
             $senior ? "{$senior->last_name}, {$senior->first_name}" : null,
-            'Inaprubahan ang senior account unlock request.'
+            'Senior account unlock request approved.'
         );
 
         return back()->with('success', 'Senior account unlocked.');
@@ -554,7 +554,7 @@ class SystemAdminController extends Controller
             'senior',
             $unlockRequest->senior_id,
             null,
-            'Ni-reject ang senior account unlock request.'
+            'Senior account unlock request rejected.'
         );
 
         return back()->with('success', 'Unlock request rejected.');
@@ -759,7 +759,7 @@ class SystemAdminController extends Controller
         }
 
         SystemSettingsService::applyMailConfig();
-        $this->logActivity('updated_smtp_settings', null, null, null, 'Na-update ang SMTP configuration.');
+        $this->logActivity('updated_smtp_settings', null, null, null, 'SMTP configuration updated.');
 
         return redirect()->route('admin.system.settings', ['section' => 'smtp']);
     }
@@ -777,7 +777,7 @@ class SystemAdminController extends Controller
 
         try {
             SystemSettingsService::applyMailConfig();
-            Mail::mailer('smtp')->raw('Matagumpay ang SMTP test mula sa OSCA SeniorCare System Admin.', function ($message) use ($data) {
+            Mail::mailer('smtp')->raw('SMTP test from the OSCA SeniorCare System Admin was successful.', function ($message) use ($data) {
                 $message->to($data['test_email'])->subject('OSCA SeniorCare SMTP Test');
             });
         } catch (Throwable $exception) {
@@ -786,7 +786,7 @@ class SystemAdminController extends Controller
                 ->with('error', 'The test email could not be sent. Check the SMTP host, port, encryption and credentials.');
         }
 
-        $this->logActivity('tested_smtp_settings', null, null, null, 'Nagpadala ng SMTP test email.');
+        $this->logActivity('tested_smtp_settings', null, null, null, 'Sent an SMTP test email.');
 
         return redirect()->route('admin.system.settings', ['section' => 'smtp'])
             ->with('success', 'SMTP test email sent to ' . $data['test_email'] . '.');
@@ -803,7 +803,7 @@ class SystemAdminController extends Controller
             SystemSettingsService::set($key, $value);
         }
 
-        $this->logActivity('updated_notification_settings', null, null, null, 'Na-update ang notification channels.');
+        $this->logActivity('updated_notification_settings', null, null, null, 'Notification channels updated.');
 
         return redirect()->route('admin.system.settings', ['section' => 'notifications'])
             ->with('success', 'Notification settings saved.');
@@ -820,7 +820,7 @@ class SystemAdminController extends Controller
             SystemSettingsService::set($key, (string) $value);
         }
 
-        $this->logActivity('updated_security_settings', null, null, null, 'Na-update ang account lockout policy.');
+        $this->logActivity('updated_security_settings', null, null, null, 'Account lockout policy updated.');
 
         return redirect()->route('admin.system.settings', ['section' => 'security'])
             ->with('success', 'Security settings saved.');
@@ -839,7 +839,7 @@ class SystemAdminController extends Controller
             SystemSettingsService::set('automation_masterlist_reminder_enabled', $data['automation_masterlist_reminder_enabled']);
         }
         SystemSettingsService::set('automation_backup_keep', (string) $data['automation_backup_keep']);
-        $this->logActivity('updated_automation_settings', null, null, null, 'Na-update ang awtomatikong backup settings.');
+        $this->logActivity('updated_automation_settings', null, null, null, 'Automatic backup settings updated.');
 
         return redirect()->route('admin.system.settings', ['section' => 'backup'])
             ->with('success', 'Automation settings saved.');
@@ -911,7 +911,7 @@ class SystemAdminController extends Controller
                 ->with('error', $exception->getMessage());
         }
 
-        $this->logActivity('created_database_backup', 'database', null, $filename, 'Gumawa ng database backup.');
+        $this->logActivity('created_database_backup', 'database', null, $filename, 'Created a database backup.');
 
         return redirect()->route('admin.system.settings', ['section' => 'backup'])
             ->with('success', 'Database backup created.');
@@ -975,7 +975,7 @@ class SystemAdminController extends Controller
 
         private function unifiedAccountsQuery()
     {
-        $col = 'utf8mb4_general_ci'; // dapat tugma sa collation ng DB mo
+        $col = 'utf8mb4_general_ci'; // must match your database collation
 
         $adminsQuery = DB::table('admins')->select(
             'id',

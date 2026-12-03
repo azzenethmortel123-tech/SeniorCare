@@ -116,14 +116,14 @@
                                     </form>
                                 @else
                                     @if($event->photo_path)
-                                        <a href="{{ asset('storage/' . $event->photo_path) }}" target="_blank" rel="noopener" class="small">Tingnan ang kasalukuyang larawan</a>
+                                        <a href="{{ asset('storage/' . $event->photo_path) }}" target="_blank" rel="noopener" class="small">View current photo</a>
                                     @endif
                                     <form method="POST" action="{{ route('staff.events.photo', $event->id) }}" enctype="multipart/form-data" class="d-flex flex-wrap justify-content-end gap-1">
                                         @csrf
-                                        <label class="visually-hidden" for="event-photo-{{ $event->id }}">Larawan ng {{ $event->title }}</label>
+                                        <label class="visually-hidden" for="event-photo-{{ $event->id }}">Photo of {{ $event->title }}</label>
                                         <input id="event-photo-{{ $event->id }}" type="file" name="photo" accept="image/jpeg,image/png,image/webp" required class="form-control form-control-sm" style="max-width:190px;">
                                         <button type="submit" class="btn btn-sm btn-teal">
-                                            <i class="bi bi-upload me-1"></i>{{ $event->photo_path ? 'Palitan' : 'Mag-upload' }}
+                                            <i class="bi bi-upload me-1"></i>{{ $event->photo_path ? 'Replace' : 'Upload' }}
                                         </button>
                                     </form>
                                     @error('photo')

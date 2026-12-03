@@ -1,19 +1,19 @@
 @extends('layouts.system_admin')
 
-@section('title', 'Gumawa ng Account')
-@section('page_title', 'Gumawa ng Bagong Account')
+@section('title', 'Create Account')
+@section('page_title', 'Create New Account')
 @section('page_subtitle', 'The position decides the role in the system')
 
 @section('content')
 
     <div class="sa-card" style="max-width: 560px;">
-        <div class="sa-card-header"><i class="bi bi-person-plus-fill me-1"></i> Bagong Admin Account</div>
+        <div class="sa-card-header"><i class="bi bi-person-plus-fill me-1"></i> New Admin Account</div>
         <div class="p-3">
             <form action="{{ route('admin.system.accounts.store') }}" method="POST">
                 @csrf
 
                 <div class="mb-2">
-                    <label class="small fw-bold text-muted d-block mb-1">Buong Pangalan</label>
+                    <label class="small fw-bold text-muted d-block mb-1">Full Name</label>
                     <input type="text" name="full_name" value="{{ old('full_name') }}" class="form-control" required>
                 </div>
 
@@ -38,7 +38,7 @@
                 </div>
 
                 <div class="mb-3">
-                    <label class="small fw-bold text-muted d-block mb-1">Kumpirmahin ang Password</label>
+                    <label class="small fw-bold text-muted d-block mb-1">Confirm Password</label>
                     <div class="input-group">
                         <input id="accountPasswordConfirmation" type="password" name="password_confirmation" class="form-control" minlength="6" autocomplete="new-password" required>
                         <button type="button" class="btn btn-outline-secondary password-toggle" data-password-target="accountPasswordConfirmation" aria-label="Show password confirmation" title="Show password confirmation" aria-pressed="false">
@@ -48,7 +48,7 @@
                 </div>
 
                 <div class="d-flex gap-2">
-                    <button type="submit" class="btn-sa-primary"><i class="bi bi-check-lg me-1"></i> I-save</button>
+                    <button type="submit" class="btn-sa-primary"><i class="bi bi-check-lg me-1"></i> Save</button>
                     <a href="{{ route('admin.system.accounts') }}" class="btn-sa-outline">Kanselahin</a>
                 </div>
             </form>

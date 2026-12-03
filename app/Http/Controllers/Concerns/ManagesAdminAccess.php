@@ -41,15 +41,8 @@ trait ManagesAdminAccess
             return (int) $barangayId;
         }
 
-        $adminId = $this->currentAdminId();
-
-        if (!$adminId) {
-            return null;
-        }
-
-        return (int) DB::table('admins')
-            ->where('id', $adminId)
-            ->value('barangay_id');
+        // Other admin accounts are not tied to one barangay (the admins table has no barangay column).
+        return null;
     }
 
     protected function requireAdminAccess(string $requiredRole): void

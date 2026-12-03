@@ -148,7 +148,7 @@ class EncoderSeniorMasterlistFieldsTest extends TestCase
 
         $request = Request::create('/admin/encoder/senior_management/register', 'POST', [
             'has_osca_id' => '1',
-            'osca_id_no' => 'OSCA-000101',
+            'osca_id_no' => '000101',
             'last_name' => 'Cruz',
             'first_name' => 'Lily',
             'middle_name' => 'Nolasco',
@@ -208,6 +208,52 @@ class EncoderSeniorMasterlistFieldsTest extends TestCase
         $this->assertNull($senior->org_position);
         $this->assertSame(0, $senior->illnesses()->count());
         $this->assertSame(0, $senior->assistances()->count());
+    }
+
+    /** Registers through the Encoder form; returns the validation errors, or [] when saved. */
+    private function registerByEncoder(array $overrides): array
+    {
+        session(['admin_id' => 1, 'role' => 'encoder']);
+        $request = Request::create('/admin/encoder/senior_management/register', 'POST', $overrides + [
+            'has_osca_id' => '1', 'osca_id_no' => '000201', 'last_name' => 'Reyes', 'first_name' => 'Ana',
+            'birthdate' => '1945-03-03', 'birthplace' => 'Bansud', 'gender' => 'Female', 'civil_status' => 'Single',
+            'barangay_id' => 1, 'sitio_zone_id' => 1, 'weight_kg' => 55, 'height_in' => 60,
+            'annual_income' => '60,000 pababa', 'education_level' => 'Elementary', 'education_completed' => '1',
+            'receives_pension' => 'Hindi', 'email' => 'ana@example.com', 'phone' => '09123456780',
+            'username' => 'ana2024', 'password' => 'Secret-123', 'password_confirmation' => 'Secret-123',
+            'info_certified' => '1', 'ip_status' => 'No', 'social_pensioner' => 'No', 'sss_gsis_pvao' => 'No',
+            'valid_id_type' => 'PhilSys / National ID',
+        ]);
+        $request->files->add([
+            'id_photo' => UploadedFile::fake()->create('photo.jpg', 200, 'image/jpeg'),
+            'valid_id_document' => UploadedFile::fake()->create('valid-id.pdf', 200, 'application/pdf'),
+        ]);
+        try {
+            app(EncoderController::class)->storeSenior($request);
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            return $exception->errors();
+        }
+
+        return [];
+    }
+
+    public function test_encoder_registration_checks_osca_id_sitio_and_birthday(): void
+    {
+        \DB::table('barangays')->insert(['id' => 2, 'name' => 'Other', 'created_at' => now(), 'updated_at' => now()]);
+        \DB::table('sitio_zones')->insert(['id' => 2, 'barangay_id' => 2, 'name' => 'Far Zone', 'created_at' => now(), 'updated_at' => now()]);
+
+        // OSCA ID: numbers only.
+        $this->assertArrayHasKey('osca_id_no', $this->registerByEncoder(['osca_id_no' => 'OSCA-12']));
+        // The sitio must belong to the chosen barangay.
+        $this->assertArrayHasKey('sitio_zone_id', $this->registerByEncoder(['sitio_zone_id' => 2]));
+        // A birthday year that cannot be right.
+        $this->assertArrayHasKey('birthdate', $this->registerByEncoder(['birthdate' => '1890-01-01']));
+
+        $this->assertSame([], $this->registerByEncoder([]));
+        // The same OSCA ID cannot be used by a second record.
+        $errors = $this->registerByEncoder(['osca_id_no' => '000 201', 'first_name' => 'Bea', 'email' => 'bea@example.com', 'username' => 'bea2024']);
+        $this->assertArrayHasKey('osca_id_no', $errors);
+        $this->assertSame(1, Senior::where('osca_id_normalized', '000201')->count());
     }
 
     public function test_encoder_has_no_direct_senior_deactivation_routes(): void

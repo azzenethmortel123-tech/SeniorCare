@@ -1,7 +1,7 @@
 @extends('layouts.system_admin')
 
-@section('title', 'I-update ang Barangay Admin')
-@section('page_title', 'I-update ang Barangay Admin')
+@section('title', 'Update Barangay Admin')
+@section('page_title', 'Update Barangay Admin')
 @section('page_subtitle', $account->barangay_name)
 
 @section('content')
@@ -28,7 +28,7 @@
                 </div>
 
                 <div class="mb-3">
-                    <label for="brgy_staff_name" class="small fw-bold text-muted d-block mb-1">Pangalan ng Kinatawan ng Barangay</label>
+                    <label for="brgy_staff_name" class="small fw-bold text-muted d-block mb-1">Barangay Representative Name</label>
                     <input id="brgy_staff_name" type="text" name="brgy_staff_name" value="{{ old('brgy_staff_name', $account->brgy_staff_name) }}" class="form-control" maxlength="100" required>
                     <small class="text-muted">This is also shown automatically as the representative on About OSCA.</small>
                 </div>
@@ -55,7 +55,7 @@
                 </div>
 
                 <div class="d-flex gap-2">
-                    <button type="submit" class="btn-sa-primary"><i class="bi bi-check-lg me-1"></i> I-save</button>
+                    <button type="submit" class="btn-sa-primary"><i class="bi bi-check-lg me-1"></i> Save</button>
                     <a href="{{ route('admin.system.accounts') }}" class="btn-sa-outline">Kanselahin</a>
                 </div>
             </form>

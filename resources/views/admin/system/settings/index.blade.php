@@ -40,12 +40,12 @@
                         </div>
                         <div class="col-md-6">
                             <label class="small fw-bold text-muted d-block mb-1">Password</label>
-                            <input type="password" name="smtp_password" class="form-control" autocomplete="new-password" placeholder="{{ $settings['smtp_password_set'] ? 'Naka-save na; iwanang blangko para panatilihin' : 'Ilagay ang SMTP password' }}">
-                            <div class="form-text">Encrypted ang password kapag naka-save at hindi ito ipinapakita muli.</div>
+                            <input type="password" name="smtp_password" class="form-control" autocomplete="new-password" placeholder="{{ $settings['smtp_password_set'] ? 'Saved; leave blank to keep it' : 'Enter the SMTP password' }}">
+                            <div class="form-text">The password is encrypted when saved and is never shown again.</div>
                             @if($settings['smtp_password_set'])
                                 <div class="form-check mt-2">
                                     <input class="form-check-input" type="checkbox" id="clearSmtpPassword" name="clear_smtp_password" value="1">
-                                    <label class="form-check-label small" for="clearSmtpPassword">Alisin ang naka-save na password</label>
+                                    <label class="form-check-label small" for="clearSmtpPassword">Remove the saved password</label>
                                 </div>
                             @endif
                         </div>
@@ -188,7 +188,7 @@
         <div class="sa-card">
             <div class="sa-card-header"><i class="bi bi-bell me-1"></i> Notification Settings</div>
             <div class="p-4">
-                <p class="small text-muted mb-4">Pandaigdigang channel switches para sa mga notification na ipinapadala ng system.</p>
+                <p class="small text-muted mb-4">Global channel switches for notifications sent by the system.</p>
                 <form action="{{ route('admin.system.settings.notifications.update') }}" method="POST">
                     @csrf
                     @foreach(['email' => 'Email notifications', 'in_app' => 'In-app notifications'] as $channel => $label)
@@ -197,7 +197,7 @@
                         <div class="form-check form-switch border-bottom py-3">
                             <input class="form-check-input" type="checkbox" role="switch" id="{{ $key }}" name="{{ $key }}" value="1" @checked(old($key, $notifications[$channel]) === '1')>
                             <label class="form-check-label fw-semibold" for="{{ $key }}">{{ $label }}</label>
-                            @if($channel === 'email')<div class="form-text">Nakasalalay din ang delivery sa SMTP configuration.</div>@endif
+                            @if($channel === 'email')<div class="form-text">Delivery also depends on the SMTP configuration.</div>@endif
                         </div>
                     @endforeach
                     <button type="submit" class="btn-sa-primary mt-4"><i class="bi bi-check-lg me-1"></i> Save Notification Settings</button>
@@ -208,11 +208,11 @@
         <div class="sa-card">
             <div class="sa-card-header"><i class="bi bi-shield-lock me-1"></i> Security</div>
             <div class="p-4">
-                <p class="small text-muted mb-4">Login lockout policy para sa admin, barangay admin, at senior accounts. Ang bagong policy ay ginagamit sa susunod na login attempts.</p>
+                <p class="small text-muted mb-4">Login lockout policy for admin, barangay admin, and senior accounts. A new policy applies to the next login attempts.</p>
                 <form action="{{ route('admin.system.settings.security.update') }}" method="POST" class="row g-3">
                     @csrf
                     <div class="col-md-6">
-                        <label class="small fw-bold text-muted d-block mb-1">Failed attempts bago i-lock</label>
+                        <label class="small fw-bold text-muted d-block mb-1">Failed attempts before lock</label>
                         <input type="number" name="security_lockout_attempts" class="form-control" min="2" max="10" value="{{ old('security_lockout_attempts', $security['lockout_attempts']) }}" required>
                     </div>
                     <div class="col-md-6">
@@ -316,7 +316,7 @@
                             <td><a class="btn-sa-outline btn-sm" href="{{ route('admin.system.settings.backup.download', $backup['filename']) }}" aria-label="Download backup"><i class="bi bi-download"></i></a></td>
                         </tr>
                     @empty
-                        <tr><td colspan="4" class="text-center text-muted py-4">Wala pang database backup.</td></tr>
+                        <tr><td colspan="4" class="text-center text-muted py-4">No database backups yet.</td></tr>
                     @endforelse
                     </tbody>
                 </table>
@@ -331,28 +331,28 @@
                         <form action="{{ route('admin.system.settings.update') }}" method="POST">
                             @csrf
                             <div class="mb-3">
-                                <label class="small fw-bold text-muted d-block mb-1">Pangalan ng Sistema</label>
+                                <label class="small fw-bold text-muted d-block mb-1">System Name</label>
                                 <input type="text" name="site_name" value="{{ old('site_name', $settings['site_name']) }}" class="form-control" required>
                             </div>
                             <div class="mb-3">
-                                <label class="small fw-bold text-muted d-block mb-1" for="publicSiteUrl">Link ng site sa mga mensahe</label>
+                                <label class="small fw-bold text-muted d-block mb-1" for="publicSiteUrl">Site link in messages</label>
                                 <input type="text" id="publicSiteUrl" name="public_site_url" value="{{ old('public_site_url', $settings['public_site_url'] ?? 'https://seniorcare.freepage.cc') }}" class="form-control @error('public_site_url') is-invalid @enderror" placeholder="seniorcare.freepage.cc">
-                                @error('public_site_url')<div class="invalid-feedback">Maglagay ng tamang link, hal. seniorcare.freepage.cc</div>@enderror
-                                <small class="text-muted">Nakalagay sa dulo ng bawat email/mensahe sa senior para makapasok sila sa SeniorCare.</small>
+                                @error('public_site_url')<div class="invalid-feedback">Enter a valid link, e.g. seniorcare.freepage.cc</div>@enderror
+                                <small class="text-muted">Added at the end of every email/message to seniors so they can open SeniorCare.</small>
                             </div>
                             <hr class="my-4">
                             <h6 class="fw-bold mb-2"><i class="bi bi-cone-striped me-1"></i> Maintenance Mode</h6>
-                            <p class="small text-muted mb-3">Kapag naka-ON, ibang users ay makakakita ng maintenance page; System Admin lang ang may access.</p>
+                            <p class="small text-muted mb-3">When ON, other users see the maintenance page; only the System Admin has access.</p>
                             <input type="hidden" name="maintenance_mode" value="0">
                             <div class="form-check form-switch mb-3">
                                 <input class="form-check-input" type="checkbox" role="switch" id="maintToggle" name="maintenance_mode" value="1" @checked(old('maintenance_mode', $settings['maintenance_mode']) === '1')>
-                                <label class="form-check-label fw-semibold" for="maintToggle">I-on ang Maintenance Mode</label>
+                                <label class="form-check-label fw-semibold" for="maintToggle">Turn on Maintenance Mode</label>
                             </div>
                             <div class="mb-4">
-                                <label class="small fw-bold text-muted d-block mb-1">Mensahe sa Maintenance Page</label>
+                                <label class="small fw-bold text-muted d-block mb-1">Maintenance Page Message</label>
                                 <textarea name="maintenance_message" class="form-control" rows="3">{{ old('maintenance_message', $settings['maintenance_message']) }}</textarea>
                             </div>
-                            <button type="submit" class="btn-sa-primary"><i class="bi bi-check-lg me-1"></i> I-save ang Settings</button>
+                            <button type="submit" class="btn-sa-primary"><i class="bi bi-check-lg me-1"></i> Save Settings</button>
                         </form>
                     </div>
                 </div>

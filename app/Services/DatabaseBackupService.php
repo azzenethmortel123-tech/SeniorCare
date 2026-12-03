@@ -34,17 +34,17 @@ class DatabaseBackupService
     public function create(): string
     {
         if (config('database.default') !== 'mysql') {
-            throw new RuntimeException('MySQL database backup lang ang suportado ng kasalukuyang backup tool.');
+            throw new RuntimeException('The current backup tool supports MySQL databases only.');
         }
 
         $binary = $this->mysqldumpBinary();
         if (!$binary) {
-            throw new RuntimeException('Hindi makita ang mysqldump. Itakda ang MYSQLDUMP_BINARY o i-install ang MySQL client tools.');
+            throw new RuntimeException('mysqldump was not found. Set MYSQLDUMP_BINARY or install the MySQL client tools.');
         }
 
         $connection = config('database.connections.mysql');
         if (empty($connection['database'])) {
-            throw new RuntimeException('Walang nakatakdang MySQL database name para sa backup.');
+            throw new RuntimeException('No MySQL database name is set for the backup.');
         }
 
         File::ensureDirectoryExists($this->directory(), 0700, true);
@@ -76,7 +76,7 @@ class DatabaseBackupService
             }
             report($exception);
 
-            throw new RuntimeException('Hindi nagawa ang backup. Suriin ang database connection at mysqldump permissions.', 0, $exception);
+            throw new RuntimeException('The backup failed. Check the database connection and mysqldump permissions.', 0, $exception);
         }
 
         return $filename;

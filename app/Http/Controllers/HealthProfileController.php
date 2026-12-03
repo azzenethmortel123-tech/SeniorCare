@@ -177,7 +177,7 @@ class HealthProfileController extends Controller
             ? ['admin.health-profile.show', $senior->id]
             : ['senior.health_profile'];
         $message = $isAdmin
-            ? 'Na-review at na-update ang health profile.'
+            ? 'Health profile reviewed and updated.'
             : 'Na-save ang iyong Health Profile. Maaari mo itong baguhin anumang oras.';
 
         return redirect()->route(...$route)->with('status', $message);

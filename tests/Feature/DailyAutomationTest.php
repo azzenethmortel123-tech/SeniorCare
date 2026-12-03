@@ -120,7 +120,7 @@ class DailyAutomationTest extends TestCase
     {
         $this->travelTo(now()->setDate(2026, 11, 1));
         DB::table('seniors')->insert([
-            ['id' => 1, 'barangay_id' => 8, 'birthdate' => '1951-11-14', 'is_deceased' => 0], // turns 75
+            ['id' => 1, 'barangay_id' => 8, 'birthdate' => '1941-11-14', 'is_deceased' => 0], // turns 85: Provincial and Municipal
             ['id' => 2, 'barangay_id' => 8, 'birthdate' => '1946-11-30', 'is_deceased' => 0], // turns 80
             ['id' => 3, 'barangay_id' => 9, 'birthdate' => '1955-03-02', 'is_deceased' => 0], // not this month
             ['id' => 4, 'barangay_id' => 9, 'birthdate' => '1951-11-02', 'is_deceased' => 1], // deceased
@@ -128,7 +128,7 @@ class DailyAutomationTest extends TestCase
 
         $this->assertSame('2 incentive(s) to apply for', $this->automation()->monthlyIncentiveList());
         $this->assertSame(1, DB::table('notifications')->where('recipient_barangay_id', 8)->where('type', 'incentive_list_ready')->count());
-        $this->assertSame(2, DB::table('notifications')->where('recipient_type', 'senior')->count());
+        $this->assertSame(1, DB::table('notifications')->where('recipient_type', 'senior')->count(), 'One senior, told once about both programs.');
         $this->assertStringStartsWith('skipped', $this->automation()->monthlyIncentiveList());
     }
 

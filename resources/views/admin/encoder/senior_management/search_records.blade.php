@@ -563,7 +563,7 @@
                                             <span class="badge bg-secondary-subtle text-secondary border d-block mt-1">Inactive</span>
                                         @endif
                                         @if(\App\Services\SeniorIdentityVerification::needsReview($senior->id_ocr_status ?? null, $senior->face_match_status ?? null))
-                            <i class="bi bi-shield-exclamation ms-1" style="color:#b45309;" title="Kailangang i-verify ang ID o mukha sa interview" aria-label="Kailangang i-verify ang ID o mukha"></i>
+                            <i class="bi bi-shield-exclamation ms-1" style="color:#b45309;" title="Verify the ID or face at the interview" aria-label="Verify the ID or face"></i>
                         @endif
                                     </td>
                                     <td class="col-action">

@@ -9,7 +9,7 @@
     @endphp
 
     <div class="alert alert-info">
-        Federation President ang responsable sa pag-review ng requirements, pagtanggap o pagtanggi ng applications, pag-update ng processing status, at pagpapadala ng status updates sa mga aplikante.
+        The Federation President reviews requirements, accepts or rejects applications, updates the processing status, and sends status updates to applicants.
     </div>
 
     <div class="row g-3 mb-3">

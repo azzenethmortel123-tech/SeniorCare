@@ -32,15 +32,7 @@ use App\Http\Controllers\MasterlistSubmissionController;
 */
 
 Route::get('/', function () {
-    $eventHistory = Schema::hasTable('events')
-        ? DB::table('events')
-            ->where('approval_status', 'approved')
-            ->where('archived', 1)
-            ->whereNotNull('photo_path')
-            ->orderByDesc('date')
-            ->limit(6)
-            ->get()
-        : collect();
+    $eventHistory = \App\Services\EventGallery::recent(10);
 
     return view('welcome', compact('eventHistory'));
 })->middleware('portal.guest');
@@ -176,6 +168,11 @@ Route::middleware('admin.role:head_admin,encoder,federation_president,barangay_a
 Route::post('/admin/reports/cover', [\App\Http\Controllers\ReportCoverController::class, 'save'])
     ->middleware('admin.role:head_admin,encoder,staff,barangay_admin,system_admin,federation_president,mswdo_president,lgu_admin,treasurer')
     ->name('admin.reports.cover');
+
+// Downloadable form of a service (signed-in seniors and admins; the controller checks).
+Route::get('/services/{id}/form', [\App\Http\Controllers\ServiceFormController::class, 'download'])
+    ->whereNumber('id')
+    ->name('services.form');
 
 // Every document in a senior's record (registration IDs too), on printable A4 pages.
 Route::middleware('admin.role:head_admin,encoder,federation_president,barangay_admin,staff')->group(function () {

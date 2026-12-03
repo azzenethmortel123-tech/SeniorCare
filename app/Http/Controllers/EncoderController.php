@@ -575,7 +575,7 @@ public function applicationShow($id)
             'mswdo_president',
             'senior_list_report',
             'Bagong Senior List Report',
-            session('full_name') . ' ay nagpadala ng Senior List Report (' . $query->count() . ' senior record(s)).',
+            session('full_name') . ' sent a Senior List Report (' . $query->count() . ' senior record(s)).',
             route('admin.mswdo.reports')
         );
 

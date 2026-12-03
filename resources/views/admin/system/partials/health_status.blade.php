@@ -13,10 +13,10 @@
             . ($snapshot['database']['size_bytes'] !== null ? ' · ' . $formatBytes($snapshot['database']['size_bytes']) . ', ' . $snapshot['database']['tables'] . ' tables' : '')],
         ['Storage', 'bi-hdd', $storage['ok'], $storage['used_percent'] !== null
             ? $storage['used_percent'] . '% used · ' . $formatBytes($storage['free_bytes']) . ' free'
-            : ($storage['ok'] ? 'Writable' : 'Hindi ma-check')],
+            : ($storage['ok'] ? 'Writable' : 'Could not check')],
         ['Database backup', 'bi-cloud-arrow-down', $snapshot['backups']['ok'], $snapshot['backups']['message']],
         ['Email (SMTP)', 'bi-envelope', $snapshot['mail']['ok'], $snapshot['mail']['message']],
-        ['Maintenance mode', 'bi-cone-striped', ! $snapshot['app']['maintenance'], $snapshot['app']['maintenance'] ? 'NAKA-ON — hindi makakapasok ang users' : 'Off — bukas ang system'],
+        ['Maintenance mode', 'bi-cone-striped', ! $snapshot['app']['maintenance'], $snapshot['app']['maintenance'] ? 'ON — users cannot sign in' : 'Off — system is open'],
     ];
 @endphp
 <ul class="sys-checks">

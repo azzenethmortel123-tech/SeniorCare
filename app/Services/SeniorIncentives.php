@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Age-based cash incentives from three programs. A senior may receive all three.
- *  - Provincial (PSWDO): one claim per age bracket from 75, then every year from 101.
+ *  - Provincial (PSWDO): one claim per age bracket from 85 (85-89, 90-94, 95-99) and once at 100.
  *  - Municipal (MSWDO Bansud): one claim per age bracket from 85, then every year from 101.
  *  - National ECAP (NCSC): exact ages 80, 85, 90, 95 and 100; can be applied for 6 months before the birthday.
  *
@@ -23,12 +23,23 @@ use Illuminate\Support\Facades\Schema;
  */
 class SeniorIncentives
 {
-    public const LOCAL_REQUIREMENTS = [
+    /** Requirements as posted at the OSCA office: Provincial 1 copy each, Municipal 2 copies each. */
+    public const PROVINCIAL_REQUIREMENTS = [
         'OSCA ID (1 photocopy)',
-        'Birth Certificate, PSA o MCR (1 photocopy)',
-        'Original Certificate of Residency (kung ipinanganak sa labas ng Oriental Mindoro)',
-        'Kung walang Birth Certificate, isa sa mga ito: Driver\'s License, GSIS ID, NBI Clearance, Passport, Postal ID, PRC ID, SSS ID, Voter\'s Certification, PhilSys / National ID, PhilHealth MDR, o ibang government ID o dokumento na may petsa ng kapanganakan at citizenship',
+        'Birth Certificate (1 photocopy)',
+        'Barangay Residency (1 kopya; nakalagay ang bilang ng taon ng paninirahan sa Barangay)',
+        'Kung walang Birth Certificate, isa sa mga ito (1 photocopy): Baptismal, Marriage Contract, Voter\'s ID / Certification, PhilHealth, kahit anong dokumento o ID, o Birth Certificate ng panganay na anak',
     ];
+
+    public const MUNICIPAL_REQUIREMENTS = [
+        'OSCA ID (2 photocopy)',
+        'Birth Certificate (2 photocopy)',
+        'Barangay Residency (2 kopya; nakalagay na Filipino resident at ang bilang ng taon ng paninirahan sa Barangay)',
+        'Kung walang Birth Certificate, isa sa mga ito (2 photocopy): Baptismal, Marriage Contract, Voter\'s ID / Certification, PhilHealth, kahit anong dokumento o ID, o Birth Certificate ng panganay na anak',
+    ];
+
+    /** Older name, kept for code that still uses it. */
+    public const LOCAL_REQUIREMENTS = self::PROVINCIAL_REQUIREMENTS;
 
     public const PROGRAMS = [
         'provincial' => [
@@ -36,13 +47,15 @@ class SeniorIncentives
             'source' => 'Provincial Government of Oriental Mindoro',
             'agency' => 'PSWDO',
             'prefix' => 'provincial_incentive_',
-            'tiers' => [75 => 1500, 80 => 2000, 85 => 3000, 90 => 5000, 95 => 10000, 99 => 20000, 100 => 100000],
-            'yearly_from' => 101,
-            'yearly_amount' => 5000,
-            'plaque_at' => 100,
+            // 85-89, 90-94, 95-99, and once at 100 (no yearly grant after).
+            'tiers' => [85 => 2000, 90 => 3000, 95 => 10000, 100 => 50000],
+            'until' => 100,
+            'yearly_from' => null,
+            'yearly_amount' => 0,
+            'plaque_at' => null,
             'exact' => false,
             'apply_months_before' => 0,
-            'requirements' => self::LOCAL_REQUIREMENTS,
+            'requirements' => self::PROVINCIAL_REQUIREMENTS,
         ],
         'municipal' => [
             'label' => 'Municipal Incentive',
@@ -55,7 +68,7 @@ class SeniorIncentives
             'plaque_at' => null,
             'exact' => false,
             'apply_months_before' => 0,
-            'requirements' => self::LOCAL_REQUIREMENTS,
+            'requirements' => self::MUNICIPAL_REQUIREMENTS,
         ],
         'national' => [
             'label' => 'National Cash Gift (ECAP)',
@@ -160,6 +173,10 @@ class SeniorIncentives
         }
         if ($rules['yearly_from'] && $age >= $rules['yearly_from']) {
             return $age;
+        }
+        // A program that stops at an age (Provincial: the last grant is at 100).
+        if (!empty($rules['until']) && $age > $rules['until']) {
+            return null;
         }
 
         return collect(array_keys($rules['tiers']))->filter(fn ($start) => $start <= $age)->last();

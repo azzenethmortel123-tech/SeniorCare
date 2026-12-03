@@ -138,7 +138,7 @@
                 </div>
 
                 <div class="alert alert-light border mb-4">
-                    <div class="fw-bold mb-2"><i class="bi bi-info-circle me-1"></i> Bago mag-import</div>
+                    <div class="fw-bold mb-2"><i class="bi bi-info-circle me-1"></i> Before importing</div>
                     <ul class="mb-0 ps-3">
                         <li>Required: <code>first_name</code>, <code>last_name</code>, <code>birthdate</code>, <code>address_line</code>, and a matching <code>barangay</code> name or <code>barangay_id</code>.</li>
                         <li>Do not include account passwords. Imported rows have no username or password and need Head Admin approval before account claims are permitted.</li>

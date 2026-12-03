@@ -71,10 +71,10 @@
                         'type' => 'Allowance Release',
                         'title' => $item->title,
                         'details' => $item->remarks,
-                        'location' => $item->barangay_name ?? 'Panglahatan (Lahat)',
+                        'location' => $item->barangay_name ?? 'All barangays',
                         'date' => $item->date_released,
                         'status' => 'Archived',
-                        'extra' => ['Uri ng release' => $item->category ?? 'General', 'Funding Agency' => $item->funding_agency ?? '—'],
+                        'extra' => ['Release type' => $item->category ?? 'General', 'Funding Agency' => $item->funding_agency ?? '—'],
                         'links' => [
                             ['View', route('admin.head.allowances.view', $item->id), 'bi-box-arrow-up-right'],
                             ['Print', route('admin.head.allowances.print_release', $item->id), 'bi-printer'],

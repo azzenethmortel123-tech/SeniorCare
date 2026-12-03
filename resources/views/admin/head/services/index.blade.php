@@ -537,7 +537,7 @@
             </div>
 
             <div class="alert alert-info">
-                Read-only ang application status dito para sa OSCA oversight. Federation President ang may-ari ng pagtanggap, pagtanggi, at pag-update ng processing status.
+                Application status is read-only here for OSCA oversight. The Federation President accepts, rejects, and updates the processing status.
             </div>
 
             {{-- Services offered by OSCA --}}
@@ -564,7 +564,10 @@
                                 <tr>
                                     <td data-label="Service">
                                         <div class="fw-semibold">{{ $service->title }}</div>
-                                        <small class="text-muted d-block">{{ $service->office ?? 'OSCA Office' }}</small>
+                                        <small class="text-muted d-block">{{ $service->office ?? 'OSCA Office' }} · {{ \App\Services\ServiceCatalog::CATEGORIES[\App\Services\ServiceCatalog::placement((string) ($service->slug ?? ''), (array) $service)[0]][0] }}</small>
+                                        @if(!empty($service->form_name) && !empty($service->id))
+                                            <a href="{{ route('services.form', $service->id) }}" class="small d-inline-block mt-1"><i class="bi bi-file-earmark-arrow-down me-1"></i>{{ $service->form_name }}</a>
+                                        @endif
                                         @if(!empty($service->description))<small class="text-muted d-block">{{ \Illuminate\Support\Str::limit($service->description, 90) }}</small>@endif
                                     </td>
                                     <td data-label="Requirements">
@@ -772,7 +775,7 @@
                 </div>
                 <p class="text-muted small px-2 pt-2 mb-0">
                     <i class="bi bi-info-circle-fill me-1"></i>
-                    Read-only ang page na ito. Federation President ang nagre-review ng requirements, tumatanggap o tumatanggi ng aplikasyon, at nagtatala ng processing status.
+                    This page is read-only. The Federation President reviews requirements, accepts or rejects applications, and records the processing status.
                 </p>
                 @if(isset($applications) && method_exists($applications, 'hasPages') && $applications->hasPages())
                     <div class="mt-4 d-flex justify-content-end">{{ $applications->links() }}</div>
@@ -786,7 +789,7 @@
 @if($servicesReady ?? false)
 <div class="modal fade application-modal" id="addServiceModal" tabindex="-1" aria-labelledby="addServiceTitle">
     <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
-        <form method="POST" action="{{ route('admin.services.store') }}" class="modal-content border-0 shadow" id="addServiceForm">
+        <form method="POST" action="{{ route('admin.services.store') }}" class="modal-content border-0 shadow" id="addServiceForm" enctype="multipart/form-data">
             @csrf
             <div class="modal-header">
                 <h5 class="modal-title fw-bold" id="addServiceTitle"><i class="bi bi-plus-square me-2"></i>Add service</h5>
@@ -801,6 +804,20 @@
                     <div class="col-md-4">
                         <label class="form-label fw-semibold small" for="svcOffice">Office</label>
                         <input type="text" id="svcOffice" name="office" class="form-control" maxlength="100" value="{{ old('office', 'OSCA Office') }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold small" for="svcCategory">Category</label>
+                        <select id="svcCategory" name="category" class="form-select">
+                            @foreach(\App\Services\ServiceCatalog::CATEGORIES as $key => [$label])
+                                <option value="{{ $key }}" @selected(old('category', 'other') === $key)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                        <div class="form-text">Seniors see the services grouped by category.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold small" for="svcForm">Downloadable form <span class="text-muted fw-normal">(optional)</span></label>
+                        <input type="file" id="svcForm" name="form" class="form-control" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                        <div class="form-text">PDF, Word or picture, up to 10 MB. Seniors can download it, fill it out and upload it when they apply.</div>
                     </div>
                 </div>
 

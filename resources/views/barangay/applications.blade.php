@@ -19,7 +19,7 @@
 @section('content')
 <div class="content-card">
     <div class="alert alert-info mx-3 mt-3 mb-0">
-        Limitado ang listahang ito sa inyong barangay. Federation President ang tumatanggap o tumatanggi ng applications. Sa incentives na may payout schedule na, kayo ang puwedeng magtala kung natanggap na ito ng senior o ng kanyang representative.
+        This list is limited to your barangay. The Federation President accepts or rejects applications. For incentives that already have a payout schedule, you can record whether the senior or their representative has received it.
     </div>
     <div class="stage-tabs">
         @foreach($stages as $currentStage)

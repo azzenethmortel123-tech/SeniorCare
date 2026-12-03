@@ -77,8 +77,8 @@ class AdminAuthController extends Controller
                 $remaining = max(0, $maxAttempts - $attempts);
 
                 $message = $attempts >= $maxAttempts
-                    ? "Na-lock ang account matapos ang {$maxAttempts} maling attempts. Maaaring i-unlock ito ng System Admin matapos ang {$lockoutHours} oras."
-                    : "Maling kredensyal. Attempt {$attempts} of {$maxAttempts}. Natitirang attempts: {$remaining}.";
+                    ? "The account was locked after {$maxAttempts} failed attempts. The System Admin can unlock it, or it unlocks after {$lockoutHours} hour(s)."
+                    : "Incorrect credentials. Attempt {$attempts} of {$maxAttempts}. Attempts left: {$remaining}.";
 
                 return back()->withErrors(['login' => $message])
                     ->withInput($request->except('password'));
@@ -130,8 +130,8 @@ class AdminAuthController extends Controller
             $remaining = max(0, $maxAttempts - $attempts);
 
             $message = $attempts >= $maxAttempts
-                ? "Na-lock ang account matapos ang {$maxAttempts} maling login attempt. Maaaring i-unlock ito ng System Admin matapos ang {$lockoutHours} oras."
-                : "Maling kredensyal. Attempt {$attempts} of {$maxAttempts}. Natitirang attempts: {$remaining}.";
+                ? "The account was locked after {$maxAttempts} failed login attempts. The System Admin can unlock it, or it unlocks after {$lockoutHours} hour(s)."
+                : "Incorrect credentials. Attempt {$attempts} of {$maxAttempts}. Attempts left: {$remaining}.";
 
             return back()->withErrors(['login' => $message])
                 ->withInput($request->except('password'));

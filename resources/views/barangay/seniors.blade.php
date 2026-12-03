@@ -340,7 +340,7 @@
                     <div class="mb-3">
                         <div class="form-check">
                             <input class="form-check-input" type="radio" name="reason" value="Deceased" id="reasonDeceased" required>
-                            <label class="form-check-label" for="reasonDeceased">Deceased (Namatay na)</label>
+                            <label class="form-check-label" for="reasonDeceased">Deceased</label>
                         </div>
                         <div class="form-check">
                             <input class="form-check-input" type="radio" name="reason" value="Transferred" id="reasonTransferred">

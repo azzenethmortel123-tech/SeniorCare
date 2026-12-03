@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bagong Account - SeniorCare</title>
+    <title>New Account - SeniorCare</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
     <style>
@@ -51,9 +51,9 @@
         </header>
         <div class="dashboard-container">
             <div class="form-container">
-                <a href="{{ route('admin.head.accounts') }}" class="btn-back"><i class="bi bi-arrow-left me-1"></i> Bumalik sa Accounts</a>
+                <a href="{{ route('admin.head.accounts') }}" class="btn-back"><i class="bi bi-arrow-left me-1"></i> Back to Accounts</a>
                 <h2 class="form-header-title mt-3">Create a New Account</h2>
-                <p class="subtitle">Para sa Head Admin, Encoder, o Staff. (Para sa Barangay Admin, gamitin ang "Appoint" sa Barangay Admins page.)</p>
+                <p class="subtitle">For Head Admin, Encoder, or Staff. (For a Barangay Admin, use "Appoint" on the Barangay Admins page.)</p>
 
     @if ($errors->any())
         <div class="alert alert-danger">
@@ -68,7 +68,7 @@
     <form action="{{ route('admin.head.accounts.store') }}" method="POST">
         @csrf
         <div class="form-group">
-            <label>Buong Pangalan *</label>
+            <label>Full Name *</label>
             <input type="text" name="full_name" value="{{ old('full_name') }}" required>
         </div>
         <div class="form-group">
@@ -80,7 +80,7 @@
             <input type="password" name="password" required>
         </div>
         <div class="form-group">
-            <label>Ulitin ang Password *</label>
+            <label>Confirm Password *</label>
             <input type="password" name="password_confirmation" required>
         </div>
 
@@ -88,20 +88,20 @@
             <label>Role *</label>
             <label class="role-card">
                 <input type="radio" name="role" value="encoder" {{ old('role', 'encoder') == 'encoder' ? 'checked' : '' }}>
-                <strong>Encoder</strong> — nagre-rehistro ng senior, nagpo-process ng service requests
+                <strong>Encoder</strong> — registers seniors, processes service requests
             </label>
             <label class="role-card">
                 <input type="radio" name="role" value="staff" {{ old('role') == 'staff' ? 'checked' : '' }}>
-                <strong>Staff</strong> — nagma-mark ng attendance, nagpo-print ng forms, view-only ng reports
+                <strong>Staff</strong> — marks attendance, prints forms, view-only reports
             </label>
             <label class="role-card">
                 <input type="radio" name="role" value="head_admin" {{ old('role') == 'head_admin' ? 'checked' : '' }}>
-                <strong>Head Admin</strong> — buong access, kasama ang paggawa ng ibang accounts
+                <strong>Head Admin</strong> — full access, including creating other accounts
             </label>
         </div>
 
         <button type="submit" class="btn-submit">
-            <i class="bi bi-person-plus-fill me-1"></i> Gawin ang Account
+            <i class="bi bi-person-plus-fill me-1"></i> Create Account
         </button>
     </form>
             </div>

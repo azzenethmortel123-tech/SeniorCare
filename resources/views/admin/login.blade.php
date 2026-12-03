@@ -441,7 +441,7 @@
 
     <div class="col-lg-7 form-side">
         <h2 class="form-title">Admin Login</h2>
-        <p class="form-subtitle">I-type ang iyong kredensyal upang pumasok sa pamamahala.</p>
+        <p class="form-subtitle">Enter your credentials to sign in to the admin portal.</p>
 
         @if($errors->has('login'))
             <div class="alert-login">
@@ -472,7 +472,7 @@
 
             {{-- Step 1: what kind of admin --}}
             <div id="roleStep" @if($chosenRole) hidden @endif>
-                <p class="role-step-title">Anong uri ng admin ka?</p>
+                <p class="role-step-title">What type of admin are you?</p>
                 <div class="role-grid" role="list">
                     @foreach($adminRoles as $value => [$label, $hint, $icon])
                         <button type="button" class="role-option" data-role="{{ $value }}" data-label="{{ $label }}" role="listitem">
@@ -491,12 +491,12 @@
             {{-- Step 2: username and password --}}
             <div id="credentialStep" @unless($chosenRole) hidden @endunless>
                 <div class="role-chosen">
-                    <span><i class="bi bi-person-check-fill"></i> Mag-login bilang <strong id="roleChosenLabel">{{ $chosenRole ? $adminRoles[$chosenRole][0] : '' }}</strong></span>
-                    <button type="button" class="role-change" id="roleChange"><i class="bi bi-arrow-repeat"></i> Palitan</button>
+                    <span><i class="bi bi-person-check-fill"></i> Sign in as <strong id="roleChosenLabel">{{ $chosenRole ? $adminRoles[$chosenRole][0] : '' }}</strong></span>
+                    <button type="button" class="role-change" id="roleChange"><i class="bi bi-arrow-repeat"></i> Change</button>
                 </div>
 
                 <div id="barangaySelect" @if($chosenRole !== 'barangay_admin') hidden @endif>
-                    <label class="form-label">Piliin ang Barangay</label>
+                    <label class="form-label">Select Barangay</label>
                     <select name="barangay" class="form-select">
                         @foreach(['Alcadesma', 'Bato', 'Conrazon', 'Malo', 'Manihala', 'Pag-asa', 'Poblacion', 'Proper Bansud', 'Rosacara', 'Salcedo', 'Sumagui', 'Proper Tiguisan', 'Villa Pag-Asa'] as $barangayName)
                             <option value="{{ $barangayName }}" @selected(old('barangay') === $barangayName)>{{ $barangayName }}</option>
@@ -509,7 +509,7 @@
                     <div class="input-group">
                         <span class="input-group-text"><i class="bi bi-person-fill"></i></span>
                         <input type="text" name="username" id="usernameInput" class="form-control" required
-                               placeholder="I-type ang iyong username" value="{{ old('username') }}">
+                               placeholder="Enter your username" value="{{ old('username') }}">
                     </div>
                 </div>
 
@@ -533,7 +533,7 @@
 
             <div class="text-center">
                 <a href="{{ route('login.choice', [], false) }}" class="back-link">
-                    <i class="bi bi-arrow-left"></i> Bumalik sa pagpili ng login
+                    <i class="bi bi-arrow-left"></i> Back to login options
                 </a>
             </div>
         </form>

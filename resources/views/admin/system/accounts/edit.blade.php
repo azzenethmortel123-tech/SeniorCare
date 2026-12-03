@@ -1,7 +1,7 @@
 @extends('layouts.system_admin')
 
-@section('title', 'I-update ang Account')
-@section('page_title', 'I-update ang Account')
+@section('title', 'Update Account')
+@section('page_title', 'Update Account')
 @section('page_subtitle', $account->username)
 
 @section('content')
@@ -13,7 +13,7 @@
                 @csrf
 
                 <div class="mb-3">
-                    <label class="small fw-bold text-muted d-block mb-1">Buong Pangalan</label>
+                    <label class="small fw-bold text-muted d-block mb-1">Full Name</label>
                     <input type="text" name="full_name" value="{{ old('full_name', $account->full_name) }}" class="form-control" required>
                 </div>
 
@@ -29,12 +29,12 @@
 
                 <div class="alert alert-light border small mb-4">
                     <i class="bi bi-info-circle-fill me-1"></i>
-                    Hindi rito binabago ang password — gamitin ang
-                    <a href="{{ route('admin.system.reset_password') }}">Reset Password</a> page para dun.
+                    The password is not changed here. Use the
+                    <a href="{{ route('admin.system.reset_password') }}">Reset Password</a> page instead.
                 </div>
 
                 <div class="d-flex gap-2">
-                    <button type="submit" class="btn-sa-primary"><i class="bi bi-check-lg me-1"></i> I-save</button>
+                    <button type="submit" class="btn-sa-primary"><i class="bi bi-check-lg me-1"></i> Save</button>
                     <a href="{{ route('admin.system.accounts') }}" class="btn-sa-outline">Kanselahin</a>
                 </div>
             </form>

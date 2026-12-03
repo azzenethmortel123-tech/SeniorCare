@@ -182,7 +182,7 @@
 
     <div class="alert alert-info py-2">
         <i class="bi bi-info-circle me-1"></i>
-        Barangay Admin ang nagtatala ng claim status at representative details.
+        The Barangay Admin records the claim status and representative details.
     </div>
 
     <div class="filter-bar p-3 mb-3">

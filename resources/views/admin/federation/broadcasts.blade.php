@@ -147,7 +147,7 @@
 
                     <div class="mb-3">
                         <label for="broadcastMessage" class="form-label fw-semibold">Message <span class="text-danger">*</span></label>
-                        <textarea id="broadcastMessage" name="message" class="form-control @error('message') is-invalid @enderror" rows="4" maxlength="2000" placeholder="Details, what to bring, or what the barangay should do." required>{{ old('message', $prefill ? 'Mula sa MSWDO: ' . $prefill->message : '') }}</textarea>
+                        <textarea id="broadcastMessage" name="message" class="form-control @error('message') is-invalid @enderror" rows="4" maxlength="2000" placeholder="Details, what to bring, or what the barangay should do." required>{{ old('message', $prefill ? 'From MSWDO: ' . $prefill->message : '') }}</textarea>
                         @error('message') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         <div class="form-text text-end"><span id="messageCount">0</span>/2000</div>
                     </div>

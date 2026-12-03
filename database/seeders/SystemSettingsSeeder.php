@@ -33,9 +33,6 @@ class SystemSettingsSeeder extends Seeder
                 [
                     'setting_value' => $setting['setting_value'],
                     'updated_at' => now(),
-                    'created_at' => DB::table('system_settings')
-                        ->where('setting_key', $setting['setting_key'])
-                        ->value('created_at') ?? now(),
                 ]
             );
         }

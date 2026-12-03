@@ -123,6 +123,12 @@
                             <tr>
                                 <td data-label="{{ __('Document') }}">
                                     <strong>{{ $isBack ? $frontType . ' (' . __('back') . ')' : ($docType ?: __('Document')) }}</strong>
+                                    @if(str_starts_with($frontType, 'Valid ID' . \App\Services\RequirementDocuments::SUBTYPE_SEPARATOR) && !$isBack)
+                                        @php
+                                            $idCategory = \App\Services\RequirementDocuments::idCategory(explode(\App\Services\RequirementDocuments::SUBTYPE_SEPARATOR, $frontType, 2)[1]);
+                                        @endphp
+                                        <span class="sc-pill {{ $idCategory === 'primary' ? 'tone-green' : 'tone-teal' }} mt-1">{{ $idCategory === 'primary' ? __('Primary ID') : __('Secondary ID') }}</span>
+                                    @endif
                                     @if($reused && !$isBack)<small class="d-block text-muted">{{ __('Used for applications') }}</small>@endif
                                 </td>
                                 <td data-label="{{ __('Date') }}" class="text-nowrap">{{ $savedOn ? \Carbon\Carbon::parse($savedOn)->format('M d, Y') : '—' }}</td>
@@ -181,10 +187,15 @@
                         <label class="sc-label" for="idType">{{ __('Kind of ID') }}</label>
                         <select id="idType" name="id_type" class="form-select">
                             <option value="">{{ __('Choose') }}</option>
-                            @foreach($idTypes as $idType)
-                                <option value="{{ $idType }}" data-one-sided="{{ in_array($idType, \App\Services\RequirementDocuments::ONE_SIDED_IDS, true) ? '1' : '0' }}" @selected(old('id_type') === $idType)>{{ $idType }}</option>
+                            @foreach(\App\Services\RequirementDocuments::idGroups() as $groupLabel => $groupTypes)
+                                <optgroup label="{{ __($groupLabel) }}">
+                                    @foreach($groupTypes as $idType)
+                                        <option value="{{ $idType }}" data-one-sided="{{ in_array($idType, \App\Services\RequirementDocuments::ONE_SIDED_IDS, true) ? '1' : '0' }}" @selected(old('id_type') === $idType)>{{ $idType }}</option>
+                                    @endforeach
+                                </optgroup>
                             @endforeach
                         </select>
+                        <small class="sc-help d-block mt-1">{{ __('One primary ID is enough. With no primary ID, save two secondary IDs.') }}</small>
                     </div>
                 </div>
 
@@ -223,7 +234,7 @@
     </dialog>
 
     @include('partials.message_popup')
-    <script src="/assets/js/osca-identity-check.js"></script>
+    <script src="/assets/js/osca-identity-check.js?v=20261203"></script>
     <script src="/assets/js/osca-document-check.js"></script>
     <script>
     (function () {

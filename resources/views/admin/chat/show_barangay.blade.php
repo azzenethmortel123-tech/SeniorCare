@@ -31,7 +31,7 @@
 @section('content')
 <div class="chat-inbox-back mb-2">
     <a href="{{ route('admin.chat.inbox', request('embed') ? ['embed' => 1] : []) }}" class="btn btn-sm btn-outline-secondary">
-        <i class="bi bi-arrow-left"></i> Mga Mensahe
+        <i class="bi bi-arrow-left"></i> Messages
     </a>
 </div>
 
@@ -77,8 +77,8 @@
             @if(request('embed'))
                 <input type="hidden" name="embed" value="1">
             @endif
-            <input type="text" name="body" class="form-control" placeholder="Mag-type ng sagot..." required autocomplete="off">
-            <button type="submit" class="chat-send" aria-label="Ipadala ang mensahe">
+            <input type="text" name="body" class="form-control" placeholder="Type a reply..." required autocomplete="off">
+            <button type="submit" class="chat-send" aria-label="Send message">
                 <i class="bi bi-send-fill"></i>
             </button>
         </form>

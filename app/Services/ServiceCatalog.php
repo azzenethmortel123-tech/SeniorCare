@@ -14,6 +14,46 @@ class ServiceCatalog
 {
     public const SLUG_PREFIX = 'service-';
 
+    /** Groups on the senior Services page and in the Head's Add service form: key => [label, icon]. */
+    public const CATEGORIES = [
+        'cash' => ['Cash Incentives & Benefits', 'bi-cash-coin'],
+        'financial' => ['Financial Assistance', 'bi-wallet2'],
+        'ids' => ['IDs & Certificates', 'bi-person-vcard'],
+        'health' => ['Health & Medical', 'bi-heart-pulse'],
+        'other' => ['Other Services', 'bi-grid'],
+    ];
+
+    /** Requirement added when a service has a downloadable form; "kung" makes it optional. */
+    public const FORM_REQUIREMENT = 'Nasagutang form ng serbisyo, kung na-download mo ito';
+
+    /**
+     * Category and sub-group of a service on the senior page. Incentives go under Cash, grouped by
+     * program (Provincial, Municipal, National ECAP); others under their category, grouped by office.
+     *
+     * @return array{0: string, 1: string} [category key, sub-group label]
+     */
+    public static function placement(string $slug, array $service): array
+    {
+        foreach (SeniorIncentives::PROGRAMS as $program) {
+            if (str_starts_with($slug, $program['prefix'])) {
+                return ['cash', $program['label']];
+            }
+        }
+        $category = $service['category'] ?? null;
+        if (!isset(self::CATEGORIES[$category])) {
+            $words = mb_strtolower(($service['title'] ?? '') . ' ' . ($service['description'] ?? ''));
+            $category = match (true) {
+                (bool) preg_match('/incentive|pension|cash|insentibo/u', $words) => 'cash',
+                (bool) preg_match('/\bid\b|certificate|certification|sertipiko/u', $words) => 'ids',
+                (bool) preg_match('/medical|medicine|health|hospital|gamot|check-?up|kalusugan/u', $words) => 'health',
+                (bool) preg_match('/burial|financial|assistance|aid|ayuda|tulong/u', $words) => 'financial',
+                default => 'other',
+            };
+        }
+
+        return [$category, $service['office'] ?? 'OSCA Office'];
+    }
+
     /** Cached per request in the container, so a new request (or test) reads fresh rows. */
     private static function memo(string $key, callable $build): array
     {
@@ -48,11 +88,19 @@ class ServiceCatalog
                     ->get()
                     ->groupBy('service_id');
                 foreach ($rows as $row) {
+                    $labels = collect($requirements->get($row->id, []))->pluck('label')->all();
+                    $form = filled($row->form_path ?? null);
+                    // A downloadable form adds an optional requirement: upload it filled out.
+                    if ($form && !in_array(self::FORM_REQUIREMENT, $labels, true)) {
+                        $labels[] = self::FORM_REQUIREMENT;
+                    }
                     $services[self::SLUG_PREFIX . $row->id] = [
                         'title' => $row->title,
                         'description' => (string) $row->description,
                         'office' => $row->office ?: 'OSCA Office',
-                        'requirements' => collect($requirements->get($row->id, []))->pluck('label')->all(),
+                        'category' => $row->category ?? null,
+                        'form_name' => $form ? ($row->form_name ?: basename($row->form_path)) : null,
+                        'requirements' => $labels,
                         'requirement_rows' => collect($requirements->get($row->id, []))->values()->all(),
                         'source' => 'added',
                         'id' => (int) $row->id,

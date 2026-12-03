@@ -28,7 +28,7 @@
         <span class="osca-stat-icon"><i class="bi bi-lock-fill"></i></span>
         <span>
             <span class="osca-stat-value d-block">{{ number_format($security['locked_now']) }}</span>
-            <span class="osca-stat-label d-block">Naka-lock na account</span>
+            <span class="osca-stat-label d-block">Locked accounts</span>
         </span>
     </a>
     <a href="{{ route('admin.system.unlock_requests') }}" class="osca-stat {{ $security['pending_unlocks'] > 0 ? 'tone-gold' : 'tone-green' }}">
@@ -37,7 +37,7 @@
             <span class="osca-stat-value d-block">{{ number_format($security['pending_unlocks']) }}</span>
             <span class="osca-stat-label d-block">Pending unlock request</span>
             @if($security['pending_unlocks'] > 0)
-                <span class="osca-stat-hint">Kailangang suriin</span>
+                <span class="osca-stat-hint">Needs review</span>
             @endif
         </span>
     </a>
@@ -51,10 +51,10 @@
     <a href="{{ route('admin.system.settings', ['section' => 'backup']) }}" class="osca-stat {{ $backup['ok'] ? 'tone-green' : 'tone-gold' }}">
         <span class="osca-stat-icon"><i class="bi bi-cloud-arrow-down-fill"></i></span>
         <span>
-            <span class="osca-stat-value d-block" style="font-size:1.05rem !important;">{{ $backup['last_at'] ? $backup['last_at']->diffForHumans() : 'Wala pa' }}</span>
+            <span class="osca-stat-value d-block" style="font-size:1.05rem !important;">{{ $backup['last_at'] ? $backup['last_at']->diffForHumans() : 'None yet' }}</span>
             <span class="osca-stat-label d-block">Huling backup</span>
             @unless($backup['ok'])
-                <span class="osca-stat-hint">Gumawa ng bagong backup</span>
+                <span class="osca-stat-hint">Create a new backup</span>
             @endunless
         </span>
     </a>
@@ -68,7 +68,7 @@
                     <span class="osca-panel-icon"><i class="bi bi-heart-pulse-fill"></i></span>
                     <div>
                         <h2>System Status</h2>
-                        <p>{{ $issueCount === 0 ? 'Gumagana nang maayos ang lahat.' : $issueCount . ' bagay ang kailangang suriin.' }}</p>
+                        <p>{{ $issueCount === 0 ? 'Everything is working normally.' : $issueCount . ' item(s) need attention.' }}</p>
                     </div>
                 </div>
                 <div class="osca-panel-actions">
@@ -86,7 +86,7 @@
                     <span class="osca-panel-icon"><i class="bi bi-shield-lock-fill"></i></span>
                     <div>
                         <h2>Recent Security Events</h2>
-                        <p>Mga maling login, lockout, at unlock.</p>
+                        <p>Failed logins, lockouts, and unlocks.</p>
                     </div>
                 </div>
                 <div class="osca-panel-actions">
@@ -100,7 +100,7 @@
                             <tr>
                                 <th>Event</th>
                                 <th>Account</th>
-                                <th>Detalye</th>
+                                <th>Details</th>
                                 <th>Kailan</th>
                             </tr>
                         </thead>
@@ -121,7 +121,7 @@
                                     <td class="small text-muted text-nowrap" title="{{ $event->created_at->format('M d, Y g:i A') }}">{{ $event->created_at->diffForHumans() }}</td>
                                 </tr>
                             @empty
-                                <tr><td colspan="4" class="text-center"><i class="bi bi-shield-check fs-1"></i>Walang security event na naitala.</td></tr>
+                                <tr><td colspan="4" class="text-center"><i class="bi bi-shield-check fs-1"></i>No security events recorded.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -139,7 +139,7 @@
         </div>
     </div>
     <div class="osca-panel-body d-flex flex-wrap gap-2">
-        <a class="btn btn-outline-secondary" href="{{ route('admin.system.accounts.create') }}"><i class="bi bi-person-plus"></i> Gumawa ng account</a>
+        <a class="btn btn-outline-secondary" href="{{ route('admin.system.accounts.create') }}"><i class="bi bi-person-plus"></i> Create account</a>
         <a class="btn btn-outline-secondary" href="{{ route('admin.system.unlock_requests') }}"><i class="bi bi-unlock"></i> Unlock requests</a>
         <a class="btn btn-outline-secondary" href="{{ route('admin.system.reset_password') }}"><i class="bi bi-key"></i> Reset password</a>
         <a class="btn btn-outline-secondary" href="{{ route('admin.system.settings', ['section' => 'backup']) }}"><i class="bi bi-cloud-arrow-down"></i> Database backup</a>

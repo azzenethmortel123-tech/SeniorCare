@@ -12,19 +12,19 @@
                 <div class="col-auto">
                     <label class="small fw-bold text-muted d-block mb-1">Aksyon</label>
                     <select name="action" class="form-select form-select-sm" style="min-width:200px;">
-                        <option value="">Lahat</option>
-                        <option value="security" @selected(request('action') === 'security')>Security events lang</option>
+                        <option value="">All</option>
+                        <option value="security" @selected(request('action') === 'security')>Security events only</option>
                         @foreach(\App\Models\SystemActivityLog::FILTER_ACTIONS as $act)
                             <option value="{{ $act }}" @selected(request('action') === $act)>{{ (new \App\Models\SystemActivityLog(['action' => $act]))->actionLabel() }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div class="col-auto">
-                    <label class="small fw-bold text-muted d-block mb-1">Mula</label>
+                    <label class="small fw-bold text-muted d-block mb-1">From</label>
                     <input type="date" name="from" value="{{ request('from') }}" class="form-control form-control-sm">
                 </div>
                 <div class="col-auto">
-                    <label class="small fw-bold text-muted d-block mb-1">Hanggang</label>
+                    <label class="small fw-bold text-muted d-block mb-1">To</label>
                     <input type="date" name="to" value="{{ request('to') }}" class="form-control form-control-sm">
                 </div>
                 <div class="col-auto">
@@ -42,9 +42,9 @@
                     <tr>
                         <th>Aksyon</th>
                         <th>Target</th>
-                        <th>Ginawa Ni</th>
-                        <th>Detalye</th>
-                        <th>Petsa</th>
+                        <th>Done By</th>
+                        <th>Details</th>
+                        <th>Date</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -62,12 +62,12 @@
                                 <span class="sa-badge sa-badge-role">{{ str_replace('_',' ', $log->target_type) }}</span>
                             @endif
                         </td>
-                        <td>{{ $log->actor_name ?? 'Hindi kilala' }}</td>
+                        <td>{{ $log->actor_name ?? 'Unknown' }}</td>
                         <td class="small text-muted">{{ $log->description ?? '—' }}</td>
                         <td class="small text-muted">{{ $log->created_at->format('M d, Y g:i A') }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="text-center text-muted py-4">Wala pang naka-log na aktibidad.</td></tr>
+                    <tr><td colspan="5" class="text-center text-muted py-4">No activity logged yet.</td></tr>
                 @endforelse
                 </tbody>
             </table>

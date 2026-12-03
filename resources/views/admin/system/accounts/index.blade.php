@@ -181,7 +181,7 @@
         <div class="p-3">
             <form method="GET" class="d-flex flex-wrap gap-2 align-items-center">
                 <div class="btn-group flex-wrap gap-1" role="group" style="max-width:100%;">
-                    @foreach(['all' => 'Lahat', 'head_admin' => 'Head Admin', 'encoder' => 'Encoder', 'staff' => 'Staff', 'system_admin' => 'System Admin', 'mswdo_president' => 'MSWDO President', 'federation_president' => 'Federation President', 'lgu_admin' => 'LGU Roster Officer', 'treasurer' => 'Treasurer\'s Office', 'barangay_admin' => 'Barangay Admin', 'senior' => 'Senior'] as $key => $label)
+                    @foreach(['all' => 'All', 'head_admin' => 'Head Admin', 'encoder' => 'Encoder', 'staff' => 'Staff', 'system_admin' => 'System Admin', 'mswdo_president' => 'MSWDO President', 'federation_president' => 'Federation President', 'lgu_admin' => 'LGU Roster Officer', 'treasurer' => 'Treasurer\'s Office', 'barangay_admin' => 'Barangay Admin', 'senior' => 'Senior'] as $key => $label)
                         <a href="{{ route('admin.system.accounts', ['role' => $key, 'q' => request('q')]) }}"
                            class="btn btn-sm {{ $roleTab === $key ? 'btn-sa-primary' : 'btn-sa-outline' }}">
                             {{ $label }} ({{ $key === 'all' ? $totalAccounts : ($roleSummary[$key] ?? 0) }})
@@ -189,7 +189,7 @@
                     @endforeach
                 </div>
                 <input type="hidden" name="role" value="{{ $roleTab }}">
-                <input type="text" name="q" value="{{ request('q') }}" class="form-control form-control-sm ms-auto" style="max-width:220px;" placeholder="Maghanap ng pangalan/username...">
+                <input type="text" name="q" value="{{ request('q') }}" class="form-control form-control-sm ms-auto" style="max-width:220px;" placeholder="Search name/username...">
                 <button class="btn-sa-outline btn-sm"><i class="bi bi-search"></i></button>
             </form>
         </div>
@@ -200,12 +200,12 @@
             <table class="sa-table">
                 <thead>
                     <tr>
-                        <th>Pangalan</th>
+                        <th>Name</th>
                         <th>Username</th>
                         <th>Role</th>
                         <th>Status</th>
                         <th>Lock Status</th>
-                        <th>Ginawa</th>
+                        <th>Created</th>
                         <th style="width:1%;">Aksyon</th>
                     </tr>
                 </thead>
@@ -245,13 +245,13 @@
                                                 <div class="modal-body">
                                                     <div class="osca-confirm-icon"><i class="bi bi-exclamation-triangle-fill"></i></div>
                                                     <h5>Unlock account?</h5>
-                                                    <p>I-unlock ang account ni <strong>{{ $a->display_name }}</strong>?</p>
+                                                    <p>Unlock the account of <strong>{{ $a->display_name }}</strong>?</p>
                                                 </div>
                                                 <div class="modal-footer">
                                                     <button type="button" class="btn-sa-outline btn-sm" data-bs-dismiss="modal">Kanselahin</button>
                                                     <form action="{{ route('admin.system.accounts.unlock', ['source' => $a->source_key, 'id' => $a->id]) }}" method="POST">
                                                         @csrf
-                                                        <button type="submit" class="btn-sa-success btn-sm">I-unlock</button>
+                                                        <button type="submit" class="btn-sa-success btn-sm">Unlock</button>
                                                     </form>
                                                 </div>
                                             </div>
@@ -268,7 +268,7 @@
                                         </button>
                                     </form>
                                 @elseif($a->source_key === 'barangay_admin')
-                                    <a href="{{ route('admin.system.accounts.barangay_admin.edit', $a->id) }}" class="btn-sa-outline btn-sm" aria-label="I-edit ang Barangay Admin account">
+                                    <a href="{{ route('admin.system.accounts.barangay_admin.edit', $a->id) }}" class="btn-sa-outline btn-sm" aria-label="Edit Barangay Admin account">
                                         <i class="bi bi-pencil"></i>
                                     </a>
                                     <form action="{{ route($a->active ? 'admin.system.barangay_admin.deactivate' : 'admin.system.barangay_admin.activate', $a->id) }}" method="POST" data-confirm="Are you sure about this account action?">
@@ -284,7 +284,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="text-center text-muted py-4">Walang nahanap na account.</td></tr>
+                    <tr><td colspan="6" class="text-center text-muted py-4">No accounts found.</td></tr>
                 @endforelse
                 </tbody>
             </table>

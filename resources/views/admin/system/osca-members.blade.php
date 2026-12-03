@@ -76,7 +76,7 @@
                     <input class="form-control" id="member-photo" type="file" name="photo" accept="image/jpeg,image/png,image/webp">
                 </div>
                 <div class="col-md-1 d-grid">
-                    <button class="btn-sa-primary" type="submit" aria-label="Magdagdag"><i class="bi bi-plus-lg"></i></button>
+                    <button class="btn-sa-primary" type="submit" aria-label="Add"><i class="bi bi-plus-lg"></i></button>
                 </div>
             </form>
             <small class="text-muted d-block mt-2">To add another member to the same position, select the same group and enter the position.</small>

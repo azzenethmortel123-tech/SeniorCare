@@ -300,7 +300,7 @@
                         @if($latestLog)
                             <div class="small text-muted mt-1">
                                 Huling pagbabago ni:
-                                <strong>{{ $latestLog->admin->display_name ?? 'Hindi kilala' }}</strong>
+                                <strong>{{ $latestLog->admin->display_name ?? 'Unknown' }}</strong>
                                 &middot; {{ \Carbon\Carbon::parse($latestLog->created_at)->format('M d, Y g:i A') }}
                             </div>
                         @endif
@@ -312,14 +312,14 @@
                     @if($status === 'Rejected')
                         <div class="alert alert-danger d-flex align-items-center gap-2 mb-3">
                             <i class="bi bi-x-octagon-fill"></i>
-                            <div class="small">Na-reject. Dahilan: <strong>{{ $senior->reject_reason ?? 'Hindi tinukoy' }}</strong></div>
+                            <div class="small">Rejected. Reason: <strong>{{ $senior->reject_reason ?? 'Not specified' }}</strong></div>
                         </div>
                     @elseif($status === 'Pending' || $status === 'Interview')
                         <div class="alert alert-secondary d-flex align-items-center gap-2 mb-3">
                             <i class="bi bi-hourglass-split"></i>
                             <div class="small">
-                                Nasa proseso pa ang application na ito.
-                                <a href="{{ route('admin.encoder.senior_management.application.show', $senior->id) }}">Buksan sa Application Review</a>
+                                This application is still in process.
+                                <a href="{{ route('admin.encoder.senior_management.application.show', $senior->id) }}">Open in Application Review</a>
                                 para ipagpatuloy.
                             </div>
                         </div>
@@ -334,7 +334,7 @@
                     @if(!$senior->active)
                         <div class="alert alert-light border small mb-3">
                             <i class="bi bi-person-x-fill me-1"></i>
-                            Naka-deactivate ang account na ito. Dahilan: <strong>{{ $senior->deactivation_reason ?? 'Hindi tinukoy' }}</strong>
+                            This account is deactivated. Reason: <strong>{{ $senior->deactivation_reason ?? 'Not specified' }}</strong>
                             @if($senior->deactivated_at)
                                 &middot; {{ \Carbon\Carbon::parse($senior->deactivated_at)->format('M d, Y') }}
                             @endif
@@ -389,7 +389,7 @@
                                     <div class="info-item"><span class="info-label">Emergency Contact Name</span><span class="info-value">{{ $senior->healthProfile->emergency_contact_name ?? 'N/A' }}</span></div>
                                     <div class="info-item"><span class="info-label">Relationship</span><span class="info-value">{{ $senior->healthProfile->emergency_contact_relationship ?? 'N/A' }}</span></div>
                                     <div class="info-item"><span class="info-label">Emergency Contact Number</span><span class="info-value">{{ $senior->healthProfile->emergency_contact_phone ?? 'N/A' }}</span></div>
-                                    <div class="info-item"><span class="info-label">Health Profile Verified</span><span class="info-value">{{ $senior->healthProfile?->verified_at ? $senior->healthProfile->verified_at->format('M d, Y g:i A') : 'Hindi pa verified' }}</span></div>
+                                    <div class="info-item"><span class="info-label">Health Profile Verified</span><span class="info-value">{{ $senior->healthProfile?->verified_at ? $senior->healthProfile->verified_at->format('M d, Y g:i A') : 'Not yet verified' }}</span></div>
                                 </div>
                             </div>
 
@@ -399,17 +399,17 @@
                                 </div>
                                 <div class="info-grid">
                                     <div class="info-item"><span class="info-label">Account Claim Status</span><span class="info-value">{{ $senior->account_claim_status ?? 'N/A' }}</span></div>
-                                    <div class="info-item"><span class="info-label">Validated</span><span class="info-value">{{ $senior->is_validated === null ? 'N/A' : ($senior->is_validated ? 'Oo' : 'Hindi') }}</span></div>
-                                    <div class="info-item"><span class="info-label">Deceased</span><span class="info-value">{{ $senior->is_deceased === null ? 'N/A' : ($senior->is_deceased ? 'Oo' : 'Hindi') }}</span></div>
-                                    <div class="info-item"><span class="info-label">Active Account</span><span class="info-value">{{ $senior->active === null ? 'N/A' : ($senior->active ? 'Oo' : 'Hindi') }}</span></div>
+                                    <div class="info-item"><span class="info-label">Validated</span><span class="info-value">{{ $senior->is_validated === null ? 'N/A' : ($senior->is_validated ? 'Yes' : 'No') }}</span></div>
+                                    <div class="info-item"><span class="info-label">Deceased</span><span class="info-value">{{ $senior->is_deceased === null ? 'N/A' : ($senior->is_deceased ? 'Yes' : 'No') }}</span></div>
+                                    <div class="info-item"><span class="info-label">Active Account</span><span class="info-value">{{ $senior->active === null ? 'N/A' : ($senior->active ? 'Yes' : 'No') }}</span></div>
                                     <div class="info-item"><span class="info-label">Remarks</span><span class="info-value">{{ $senior->remarks ?? 'N/A' }}</span></div>
-                                    <div class="info-item"><span class="info-label">Dahilan ng Rejection</span><span class="info-value">{{ $senior->reject_reason ?? 'N/A' }}</span></div>
-                                    <div class="info-item"><span class="info-label">Dahilan ng Deactivation</span><span class="info-value">{{ $senior->deactivation_reason ?? 'N/A' }}</span></div>
-                                    <div class="info-item"><span class="info-label">Petsa ng Interview</span><span class="info-value">{{ $senior->interview_at?->format('M d, Y g:i A') ?? 'N/A' }}</span></div>
+                                    <div class="info-item"><span class="info-label">Rejection Reason</span><span class="info-value">{{ $senior->reject_reason ?? 'N/A' }}</span></div>
+                                    <div class="info-item"><span class="info-label">Deactivation Reason</span><span class="info-value">{{ $senior->deactivation_reason ?? 'N/A' }}</span></div>
+                                    <div class="info-item"><span class="info-label">Interview Date</span><span class="info-value">{{ $senior->interview_at?->format('M d, Y g:i A') ?? 'N/A' }}</span></div>
                                     <div class="info-item"><span class="info-label">Nagrehistro</span><span class="info-value">{{ $senior->registered_by_type ?? 'N/A' }}{{ $senior->registered_by_id ? ' (#' . $senior->registered_by_id . ')' : '' }}</span></div>
-                                    <div class="info-item"><span class="info-label">Certified</span><span class="info-value">{{ $senior->info_certified === null ? 'N/A' : ($senior->info_certified ? 'Oo' : 'Hindi') }}</span></div>
-                                    <div class="info-item"><span class="info-label">Petsa ng Certification</span><span class="info-value">{{ $senior->certified_at?->format('M d, Y') ?? 'N/A' }}</span></div>
-                                    <div class="info-item"><span class="info-label">Petsa ng Pagkakarehistro</span><span class="info-value">{{ $senior->created_at?->format('M d, Y g:i A') ?? 'N/A' }}</span></div>
+                                    <div class="info-item"><span class="info-label">Certified</span><span class="info-value">{{ $senior->info_certified === null ? 'N/A' : ($senior->info_certified ? 'Yes' : 'No') }}</span></div>
+                                    <div class="info-item"><span class="info-label">Certification Date</span><span class="info-value">{{ $senior->certified_at?->format('M d, Y') ?? 'N/A' }}</span></div>
+                                    <div class="info-item"><span class="info-label">Registration Date</span><span class="info-value">{{ $senior->created_at?->format('M d, Y g:i A') ?? 'N/A' }}</span></div>
                                     <div class="info-item"><span class="info-label">Huling Update</span><span class="info-value">{{ $senior->updated_at?->format('M d, Y g:i A') ?? 'N/A' }}</span></div>
                                 </div>
                             </div>
@@ -469,16 +469,16 @@
                                                 <tr>
                                                     <td class="fw-bold"><i class="bi bi-hand-thumbs-up text-success me-2"></i>{{ $assist->assistance_type }}</td>
                                                     <td class="text-center">
-                                                        {!! $assist->received_gov ? '<span class="badge bg-success-subtle text-success">Oo</span>' : '<span class="badge bg-light text-muted border">Hindi</span>' !!}
+                                                        {!! $assist->received_gov ? '<span class="badge bg-success-subtle text-success">Yes</span>' : '<span class="badge bg-light text-muted border">No</span>' !!}
                                                     </td>
                                                     <td class="text-center">
-                                                        {!! $assist->received_ngo ? '<span class="badge bg-success-subtle text-success">Oo</span>' : '<span class="badge bg-light text-muted border">Hindi</span>' !!}
+                                                        {!! $assist->received_ngo ? '<span class="badge bg-success-subtle text-success">Yes</span>' : '<span class="badge bg-light text-muted border">No</span>' !!}
                                                     </td>
                                                     <td class="text-center">
-                                                        {!! $assist->needed_gov ? '<span class="badge bg-warning-subtle text-warning-emphasis">Oo</span>' : '<span class="badge bg-light text-muted border">Hindi</span>' !!}
+                                                        {!! $assist->needed_gov ? '<span class="badge bg-warning-subtle text-warning-emphasis">Yes</span>' : '<span class="badge bg-light text-muted border">No</span>' !!}
                                                     </td>
                                                     <td class="text-center">
-                                                        {!! $assist->needed_ngo ? '<span class="badge bg-warning-subtle text-warning-emphasis">Oo</span>' : '<span class="badge bg-light text-muted border">Hindi</span>' !!}
+                                                        {!! $assist->needed_ngo ? '<span class="badge bg-warning-subtle text-warning-emphasis">Yes</span>' : '<span class="badge bg-light text-muted border">No</span>' !!}
                                                     </td>
                                                     <td class="small text-muted">{{ $assist->created_at }}</td>
                                                     <td class="small text-muted">{{ $assist->updated_at }}</td>
@@ -512,7 +512,7 @@
                                         </select>
                                     </div>
                                     <div class="col-12 col-md-3">
-                                        <label class="small fw-bold text-muted d-block mb-1">Uri ng Dokumento</label>
+                                        <label class="small fw-bold text-muted d-block mb-1">Document Type</label>
                                         <select name="doc_type" class="form-select form-select-sm" required>
                                             <option value="ID Photo">ID Photo</option>
                                             <option value="Valid ID">Valid ID</option>
@@ -522,21 +522,21 @@
                                         </select>
                                     </div>
                                     <div class="col-12 col-md-3">
-                                        <label class="small fw-bold text-muted d-block mb-1">Ipinasa sa Service</label>
+                                        <label class="small fw-bold text-muted d-block mb-1">Submitted for Service</label>
                                         <select name="service_slug" class="form-select form-select-sm service-select" disabled>
-                                            <option value="">Hindi service-related</option>
+                                            <option value="">Not service-related</option>
                                             @foreach(\App\Services\ServiceCatalog::all(true) as $slug => $service)
                                                 <option value="{{ $slug }}">{{ $service['title'] }}</option>
                                             @endforeach
                                         </select>
                                     </div>
                                     <div class="col-12 col-md-3">
-                                        <label class="small fw-bold text-muted d-block mb-1">Piliin ang File</label>
+                                        <label class="small fw-bold text-muted d-block mb-1">Choose File</label>
                                         <input type="file" name="document" class="form-control form-control-sm" required>
                                     </div>
                                     <div class="col-12 col-md-3">
                                         <button type="submit" class="btn btn-edit w-100 btn-sm">
-                                            <i class="bi bi-upload me-1"></i> Mag-upload
+                                            <i class="bi bi-upload me-1"></i> Upload
                                         </button>
                                     </div>
                                 </form>
@@ -563,12 +563,12 @@
                                                              onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                                                         <div class="doc-thumb-fallback" style="display:none;">
                                                             <i class="bi bi-image-fill fs-1 text-secondary"></i>
-                                                            <span>Hindi ma-load ang preview</span>
+                                                            <span>Preview could not be loaded</span>
                                                         </div>
                                                     @else
                                                         <div class="doc-thumb-fallback">
                                                             <i class="bi bi-file-earmark-pdf-fill fs-1 text-danger"></i>
-                                                            <span>Buksan ang PDF</span>
+                                                            <span>Open PDF</span>
                                                         </div>
                                                     @endif
                                                 </a>
@@ -587,7 +587,7 @@
                             @else
                                 <div class="text-center py-5 text-muted border rounded bg-light">
                                     <i class="bi bi-file-earmark-x fs-1 d-block mb-2 opacity-50"></i>
-                                    Wala pang na-upload na documents para sa senior na ito.
+                                    No documents uploaded for this senior yet.
                                 </div>
                             @endif
                         </div>
@@ -600,21 +600,21 @@
                                         <thead>
                                             <tr>
                                                 <th class="py-2">Pagbabago</th>
-                                                <th class="py-2">Dahilan</th>
-                                                <th class="py-2">Ginawa ni</th>
-                                                <th class="py-2">Petsa</th>
+                                                <th class="py-2">Reason</th>
+                                                <th class="py-2">Done by</th>
+                                                <th class="py-2">Date</th>
                                             </tr>
                                         </thead>
                                         <tbody>
                                             @foreach($senior->statusLogs as $log)
                                                 <tr>
                                                     <td class="fw-bold">
-                                                        {{ $log->old_status ?? 'Bagong Rehistro' }}
+                                                        {{ $log->old_status ?? 'New Registration' }}
                                                         <i class="bi bi-arrow-right mx-1 text-muted"></i>
                                                         {{ $log->new_status }}
                                                     </td>
                                                     <td>{{ $log->reason ?? '—' }}</td>
-                                                    <td>{{ $log->admin->display_name ?? 'Hindi kilala' }}</td>
+                                                    <td>{{ $log->admin->display_name ?? 'Unknown' }}</td>
                                                     <td class="small text-muted">{{ \Carbon\Carbon::parse($log->created_at)->format('M d, Y g:i A') }}</td>
                                                 </tr>
                                             @endforeach
@@ -624,7 +624,7 @@
                             @else
                                 <div class="text-center py-5 text-muted border rounded bg-light">
                                     <i class="bi bi-clock-history fs-1 d-block mb-2 opacity-50"></i>
-                                    Wala pang nakatalang pagbabago ng status.
+                                    No status changes recorded yet.
                                 </div>
                             @endif
                         </div>

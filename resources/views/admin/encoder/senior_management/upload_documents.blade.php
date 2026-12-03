@@ -384,10 +384,10 @@
                         <thead>
                             <tr>
                                 <th class="ps-4">ID</th>
-                                <th>Pangalan ng Senior</th>
-                                <th>Edad</th>
-                                <th>Naka-upload na</th>
-                                <th class="text-end pe-4" style="min-width: 360px;">Mag-upload ng Dokumento</th>
+                                <th>Senior Name</th>
+                                <th>Age</th>
+                                <th>Uploaded</th>
+                                <th class="text-end pe-4" style="min-width: 360px;">Upload Document</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -408,7 +408,7 @@
                                             </a>
                                         @else
                                             <span class="badge bg-secondary-subtle text-secondary border">
-                                                <i class="bi bi-file-earmark-x me-1"></i>Wala pa
+                                                <i class="bi bi-file-earmark-x me-1"></i>None yet
                                             </span>
                                         @endif
                                     </td>
@@ -432,7 +432,7 @@
                                                 <option value="Others">Iba pa</option>
                                             </select>
                                             <select name="service_slug" class="form-select form-select-sm service-select d-none" style="max-width: 180px;">
-                                                <option value="">Piliin ang service</option>
+                                                <option value="">Select service</option>
                                                 @foreach(\App\Services\ServiceCatalog::all(true) as $slug => $service)
                                                     <option value="{{ $slug }}">{{ $service['title'] }}</option>
                                                 @endforeach
@@ -448,7 +448,7 @@
                                 <tr>
                                     <td colspan="5" class="text-center py-5 text-muted">
                                         <i class="bi bi-folder-x fs-1 d-block mb-2 opacity-50"></i>
-                                        Wala pang registered seniors na kailangan ng documents.
+                                        No registered seniors need documents yet.
                                     </td>
                                 </tr>
                             @endforelse

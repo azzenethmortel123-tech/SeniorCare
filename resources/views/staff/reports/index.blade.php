@@ -96,7 +96,7 @@
                         <td class="text-muted small">{{ $activitySummary->ended_at?->format('M d, Y g:i A') }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="text-center text-muted py-4">Wala pang ended activity summary reports.</td></tr>
+                    <tr><td colspan="5" class="text-center text-muted py-4">No summary reports for ended activities yet.</td></tr>
                 @endforelse
             </tbody>
         </table>

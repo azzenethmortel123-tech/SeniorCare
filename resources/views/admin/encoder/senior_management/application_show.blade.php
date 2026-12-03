@@ -297,7 +297,7 @@
                 </div>
             </div>
             <a href="{{ route('admin.encoder.senior_management.update.status') }}" class="btn btn-outline-secondary btn-sm">
-                <i class="bi bi-arrow-left me-1"></i> Bumalik sa Applications
+                <i class="bi bi-arrow-left me-1"></i> Back to Applications
             </a>
         </header>
 
@@ -387,7 +387,7 @@
                                 @forelse($senior->illnesses as $illness)
                                     <span class="badge bg-light text-dark border me-1 mb-1">{{ $illness->illness_name }}</span>
                                 @empty
-                                    Wala
+                                    None
                                 @endforelse
                             </span>
                         </div>
@@ -397,7 +397,7 @@
                                 @forelse($senior->assistances as $assist)
                                     <span class="badge bg-light text-dark border me-1 mb-1">{{ $assist->assistance_type }}</span>
                                 @empty
-                                    Wala
+                                    None
                                 @endforelse
                             </span>
                         </div>
@@ -433,7 +433,7 @@
                     @else
                         <div class="text-center py-3 text-muted">
                             <i class="bi bi-file-earmark-x fs-3 d-block mb-1 opacity-50"></i>
-                            Wala pang na-upload na dokumento.
+                            No documents uploaded yet.
                         </div>
                     @endif
                 </div>
@@ -449,16 +449,16 @@
             @if($status === 'Pending')
                 <div class="card border mb-3" style="background:#f8fafc; border-color: var(--card-border) !important;">
                     <div class="card-body">
-                        <h6 class="fw-bold mb-2"><i class="bi bi-arrow-right-circle-fill me-2" style="color:var(--primary-green);"></i>Stage 2: Ipasa sa Interview</h6>
+                        <h6 class="fw-bold mb-2"><i class="bi bi-arrow-right-circle-fill me-2" style="color:var(--primary-green);"></i>Stage 2: Send to Interview</h6>
                         <p class="small text-muted mb-3">
-                            Kailangan munang dumaan sa panayam ang senior bago maaprubahan o ma-reject.
-                            Hindi puwedeng diretsong lumipat mula Pending papuntang Approved/Rejected.
+                            The senior must go through an interview before being approved or rejected.
+                            An application cannot go straight from Pending to Approved/Rejected.
                         </p>
                         <form action="{{ route('admin.encoder.senior_management.update.status.submit', $senior->id) }}" method="POST">
                             @csrf
                             <input type="hidden" name="status" value="Interview">
                             <button type="submit" class="btn btn-edit">
-                                <i class="bi bi-people-fill me-1"></i> Ipasa sa Interview
+                                <i class="bi bi-people-fill me-1"></i> Send to Interview
                             </button>
                         </form>
                     </div>
@@ -466,13 +466,13 @@
             @elseif($status === 'Interview')
                 <div class="card border mb-3" style="background:#eff6ff; border-color: #bfdbfe !important;">
                     <div class="card-body">
-                        <h6 class="fw-bold mb-2 text-primary"><i class="bi bi-clipboard2-check-fill me-2"></i>Stage 3: Resulta ng Interview</h6>
-                        <p class="small text-muted mb-3">Pagkatapos ng panayam, piliin ang resulta.</p>
+                        <h6 class="fw-bold mb-2 text-primary"><i class="bi bi-clipboard2-check-fill me-2"></i>Stage 3: Interview Result</h6>
+                        <p class="small text-muted mb-3">After the interview, choose the result.</p>
                         <button type="button" class="btn btn-success" data-bs-toggle="collapse" data-bs-target="#masterlistApprovalBox">
-                            <i class="bi bi-check-circle-fill me-1"></i> I-approve
+                            <i class="bi bi-check-circle-fill me-1"></i> Approve
                         </button>
                         <button type="button" class="btn btn-outline-danger" data-bs-toggle="collapse" data-bs-target="#rejectReasonBox">
-                                <i class="bi bi-x-circle-fill me-1"></i> I-reject
+                                <i class="bi bi-x-circle-fill me-1"></i> Reject
                         </button>
                         <div class="collapse mt-3" id="masterlistApprovalBox">
                             <div class="border rounded p-3 bg-white">
@@ -496,7 +496,7 @@
                                         <div class="col-md-4">
                                             <label class="form-label small fw-semibold">Social Pensioner</label>
                                             <select name="social_pensioner" class="form-select" required>
-                                                <option value="" @selected(old('social_pensioner', $senior->social_pensioner) === null)>Piliin / beripikahin</option>
+                                                <option value="" @selected(old('social_pensioner', $senior->social_pensioner) === null)>Select / verify</option>
                                                 <option value="No" {{ old('social_pensioner', $senior->social_pensioner) === 'No' ? 'selected' : '' }}>No</option>
                                                 <option value="Yes" {{ old('social_pensioner', $senior->social_pensioner) === 'Yes' ? 'selected' : '' }}>Yes</option>
                                             </select>
@@ -504,7 +504,7 @@
                                         <div class="col-md-4">
                                             <label class="form-label small fw-semibold">SSS, GSIS, or PVAO</label>
                                             <select name="sss_gsis_pvao" class="form-select" required>
-                                                <option value="" @selected(old('sss_gsis_pvao', $senior->sss_gsis_pvao) === null)>Piliin / beripikahin</option>
+                                                <option value="" @selected(old('sss_gsis_pvao', $senior->sss_gsis_pvao) === null)>Select / verify</option>
                                                 <option value="No" {{ old('sss_gsis_pvao', $senior->sss_gsis_pvao) === 'No' ? 'selected' : '' }}>No</option>
                                                 <option value="Yes" {{ old('sss_gsis_pvao', $senior->sss_gsis_pvao) === 'Yes' ? 'selected' : '' }}>Yes</option>
                                             </select>
@@ -530,22 +530,22 @@
                                         <div class="col-12">
                                             <div class="alert alert-info mb-0">
                                                 <strong>DSWD Social Pension assessment</strong>
-                                                <div class="small">Sagutin batay sa panayam at beripikasyon. Hindi nito awtomatikong inaaprubahan ang Social Pension.</div>
+                                                <div class="small">Answer based on the interview and verification. This does not automatically approve the Social Pension.</div>
                                             </div>
                                         </div>
                                         @foreach([
                                             'social_pension_frail_sickly_or_disabled' => 'Frail, sickly, o may disability?',
-                                            'social_pension_no_permanent_income' => 'Walang permanenteng pinagkukunan ng kita?',
-                                            'social_pension_no_regular_family_support' => 'Walang regular na suportang pinansyal mula sa pamilya/kamag-anak?',
-                                            'social_pension_no_other_pension' => 'Walang ibang pension mula sa SSS/GSIS/PVAO/AFP-PNP mutual-benefit, PGMC, o pribadong pension provider?',
-                                            'social_pension_roster_verified' => 'Kasama sa kasalukuyang opisyal na Social Pension beneficiary roster?',
+                                            'social_pension_no_permanent_income' => 'No permanent source of income?',
+                                            'social_pension_no_regular_family_support' => 'No regular financial support from family/relatives?',
+                                            'social_pension_no_other_pension' => 'No other pension from SSS/GSIS/PVAO/AFP-PNP mutual-benefit, PGMC, or a private pension provider?',
+                                            'social_pension_roster_verified' => 'Included in the current official Social Pension beneficiary roster?',
                                         ] as $field => $label)
                                             <div class="col-md-4">
                                                 <label class="form-label small fw-semibold">{{ $label }} <span class="text-danger">*</span></label>
                                                 <select name="{{ $field }}" class="form-select" required>
-                                                    <option value="" @selected(old($field, $senior->{$field}) === null)>Piliin ang nasuring sagot</option>
-                                                    <option value="1" @selected((string) old($field, $senior->{$field}) === '1')>Oo</option>
-                                                    <option value="0" @selected((string) old($field, $senior->{$field}) === '0')>Hindi</option>
+                                                    <option value="" @selected(old($field, $senior->{$field}) === null)>Select the verified answer</option>
+                                                    <option value="1" @selected((string) old($field, $senior->{$field}) === '1')>Yes</option>
+                                                    <option value="0" @selected((string) old($field, $senior->{$field}) === '0')>No</option>
                                                 </select>
                                             </div>
                                         @endforeach
@@ -561,11 +561,11 @@
                                 @csrf
                                 <input type="hidden" name="status" value="Rejected">
                                 <div class="col-12 col-md-8">
-                                    <input type="text" name="reject_reason" class="form-control" placeholder="Dahilan ng pag-reject..." required>
+                                    <input type="text" name="reject_reason" class="form-control" placeholder="Reason for rejection..." required>
                                 </div>
                                 <div class="col-12 col-md-4">
                                     <button type="submit" class="btn btn-danger w-100">
-                                        <i class="bi bi-send-fill me-1"></i> Kumpirmahin
+                                        <i class="bi bi-send-fill me-1"></i> Confirm
                                     </button>
                                 </div>
                             </form>
@@ -582,37 +582,37 @@
                 </div>
                 <div class="alert alert-light border small mb-3">
                     <i class="bi bi-info-circle-fill me-1"></i>
-                    Approved na ang application. I-update rito ang Social Pension assessment kapag may bagong beripikasyon. Para sa ibang detalye, tingnan ang buong profile sa
+                    The application is approved. Update the Social Pension assessment here when there is a new verification. For other details, see the full profile in
                     <a href="{{ route('admin.encoder.senior_management.show', $senior->id) }}">Masterlist</a>.
                 </div>
                 <div class="card border mb-3">
                     <div class="card-body">
-                        <h6 class="fw-bold mb-2">I-update ang DSWD Social Pension assessment</h6>
-                        <p class="small text-muted">Ang eligibility ay muling susuriin sa bawat release batay sa edad, pension records, at mga sagot na beripikado ng OSCA.</p>
+                        <h6 class="fw-bold mb-2">Update the DSWD Social Pension assessment</h6>
+                        <p class="small text-muted">Eligibility is checked again at every release based on age, pension records, and answers verified by OSCA.</p>
                         <form action="{{ route('admin.encoder.senior_management.social_pension_assessment.update', $senior->id) }}" method="POST" class="row g-3">
                             @csrf
                             @foreach([
                                 'social_pension_frail_sickly_or_disabled' => 'Frail, sickly, o may disability?',
-                                'social_pension_no_permanent_income' => 'Walang permanenteng pinagkukunan ng kita?',
-                                'social_pension_no_regular_family_support' => 'Walang regular na suportang pinansyal mula sa pamilya/kamag-anak?',
-                                'social_pension_no_other_pension' => 'Walang ibang pension mula sa SSS/GSIS/PVAO/AFP-PNP mutual-benefit, PGMC, o pribadong pension provider?',
-                                'social_pension_roster_verified' => 'Kasama sa kasalukuyang opisyal na Social Pension beneficiary roster?',
+                                'social_pension_no_permanent_income' => 'No permanent source of income?',
+                                'social_pension_no_regular_family_support' => 'No regular financial support from family/relatives?',
+                                'social_pension_no_other_pension' => 'No other pension from SSS/GSIS/PVAO/AFP-PNP mutual-benefit, PGMC, or a private pension provider?',
+                                'social_pension_roster_verified' => 'Included in the current official Social Pension beneficiary roster?',
                             ] as $field => $label)
                                 <div class="col-md-4">
                                     <label class="form-label small fw-semibold">{{ $label }} <span class="text-danger">*</span></label>
                                     <select name="{{ $field }}" class="form-select" required>
-                                        <option value="" @selected(old($field, $senior->{$field}) === null)>Piliin ang nasuring sagot</option>
-                                        <option value="1" @selected((string) old($field, $senior->{$field}) === '1')>Oo</option>
-                                        <option value="0" @selected((string) old($field, $senior->{$field}) === '0')>Hindi</option>
+                                        <option value="" @selected(old($field, $senior->{$field}) === null)>Select the verified answer</option>
+                                        <option value="1" @selected((string) old($field, $senior->{$field}) === '1')>Yes</option>
+                                        <option value="0" @selected((string) old($field, $senior->{$field}) === '0')>No</option>
                                     </select>
                                 </div>
                             @endforeach
                             <div class="col-12">
-                                <button type="submit" class="btn btn-outline-primary">I-save ang verified assessment</button>
+                                <button type="submit" class="btn btn-outline-primary">Save verified assessment</button>
                                 @if($senior->social_pension_verified_at)
                                     <span class="small text-muted ms-2">Huling beripikasyon: {{ \Carbon\Carbon::parse($senior->social_pension_verified_at)->format('M d, Y h:i A') }}</span>
                                 @else
-                                    <span class="small text-warning-emphasis ms-2">Hindi pa verified</span>
+                                    <span class="small text-warning-emphasis ms-2">Not yet verified</span>
                                 @endif
                             </div>
                         </form>
@@ -623,10 +623,10 @@
                     <div class="card-body d-flex align-items-center gap-3">
                         <i class="bi bi-x-octagon-fill text-danger fs-3"></i>
                         <div>
-                            <h6 class="fw-bold mb-1 text-danger">Na-reject ang Aplikasyong Ito</h6>
+                            <h6 class="fw-bold mb-1 text-danger">This Application Was Rejected</h6>
                             <p class="small text-muted mb-0">
-                                Dahilan: <strong>{{ $senior->reject_reason ?? 'Hindi tinukoy' }}</strong>.
-                                Para mag-reapply, makipag-ugnayan sa Barangay Admin na humahawak ng interview at validation.
+                                Reason: <strong>{{ $senior->reject_reason ?? 'Not specified' }}</strong>.
+                                To reapply, contact the Barangay Admin who handles the interview and validation.
                             </p>
                         </div>
                     </div>

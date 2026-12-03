@@ -39,8 +39,8 @@
 
                 @if($currentAdmin)
                     <div class="alert alert-warning">
-                        Ang kasalukuyang appointee na si <strong>{{ $currentAdmin->brgy_staff_name }}</strong>
-                        ay ililipat sa archive at madi-deactivate kapag naitalaga ang bagong admin.
+                        The current appointee, <strong>{{ $currentAdmin->brgy_staff_name }}</strong>
+                        , will be archived and deactivated once the new admin is appointed.
                     </div>
                 @else
                     <div class="alert alert-info">There is no active appointee. Appoint a new Barangay Admin.</div>
@@ -71,7 +71,7 @@
                     <input type="password" name="password" class="form-control" required minlength="6" autocomplete="new-password">
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">Kumpirmahin ang Password</label>
+                    <label class="form-label">Confirm Password</label>
                     <input type="password" name="password_confirmation" class="form-control" required minlength="6" autocomplete="new-password">
                 </div>
                 <div class="mb-3">

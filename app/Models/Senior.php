@@ -29,6 +29,13 @@ class Senior extends Model
         'Bedridden' => 'Nakaratay / bedridden',
     ];
 
+    /** Same choices in English, for the admin pages. */
+    public const MOBILITY_EN = [
+        'Ambulatory' => 'Can walk unaided',
+        'Needs assistance' => 'Needs help walking (cane, wheelchair, or assistance)',
+        'Bedridden' => 'Bedridden',
+    ];
+
     use HasFactory;
 
     protected $table = 'seniors';

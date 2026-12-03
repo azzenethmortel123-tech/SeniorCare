@@ -9,7 +9,7 @@
     @foreach([
         ['label' => 'Total Events', 'value' => $stats['total'] ?? 0, 'icon' => 'bi-calendar-event-fill', 'color' => '#225026'],
         ['label' => 'Paparating', 'value' => $stats['upcoming'] ?? 0, 'icon' => 'bi-hourglass-split', 'color' => '#225026'],
-        ['label' => 'Ngayong Araw', 'value' => $stats['today'] ?? 0, 'icon' => 'bi-calendar-day-fill', 'color' => '#f4d03f'],
+        ['label' => 'Today', 'value' => $stats['today'] ?? 0, 'icon' => 'bi-calendar-day-fill', 'color' => '#f4d03f'],
         ['label' => 'Archived', 'value' => $stats['archived'] ?? 0, 'icon' => 'bi-archive-fill', 'color' => '#64748b'],
     ] as $stat)
         <div class="col-6 col-md-3">
@@ -62,7 +62,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="event-empty"><i class="bi bi-calendar-x"></i><strong>No events found</strong><span>Walang event na naka-schedule sa ngayon.</span></td></tr>
+                    <tr><td colspan="6" class="event-empty"><i class="bi bi-calendar-x"></i><strong>No events found</strong><span>No events scheduled right now.</span></td></tr>
                 @endforelse
             </tbody>
         </table>

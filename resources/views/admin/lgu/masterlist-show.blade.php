@@ -32,7 +32,7 @@
                     <label class="form-check-label fw-semibold" for="ackReturn"><i class="bi bi-arrow-counterclockwise text-danger"></i> Return for correction</label>
                 </div>
             </div>
-            <label for="lguRemarks" class="form-label small fw-semibold">Remarks <span class="text-muted">(kailangan kapag ibinabalik)</span></label>
+            <label for="lguRemarks" class="form-label small fw-semibold">Remarks <span class="text-muted">(required when returning)</span></label>
             <textarea id="lguRemarks" name="lgu_remarks" class="form-control" rows="3" maxlength="1000" placeholder="e.g. Received, 245 records. / Please fix records without an OSCA ID.">{{ old('lgu_remarks', $submission->lgu_remarks) }}</textarea>
             <div class="d-flex justify-content-end mt-3">
                 <button type="submit" class="btn btn-success"><i class="bi bi-save"></i> Save response</button>

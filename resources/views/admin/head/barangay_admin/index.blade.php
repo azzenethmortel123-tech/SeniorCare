@@ -259,11 +259,11 @@
             <div class="d-flex justify-content-end mb-3">
                 @if($showArchived)
                     <a href="{{ route('admin.head.barangay_admin') }}" class="btn btn-outline-success">
-                        <i class="bi bi-arrow-left me-1"></i> Bumalik sa Kasalukuyang Admins
+                        <i class="bi bi-arrow-left me-1"></i> Back to Current Admins
                     </a>
                 @else
                     <a href="{{ route('admin.head.barangay_admin.archived') }}" class="btn btn-outline-secondary">
-                        <i class="bi bi-archive me-1"></i> Tingnan ang Archive
+                        <i class="bi bi-archive me-1"></i> View Archive
                     </a>
                 @endif
             </div>
@@ -308,7 +308,7 @@
                                 <th>Email Address</th>
                                 <th>Phone Number</th>
                                 @if($showArchived)
-                                    <th>Petsa ng Archive</th>
+                                    <th>Archive Date</th>
                                 @else
                                     <th class="text-center" style="width: 240px;">Actions</th>
                                 @endif
@@ -329,10 +329,10 @@
                                     <td>
                                         <div class="d-flex justify-content-center gap-2">
                                             <a href="{{ route('admin.barangay_admin.edit', $admin->id) }}" class="btn btn-sm btn-outline-warning btn-action">
-                                                <i class="bi bi-pencil-square"></i> I-edit
+                                                <i class="bi bi-pencil-square"></i> Edit
                                             </a>
                                             <a href="{{ route('admin.barangay_admin.appoint', $admin->barangay_id) }}" class="btn btn-sm btn-outline-primary btn-action">
-                                                <i class="bi bi-person-plus"></i> Palitan / Appoint
+                                                <i class="bi bi-person-plus"></i> Replace / Appoint
                                             </a>
                                         </div>
                                     </td>

@@ -209,9 +209,11 @@ class SeniorSelfServiceTest extends TestCase
         $this->assertSame('en', session('portal_locale'));
 
         app()->setLocale('tl');
-        $this->assertSame('Aking mga Application', __('My Applications'));
-        app()->setLocale('en');
+        $this->assertSame('Mag-sign Out', __('Sign Out'));
+        // Titles and menu names stay in English even in Tagalog.
         $this->assertSame('My Applications', __('My Applications'));
+        app()->setLocale('en');
+        $this->assertSame('Sign Out', __('Sign Out'));
 
         $this->post('/language', ['locale' => 'fr']);
         $this->assertSame('en', session('portal_locale'), 'Unknown languages are ignored');

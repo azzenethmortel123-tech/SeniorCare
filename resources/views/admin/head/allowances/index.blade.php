@@ -540,13 +540,13 @@
                                 <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
                                 <input type="text" name="search" id="filterSearch" value="{{ request('search') }}"
                                        class="form-control filter-input bg-light border-start-0 ps-0"
-                                       placeholder="Pamagat ng release..." autocomplete="off">
+                                       placeholder="Release title..." autocomplete="off">
                             </div>
                         </div>
                         <div class="col-md-4">
                             <label class="filter-label">Barangay Scope</label>
                             <select name="barangay" class="form-select filter-select bg-light auto-filter">
-                                <option value="">All Barangays (Lahat)</option>
+                                <option value="">All Barangays</option>
                                 @foreach($barangays as $b)
                                     <option value="{{ $b->name }}" {{ request('barangay') == $b->name ? 'selected' : '' }}>{{ $b->name }}</option>
                                 @endforeach
@@ -634,8 +634,8 @@
                                 <tr>
                                     <td colspan="6" class="text-center text-muted empty-state-cell">
                                         <i class="bi bi-cash-stack fs-2 d-block mb-2 empty-state-icon" aria-hidden="true"></i>
-                                        <div>Walang nakitang allowance release na tumugma sa filter.</div>
-                                        <small class="d-block mt-1">Wala pang release? I-click ang 'Create Pension / Allowance' para magsimula.</small>
+                                        <div>No allowance release matches the filter.</div>
+                                        <small class="d-block mt-1">No releases yet? Click 'Create Pension / Allowance' to start.</small>
                                     </td>
                                 </tr>
                             @endforelse

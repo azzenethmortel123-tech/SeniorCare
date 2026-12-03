@@ -13,6 +13,7 @@
     const FACE_API_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js';
     const FACE_MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/';
     const MINIMUM_AGE = 60;
+    const PLAUSIBLE_BIRTH_AGE = 40;
     const LIVENESS_SECONDS = 20;
 
     const MONTHS = {
@@ -220,10 +221,13 @@
      */
     function birthdateOnId(text, formBirthdate) {
         const today = new Date();
-        const dates = datesInText(text).filter((date) => new Date(date[0], date[1] - 1, date[2]) <= today);
-        if (!dates.length) return null;
-        const same = dates.find((date) => iso(date) === formBirthdate);
+        const past = datesInText(text).filter((date) => new Date(date[0], date[1] - 1, date[2]) <= today);
+        const same = past.find((date) => iso(date) === formBirthdate);
         if (same) return same;
+        // A date that would make the person younger than 40 is an issue or expiry date, not a senior's
+        // birthday; using it would wrongly stop the registration as "under 60".
+        const dates = past.filter((date) => ageOn(date, today) >= PLAUSIBLE_BIRTH_AGE);
+        if (!dates.length) return null;
         const likely = dates.filter((date) => !date.secondGuess);
         return (likely.length ? likely : dates).reduce((earliest, date) => (iso(date) < iso(earliest) ? date : earliest));
     }

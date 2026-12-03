@@ -366,7 +366,7 @@
                         Send Approval Notifications
                     </h6>
                     <span class="text-muted small">
-                        Magpadala ng abiso sa mga na-approve na senior citizen
+                        Send a notice to approved senior citizens
                     </span>
                 </div>
 
@@ -375,8 +375,8 @@
                         <thead>
                             <tr>
                                 <th class="ps-4">ID</th>
-                                <th>Pangalan ng Senior</th>
-                                <th>Edad</th>
+                                <th>Senior Name</th>
+                                <th>Age</th>
                                 <th>Contact Details</th>
                                 <th>Current Status</th>
                                 <th class="text-center pe-4">Notify Action</th>
@@ -439,7 +439,7 @@
                                 <tr>
                                     <td colspan="6" class="text-center py-5 text-muted">
                                         <i class="bi bi-inbox fs-1 d-block mb-2 opacity-50"></i>
-                                        Wala pang registered seniors sa kasalukuyan.
+                                        No registered seniors yet.
                                     </td>
                                 </tr>
                             @endforelse

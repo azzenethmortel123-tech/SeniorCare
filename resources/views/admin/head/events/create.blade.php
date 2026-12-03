@@ -379,13 +379,13 @@
                     </div>
                     <div class="mb-4">
                         <label class="form-label">Description / Details</label>
-                        <textarea name="description" class="form-control" rows="4" placeholder="Isulat ang detalye, lokasyon, o mahahalagang paalala tungkol sa event..." required>{{ old('description') }}</textarea>
+                        <textarea name="description" class="form-control" rows="4" placeholder="Write the details, location, or important reminders about the event..." required>{{ old('description') }}</textarea>
                     </div>
 
                     <!-- Target Audience Checklist (multi-select) -->
                     <div class="mb-4">
                         <label class="form-label">Target Audience <span class="text-danger">*</span></label>
-                        <small class="d-block text-muted mb-2" style="font-size: 0.82rem;">Pwedeng pumili ng higit sa isa (hal. Seniors lang, o Officers at Seniors sabay).</small>
+                        <small class="d-block text-muted mb-2" style="font-size: 0.82rem;">You can choose more than one (e.g. Seniors only, or Officers and Seniors together).</small>
                         <div class="check-group d-flex flex-wrap gap-2">
                             @php $oldAudience = old('target_audience', []); @endphp
                             <label class="check-pill flex-fill">
@@ -401,7 +401,7 @@
                             <label class="check-pill flex-fill">
                                 <input type="checkbox" class="form-check-input m-0" name="target_audience[]" value="Panglahatan"
                                     {{ in_array('Panglahatan', $oldAudience) ? 'checked' : '' }}>
-                                <span><i class="bi bi-people-fill me-1 text-secondary"></i>Panglahatan (Lahat)</span>
+                                <span><i class="bi bi-people-fill me-1 text-secondary"></i>All barangays</span>
                             </label>
                         </div>
                     </div>
@@ -409,7 +409,7 @@
                     <!-- Barangay Coverage Checklist -->
                     <div class="mb-4">
                         <label class="form-label">Barangay Coverage <span class="text-danger">*</span></label>
-                        <small class="d-block text-muted mb-2" style="font-size: 0.82rem;">Piliin kung aling barangay/mga barangay ang saklaw ng event na ito. Awtomatikong marerehistro ang mga senior sa napiling barangay bilang participants.</small>
+                        <small class="d-block text-muted mb-2" style="font-size: 0.82rem;">Choose which barangay(s) this event covers. Seniors in the chosen barangays are registered as participants automatically.</small>
 
                         <div class="barangay-scroll">
                             <div class="barangay-toolbar">

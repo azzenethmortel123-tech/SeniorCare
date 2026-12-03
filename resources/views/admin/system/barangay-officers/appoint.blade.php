@@ -1,7 +1,7 @@
 @extends('layouts.system_admin')
 
 @section('title', 'Appoint Barangay Officer')
-@section('page_title', 'Magtalaga ng Kinatawan')
+@section('page_title', 'Appoint Representative')
 @section('page_subtitle', $barangay->name)
 
 @section('content')
@@ -9,7 +9,7 @@
         <div class="p-4">
             @if($currentAdmin)
                 <div class="alert alert-warning">
-                    Si <strong>{{ $currentAdmin->brgy_staff_name }}</strong> ay maa-archive lamang kapag Barangay Admin ang bagong itinalaga para sa barangay na ito.
+                    <strong>{{ $currentAdmin->brgy_staff_name }}</strong> will be archived only if the new appointee for this barangay is a Barangay Admin.
                 </div>
             @else
                 <div class="alert alert-info">This barangay has no active appointee.</div>
@@ -57,7 +57,7 @@
                     <input id="password" type="password" name="password" class="form-control" minlength="6" autocomplete="new-password" required>
                 </div>
                 <div class="mb-4">
-                    <label for="password_confirmation" class="form-label fw-semibold">Kumpirmahin ang Password</label>
+                    <label for="password_confirmation" class="form-label fw-semibold">Confirm Password</label>
                     <input id="password_confirmation" type="password" name="password_confirmation" class="form-control" minlength="6" autocomplete="new-password" required>
                 </div>
                 <div class="d-flex gap-2">

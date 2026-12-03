@@ -384,8 +384,8 @@
                         <thead>
                             <tr>
                                 <th class="ps-4">ID</th>
-                                <th>Kumpletong Pangalan</th>
-                                <th>Edad</th>
+                                <th>Full Name</th>
+                                <th>Age</th>
                                 <th>PWD</th>
                                 <th>Barangay</th>
                                 <th>Contact Details</th>
@@ -421,7 +421,7 @@
                                 <tr>
                                     <td colspan="7" class="text-center py-5 text-muted">
                                         <i class="bi bi-inbox fs-1 d-block mb-2 opacity-50"></i>
-                                        Wala pang registered seniors sa kasalukuyan.
+                                        No registered seniors yet.
                                     </td>
                                 </tr>
                             @endforelse

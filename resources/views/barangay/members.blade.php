@@ -58,7 +58,7 @@
                         <td>{{ $member->sitio_name ?? '—' }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="2"><div class="member-empty-message"><i class="bi bi-people"></i><strong>No members found</strong><span>Walang registered senior members sa barangay na ito.</span></div></td></tr>
+                    <tr><td colspan="2"><div class="member-empty-message"><i class="bi bi-people"></i><strong>No members found</strong><span>No registered senior members in this barangay.</span></div></td></tr>
                 @endforelse
             </tbody>
         </table>

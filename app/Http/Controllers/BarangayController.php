@@ -778,7 +778,7 @@ class BarangayController extends Controller
 
         return back()->with(
             'success',
-            $claim['status'] === 'Claimed' ? 'Na-update bilang claimed ang pension record.' : 'Na-update bilang not yet claimed ang pension record.'
+            $claim['status'] === 'Claimed' ? 'Pension record marked as claimed.' : 'Pension record marked as not yet claimed.'
         );
     }
 
