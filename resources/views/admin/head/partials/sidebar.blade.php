@@ -287,6 +287,7 @@
                     <summary><i class="bi bi-cash-coin"></i> Services &amp; Benefits <i class="bi bi-chevron-down sidebar-group-chevron"></i></summary>
                     <div class="sidebar-nav-group-links">
                         <a class="{{ $navLink(request()->routeIs('admin.head.services*')) }}" href="{{ route('admin.head.services') }}"><i class="bi bi-clipboard2-check-fill"></i> Service Applications</a>
+                        <a class="{{ $navLink(request()->routeIs('admin.forms.library')) }}" href="{{ route('admin.forms.library') }}"><i class="bi bi-printer-fill"></i> Forms Library</a>
                         <span class="sidebar-nav-sublabel">Pensions</span>
                         <a class="{{ $navLink(request()->routeIs('admin.head.allowances.create')) }}" href="{{ route('admin.head.allowances.create') }}"><i class="bi bi-building"></i> Roster &amp; Release Setup</a>
                         <a class="{{ $navLink(request()->routeIs('admin.head.allowances', 'admin.head.allowances.view', 'admin.head.allowances.edit', 'admin.allowances.*')) }}" href="{{ route('admin.head.allowances') }}"><i class="bi bi-people"></i> Barangay Beneficiaries</a>

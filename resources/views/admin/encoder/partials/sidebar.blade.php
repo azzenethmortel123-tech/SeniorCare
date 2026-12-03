@@ -127,6 +127,11 @@
             <i class="bi bi-cash-coin"></i> Allowance Releases
         </a>
 
+        <a class="enc-link {{ request()->routeIs('admin.forms.library') ? 'active' : '' }}"
+           href="{{ route('admin.forms.library') }}">
+            <i class="bi bi-printer"></i> Forms Library
+        </a>
+
         <a class="enc-link {{ $reportsActive ? 'active' : '' }}"
            href="{{ route('admin.encoder.reports.registration') }}">
             <i class="bi bi-bar-chart-line"></i> Reports

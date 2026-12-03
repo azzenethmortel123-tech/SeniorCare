@@ -30,6 +30,9 @@
                 <a class="fed-link {{ $applicationsActive ? 'active' : '' }}" href="{{ route('admin.federation.service_applications.index') }}">
                     <i class="bi bi-file-earmark-text-fill"></i> Service Applications
                 </a>
+                <a class="fed-link" href="{{ route('admin.forms.library') }}">
+                    <i class="bi bi-printer-fill"></i> Forms Library
+                </a>
                 <a class="fed-link {{ $pensionSchedulesActive ? 'active' : '' }}" href="{{ route('admin.federation.pension_no_show_schedules') }}">
                     <i class="bi bi-calendar2-check"></i> Pension No-Show Schedules
                 </a>

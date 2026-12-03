@@ -39,7 +39,9 @@
     .svc-req-row2 { display: grid; grid-template-columns: minmax(180px, 2fr) minmax(100px, 1fr) minmax(110px, 1fr) 76px auto; gap: 6px; align-items: start; padding: 8px; border: 1px solid #e3ebe5; border-radius: 8px; }
     .svc-req-row2 + .svc-req-row2 { margin-top: 6px; }
     .svc-req-row2 [data-req-other] { grid-column: 1 / -1; }
-    .svc-tier-row { display: grid; grid-template-columns: 1fr 1.3fr auto; gap: 6px; }
+    .svc-tier-row, .svc-tier-head { display: grid; grid-template-columns: var(--tier-cols, 1fr 1.3fr 40px); gap: 6px; align-items: center; }
+    .svc-tier-head { margin-bottom: 4px; color: #4f5f52; font-size: .78rem; font-weight: 700; }
+    [data-tier-rows] { --tier-cols: inherit; }
     .svc-tier-row + .svc-tier-row { margin-top: 6px; }
     .svc-box { padding: 12px; border: 1px solid #e3ebe5; border-radius: 10px; background: #f8fbf8; }
     @media (max-width: 575px) { .svc-req-row2 { grid-template-columns: 1fr 1fr; } .svc-req-row2 > :first-child { grid-column: 1 / -1; } }
@@ -219,6 +221,7 @@
                                     <strong>{{ $service->title }}</strong>
                                     <span class="svc-chip {{ $service->service_type === 'age_incentive' ? 'gold' : '' }} ms-1">{{ $service->service_type === 'age_incentive' ? 'Cash incentive' : 'Service' }}</span>
                                     <span class="svc-chip grey">{{ $service->age_label }}</span>
+                                    <span class="svc-chip grey"><i class="bi bi-arrow-repeat"></i> {{ $service->frequency_label }}</span>
                                     @unless($open)<span class="svc-chip grey">Closed</span>@endunless
                                     <div class="svc-muted">
                                         @if($service->tiers)
@@ -337,36 +340,42 @@
                                 <option value="brackets" data-cash-only>Age brackets (amount per bracket)</option>
                             </select>
                         </div>
-                        <div class="col-md-6" data-age="specific-standard"><label class="form-label small fw-semibold">Ages</label><input type="text" name="specific_ages" class="form-control form-control-sm" placeholder="e.g. 80, 85, 90"></div>
-                        <div class="col-md-3" data-age="range"><label class="form-label small fw-semibold">From age</label><input type="number" name="age_from" class="form-control form-control-sm" min="50" max="130"></div>
-                        <div class="col-md-3" data-age="range"><label class="form-label small fw-semibold">To age</label><input type="number" name="age_to" class="form-control form-control-sm" min="50" max="130"></div>
                         <div class="col-md-6" data-age="flat"><label class="form-label small fw-semibold">Amount (₱)</label><input type="number" name="flat_amount" class="form-control form-control-sm" min="0" step="0.01"></div>
                     </div>
+                    {{-- Specific ages, age groups or brackets: all in one list, one row each. --}}
                     <div data-age="tiers" class="mt-2">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span class="small fw-semibold" data-tier-heading>Brackets: first age and amount</span>
-                            <button type="button" class="btn btn-sm btn-outline-success" data-tier-add><i class="bi bi-plus-lg"></i> Row</button>
+                        <div class="svc-tier-head" data-tier-head>
+                            <span data-col="from">Age</span><span data-col="to">To age</span><span data-col="amount">Amount (₱)</span><span></span>
                         </div>
                         <div data-tier-rows></div>
-                        <div class="form-text" data-tier-note>Each bracket runs until the next one starts (85 and 90 = 85-89).</div>
+                        <button type="button" class="btn btn-sm btn-outline-success mt-2" data-tier-add><i class="bi bi-plus-lg"></i> <span data-tier-add-label>Age group</span></button>
+                        <div class="form-text" data-tier-note></div>
                     </div>
                     <div class="row g-2 mt-1" data-age="brackets">
                         <div class="col-md-4"><label class="form-label small fw-semibold">Last bracket ends at age <span class="text-muted fw-normal">(blank = no end)</span></label><input type="number" name="until_age" class="form-control form-control-sm" min="50" max="130"></div>
                         <div class="col-md-4"><label class="form-label small fw-semibold">Every year from age <span class="text-muted fw-normal">(optional)</span></label><input type="number" name="yearly_from" class="form-control form-control-sm" min="50" max="130"></div>
                         <div class="col-md-4"><label class="form-label small fw-semibold">Yearly amount (₱)</label><input type="number" name="yearly_amount" class="form-control form-control-sm" min="0" step="0.01"></div>
                     </div>
+                    <div class="row g-2 mt-1" data-standard-only>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold" for="svcFrequency">How often can a senior avail it</label>
+                            <select id="svcFrequency" name="claim_frequency" class="form-select form-select-sm">
+                                @foreach(\App\Services\ServiceCatalog::FREQUENCIES as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-6 small text-muted d-flex align-items-end">Each senior's record shows how many times they availed it.</div>
+                    </div>
                     <div class="row g-2 mt-1" data-cash-only hidden>
+                        <div class="col-12 small text-muted">A cash incentive is given once per age, age group or bracket.</div>
                         <div class="col-md-6"><label class="form-label small fw-semibold">Can apply this many months before the birthday</label><input type="number" name="apply_months_before" class="form-control form-control-sm" min="0" max="12" value="0"></div>
                         <div class="col-md-6 small text-muted d-flex align-items-end">Seniors get a notice when they reach an age they can apply for.</div>
                     </div>
                 </div>
 
-                <div class="svc-section-title d-flex justify-content-between align-items-center">
-                    <span>Requirements</span>
-                    <button type="button" class="btn btn-sm btn-outline-success" data-req-add><i class="bi bi-plus-lg"></i> Requirement</button>
-                </div>
+                <div class="svc-section-title">Requirements</div>
                 <p class="small text-muted mb-2">Pick the ID or document. <strong>Photocopy</strong>: the senior takes a picture when applying, and you can print it from their documents. <strong>Original</strong>: the senior is told to bring the original to the office.</p>
                 <div data-req-rows></div>
+                <button type="button" class="btn btn-sm btn-outline-success mt-2" data-req-add><i class="bi bi-plus-lg"></i> Requirement</button>
 
                 <div class="mt-3">
                     <label class="form-label fw-semibold small" for="svcForm">Downloadable form <span class="text-muted fw-normal">(optional)</span></label>
@@ -401,6 +410,7 @@
 <template id="tierRowTemplate">
     <div class="svc-tier-row" data-tier-row>
         <input type="number" class="form-control form-control-sm" data-tier-age min="50" max="130" placeholder="Age" aria-label="Age">
+        <input type="number" class="form-control form-control-sm" data-tier-to min="50" max="130" placeholder="To age" aria-label="To age">
         <input type="number" class="form-control form-control-sm" data-tier-amount min="0" step="0.01" placeholder="Amount (₱)" aria-label="Amount">
         <button type="button" class="btn btn-sm btn-outline-danger" data-tier-remove aria-label="Remove row"><i class="bi bi-x-lg"></i></button>
     </div>
@@ -429,6 +439,7 @@
         });
         tierRows.querySelectorAll('[data-tier-row]').forEach((row, i) => {
             row.querySelector('[data-tier-age]').name = `tiers[${i}][age_from]`;
+            row.querySelector('[data-tier-to]').name = `tiers[${i}][age_to]`;
             row.querySelector('[data-tier-amount]').name = `tiers[${i}][amount]`;
         });
     }
@@ -450,9 +461,26 @@
     function addTier(data = {}) {
         const row = document.getElementById('tierRowTemplate').content.firstElementChild.cloneNode(true);
         row.querySelector('[data-tier-age]').value = data.age_from ?? '';
+        row.querySelector('[data-tier-to]').value = data.age_to ?? '';
         row.querySelector('[data-tier-amount]').value = data.amount ?? '';
         tierRows.appendChild(row);
         renumber();
+        layoutTiers();
+        return row;
+    }
+
+    /** Which columns a row has: "To age" for age groups, "Amount" for cash incentives. */
+    function layoutTiers() {
+        const rule = ruleSelect.value;
+        const withTo = rule === 'range';
+        const withAmount = isCash();
+        const cols = ['1fr', withTo ? '1fr' : null, withAmount ? '1.3fr' : null, '40px'].filter(Boolean).join(' ');
+        const box = $('[data-age="tiers"]');
+        box.style.setProperty('--tier-cols', cols);
+        box.querySelectorAll('[data-col="to"], [data-tier-to]').forEach(el => { el.hidden = !withTo; if (el.tagName === 'INPUT') el.disabled = !withTo; });
+        box.querySelectorAll('[data-col="amount"], [data-tier-amount]').forEach(el => { el.hidden = !withAmount; if (el.tagName === 'INPUT') el.disabled = !withAmount; });
+        box.querySelector('[data-col="from"]').textContent = rule === 'range' ? 'From age' : (rule === 'brackets' ? 'First age of bracket' : 'Age');
+        box.querySelectorAll('[data-tier-age]').forEach(el => { el.placeholder = rule === 'range' ? 'From age' : 'Age'; });
     }
 
     /** Shows the age fields that fit the type and the rule. */
@@ -463,10 +491,8 @@
         if (!cash && ruleSelect.value === 'brackets') ruleSelect.value = 'all';
         const rule = ruleSelect.value;
         const show = {
-            'specific-standard': rule === 'specific' && !cash,
-            range: rule === 'range',
-            flat: cash && (rule === 'all' || rule === 'range'),
-            tiers: cash && (rule === 'specific' || rule === 'brackets'),
+            flat: cash && rule === 'all',
+            tiers: rule === 'specific' || rule === 'range' || rule === 'brackets',
             brackets: cash && rule === 'brackets',
         };
         form.querySelectorAll('[data-age]').forEach(el => {
@@ -474,9 +500,14 @@
             el.hidden = !on;
             el.querySelectorAll('input').forEach(input => { input.disabled = !on; });
         });
-        $('[data-tier-heading]').textContent = rule === 'specific' ? 'Each age and its amount' : 'Brackets: first age and amount';
-        $('[data-tier-note]').textContent = rule === 'specific' ? 'Only at these exact ages (e.g. 80, 85, 90, 95, 100).' : 'Each bracket runs until the next one starts (85 and 90 = 85-89).';
+        $('[data-tier-add-label]').textContent = { specific: 'Age', range: 'Age group', brackets: 'Bracket' }[rule] || 'Row';
+        $('[data-tier-note]').textContent = {
+            specific: 'Only at these exact ages (e.g. 80, 85, 90, 95, 100).',
+            range: cash ? 'One amount per age group (e.g. 60-69, 70-79), given once in each group.' : 'Seniors in any of these age groups can apply (e.g. 60-69, 70-79).',
+            brackets: 'Each bracket runs until the next one starts (85 and 90 = 85-89).',
+        }[rule] || '';
         if (show.tiers && !tierRows.children.length) addTier();
+        layoutTiers();
     }
 
     function fill(data) {
@@ -488,9 +519,11 @@
         form.querySelector('[name="_edit_id"]').value = data.id || '';
         modalEl.querySelector('[data-svc-heading]').textContent = editing ? 'Edit service' : 'Add service';
         const set = (name, value) => { const el = form.querySelector(`[name="${name}"]`); if (el && value !== undefined && value !== null) el.value = value; };
-        ['subclass_id', 'title', 'office', 'description', 'source', 'location', 'specific_ages', 'age_from', 'age_to', 'flat_amount', 'until_age', 'yearly_from', 'yearly_amount', 'apply_months_before'].forEach(name => set(name, data[name]));
+        ['subclass_id', 'title', 'office', 'description', 'source', 'location', 'claim_frequency', 'flat_amount', 'until_age', 'yearly_from', 'yearly_amount', 'apply_months_before'].forEach(name => set(name, data[name]));
         (data.service_type === 'age_incentive' ? $('#svcTypeCash') : $('#svcTypeStandard')).checked = true;
         ruleSelect.value = data.age_rule || 'all';
+        refresh();
+        tierRows.innerHTML = '';
         (data.tiers || []).forEach(addTier);
         const reqs = data.requirements && data.requirements.length ? data.requirements : [{}];
         reqs.forEach(addReq);
@@ -515,7 +548,7 @@
         if (back && document.querySelector(back)) bootstrap.Modal.getOrCreateInstance(document.querySelector(back)).show();
     });
     $('[data-req-add]').addEventListener('click', () => addReq().querySelector('[data-req-choice]').focus());
-    $('[data-tier-add]').addEventListener('click', () => addTier());
+    $('[data-tier-add]').addEventListener('click', () => addTier().querySelector('[data-tier-age]').focus());
     form.addEventListener('change', (event) => {
         if (event.target.matches('[name="service_type"], #svcAgeRule')) refresh();
         if (event.target.matches('[data-req-choice]')) {
@@ -550,7 +583,7 @@
             $oldService = [
                 'id' => old('_edit_id'), 'subclass_id' => old('subclass_id'), 'title' => old('title'), 'office' => old('office'),
                 'description' => old('description'), 'source' => old('source'), 'location' => old('location'), 'service_type' => old('service_type'),
-                'age_rule' => old('age_rule'), 'specific_ages' => old('specific_ages'), 'age_from' => old('age_from'), 'age_to' => old('age_to'),
+                'age_rule' => old('age_rule'), 'claim_frequency' => old('claim_frequency'),
                 'flat_amount' => old('flat_amount'), 'until_age' => old('until_age'), 'yearly_from' => old('yearly_from'),
                 'yearly_amount' => old('yearly_amount'), 'apply_months_before' => old('apply_months_before'),
                 'tiers' => array_values(old('tiers', [])), 'requirements' => array_values(old('requirements', [])),

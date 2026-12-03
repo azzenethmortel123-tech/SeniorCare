@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -12,7 +13,7 @@ class ServiceFormController extends Controller
     public const DISK = 'local';
     public const FOLDER = 'service-forms';
 
-    public function download(int $id)
+    public function download(Request $request, int $id)
     {
         abort_unless(session('senior_id') || session('role'), 403);
         abort_unless(Schema::hasTable('osca_services') && Schema::hasColumn('osca_services', 'form_path'), 404);
@@ -24,6 +25,11 @@ class ServiceFormController extends Controller
         $name = $service->form_name ?: ($service->title . ' form');
         if ($extension && !str_ends_with(strtolower($name), '.' . strtolower($extension))) {
             $name .= '.' . $extension;
+        }
+
+        // ?inline=1 opens a PDF or picture in the browser, ready to print (Forms Library).
+        if ($request->boolean('inline') && FormsLibraryController::printable($name)) {
+            return Storage::disk(self::DISK)->response($service->form_path, $name, ['X-Content-Type-Options' => 'nosniff']);
         }
 
         return Storage::disk(self::DISK)->download($service->form_path, $name, ['X-Content-Type-Options' => 'nosniff']);

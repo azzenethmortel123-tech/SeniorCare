@@ -142,6 +142,10 @@ class ServiceCatalog
                 ->orderBy('id')
                 ->get()
                 ->groupBy('service_id');
+            // Ages and age groups of each service (amount 0 for regular services).
+            $tiers = Schema::hasTable('osca_service_tiers')
+                ? DB::table('osca_service_tiers')->whereIn('service_id', $rows->pluck('id'))->orderBy('age_from')->get()->groupBy('service_id')
+                : collect();
             $services = [];
             foreach ($rows as $row) {
                 $reqRows = collect($requirements->get($row->id, []))->values();
@@ -166,7 +170,11 @@ class ServiceCatalog
                     'age_from' => $row->age_from ?? null,
                     'age_to' => $row->age_to ?? null,
                     'specific_ages' => $row->specific_ages ?? null,
-                    'age_label' => self::ageLabel($row),
+                    'age_groups' => collect($tiers->get($row->id, []))->filter(fn ($tier) => isset($tier->age_to) && $tier->age_to !== null)
+                        ->map(fn ($tier) => [(int) $tier->age_from, (int) $tier->age_to])->values()->all(),
+                    'age_label' => self::ageLabel((object) ((array) $row + ['groups' => collect($tiers->get($row->id, []))->filter(fn ($tier) => isset($tier->age_to) && $tier->age_to !== null)
+                        ->map(fn ($tier) => $tier->age_from . '-' . $tier->age_to)->all()])),
+                    'claim_frequency' => $row->claim_frequency ?? 'unlimited',
                     'requirements' => $labels,
                     'requirement_rows' => $reqRows->all(),
                     'source' => 'added',
@@ -219,10 +227,74 @@ class ServiceCatalog
 
         return match ($row->age_rule ?? 'all') {
             'specific' => (string) ($row->specific_ages ?? ''),
-            'range' => ($row->age_from ?? '?') . '-' . ($row->age_to ?? '?'),
+            'range' => !empty($row->groups) ? implode(', ', $row->groups) : ($row->age_from ?? '?') . '-' . ($row->age_to ?? '?'),
             'brackets' => 'By age bracket',
             default => 'All ages',
         };
+    }
+
+    /** How often a senior can avail a service. */
+    public const FREQUENCIES = [
+        'unlimited' => 'No limit',
+        'once' => 'Once only',
+        'monthly' => 'Once a month',
+        'quarterly' => 'Once a quarter',
+        'yearly' => 'Once a year',
+    ];
+
+    /** In Tagalog, for the senior. */
+    public const FREQUENCY_TL = [
+        'unlimited' => 'Walang limit',
+        'once' => 'Isang beses lang',
+        'monthly' => 'Isang beses kada buwan',
+        'quarterly' => 'Isang beses kada quarter (3 buwan)',
+        'yearly' => 'Isang beses kada taon',
+    ];
+
+    /**
+     * A senior's record for one service: how many times it was availed (applications not rejected),
+     * how many were completed, the last one, and whether they can apply again now.
+     *
+     * @return array{times: int, completed: int, last: ?string, allowed: bool, next: ?\Carbon\Carbon, reason: ?string}
+     */
+    public static function availability(string $slug, ?string $frequency, int $seniorId): array
+    {
+        $rows = DB::table('service_applications')->where('senior_id', $seniorId)->where('service_slug', $slug)
+            ->where(fn ($q) => $q->whereNull('step_status')->orWhere('step_status', '!=', 'Rejected'))
+            ->orderByDesc('id')->get(['step_status', 'status', 'applied_at', 'created_at']);
+        $date = fn ($row) => \Carbon\Carbon::parse($row->applied_at ?? $row->created_at ?? now());
+        $last = $rows->first();
+        $result = [
+            'times' => $rows->count(),
+            'completed' => $rows->filter(fn ($row) => in_array($row->step_status, ['Claimed', 'Ready for Pickup', 'Completed'], true) || $row->status === 'Completed')->count(),
+            'last' => $last ? $date($last)->format('M d, Y') : null,
+            'allowed' => true,
+            'next' => null,
+            'reason' => null,
+        ];
+        if (!$last) {
+            return $result;
+        }
+        $periodStart = match ($frequency) {
+            'monthly' => now()->startOfMonth(),
+            'quarterly' => now()->startOfQuarter(),
+            'yearly' => now()->startOfYear(),
+            default => null,
+        };
+        if ($frequency === 'once') {
+            [$result['allowed'], $result['reason']] = [false, 'Isang beses lang ito puwedeng i-avail, at na-avail mo na.'];
+        } elseif ($periodStart && $date($last)->gte($periodStart)) {
+            $result['allowed'] = false;
+            $result['next'] = match ($frequency) {
+                'monthly' => $periodStart->copy()->addMonth(),
+                'quarterly' => $periodStart->copy()->addQuarter(),
+                default => $periodStart->copy()->addYear(),
+            };
+            $result['reason'] = 'Na-avail mo na ito ngayong ' . ['monthly' => 'buwan', 'quarterly' => 'quarter', 'yearly' => 'taon'][$frequency]
+                . '. Puwede ulit simula ' . $result['next']->format('M d, Y') . '.';
+        }
+
+        return $result;
     }
 
     /** "photocopy, 2 kopya" / "original" for a requirement row, or null. */

@@ -74,6 +74,9 @@
                     <a class="{{ request()->routeIs('admin.mswdo.outcomes*') ? 'active' : '' }}" href="{{ route('admin.mswdo.outcomes') }}">
                         <i class="bi bi-bar-chart-line-fill"></i> Program Outcomes
                     </a>
+                    <a href="{{ route('admin.forms.library') }}">
+                        <i class="bi bi-printer-fill"></i> Forms Library
+                    </a>
                     @if(\Illuminate\Support\Facades\Route::has('admin.mswdo.payouts'))
                     <a class="{{ request()->routeIs('admin.mswdo.payouts*') ? 'active' : '' }}" href="{{ route('admin.mswdo.payouts') }}">
                         <i class="bi bi-calendar-check-fill"></i> Pension Payout Schedule

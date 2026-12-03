@@ -75,6 +75,9 @@ class SeniorIncentives
                 'description' => (string) $service->description,
                 'prefix' => $service->program_key . '_incentive_',
                 'tiers' => collect($tiers->get($service->id, []))->mapWithKeys(fn ($tier) => [(int) $tier->age_from => (float) $tier->amount])->all(),
+                // Age groups (60-69, 70-79): where each one ends. Brackets have none (they run to the next one).
+                'tier_ends' => collect($tiers->get($service->id, []))->filter(fn ($tier) => isset($tier->age_to) && $tier->age_to !== null)
+                    ->mapWithKeys(fn ($tier) => [(int) $tier->age_from => (int) $tier->age_to])->all(),
                 'until' => $service->until_age ? (int) $service->until_age : null,
                 'yearly_from' => $service->yearly_from ? (int) $service->yearly_from : null,
                 'yearly_amount' => (float) ($service->yearly_amount ?? 0),
@@ -125,7 +128,7 @@ class SeniorIncentives
     {
         return self::programs()[$program ?? ''] ?? [
             'label' => 'Incentive', 'source' => '', 'agency' => 'OSCA', 'description' => '', 'prefix' => ($program ?? 'none') . '_incentive_',
-            'tiers' => [], 'until' => null, 'yearly_from' => null, 'yearly_amount' => 0, 'plaque_at' => null, 'exact' => false,
+            'tiers' => [], 'tier_ends' => [], 'until' => null, 'yearly_from' => null, 'yearly_amount' => 0, 'plaque_at' => null, 'exact' => false,
             'apply_months_before' => 0, 'requirements' => [], 'requirement_rows' => [], 'active' => false, 'service_id' => null, 'subclass_id' => null, 'age_rule' => 'all',
         ];
     }
@@ -216,7 +219,13 @@ class SeniorIncentives
             return null;
         }
 
-        return collect(array_keys($rules['tiers']))->filter(fn ($start) => $start <= $age)->last();
+        $start = collect(array_keys($rules['tiers']))->filter(fn ($start) => $start <= $age)->last();
+        // Between two age groups (e.g. 70-74 and 80-84), a 77-year-old gets nothing.
+        if ($start !== null && isset($rules['tier_ends'][$start]) && $age > $rules['tier_ends'][$start]) {
+            return null;
+        }
+
+        return $start;
     }
 
     /** The age right after the bracket ends ("75-79" ends at 80). */
@@ -225,6 +234,9 @@ class SeniorIncentives
         $rules = self::rules($program);
         if ($rules['exact'] || $milestone >= ($rules['yearly_from'] ?? PHP_INT_MAX)) {
             return $milestone + 1;
+        }
+        if (isset($rules['tier_ends'][$milestone])) {
+            return $rules['tier_ends'][$milestone] + 1;
         }
 
         return collect(array_keys($rules['tiers']))->first(fn ($start) => $start > $milestone)

@@ -135,6 +135,20 @@ Route::middleware('admin.role:head_admin,encoder,staff,barangay_admin,system_adm
         ->name('admin.chat.reply');
 });
 
+// Forms Library: printable forms for the admins (not LGU and Treasurer).
+Route::middleware('admin.role:head_admin,encoder,staff,barangay_admin,system_admin,federation_president,mswdo_president')
+    ->get('/admin/forms', [\App\Http\Controllers\FormsLibraryController::class, 'index'])
+    ->name('admin.forms.library');
+// One uploaded form: registration forms are public (seniors print them), others need an admin.
+Route::get('/forms/{id}', [\App\Http\Controllers\FormsLibraryController::class, 'file'])->whereNumber('id')->name('forms.file');
+// The System Admin uploads and keeps the printable forms.
+Route::middleware('admin.role:system_admin')->prefix('admin/system/forms')->name('admin.system.forms')->group(function () {
+    Route::get('/', [\App\Http\Controllers\FormsLibraryController::class, 'manage']);
+    Route::post('/', [\App\Http\Controllers\FormsLibraryController::class, 'store'])->name('.store');
+    Route::post('/{id}/update', [\App\Http\Controllers\FormsLibraryController::class, 'update'])->whereNumber('id')->name('.update');
+    Route::post('/{id}/delete', [\App\Http\Controllers\FormsLibraryController::class, 'destroy'])->whereNumber('id')->name('.destroy');
+});
+
 // Search suggestions while an admin types (seniors by name or OSCA ID).
 Route::middleware('admin.role:head_admin,encoder,staff,barangay_admin,system_admin,federation_president,mswdo_president,lgu_admin,treasurer')
     ->get('/admin/search/seniors', [\App\Http\Controllers\SearchSuggestController::class, 'seniors'])
@@ -233,6 +247,11 @@ Route::get('/senior/register', [SeniorAccountClaimController::class, 'create'])
     ->name('senior.register');
 
 // "May record na ako sa OSCA": OSCA ID + birthday, then review the record and create the account.
+// New senior who prefers paper: print the Senior Registration Form and bring it to the Barangay or OSCA.
+Route::get('/senior/register/printed', fn () => view('senior.register_printed', ['forms' => \App\Http\Controllers\FormsLibraryController::registrationForms()]))
+    ->middleware('portal.guest')
+    ->name('senior.register.printed');
+
 Route::get('/senior/register/record', [\App\Http\Controllers\SeniorRecordClaimController::class, 'show'])
     ->middleware('portal.guest')
     ->name('senior.register.record');

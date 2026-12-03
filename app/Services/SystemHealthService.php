@@ -217,6 +217,10 @@ class SystemHealthService
                 $has(fn () => Schema::hasColumn('osca_services', 'category') && Schema::hasColumn('osca_services', 'form_path'))],
             ['Service classifications, sub-classes and incentives in the database', 'infinityfree_service_classes.sql',
                 $has(fn () => Schema::hasTable('service_classifications') && Schema::hasTable('osca_service_tiers') && Schema::hasColumn('osca_services', 'age_rule'))],
+            ['Age groups and how often a service can be availed', 'database/sql/2026_12_05_service_age_groups_and_frequency.sql',
+                $has(fn () => Schema::hasColumn('osca_service_tiers', 'age_to') && Schema::hasColumn('osca_services', 'claim_frequency'))],
+            ['Printable forms (Forms Library)', 'database/sql/2026_12_06_printable_forms.sql',
+                $has(fn () => Schema::hasTable('printable_forms'))],
         ];
         $missing = array_values(array_filter($updates, fn ($update) => !$update[2]));
 

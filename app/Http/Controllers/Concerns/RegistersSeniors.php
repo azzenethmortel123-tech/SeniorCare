@@ -86,6 +86,18 @@ trait RegistersSeniors
             'valid_id_document'=> 'required|file|mimes:pdf,jpg,jpeg,png|max:3072',
         ];
 
+        // Encoded by the Barangay or the Encoder (e.g. from a printed form): an online account only
+        // when the senior agrees; without one, email and phone are optional.
+        // (The form sends account_choice with the checkbox; without it an account is made, as before.)
+        $withAccount = $registeredByType === 'senior' || !$request->has('account_choice') || $request->boolean('account_consent');
+        if (!$withAccount) {
+            $rules['email'] = 'nullable|email|max:255';
+            $rules['phone'] = 'nullable|string|max:255';
+            $rules['username'] = 'nullable';
+            $rules['password'] = 'nullable';
+            $request->merge(['username' => null, 'password' => null, 'password_confirmation' => null]);
+        }
+
         // Kind of valid ID, its back, and a second ID when the first is a secondary one.
         $rules = array_merge($rules, \App\Services\RequirementDocuments::validIdRules($request));
 
@@ -272,10 +284,10 @@ trait RegistersSeniors
         $senior->is_deceased      = false;
         $senior->remarks          = $request->remarks;
 
-        $senior->email    = $request->email;
-        $senior->phone     = $request->phone;
-        $senior->username = $request->username;
-        $senior->password = Hash::make($request->password);
+        $senior->email    = $request->filled('email') ? $request->email : null;
+        $senior->phone     = $request->filled('phone') ? $request->phone : null;
+        $senior->username = $withAccount ? $request->username : null;
+        $senior->password = $withAccount ? Hash::make($request->password) : null;
 
         $senior->org_affiliated = null;
         $senior->org_position = null;
@@ -338,11 +350,20 @@ trait RegistersSeniors
 
         try {
             // The welcome email talks about the interview; an active account from "not in the list" has none.
-            if ($listedOscaId === '') {
+            if ($listedOscaId === '' && $senior->email) {
                 Mail::to($senior->email)->send(new SeniorRegistrationWelcomeMail($senior));
             }
         } catch (\Throwable $e) {
             Log::warning('Hindi naipadala ang registration welcome email sa senior #' . $senior->id . ': ' . $e->getMessage());
+        }
+
+        // Who encoded it, and whether the senior agreed to an online account (Data Privacy record).
+        if ($registeredByType !== 'senior') {
+            rescue(fn () => app(\App\Services\AuditLogService::class)->log(
+                $withAccount ? 'senior_account_created_by_admin' : 'senior_encoded_without_account',
+                'senior', $senior->id, trim("{$senior->first_name} {$senior->last_name}"),
+                $withAccount ? 'Encoded the record and created an online account; the senior agreed.' : 'Encoded the record without an online account (the senior did not ask for one).'
+            ), null, false);
         }
 
         $notificationLink = $senior->barangay_id

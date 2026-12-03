@@ -195,6 +195,13 @@
                     <dl class="sc-dl mb-3">
                         <div><dt>{{ __('Office') }}</dt><dd>{{ $service['office'] }}</dd></div>
                         @if(!empty($service['location']))<div><dt>{{ __('Place') }}</dt><dd>{{ $service['location'] }}</dd></div>@endif
+                        @if(empty($service['program']))
+                            <div><dt>{{ __('How often') }}</dt><dd>{{ app()->getLocale() === 'tl' ? (\App\Services\ServiceCatalog::FREQUENCY_TL[$service['claim_frequency'] ?? 'unlimited'] ?? '') : (\App\Services\ServiceCatalog::FREQUENCIES[$service['claim_frequency'] ?? 'unlimited'] ?? '') }}</dd></div>
+                            @if(!empty($service['age_label']) && ($service['age_rule'] ?? 'all') !== 'all')<div><dt>{{ __('Age') }}</dt><dd>{{ $service['age_label'] }}</dd></div>@endif
+                            @if(!empty($service['availed']['times']))
+                                <div><dt>{{ __('You availed it') }}</dt><dd>{{ $service['availed']['times'] }} {{ __('time(s)') }} <span class="text-muted">· {{ __('last') }}: {{ $service['availed']['last'] }}</span></dd></div>
+                            @endif
+                        @endif
                     </dl>
                     @if(!empty($service['form_name']) && !empty($service['service_id']))
                         <div class="sc-svc-download">

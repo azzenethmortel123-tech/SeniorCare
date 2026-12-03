@@ -473,6 +473,9 @@
             <a href="{{ route('staff.reports') }}" class="nav-link {{ request()->routeIs('staff.reports*') ? 'active' : '' }}">
                 <i class="bi bi-bar-chart-fill"></i> Assigned Reports
             </a>
+            <a href="{{ route('admin.forms.library') }}" class="nav-link">
+                <i class="bi bi-printer-fill"></i> Forms Library
+            </a>
         </nav>
 
         <div class="sidebar-footer">

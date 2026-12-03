@@ -78,6 +78,8 @@ class SeniorPortalController extends Controller
                 'age_from' => $service['age_from'] ?? null,
                 'age_to' => $service['age_to'] ?? null,
                 'specific_ages' => $service['specific_ages'] ?? null,
+                'age_groups' => $service['age_groups'] ?? [],
+                'claim_frequency' => $service['claim_frequency'] ?? 'unlimited',
                 'age_label' => $service['age_label'] ?? null,
                 'classification_id' => $service['classification_id'] ?? null,
                 'subclass_id' => $service['subclass_id'] ?? null,
@@ -94,6 +96,12 @@ class SeniorPortalController extends Controller
             if (!$entry['eligible']) {
                 $entry['ineligible_reason'] = 'Para lang ito sa edad: ' . ($entry['age_label'] ?? '') . '.';
             }
+            // How often it can be availed, and how many times this senior already did.
+            $entry['availed'] = $senior ? \App\Services\ServiceCatalog::availability($slug, $entry['claim_frequency'], (int) $senior->id) : null;
+            if ($entry['eligible'] && $entry['availed'] && !$entry['availed']['allowed']) {
+                $entry['eligible'] = false;
+                $entry['ineligible_reason'] = $entry['availed']['reason'];
+            }
 
             $catalog[$slug] = $entry;
         }
@@ -108,8 +116,9 @@ class SeniorPortalController extends Controller
 
         return match ($service['age_rule'] ?? 'all') {
             'specific' => in_array($age, array_map('intval', preg_split('/[\s,;]+/', (string) ($service['specific_ages'] ?? ''), -1, PREG_SPLIT_NO_EMPTY)), true),
-            'range' => (empty($service['age_from']) || $age >= (int) $service['age_from'])
-                && (empty($service['age_to']) || $age <= (int) $service['age_to']),
+            'range' => !empty($service['age_groups'])
+                ? collect($service['age_groups'])->contains(fn ($group) => $age >= $group[0] && $age <= $group[1])
+                : (empty($service['age_from']) || $age >= (int) $service['age_from']) && (empty($service['age_to']) || $age <= (int) $service['age_to']),
             default => true,
         };
     }
@@ -758,7 +767,7 @@ public function seniorChatReply(Request $request, $id)
                 $message = "Hindi nahanap ang serbisyong pinili.";
                 $message_type = "danger";
             } elseif (!($catalog[$slug]['eligible'] ?? false)) {
-                $message = "Hindi ka kwalipikado para sa serbisyong ito batay sa iyong edad o eligibility criteria.";
+                $message = $catalog[$slug]['ineligible_reason'] ?? "Hindi ka kwalipikado para sa serbisyong ito batay sa iyong edad o eligibility criteria.";
                 $message_type = "warning";
             } else {
                 $service = $catalog[$slug];

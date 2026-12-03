@@ -27,6 +27,7 @@ abstract class TestCase extends BaseTestCase
             '2026_11_30_000001_create_osca_services_tables.php',
             '2026_12_03_000001_add_category_and_form_to_osca_services.php',
             '2026_12_04_000001_create_service_classifications_and_incentive_services.php',
+            '2026_12_05_000001_add_age_groups_and_claim_frequency_to_services.php',
         ] as $file) {
             (require database_path('migrations/' . $file))->up();
         }

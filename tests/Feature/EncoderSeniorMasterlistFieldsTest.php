@@ -42,11 +42,11 @@ class EncoderSeniorMasterlistFieldsTest extends TestCase
             skills VARCHAR(255) NULL,
             receives_pension VARCHAR(10) NULL,
             pension_source VARCHAR(255) NULL,
-            email VARCHAR(255) NOT NULL,
-            phone VARCHAR(255) NOT NULL,
+            email VARCHAR(255) NULL,
+            phone VARCHAR(255) NULL,
             document_path VARCHAR(255) NULL,
-            username VARCHAR(255) NOT NULL,
-            password VARCHAR(255) NOT NULL,
+            username VARCHAR(255) NULL,
+            password VARCHAR(255) NULL,
             created_at DATETIME NULL,
             updated_at DATETIME NULL,
             has_illnesses VARCHAR(10) DEFAULT "No",
@@ -235,6 +235,27 @@ class EncoderSeniorMasterlistFieldsTest extends TestCase
         }
 
         return [];
+    }
+
+    public function test_encoder_encodes_a_printed_form_with_or_without_an_online_account(): void
+    {
+        // The senior did not ask for an account: no username or password, email and phone optional.
+        $this->assertSame([], $this->registerByEncoder([
+            'osca_id_no' => '000301', 'account_choice' => '1', 'email' => '', 'phone' => '', 'username' => '', 'password' => '', 'password_confirmation' => '',
+        ]));
+        $senior = Senior::where('osca_id_normalized', '000301')->firstOrFail();
+        $this->assertNull($senior->username);
+        $this->assertNull($senior->password);
+        $this->assertNull($senior->email);
+
+        // The senior agreed: the account is made, and email is required.
+        $this->assertArrayHasKey('email', $this->registerByEncoder([
+            'osca_id_no' => '000302', 'first_name' => 'Bea', 'account_choice' => '1', 'account_consent' => '1', 'email' => '',
+        ]));
+        $this->assertSame([], $this->registerByEncoder([
+            'osca_id_no' => '000303', 'first_name' => 'Cora', 'account_choice' => '1', 'account_consent' => '1', 'email' => 'cora@example.com', 'username' => 'cora2024',
+        ]));
+        $this->assertSame('cora2024', Senior::where('osca_id_normalized', '000303')->value('username'));
     }
 
     public function test_encoder_registration_checks_osca_id_sitio_and_birthday(): void

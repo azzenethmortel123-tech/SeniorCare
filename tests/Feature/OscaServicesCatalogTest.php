@@ -272,19 +272,30 @@ class OscaServicesCatalogTest extends TestCase
     public function test_head_sets_up_a_cash_incentive_by_age_group_and_services_by_age(): void
     {
         $cashSub = DB::table('service_subclasses')->where('name', 'Municipal')->value('id');
-        // A cash incentive for an age group, entered by hand: ages 70-79, ₱1,500 once.
+        // A cash incentive with several age groups, entered by hand, all in one service:
+        // 70-74 ₱1,000 and 80-84 ₱2,000 (nothing in between).
         $this->asHead()->post(route('admin.services.store'), [
-            'subclass_id' => $cashSub, 'service_type' => 'age_incentive', 'title' => 'Birthday Cash Gift',
-            'age_rule' => 'range', 'age_from' => 70, 'age_to' => 79, 'flat_amount' => 1500,
+            'subclass_id' => $cashSub, 'service_type' => 'age_incentive', 'title' => 'Birthday Cash Gift', 'age_rule' => 'range',
+            'tiers' => [['age_from' => 80, 'age_to' => 84, 'amount' => 2000], ['age_from' => 70, 'age_to' => 74, 'amount' => 1000]],
             'requirements' => [['choice' => 'OSCA ID', 'required' => '1', 'copy_type' => 'photocopy']],
         ])->assertSessionHasNoErrors();
         $program = \App\Services\SeniorIncentives::programs()['birthday_cash_gift'];
-        $this->assertSame([70 => 1500.0], $program['tiers']);
-        $this->assertSame(79, $program['until']);
+        $this->assertSame([70 => 1000.0, 80 => 2000.0], $program['tiers']);
+        $this->assertSame([70 => 74, 80 => 84], $program['tier_ends']);
+        $this->assertSame('70-74', \App\Services\SeniorIncentives::bracketLabel('birthday_cash_gift', 70));
 
         $at = fn (int $age) => (object) ['id' => 900 + $age, 'status' => 'Approved', 'active' => 1, 'birthdate' => now()->subYears($age)->subDay()->toDateString()];
         $this->assertSame(70, \App\Services\SeniorIncentives::claimableIn('birthday_cash_gift', $at(72)));
-        $this->assertNull(\App\Services\SeniorIncentives::claimableIn('birthday_cash_gift', $at(80)));
+        $this->assertNull(\App\Services\SeniorIncentives::claimableIn('birthday_cash_gift', $at(77)), 'Between the groups.');
+        $this->assertSame(80, \App\Services\SeniorIncentives::claimableIn('birthday_cash_gift', $at(83)));
+        $this->assertNull(\App\Services\SeniorIncentives::claimableIn('birthday_cash_gift', $at(86)));
+
+        // Overlapping age groups are refused.
+        $this->asHead()->post(route('admin.services.store'), [
+            'subclass_id' => $cashSub, 'service_type' => 'age_incentive', 'title' => 'Overlap', 'age_rule' => 'range',
+            'tiers' => [['age_from' => 70, 'age_to' => 79, 'amount' => 1], ['age_from' => 75, 'age_to' => 80, 'amount' => 1]],
+            'requirements' => [['choice' => 'OSCA ID']],
+        ])->assertSessionHasErrors('tiers');
 
         // Brackets need at least one row; "all ages" needs an amount.
         $this->asHead()->post(route('admin.services.store'), [
@@ -297,12 +308,45 @@ class OscaServicesCatalogTest extends TestCase
         ])->assertSessionHasErrors('flat_amount');
 
         // A regular service only for some ages.
-        $this->addService(['title' => 'Centenarian Visit', 'age_rule' => 'specific', 'specific_ages' => '100, 101']);
+        $this->addService(['title' => 'Centenarian Visit', 'age_rule' => 'specific', 'tiers' => [['age_from' => 100], ['age_from' => 101]]]);
         $slug = 'service-' . DB::table('osca_services')->where('title', 'Centenarian Visit')->value('id');
         $this->assertSame('100, 101', ServiceCatalog::find($slug)['age_label']);
         $seniorId = DB::table('seniors')->insertGetId(['first_name' => 'Ana', 'last_name' => 'Santos', 'birthdate' => now()->subYears(70), 'age' => 70]);
         $this->withoutMiddleware()->withSession(['senior_id' => $seniorId])->get(route('senior.services'))
             ->assertOk()->assertSee('Para lang ito sa edad: 100, 101.');
+
+        // A regular service for age groups.
+        $this->addService(['title' => 'Group Checkup', 'age_rule' => 'range', 'tiers' => [['age_from' => 60, 'age_to' => 65], ['age_from' => 69, 'age_to' => 72]]]);
+        $entry = ServiceCatalog::find('service-' . DB::table('osca_services')->where('title', 'Group Checkup')->value('id'));
+        $this->assertSame('60-65, 69-72', $entry['age_label']);
+        $this->assertSame([[60, 65], [69, 72]], $entry['age_groups']);
+    }
+
+    public function test_how_often_a_service_can_be_availed_and_the_count_on_the_record(): void
+    {
+        $this->addService(['claim_frequency' => 'yearly']);
+        $slug = 'service-' . DB::table('osca_services')->where('title', 'Burial Assistance')->value('id');
+        $this->assertSame('yearly', ServiceCatalog::find($slug)['claim_frequency']);
+        $seniorId = DB::table('seniors')->insertGetId(['first_name' => 'Ana', 'last_name' => 'Santos', 'birthdate' => now()->subYears(70), 'age' => 70]);
+
+        $this->assertTrue(ServiceCatalog::availability($slug, 'yearly', $seniorId)['allowed']);
+        DB::table('service_applications')->insert([
+            ['senior_id' => $seniorId, 'service_slug' => $slug, 'service_name' => 'Burial Assistance', 'step_status' => 'Claimed', 'status' => 'Completed', 'applied_at' => now()->subYear()->startOfYear()],
+            ['senior_id' => $seniorId, 'service_slug' => $slug, 'service_name' => 'Burial Assistance', 'step_status' => 'Claimed', 'status' => 'Completed', 'applied_at' => now()],
+            ['senior_id' => $seniorId, 'service_slug' => $slug, 'service_name' => 'Burial Assistance', 'step_status' => 'Rejected', 'status' => 'Rejected', 'applied_at' => now()],
+        ]);
+        $yearly = ServiceCatalog::availability($slug, 'yearly', $seniorId);
+        $this->assertSame([2, 2, false], [$yearly['times'], $yearly['completed'], $yearly['allowed']], 'Rejected ones do not count.');
+        $this->assertSame(now()->addYear()->startOfYear()->toDateString(), $yearly['next']->toDateString());
+        $this->assertFalse(ServiceCatalog::availability($slug, 'once', $seniorId)['allowed']);
+        $this->assertTrue(ServiceCatalog::availability($slug, 'unlimited', $seniorId)['allowed']);
+
+        // The senior is told, and cannot apply again this year.
+        $this->withoutMiddleware()->withSession(['senior_id' => $seniorId])->get(route('senior.services'))
+            ->assertOk()->assertSee('Na-avail mo na ito ngayong taon');
+        $this->withoutMiddleware()->withSession(['senior_id' => $seniorId])->post(route('senior.services'), ['service_slug' => $slug])
+            ->assertOk()->assertSee('Na-avail mo na ito ngayong taon');
+        $this->assertSame(3, DB::table('service_applications')->where('service_slug', $slug)->count());
     }
 
     public function test_head_edits_and_removes_services_but_not_ones_with_applications(): void
@@ -311,7 +355,7 @@ class OscaServicesCatalogTest extends TestCase
         $id = DB::table('osca_services')->where('title', 'Burial Assistance')->value('id');
         $sub = DB::table('osca_services')->where('id', $id)->value('subclass_id');
         $this->asHead()->post(route('admin.services.update', $id), [
-            'subclass_id' => $sub, 'service_type' => 'standard', 'title' => 'Burial Aid', 'age_rule' => 'range', 'age_from' => 60, 'age_to' => 120,
+            'subclass_id' => $sub, 'service_type' => 'standard', 'title' => 'Burial Aid', 'age_rule' => 'range', 'tiers' => [['age_from' => 60, 'age_to' => 120]],
             'requirements' => [['choice' => 'Death Certificate', 'required' => '1', 'copy_type' => 'original']],
         ])->assertSessionHasNoErrors();
         $this->assertSame('Burial Aid', DB::table('osca_services')->where('id', $id)->value('title'));

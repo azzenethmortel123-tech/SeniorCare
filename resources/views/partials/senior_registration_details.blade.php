@@ -148,7 +148,7 @@
     </section>
 
     <section class="osca-reg-section">
-        <h3 class="osca-reg-title"><span class="osca-reg-step">6</span> Account at Contact</h3>
+        <h3 class="osca-reg-title"><span class="osca-reg-step">6</span> Account and Contact</h3>
         <dl class="osca-reg-grid cols-3">
             <div><dt>Username</dt><dd>{{ $senior->username ?: 'No account yet' }}</dd></div>
             <div><dt>Email</dt><dd>{{ $senior->email ?: $regBlank }}</dd></div>
@@ -183,7 +183,7 @@
         @if($regOcrStatus !== null || $regFaceStatus !== null)
             <div class="px-3 pb-3">
                 <div class="osca-idcheck">
-                    <div class="osca-idcheck-head"><i class="bi bi-shield-check" aria-hidden="true"></i> Awtomatikong pagsusuri noong registration</div>
+                    <div class="osca-idcheck-head"><i class="bi bi-shield-check" aria-hidden="true"></i> Automatic check at registration</div>
                     <div class="d-flex flex-wrap gap-2">
                         <span class="osca-idflag {{ $regOcrFlag[0] }}"><i class="bi {{ $regOcrFlag[1] }}" aria-hidden="true"></i> {{ $regOcrFlag[2] }}</span>
                         <span class="osca-idflag {{ $regFaceFlag[0] }}"><i class="bi {{ $regFaceFlag[1] }}" aria-hidden="true"></i> {{ $regFaceFlag[2] }}</span>
@@ -202,5 +202,39 @@
         @if(! empty($senior->privacy_consent_at))
             <p class="osca-reg-cert"><i class="bi bi-shield-check"></i> Agreed to the Data Privacy notice (RA 10173) on {{ \Carbon\Carbon::parse($senior->privacy_consent_at)->format('F d, Y') }}.</p>
         @endif
+    </section>
+
+    {{-- 8. Services and incentives this senior availed: how many times, how many completed, the last one. --}}
+    @php
+        $regAvailed = $regSeniorId && \Illuminate\Support\Facades\Schema::hasTable('service_applications')
+            ? \Illuminate\Support\Facades\DB::table('service_applications')->where('senior_id', $regSeniorId)
+                ->selectRaw("service_name, COUNT(*) as times, SUM(CASE WHEN step_status IN ('Claimed', 'Ready for Pickup', 'Completed') OR status = 'Completed' THEN 1 ELSE 0 END) as completed, SUM(CASE WHEN step_status = 'Rejected' THEN 1 ELSE 0 END) as rejected, MAX(COALESCE(applied_at, created_at)) as last_at")
+                ->groupBy('service_name')->orderByDesc('last_at')->get()
+            : collect();
+    @endphp
+    <section class="osca-reg-section">
+        <h3 class="osca-reg-title"><span class="osca-reg-step">8</span> Services Availed</h3>
+        <div class="osca-reg-body pb-3">
+            @if($regAvailed->isEmpty())
+                <p class="text-muted small mb-0">No services or incentives availed yet.</p>
+            @else
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>Service / incentive</th><th class="text-center">Times availed</th><th class="text-center">Completed</th><th class="text-center">Rejected</th><th>Last</th></tr></thead>
+                        <tbody>
+                            @foreach($regAvailed as $row)
+                                <tr>
+                                    <td>{{ $row->service_name }}</td>
+                                    <td class="text-center fw-semibold">{{ $row->times - $row->rejected }}</td>
+                                    <td class="text-center">{{ (int) $row->completed }}</td>
+                                    <td class="text-center">{{ (int) $row->rejected }}</td>
+                                    <td>{{ $row->last_at ? \Carbon\Carbon::parse($row->last_at)->format('M d, Y') : '—' }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </div>
     </section>
 </div>

@@ -16,6 +16,8 @@
         .choice-panel { padding:0 28px 28px; background:#edf7ef; }.choice-topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:22px; }.choice-tag { padding:6px 10px; border:1px solid #cfe4d2; border-radius:999px; background:#fff; color:#4b8056; font-size:.68rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }.choice-home { color:#64816a; font-size:.78rem; font-weight:600; text-decoration:none; }.choice-home:hover { color:var(--green); }.choice-panel h2 { margin:0; font-size:1.35rem; font-weight:700; color:#295f35; }.choice-panel-intro { margin:6px 0 18px; color:#6b8570; font-size:.82rem; }.choice-grid { display:grid; gap:10px; }.choice-card { display:flex; align-items:center; gap:11px; padding:13px; border:1px solid #cfe4d2; border-radius:6px; background:#fff; color:inherit; text-decoration:none; transition:border-color .15s,box-shadow .15s,transform .15s; }.choice-card:hover { color:inherit; border-color:#4b965c; box-shadow:0 6px 16px rgba(34,80,38,.1); transform:translateY(-1px); }.choice-icon { width:38px; height:38px; flex:0 0 38px; display:grid; place-items:center; border-radius:6px; background:#edf7ef; color:#4b965c; font-size:1rem; }.choice-card h3 { margin:0 0 3px; font-size:.9rem; font-weight:700; color:#295f35; }.choice-card p { margin:0; color:#6b8570; font-size:.74rem; line-height:1.35; }.choice-arrow { margin-left:auto; color:#4b965c; }
         .choice-shell { width:min(440px,100%); }
         .choice-note { margin:16px 0 0; color:#6b8570; font-size:.78rem; text-align:center; }.choice-note a { color:#295f35; font-weight:700; }
+        .choice-card-split { cursor:default; }.choice-card-split:hover { transform:none; }
+        .choice-ways { display:flex; flex-wrap:wrap; gap:6px; margin-top:9px; }.choice-way { display:inline-flex; gap:5px; align-items:center; padding:6px 11px; border:1px solid var(--green); border-radius:6px; background:var(--green); color:#fff; font-size:.76rem; font-weight:700; text-decoration:none; }.choice-way:hover { background:var(--deep); color:#fff; }.choice-way.outline { background:#fff; color:var(--green); }.choice-way.outline:hover { background:#edf7ef; color:var(--green); }
         .choice-mark img { width:100%; height:100%; object-fit:contain; border-radius:inherit; }
         @media(max-width:720px) { .choice-shell { display:block; min-height:0; }.choice-brand { min-height:0; padding:22px 24px 14px; }.choice-panel { padding:0 24px 24px; }.choice-topbar { margin-bottom:20px; } }
     </style>
@@ -34,11 +36,17 @@
             <h2>Registration Type</h2>
             <p class="choice-panel-intro">Piliin ang tumutugma sa iyo.</p>
             <div class="choice-grid">
-                <a href="{{ route('senior.register', ['type' => 'new'], false) }}" class="choice-card">
+                {{-- A new member chooses: fill in the form online, or print the form and bring it. --}}
+                <div class="choice-card choice-card-split">
                     <span class="choice-icon"><i class="bi bi-person-plus-fill"></i></span>
-                    <span><h3>New OSCA member</h3><p>Wala ka pang OSCA ID. Magpaparehistro ka sa unang pagkakataon.</p></span>
-                    <i class="bi bi-arrow-right choice-arrow"></i>
-                </a>
+                    <span class="flex-grow-1">
+                        <h3>New OSCA member</h3><p>Wala ka pang OSCA ID. Magpaparehistro ka sa unang pagkakataon.</p>
+                        <span class="choice-ways">
+                            <a href="{{ route('senior.register', ['type' => 'new'], false) }}" class="choice-way"><i class="bi bi-laptop"></i> Online</a>
+                            <a href="{{ route('senior.register.printed', [], false) }}" class="choice-way outline"><i class="bi bi-printer"></i> Printed form</a>
+                        </span>
+                    </span>
+                </div>
                 <a href="{{ route('senior.register', ['type' => 'transfer'], false) }}" class="choice-card">
                     <span class="choice-icon"><i class="bi bi-arrow-left-right"></i></span>
                     <span><h3>Transfer</h3><p>Lumipat ka sa Bansud mula sa ibang bayan o lungsod. Bibigyan ka ng bagong OSCA ID.</p></span>

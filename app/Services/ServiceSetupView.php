@@ -23,8 +23,22 @@ class ServiceSetupView
             $options = collect(RequirementDocuments::requirementOptions())->flatten()->all();
             $services = $rows->map(function ($row) use ($requirements, $tiers, $options) {
                 $isIncentive = ($row->service_type ?? 'standard') === ServiceCatalog::TYPE_AGE_INCENTIVE;
-                $tierRows = collect($tiers->get($row->id, []))->map(fn ($tier) => ['age_from' => (int) $tier->age_from, 'amount' => (float) $tier->amount])->values()->all();
+                $tierRows = collect($tiers->get($row->id, []))->map(fn ($tier) => [
+                    'age_from' => (int) $tier->age_from,
+                    'age_to' => isset($tier->age_to) && $tier->age_to !== null ? (int) $tier->age_to : null,
+                    'amount' => (float) $tier->amount,
+                ])->values()->all();
                 $rule = $row->age_rule ?? ($isIncentive ? (($row->exact_ages ?? false) ? 'specific' : 'brackets') : 'all');
+                // Rows saved before age groups had their own last age: rebuild them from the service.
+                if (!$tierRows && $rule === 'specific' && filled($row->specific_ages ?? null)) {
+                    $tierRows = collect(preg_split('/[\s,;]+/', $row->specific_ages, -1, PREG_SPLIT_NO_EMPTY))->map(fn ($age) => ['age_from' => (int) $age, 'age_to' => null, 'amount' => 0])->all();
+                }
+                if ($rule === 'range' && count($tierRows) === 1 && $tierRows[0]['age_to'] === null) {
+                    $tierRows[0]['age_to'] = $row->age_to ?? $row->until_age ?? null;
+                }
+                if ($rule === 'range' && !$tierRows && !empty($row->age_from)) {
+                    $tierRows = [['age_from' => (int) $row->age_from, 'age_to' => $row->age_to ?? null, 'amount' => 0]];
+                }
 
                 return (object) [
                     'id' => (int) $row->id,
@@ -36,7 +50,9 @@ class ServiceSetupView
                     'status' => $row->status,
                     'service_type' => $isIncentive ? ServiceCatalog::TYPE_AGE_INCENTIVE : ServiceCatalog::TYPE_STANDARD,
                     'form_name' => filled($row->form_path ?? null) ? ($row->form_name ?: basename($row->form_path)) : null,
-                    'age_label' => ServiceCatalog::ageLabel((object) (['age_rule' => $rule] + (array) $row)),
+                    'age_label' => ServiceCatalog::ageLabel((object) (['age_rule' => $rule, 'groups' => collect($tierRows)->filter(fn ($tier) => $tier['age_to'] !== null)
+                        ->map(fn ($tier) => $tier['age_from'] . '-' . $tier['age_to'])->all()] + (array) $row)),
+                    'frequency_label' => $isIncentive ? 'Once per age group' : (ServiceCatalog::FREQUENCIES[$row->claim_frequency ?? 'unlimited'] ?? 'No limit'),
                     // What the edit form is filled with.
                     'edit' => [
                         'id' => (int) $row->id,
@@ -49,10 +65,9 @@ class ServiceSetupView
                         'location' => $row->location ?? '',
                         'age_rule' => $rule,
                         'specific_ages' => $row->specific_ages ?? '',
-                        'age_from' => $row->age_from ?? ($rule === 'range' && $tierRows ? $tierRows[0]['age_from'] : ''),
-                        'age_to' => $row->age_to ?? ($rule === 'range' ? ($row->until_age ?? '') : ''),
-                        'flat_amount' => in_array($rule, ['all', 'range'], true) && $tierRows ? $tierRows[0]['amount'] : '',
-                        'tiers' => in_array($rule, ['specific', 'brackets'], true) ? $tierRows : [],
+                        'flat_amount' => $rule === 'all' && $tierRows ? $tierRows[0]['amount'] : '',
+                        'tiers' => in_array($rule, ['specific', 'range', 'brackets'], true) ? $tierRows : [],
+                        'claim_frequency' => $row->claim_frequency ?? 'unlimited',
                         'until_age' => $row->until_age ?? '',
                         'yearly_from' => $row->yearly_from ?? '',
                         'yearly_amount' => isset($row->yearly_amount) ? (float) $row->yearly_amount : '',

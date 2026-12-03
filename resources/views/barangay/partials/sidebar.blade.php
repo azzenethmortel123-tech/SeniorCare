@@ -73,6 +73,9 @@
                 <a class="enc-link {{ $reportsNavActive ? 'active' : '' }}" href="{{ route('barangay.reports') }}">
                     <i class="bi bi-bar-chart-line-fill"></i> View Reports
                 </a>
+                <a class="enc-link" href="{{ route('admin.forms.library') }}">
+                    <i class="bi bi-printer"></i> Forms Library
+                </a>
             </div>
         </details>
     </nav>

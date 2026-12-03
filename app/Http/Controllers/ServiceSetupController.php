@@ -265,6 +265,7 @@ class ServiceSetupController extends Controller
             'office' => ['nullable', 'string', 'max:100'],
             'source' => ['nullable', 'string', 'max:255'],
             'location' => ['nullable', 'string', 'max:255'],
+            'claim_frequency' => ['nullable', Rule::in(array_keys(ServiceCatalog::FREQUENCIES))],
             'form' => ['nullable', 'file', 'mimes:pdf,doc,docx,jpg,jpeg,png', 'max:10240'],
             'requirements' => ['required', 'array', 'min:1', 'max:20'],
             'requirements.*.choice' => ['nullable', 'string', 'max:255'],
@@ -275,6 +276,7 @@ class ServiceSetupController extends Controller
             // Cash age incentive: brackets and amounts.
             'tiers' => ['nullable', 'array', 'max:30'],
             'tiers.*.age_from' => ['nullable', 'integer', 'min:50', 'max:130'],
+            'tiers.*.age_to' => ['nullable', 'integer', 'min:50', 'max:130'],
             'tiers.*.amount' => ['nullable', 'numeric', 'min:0', 'max:10000000'],
             'until_age' => ['nullable', 'integer', 'min:50', 'max:130'],
             'yearly_from' => ['nullable', 'integer', 'min:50', 'max:130'],
@@ -282,12 +284,8 @@ class ServiceSetupController extends Controller
             'apply_months_before' => ['nullable', 'integer', 'min:0', 'max:12'],
             // Who can apply by age.
             'age_rule' => ['nullable', Rule::in($isIncentive ? ['all', 'specific', 'range', 'brackets'] : ['all', 'specific', 'range'])],
-            'specific_ages' => ['nullable', 'string', 'max:120'],
-            'age_from' => ['nullable', 'integer', 'min:50', 'max:130'],
-            'age_to' => ['nullable', 'integer', 'min:50', 'max:130', 'gte:age_from'],
             'flat_amount' => ['nullable', 'numeric', 'min:0', 'max:10000000'],
         ], [
-            'age_to.gte' => 'The last age of the group must not be lower than the first.',
             'subclass_id.required' => 'Open a sub-class first, then add the service there.',
             'requirements.required' => 'Add at least one requirement.',
             'tiers.required' => 'Add at least one age bracket and its amount.',
@@ -318,7 +316,8 @@ class ServiceSetupController extends Controller
         $data['requirements'] = $requirements;
 
         $data['service_type'] = $isIncentive ? ServiceCatalog::TYPE_AGE_INCENTIVE : ServiceCatalog::TYPE_STANDARD;
-        $data += $this->ageRule($request, $isIncentive);
+        // The age rule replaces the raw rows that were posted.
+        $data = $this->ageRule($request, $isIncentive) + $data;
         if ($isIncentive) {
             $data['program_key'] = $existing->program_key ?? $this->newProgramKey($data['title']);
         }
@@ -336,54 +335,62 @@ class ServiceSetupController extends Controller
     private function ageRule(Request $request, bool $isIncentive): array
     {
         $rule = $request->input('age_rule') ?: 'all';
-        $from = $request->filled('age_from') ? (int) $request->input('age_from') : null;
-        $to = $request->filled('age_to') ? (int) $request->input('age_to') : null;
-        $ages = collect(preg_split('/[\s,;]+/', (string) $request->input('specific_ages'), -1, PREG_SPLIT_NO_EMPTY))
-            ->map(fn ($age) => (int) $age)->filter(fn ($age) => $age >= 50 && $age <= 130)->unique()->sort()->values();
+        if (!$isIncentive && $rule === 'brackets') {
+            $rule = 'range';
+        }
+        // One row per age (specific), age group (range: from-to) or bracket (first age); cash rows have an amount.
         $rows = collect((array) $request->input('tiers', []))
-            ->filter(fn ($tier) => isset($tier['age_from']) && $tier['age_from'] !== '')
-            ->mapWithKeys(fn ($tier) => [(int) $tier['age_from'] => (float) ($tier['amount'] ?? 0)])
-            ->sortKeys();
-        $flat = (float) $request->input('flat_amount', 0);
+            ->filter(fn ($tier) => isset($tier['age_from']) && $tier['age_from'] !== '' && $tier['age_from'] !== null)
+            ->map(fn ($tier) => [
+                'age_from' => (int) $tier['age_from'],
+                'age_to' => $rule === 'range' && ($tier['age_to'] ?? '') !== '' ? (int) $tier['age_to'] : null,
+                'amount' => $isIncentive ? (float) ($tier['amount'] ?? 0) : 0.0,
+            ])
+            ->sortBy('age_from')->unique('age_from')->values();
         $fail = fn (string $field, string $message) => throw ValidationException::withMessages([$field => $message]);
 
-        if ($rule === 'range' && (!$from || !$to)) {
-            $fail('age_from', 'Enter the first and last age of the age group.');
-        }
-        if (!$isIncentive) {
-            if ($rule === 'specific' && $ages->isEmpty()) {
-                $fail('specific_ages', 'Enter at least one age, e.g. 80, 85.');
+        if ($rule === 'all') {
+            $flat = (float) $request->input('flat_amount', 0);
+            if ($isIncentive && $flat <= 0) {
+                $fail('flat_amount', 'Enter the amount of the incentive.');
             }
-
-            return ['age_rule' => $rule, 'age_from' => $rule === 'range' ? $from : null, 'age_to' => $rule === 'range' ? $to : null,
-                'specific_ages' => $rule === 'specific' ? $ages->implode(', ') : null, 'tiers' => [], 'exact_ages' => false, 'until_age' => null];
+            $rows = collect($isIncentive ? [['age_from' => 60, 'age_to' => null, 'amount' => $flat]] : []);
+        } elseif ($rows->isEmpty()) {
+            $fail('tiers', match ($rule) {
+                'specific' => 'Add at least one age.',
+                'range' => 'Add at least one age group (from age and to age).',
+                default => 'Add at least one age bracket and its amount.',
+            });
         }
-
-        if (in_array($rule, ['all', 'range'], true) && $flat <= 0) {
-            $fail('flat_amount', 'Enter the amount of the incentive.');
+        if ($rule === 'range') {
+            $previousEnd = null;
+            foreach ($rows as $row) {
+                if ($row['age_to'] === null || $row['age_to'] < $row['age_from']) {
+                    $fail('tiers', "Enter the last age of the group that starts at {$row['age_from']}.");
+                }
+                if ($previousEnd !== null && $row['age_from'] <= $previousEnd) {
+                    $fail('tiers', "The age groups overlap at {$row['age_from']}. Each age can be in one group only.");
+                }
+                $previousEnd = $row['age_to'];
+            }
         }
-        $tiers = match ($rule) {
-            'all' => [60 => $flat],
-            'range' => [$from => $flat],
-            default => $rows->all(),
-        };
-        if ($tiers === []) {
-            $fail('tiers', $rule === 'specific' ? 'Add each age and its amount.' : 'Add at least one age bracket and its amount.');
+        if ($isIncentive && $rule !== 'all' && $rows->contains(fn ($row) => $row['amount'] <= 0)) {
+            $fail('tiers', 'Enter the amount for each row.');
         }
 
         return [
             'age_rule' => $rule,
-            'age_from' => $rule === 'range' ? $from : null,
-            'age_to' => $rule === 'range' ? $to : null,
-            'specific_ages' => $rule === 'specific' ? implode(', ', array_keys($tiers)) : null,
-            'tiers' => $tiers,
-            'exact_ages' => $rule === 'specific',
+            'tiers' => $rows->all(),
+            'age_from' => $rule === 'range' ? $rows->min('age_from') : null,
+            'age_to' => $rule === 'range' ? $rows->max('age_to') : null,
+            'specific_ages' => $rule === 'specific' ? $rows->pluck('age_from')->implode(', ') : null,
+            'exact_ages' => $isIncentive && $rule === 'specific',
             'until_age' => match ($rule) {
-                'range' => $to,
+                'range' => $rows->max('age_to'),
                 'brackets' => $request->filled('until_age') ? (int) $request->input('until_age') : null,
                 default => null,
             },
-            'yearly_from' => $rule === 'brackets' && $request->filled('yearly_from') ? (int) $request->input('yearly_from') : null,
+            'yearly_from' => $isIncentive && $rule === 'brackets' && $request->filled('yearly_from') ? (int) $request->input('yearly_from') : null,
         ];
     }
 
@@ -431,6 +438,10 @@ class ServiceSetupController extends Controller
             $row['yearly_amount'] = $incentive && !empty($data['yearly_from']) ? ($data['yearly_amount'] ?? 0) : null;
             $row['exact_ages'] = $incentive && $data['exact_ages'];
             $row['apply_months_before'] = $incentive ? (int) ($data['apply_months_before'] ?? 0) : 0;
+            if ($has('claim_frequency')) {
+                // A cash incentive is always once per age group / bracket; the limit is for regular services.
+                $row['claim_frequency'] = $incentive ? 'once' : ($data['claim_frequency'] ?? 'unlimited');
+            }
             if ($has('age_rule')) {
                 $row['age_rule'] = $data['age_rule'];
                 $row['age_from'] = $data['age_from'];
@@ -461,11 +472,12 @@ class ServiceSetupController extends Controller
             ] + ($hasCopy ? ['copy_type' => $requirement['copy_type'], 'copies' => $requirement['copies']] : []));
         }
         if (Schema::hasTable('osca_service_tiers')) {
-            foreach ($data['tiers'] as $age => $amount) {
+            $hasTo = Schema::hasColumn('osca_service_tiers', 'age_to');
+            foreach ($data['tiers'] as $tier) {
                 DB::table('osca_service_tiers')->insert([
-                    'service_id' => $serviceId, 'age_from' => $age, 'amount' => $amount,
+                    'service_id' => $serviceId, 'age_from' => $tier['age_from'], 'amount' => $tier['amount'],
                     'created_at' => now(), 'updated_at' => now(),
-                ]);
+                ] + ($hasTo ? ['age_to' => $tier['age_to']] : []));
             }
         }
     }

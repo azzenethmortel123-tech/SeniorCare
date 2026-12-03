@@ -275,29 +275,56 @@
         <section class="osca-reg-section">
             <h3 class="osca-reg-title"><span class="osca-reg-step">6</span> Account and Contact</h3>
             <div class="osca-reg-body row g-3">
-                <div class="col-md-4">
+                {{-- Encoded from a printed form: an online account only when the senior agrees. --}}
+                <div class="col-12">
+                    <div class="form-check p-3 border rounded-3" style="background:#f4faf5">
+                        <input type="hidden" name="account_choice" value="1">
+                        <input class="form-check-input ms-0 me-2" type="checkbox" name="account_consent" value="1" id="account_consent" @checked(old('account_consent', '1'))>
+                        <label class="form-check-label" for="account_consent">
+                            <strong>Pumayag ang senior na gawan siya ng online account</strong>
+                            <span class="d-block small text-muted">Uncheck if the senior does not want an account yet. The record is still saved; email and phone become optional, and the senior can create an account later with "Existing OSCA record".</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="col-md-4" data-account-field>
                     <label class="form-label" for="username">Username <span class="required-mark">*</span></label>
                     <input type="text" name="username" id="username" class="form-control" value="{{ old('username') }}" autocomplete="off" required>
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-4" data-account-field>
                     <label class="form-label" for="password">Password <span class="required-mark">*</span></label>
                     <input type="password" name="password" id="password" class="form-control" autocomplete="new-password" minlength="8" required data-password-rules>
                     <script src="/assets/js/osca-password-rules.js"></script>
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-4" data-account-field>
                     <label class="form-label" for="password_confirmation">Confirm Password <span class="required-mark">*</span></label>
                     <input type="password" name="password_confirmation" id="password_confirmation" class="form-control" autocomplete="new-password" required>
                     <div id="passwordMatchStatus" class="form-text text-danger" role="status" aria-live="polite" hidden>Passwords do not match.</div>
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label" for="email">Email <span class="required-mark">*</span></label>
+                    <label class="form-label" for="email">Email <span class="required-mark" data-account-mark>*</span></label>
                     <input type="email" name="email" id="email" class="form-control" value="{{ old('email') }}" required>
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label" for="phone">Phone <span class="required-mark">*</span></label>
+                    <label class="form-label" for="phone">Phone <span class="required-mark" data-account-mark>*</span></label>
                     <input type="text" name="phone" id="phone" class="form-control" placeholder="e.g. 09123456789" value="{{ old('phone') }}" required>
                 </div>
             </div>
+            <script>
+                (function () {
+                    const consent = document.getElementById('account_consent');
+                    function sync() {
+                        const on = consent.checked;
+                        document.querySelectorAll('[data-account-field]').forEach(field => {
+                            field.hidden = !on;
+                            field.querySelectorAll('input').forEach(input => { input.disabled = !on; input.required = on; });
+                        });
+                        document.querySelectorAll('[data-account-mark]').forEach(mark => { mark.hidden = !on; });
+                        ['email', 'phone'].forEach(id => { document.getElementById(id).required = on; });
+                    }
+                    consent.addEventListener('change', sync);
+                    sync();
+                })();
+            </script>
         </section>
 
         {{-- 7. Larawan + Valid ID --}}
@@ -454,7 +481,7 @@
         }
 
         form.addEventListener('submit', (event) => {
-            if (byId('password').value !== byId('password_confirmation').value) {
+            if (!byId('password').disabled && byId('password').value !== byId('password_confirmation').value) {
                 event.preventDefault();
                 byId('passwordMatchStatus').hidden = false;
                 byId('password_confirmation').focus();
