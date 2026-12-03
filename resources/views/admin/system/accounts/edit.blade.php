@@ -27,6 +27,8 @@
                     @include('admin.system.accounts.partials.position_select', ['selectId' => 'editPosition', 'selected' => old('position', $account->position)])
                 </div>
 
+                @include('admin.system.accounts.partials.contact_fields', ['account' => $account])
+
                 <div class="alert alert-light border small mb-4">
                     <i class="bi bi-info-circle-fill me-1"></i>
                     The password is not changed here. Use the
@@ -35,7 +37,7 @@
 
                 <div class="d-flex gap-2">
                     <button type="submit" class="btn-sa-primary"><i class="bi bi-check-lg me-1"></i> Save</button>
-                    <a href="{{ route('admin.system.accounts') }}" class="btn-sa-outline">Kanselahin</a>
+                    <a href="{{ route('admin.system.accounts') }}" class="btn-sa-outline">Cancel</a>
                 </div>
             </form>
         </div>

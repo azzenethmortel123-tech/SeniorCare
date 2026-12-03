@@ -27,6 +27,8 @@
                     @include('admin.system.accounts.partials.position_select', ['selectId' => 'createPosition', 'selected' => old('position')])
                 </div>
 
+                @include('admin.system.accounts.partials.contact_fields')
+
                 <div class="mb-2">
                     <label class="small fw-bold text-muted d-block mb-1">Password</label>
                     <div class="input-group">
@@ -49,7 +51,7 @@
 
                 <div class="d-flex gap-2">
                     <button type="submit" class="btn-sa-primary"><i class="bi bi-check-lg me-1"></i> Save</button>
-                    <a href="{{ route('admin.system.accounts') }}" class="btn-sa-outline">Kanselahin</a>
+                    <a href="{{ route('admin.system.accounts') }}" class="btn-sa-outline">Cancel</a>
                 </div>
             </form>
         </div>

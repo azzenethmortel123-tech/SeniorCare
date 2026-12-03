@@ -47,6 +47,16 @@ class InjectPageLoader
             && session()->has('role') && ! $request->is('admin/login')) {
             $script .= '<script src="'.e($path('assets/js/osca-search-suggest.js')).'?v=1" data-endpoint="'
                 .e((string) parse_url(route('admin.search.seniors'), PHP_URL_PATH)).'" defer></script>';
+            // The small profile box under the avatar at the upper right.
+            $profile = \App\Services\AdminProfileCard::current();
+            if ($profile) {
+                $script .= '<script src="'.e($path('assets/js/osca-admin-profile.js')).'?v=2" data-profile="'
+                    .e(json_encode($profile + [
+                        'upload' => (string) parse_url(route('admin.profile.photo.store'), PHP_URL_PATH),
+                        'remove' => (string) parse_url(route('admin.profile.photo.destroy'), PHP_URL_PATH),
+                        'token' => csrf_token(),
+                    ], JSON_UNESCAPED_UNICODE)).'" defer></script>';
+            }
         }
         $content = substr($content, 0, $at).$script.substr($content, $at);
 

@@ -49,14 +49,20 @@
                     <input id="email" type="email" name="email" value="{{ old('email', $account->email) }}" class="form-control" maxlength="255">
                 </div>
 
-                <div class="mb-4">
+                <div class="mb-3">
                     <label for="phone" class="small fw-bold text-muted d-block mb-1">Phone</label>
                     <input id="phone" type="text" name="phone" value="{{ old('phone', $account->phone) }}" class="form-control" maxlength="50">
                 </div>
 
+                <div class="mb-4">
+                    <label for="address" class="small fw-bold text-muted d-block mb-1">Address</label>
+                    <input id="address" type="text" name="address" value="{{ old('address', $account->address ?? '') }}" class="form-control" maxlength="255" placeholder="e.g. Barangay Hall, Alcadesma">
+                    <small class="text-muted">Name, phone, email and address show in this admin's profile box.</small>
+                </div>
+
                 <div class="d-flex gap-2">
                     <button type="submit" class="btn-sa-primary"><i class="bi bi-check-lg me-1"></i> Save</button>
-                    <a href="{{ route('admin.system.accounts') }}" class="btn-sa-outline">Kanselahin</a>
+                    <a href="{{ route('admin.system.accounts') }}" class="btn-sa-outline">Cancel</a>
                 </div>
             </form>
         </div>

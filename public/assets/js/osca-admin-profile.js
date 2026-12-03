@@ -1,0 +1,189 @@
+/*
+ * Admin profile box: tap the avatar (or name) at the upper right of an admin page and a small box opens
+ * under it with the admin's photo, name, position, contact number, email and address. The System Admin
+ * enters the details when the account is made or edited; each admin uploads or removes their own photo.
+ * The photo also becomes the avatar at the upper right. Added to admin pages by the InjectPageLoader middleware;
+ * the details come in data-profile (JSON).
+ */
+(function () {
+    'use strict';
+
+    const script = document.currentScript;
+    let profile = null;
+    try { profile = JSON.parse(script && script.dataset.profile || 'null'); } catch (e) { profile = null; }
+    if (!profile) return;
+
+    const HEADER = 'header, .sa-topbar, .fed-topbar, .mswdo-topbar, .lgu-topbar, .treasurer-topbar, .top-header, .page-header, .dashboard-header';
+    const AVATAR_ICON = 'i.bi-person-fill, i.bi-person-circle, i.bi-person-badge, i.bi-person, img.osca-avatar';
+    const esc = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const initials = (profile.name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+
+    function style() {
+        const css = document.createElement('style');
+        css.textContent = `
+            .osca-profile-trigger { cursor: pointer; border-radius: 12px; outline: none; }
+            .osca-profile-trigger:focus-visible { box-shadow: 0 0 0 3px rgba(201, 162, 39, .55); }
+            .osca-profile-chip { display: inline-grid; width: 42px; height: 42px; place-items: center; border: 0; border-radius: 50%; background: #225026; color: #fff; font-weight: 800; cursor: pointer; box-shadow: 0 0 0 2px #f4d03f; }
+            .osca-profile-box { position: fixed; z-index: 2100; width: 290px; max-width: calc(100vw - 24px); padding: 14px; border: 1px solid #d6e4d8; border-radius: 12px;
+                background: #fff; color: #17381a; box-shadow: 0 14px 34px rgba(18, 48, 21, .2); font-family: inherit; text-align: left; }
+            .osca-profile-box[hidden] { display: none; }
+            .osca-profile-head { display: flex; gap: 10px; align-items: center; padding-bottom: 10px; margin-bottom: 8px; border-bottom: 1px solid #e6eee7; }
+            .osca-profile-head span { display: grid; flex: 0 0 44px; width: 44px; height: 44px; place-items: center; border-radius: 50%; background: #225026; color: #fff; font-weight: 800; box-shadow: 0 0 0 2px #f4d03f; }
+            .osca-profile-head strong { display: block; font-size: .98rem; line-height: 1.2; }
+            .osca-profile-head small { display: block; color: #5c6f60; font-size: .8rem; }
+            .osca-profile-row { display: flex; gap: 9px; align-items: flex-start; padding: 5px 0; font-size: .86rem; line-height: 1.35; word-break: break-word; }
+            .osca-profile-row i { color: #2d6a33; margin-top: 1px; }
+            .osca-profile-row.is-empty { color: #8a968c; font-style: italic; }
+            .osca-profile-head span img, .osca-profile-chip img, .osca-profile-photo { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+            .osca-profile-has-photo { overflow: hidden; padding: 0 !important; }
+            .osca-profile-photo-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+            .osca-profile-photo-actions button { display: inline-flex; gap: 5px; align-items: center; padding: 5px 10px; border: 1px solid #225026; border-radius: 7px; background: #fff; color: #225026; font-size: .78rem; font-weight: 700; cursor: pointer; }
+            .osca-profile-photo-actions button.solid { background: #225026; color: #fff; }
+            .osca-profile-photo-actions button:disabled { opacity: .6; cursor: wait; }
+            .osca-profile-msg { margin-top: 6px; font-size: .76rem; }
+            .osca-profile-msg.is-error { color: #b91c1c; }
+            .osca-profile-note { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e6eee7; color: #6b7a6e; font-size: .74rem; }
+        `;
+        document.head.appendChild(css);
+    }
+
+    function boxHtml() {
+        const row = (icon, value, empty) => `<div class="osca-profile-row ${value ? '' : 'is-empty'}"><i class="bi ${icon}"></i><span>${value ? esc(value) : empty}</span></div>`;
+        const face = profile.photo ? `<img src="${esc(profile.photo)}" alt="">` : esc(initials);
+        return `<div class="osca-profile-head"><span data-profile-face>${face}</span><div><strong>${esc(profile.name)}</strong><small>${esc(profile.position || '')}</small></div></div>`
+            + row('bi-telephone', profile.contact, 'No contact number yet')
+            + row('bi-envelope', profile.email, 'No email yet')
+            + row('bi-geo-alt', profile.address, 'No address yet')
+            + row('bi-person', profile.username ? '@' + profile.username : '', '')
+            + (profile.upload ? `<div class="osca-profile-photo-actions">
+                    <button type="button" class="solid" data-photo-pick><i class="bi bi-camera"></i> ${profile.photo ? 'Change photo' : 'Upload photo'}</button>
+                    <button type="button" data-photo-remove ${profile.photo ? '' : 'hidden'}><i class="bi bi-trash"></i> Remove</button>
+                    <input type="file" accept="image/jpeg,image/png,image/webp" data-photo-input hidden>
+                </div><div class="osca-profile-msg" data-photo-msg role="status" aria-live="polite"></div>` : '')
+            + `<div class="osca-profile-note"><i class="bi bi-info-circle me-1"></i>Your details are kept by the System Admin. Your photo is yours to change.</div>`;
+    }
+
+    /** The avatar at the upper right of the page, and the name next to it. Makes one when there is none. */
+    function findTrigger() {
+        const headers = Array.from(document.querySelectorAll(HEADER)).filter((el) => {
+            const box = el.getBoundingClientRect();
+            return box.width > 200 && box.top < 160 && !el.closest('aside, nav, .modal, .sidebar, [class*="sidebar"]');
+        });
+        for (const header of headers) {
+            const icons = Array.from(header.querySelectorAll(AVATAR_ICON)).filter((icon) => !icon.closest('button[class*="bell"], .osca-bell-btn, [id*="Bell"]'));
+            const icon = icons[icons.length - 1];
+            if (icon) {
+                const avatar = icon.tagName === 'IMG' ? icon : (icon.parentElement.children.length === 1 ? icon.parentElement : icon);
+                avatar.dataset.profileAvatar = '1';
+                const name = avatar.previousElementSibling && /online|admin|president|encoder|staff|treasurer/i.test(avatar.previousElementSibling.textContent || '')
+                    ? avatar.previousElementSibling : null;
+                return { header, targets: [avatar, name].filter(Boolean), anchor: avatar };
+            }
+        }
+        // No avatar in the header: add a small one at its right end.
+        const header = headers[0];
+        if (!header) return null;
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'osca-profile-chip';
+        chip.textContent = initials;
+        chip.dataset.profileAvatar = '1';
+        const holder = Array.from(header.children).filter((el) => getComputedStyle(el).display !== 'none').pop();
+        (holder && holder !== header.firstElementChild && /flex/.test(getComputedStyle(holder).display) ? holder : header).appendChild(chip);
+        return { header, targets: [chip], anchor: chip };
+    }
+
+    /** Puts the photo (or the old icon / initials) in the avatar at the upper right and in the box. */
+    function showPhoto(url, found, box) {
+        const avatar = found.anchor;
+        if (!avatar.dataset.profileOriginal) avatar.dataset.profileOriginal = avatar.innerHTML;
+        if (url) {
+            avatar.innerHTML = `<img class="osca-profile-photo" src="${esc(url)}" alt="${esc(profile.name)}">`;
+            avatar.classList.add('osca-profile-has-photo');
+        } else {
+            avatar.innerHTML = avatar.dataset.profileOriginal;
+            avatar.classList.remove('osca-profile-has-photo');
+        }
+        box.querySelector('[data-profile-face]').innerHTML = url ? `<img src="${esc(url)}" alt="">` : esc(initials);
+        const pick = box.querySelector('[data-photo-pick]');
+        if (pick) pick.innerHTML = `<i class="bi bi-camera"></i> ${url ? 'Change photo' : 'Upload photo'}`;
+        const remove = box.querySelector('[data-photo-remove]');
+        if (remove) remove.hidden = !url;
+    }
+
+    function send(url, file) {
+        const data = new FormData();
+        data.append('_token', profile.token);
+        if (file) data.append('photo', file);
+        return fetch(url, { method: 'POST', body: data, credentials: 'same-origin', headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(async (response) => {
+                const body = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error((body.errors && Object.values(body.errors)[0][0]) || body.message || 'The photo could not be saved.');
+                return body;
+            });
+    }
+
+    function init() {
+        const found = findTrigger();
+        if (!found) return;
+        style();
+        const box = document.createElement('div');
+        box.className = 'osca-profile-box';
+        box.id = 'oscaProfileBox';
+        box.setAttribute('role', 'dialog');
+        box.setAttribute('aria-label', 'Your profile');
+        box.hidden = true;
+        box.innerHTML = boxHtml();
+        document.body.appendChild(box);
+        if (profile.photo) showPhoto(profile.photo, found, box);
+
+        // Upload or remove the admin's own photo.
+        const input = box.querySelector('[data-photo-input]');
+        const msg = box.querySelector('[data-photo-msg]');
+        const busy = (on) => box.querySelectorAll('.osca-profile-photo-actions button').forEach((b) => { b.disabled = on; });
+        const say = (text, error) => { if (msg) { msg.textContent = text; msg.classList.toggle('is-error', !!error); } };
+        box.addEventListener('click', (event) => {
+            if (event.target.closest('[data-photo-pick]')) input.click();
+            if (event.target.closest('[data-photo-remove]')) {
+                busy(true); say('Removing...');
+                send(profile.remove).then(() => { profile.photo = null; showPhoto(null, found, box); say('Photo removed.'); })
+                    .catch((error) => say(error.message, true)).finally(() => busy(false));
+            }
+        });
+        if (input) input.addEventListener('change', () => {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            if (file.size > 3 * 1024 * 1024) { say('The photo can be up to 3 MB.', true); input.value = ''; return; }
+            busy(true); say('Uploading...');
+            send(profile.upload, file).then((body) => { profile.photo = body.url; showPhoto(body.url, found, box); say('Photo saved.'); })
+                .catch((error) => say(error.message, true)).finally(() => { busy(false); input.value = ''; });
+        });
+
+        const place = () => {
+            const rect = found.anchor.getBoundingClientRect();
+            box.style.top = Math.round(rect.bottom + 8) + 'px';
+            box.style.left = Math.round(Math.max(12, Math.min(rect.right - box.offsetWidth, window.innerWidth - box.offsetWidth - 12))) + 'px';
+        };
+        const toggle = (open) => {
+            box.hidden = !(open ?? box.hidden);
+            found.targets.forEach((el) => el.setAttribute('aria-expanded', String(!box.hidden)));
+            if (!box.hidden) place();
+        };
+        found.targets.forEach((el) => {
+            el.classList.add('osca-profile-trigger');
+            el.setAttribute('role', 'button');
+            el.setAttribute('tabindex', '0');
+            el.setAttribute('aria-controls', 'oscaProfileBox');
+            el.setAttribute('aria-expanded', 'false');
+            el.setAttribute('title', 'Your profile');
+            el.addEventListener('click', (event) => { event.stopPropagation(); toggle(); });
+            el.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggle(); } });
+        });
+        document.addEventListener('click', (event) => { if (!box.hidden && !box.contains(event.target)) toggle(false); });
+        document.addEventListener('keydown', (event) => { if (event.key === 'Escape') toggle(false); });
+        window.addEventListener('resize', () => { if (!box.hidden) place(); });
+        window.addEventListener('scroll', () => { if (!box.hidden) place(); }, true);
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();

@@ -149,6 +149,14 @@ Route::middleware('admin.role:system_admin')->prefix('admin/system/forms')->name
     Route::post('/{id}/delete', [\App\Http\Controllers\FormsLibraryController::class, 'destroy'])->whereNumber('id')->name('.destroy');
 });
 
+// Every admin's own photo (profile box at the upper right).
+Route::middleware('admin.role:head_admin,encoder,staff,barangay_admin,system_admin,federation_president,mswdo_president,lgu_admin,treasurer')->group(function () {
+    Route::post('/admin/profile/photo', [\App\Http\Controllers\AdminProfilePhotoController::class, 'store'])->name('admin.profile.photo.store');
+    Route::post('/admin/profile/photo/remove', [\App\Http\Controllers\AdminProfilePhotoController::class, 'destroy'])->name('admin.profile.photo.destroy');
+    Route::get('/admin/profile/photo/{source}/{id}', [\App\Http\Controllers\AdminProfilePhotoController::class, 'show'])
+        ->whereIn('source', ['admin', 'barangay'])->whereNumber('id')->name('admin.profile.photo.show');
+});
+
 // Search suggestions while an admin types (seniors by name or OSCA ID).
 Route::middleware('admin.role:head_admin,encoder,staff,barangay_admin,system_admin,federation_president,mswdo_president,lgu_admin,treasurer')
     ->get('/admin/search/seniors', [\App\Http\Controllers\SearchSuggestController::class, 'seniors'])

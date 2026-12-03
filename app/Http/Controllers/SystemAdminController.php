@@ -299,6 +299,25 @@ class SystemAdminController extends Controller
         return view('admin.system.accounts.create');
     }
 
+    /** Contact details of an admin, shown in their profile box. */
+    private const CONTACT_RULES = [
+        'contact_number' => 'nullable|string|max:50',
+        'email' => 'nullable|email|max:255',
+        'address' => 'nullable|string|max:255',
+    ];
+
+    private function contactDetails(Request $request): array
+    {
+        $row = [];
+        foreach (array_keys(self::CONTACT_RULES) as $column) {
+            if (Schema::hasColumn('admins', $column)) {
+                $row[$column] = trim((string) $request->input($column)) ?: null;
+            }
+        }
+
+        return $row;
+    }
+
     public function storeAccount(Request $request)
     {
         $request->validate([
@@ -306,7 +325,7 @@ class SystemAdminController extends Controller
             'username'  => ['required', 'string', 'max:100', 'unique:admins,username', 'unique:barangay_admin_accounts,username'],
             'password'  => 'required|string|min:6|confirmed',
             'position'  => ['required', Rule::in(AdminPositions::keys())],
-        ], ['position.required' => 'Choose the position of this person in the municipality.']);
+        ] + self::CONTACT_RULES, ['position.required' => 'Choose the position of this person in the municipality.']);
 
         // The role comes from the position, never typed in by hand.
         $role = AdminPositions::roleFor($request->position);
@@ -321,6 +340,7 @@ class SystemAdminController extends Controller
         if (Schema::hasColumn('admins', 'position')) {
             $row['position'] = $request->position;
         }
+        $row += $this->contactDetails($request);
         $id = DB::table('admins')->insertGetId($row);
 
         $roleLabel = AdminPositions::ROLE_LABELS[$role];
@@ -355,7 +375,7 @@ class SystemAdminController extends Controller
                 'unique:barangay_admin_accounts,username',
             ],
             'position'  => ['required', Rule::in(AdminPositions::keys())],
-        ], ['position.required' => 'Choose the position of this person in the municipality.']);
+        ] + self::CONTACT_RULES, ['position.required' => 'Choose the position of this person in the municipality.']);
         $role = AdminPositions::roleFor($request->position);
 
         if ($account->id == session('admin_id') && $account->role === 'system_admin' && $role !== 'system_admin') {
@@ -372,6 +392,7 @@ class SystemAdminController extends Controller
         if (Schema::hasColumn('admins', 'position')) {
             $row['position'] = $request->position;
         }
+        $row += $this->contactDetails($request);
         DB::table('admins')->where('id', $id)->update($row);
 
         $this->logActivity('updated_account', 'admin', $id, $request->full_name,
@@ -415,7 +436,11 @@ class SystemAdminController extends Controller
             ],
             'email' => ['nullable', 'email', 'max:255', Rule::unique('barangay_admin_accounts', 'email')->ignore($id)],
             'phone' => 'nullable|string|max:50',
+            'address' => 'nullable|string|max:255',
         ]);
+        if (!Schema::hasColumn('barangay_admin_accounts', 'address')) {
+            unset($validated['address']);
+        }
 
         DB::table('barangay_admin_accounts')->where('id', $id)->update([
             ...$validated,

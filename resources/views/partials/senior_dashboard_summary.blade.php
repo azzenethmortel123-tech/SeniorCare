@@ -377,7 +377,7 @@
         <div class="card-header">
             <span class="panel-icon" aria-hidden="true"><i class="bi bi-heart-pulse-fill"></i></span>
             <div>
-                <h2 class="mb-1">Urgenteng health follow-up</h2>
+                <h2 class="mb-1">Urgent health follow-up</h2>
                 <p class="small text-muted mb-0">Records flagged as possibly contagious when untreated. Confirm with a health professional; this is not a diagnosis.</p>
             </div>
         </div>
