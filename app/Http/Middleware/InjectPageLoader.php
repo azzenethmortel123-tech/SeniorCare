@@ -41,7 +41,7 @@ class InjectPageLoader
         // Same-origin paths, so the page also works behind tunnels and other host names.
         $path = fn (string $file) => (string) parse_url(asset($file), PHP_URL_PATH);
         $script = '<script src="'.e($path('assets/js/osca-loader.js')).'?v=1" data-logo="'
-            .e($path('assets/img/osca-logo.png')).'" data-lang="'.$lang.'" defer></script>';
+            .e($path('assets/img/osca-logo.png').'?'.parse_url(osca_logo(), PHP_URL_QUERY)).'" data-lang="'.$lang.'" defer></script>';
         $content = substr($content, 0, $at).$script.substr($content, $at);
 
         // Smooth page changes and button feedback (assets/css/osca-motion.css), in the head so it applies from the start.

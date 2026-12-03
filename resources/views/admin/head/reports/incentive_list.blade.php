@@ -45,7 +45,7 @@
 
     <article class="list-page">
         <header class="letterhead">
-            <img src="{{ asset('assets/img/osca-logo.png') }}" alt="OSCA logo">
+            <img src="{{ osca_logo() }}" alt="OSCA logo">
             <div>
                 <p>Republic of the Philippines</p>
                 <p>Province of Oriental Mindoro · Municipality of Bansud</p>

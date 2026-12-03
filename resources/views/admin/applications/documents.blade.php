@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $pageTitle ?? 'Requirement Documents' }} | OSCA SeniorCare</title>
-    <link rel="icon" type="image/png" href="/assets/img/osca-logo.png">
+    <link rel="icon" type="image/png" href="{{ osca_logo() }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
     <style id="pageSizeStyle">@page { size: A4; margin: 0; }</style>
     <style>

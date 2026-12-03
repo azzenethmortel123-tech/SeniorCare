@@ -20,7 +20,7 @@
     <dialog class="osca-flash-dialog tone-success" id="oscaFlashDialog" aria-labelledby="oscaFlashTitle">
         <div class="osca-flash-box is-welcome">
             <button type="button" class="osca-flash-x" data-flash-close aria-label="{{ $flashTagalog ? 'Isara' : 'Close' }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
-            <img src="/assets/img/osca-logo.png" alt="" class="osca-flash-logo" width="72" height="72">
+            <img src="{{ osca_logo() }}" alt="" class="osca-flash-logo" width="72" height="72">
             <h2 id="oscaFlashTitle">{{ $flashWelcome }}</h2>
         </div>
     </dialog>

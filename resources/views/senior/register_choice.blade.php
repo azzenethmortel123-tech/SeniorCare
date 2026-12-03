@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Senior Registration - OSCA Bansud</title>
-    <link rel="icon" type="image/png" href="{{ asset('assets/img/osca-logo.png') }}">
+    <link rel="icon" type="image/png" href="{{ osca_logo() }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
     <style>
@@ -26,7 +26,7 @@
         <aside class="choice-brand">
             <div class="choice-brand-top">
                 <span class="choice-badge">Official Portal</span>
-                <div class="choice-brand-header"><span class="choice-mark"><img src="{{ asset('assets/img/osca-logo.png') }}" alt="OSCA SeniorCare logo"></span><div><div class="choice-eyebrow">OSCA Bansud</div><h1>SeniorCare</h1></div></div>
+                <div class="choice-brand-header"><span class="choice-mark"><img src="{{ osca_logo() }}" alt="OSCA SeniorCare logo"></span><div><div class="choice-eyebrow">OSCA Bansud</div><h1>SeniorCare</h1></div></div>
             </div>
         </aside>
         <main class="choice-panel">

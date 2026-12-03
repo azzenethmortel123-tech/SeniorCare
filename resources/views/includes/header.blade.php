@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'SeniorCare E-Services System')</title>
-    <link rel="icon" type="image/png" href="{{ asset('assets/img/osca-logo.png') }}">
+    <link rel="icon" type="image/png" href="{{ osca_logo() }}">
 
     {{-- CSS Libraries --}}
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -96,7 +96,7 @@
 <nav class="navbar navbar-expand-lg navbar-dark sc-navbar sticky-top">
     <div class="container">
         <a class="navbar-brand d-flex align-items-center gap-2" href="{{ url('/') }}">
-            <span class="brand-icon shadow-sm"><img src="{{ asset('assets/img/osca-logo.png') }}" alt="SeniorCare E-Services System logo"></span>
+            <span class="brand-icon shadow-sm"><img src="{{ osca_logo() }}" alt="SeniorCare E-Services System logo"></span>
             <span>SeniorCare E-Services System</span>
         </a>
 

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Account Status - OSCA Bansud</title>
-    <link rel="icon" type="image/png" href="{{ asset('assets/img/osca-logo.png') }}">
+    <link rel="icon" type="image/png" href="{{ osca_logo() }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -424,7 +424,7 @@
             <span class="panel-badge">Official Portal</span>
             <div class="brand-header">
                 <div class="brand-logo-icon">
-                    <img src="{{ asset('assets/img/osca-logo.png') }}" alt="OSCA SeniorCare logo">
+                    <img src="{{ osca_logo() }}" alt="OSCA SeniorCare logo">
                 </div>
                 <div>
                     <div class="brand-eyebrow">OSCA Bansud</div>

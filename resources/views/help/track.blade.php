@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Track Ticket | OSCA SeniorCare</title>
-    <link rel="icon" type="image/png" href="/assets/img/osca-logo.png">
+    <link rel="icon" type="image/png" href="{{ osca_logo() }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
     <style>
         :root { --green: #225026; --green-dark: #17381a; --gold: #f4d03f; --line: #cbd5e1; --muted: #64748b; }
@@ -33,7 +33,7 @@
 </head>
 <body>
 <div class="wrap">
-    <a class="brand" href="{{ url('/') }}"><img src="/assets/img/osca-logo.png" alt=""> OSCA SeniorCare</a>
+    <a class="brand" href="{{ url('/') }}"><img src="{{ osca_logo() }}" alt=""> OSCA SeniorCare</a>
 
     <section class="card">
         <h1><i class="bi bi-search"></i> Track a Ticket</h1>

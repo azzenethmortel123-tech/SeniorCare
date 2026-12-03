@@ -24,7 +24,7 @@
 
 <aside class="sc-sidebar" id="seniorSidebar" aria-label="{{ __('Main menu') }}">
     <div class="sc-brand">
-        <img src="{{ asset('assets/img/osca-logo.png') }}" alt="">
+        <img src="{{ osca_logo() }}" alt="">
         <div><strong>SENIORCARE</strong><span>OSCA BANSUD</span></div>
     </div>
     <button type="button" class="sc-close" data-sc-close aria-label="{{ __('Close') }}"><i class="bi bi-x-lg"></i></button>

@@ -48,7 +48,7 @@
 <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}">
 <aside class="enc-sidebar theme-encoder" id="sidebarPanel">
     <div class="enc-logo-area">
-        <img src="{{ asset('assets/img/osca-logo.png') }}" alt="OSCA SeniorCare logo" style="width:42px;height:42px;object-fit:contain;border-radius:50%;">
+        <img src="{{ osca_logo() }}" alt="OSCA SeniorCare logo" style="width:42px;height:42px;object-fit:contain;border-radius:50%;">
         <div class="enc-logo-copy">
             <h5 class="enc-brand-title">SENIORCARE</h5>
             <span class="text-white-50 d-block" style="font-size:0.7rem; font-weight:600;">ENCODER PORTAL</span>

@@ -244,7 +244,7 @@
 <aside class="sidebar-panel" id="sidebarPanel" data-sidebar-role="{{ session('role') }}">
     <div>
         <div class="sidebar-logo-area d-flex align-items-center gap-3">
-            <img src="{{ asset('assets/img/osca-logo.png') }}" alt="OSCA SeniorCare logo" style="width:42px;height:42px;object-fit:contain;border-radius:50%;">
+            <img src="{{ osca_logo() }}" alt="OSCA SeniorCare logo" style="width:42px;height:42px;object-fit:contain;border-radius:50%;">
             <div>
                 <h5 class="sidebar-brand-title">SENIORCARE</h5>
                 <span class="text-white-50 d-block" style="font-size: 0.725rem; font-weight: 600;">

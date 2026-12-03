@@ -1,6 +1,6 @@
 <aside class="fed-sidebar" id="fedSidebar">
     <div class="fed-brand">
-        <img src="{{ asset('assets/img/osca-logo.png') }}" alt="OSCA SeniorCare logo">
+        <img src="{{ osca_logo() }}" alt="OSCA SeniorCare logo">
         <div>
             <h2 class="fed-brand-name">SENIORCARE</h2>
             <span class="fed-brand-role">FEDERATION PRESIDENT</span>

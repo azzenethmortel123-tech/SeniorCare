@@ -44,7 +44,7 @@
 <body>
     <aside class="mswdo-sidebar" id="mswdoSidebar">
         <div class="d-flex align-items-center gap-2 mb-4">
-            <img src="{{ asset('assets/img/osca-logo.png') }}" alt="OSCA SeniorCare logo" width="40" height="40">
+            <img src="{{ osca_logo() }}" alt="OSCA SeniorCare logo" width="40" height="40">
             <div class="mswdo-brand">
                 <div class="fw-bold">SENIORCARE</div>
                 <small class="text-white-50">TREASURER'S OFFICE</small>

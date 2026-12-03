@@ -16,7 +16,7 @@
 @endphp
 <section class="osca-print-cover" data-cover data-cover-auto="{{ $coverTitle ? '0' : '1' }}" data-cover-custom="{{ $coverSaved ? '1' : '0' }}">
     <div class="osca-cover-top">
-        <img src="/assets/img/osca-logo.png" alt="" class="osca-cover-logo">
+        <img src="{{ osca_logo() }}" alt="" class="osca-cover-logo">
         <p>Republic of the Philippines</p>
         <p>Province of Oriental Mindoro</p>
         <p>Municipality of Bansud</p>

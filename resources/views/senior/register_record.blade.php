@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Existing OSCA Record - SeniorCare</title>
-    <link rel="icon" type="image/png" href="/assets/img/osca-logo.png">
+    <link rel="icon" type="image/png" href="{{ osca_logo() }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
     @include('senior.partials.record_shell_styles')
@@ -15,7 +15,7 @@
         <header class="rc-brand">
             <span class="rc-badge">Official Portal</span>
             <div class="rc-brand-header">
-                <span class="rc-mark"><img src="/assets/img/osca-logo.png" alt="OSCA SeniorCare logo"></span>
+                <span class="rc-mark"><img src="{{ osca_logo() }}" alt="OSCA SeniorCare logo"></span>
                 <div><div class="rc-eyebrow">OSCA Bansud</div><h1>SeniorCare</h1></div>
             </div>
         </header>
