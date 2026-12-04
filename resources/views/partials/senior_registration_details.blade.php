@@ -144,6 +144,7 @@
             <div><dt>Member of Indigenous Peoples (IP)?</dt><dd>{{ $regIp }}</dd></div>
             <div><dt>Receives Social Pension?</dt><dd>{{ $regYesNo($senior->social_pensioner) }}</dd></div>
             <div><dt>Has a pension from SSS / GSIS / PVAO?</dt><dd>{{ $regYesNo($senior->sss_gsis_pvao) }}</dd></div>
+            <div><dt>Has PhilHealth?</dt><dd>{{ $regYesNo($senior->has_philhealth ?? null) }}{{ !empty($senior->philhealth_no) ? ' · ' . $senior->philhealth_no : '' }}</dd></div>
         </dl>
     </section>
 

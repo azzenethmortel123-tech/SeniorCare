@@ -245,6 +245,7 @@
                         'ip_status' => ['Member of Indigenous Peoples (IP)?', 'Yes', 'No'],
                         'social_pensioner' => ['Receives Social Pension (DSWD)?', 'Yes', 'No'],
                         'sss_gsis_pvao' => ['Has a pension from SSS / GSIS / PVAO?', 'Yes', 'No'],
+                        'has_philhealth' => ['Has PhilHealth?', 'Yes', 'No'],
                     ] as $yesNoField => [$yesNoLabel, $yesValue, $noValue])
                         <div class="osca-yesno-row" role="radiogroup" aria-labelledby="{{ $formId }}_{{ $yesNoField }}_label">
                             <span class="osca-yesno-question" id="{{ $formId }}_{{ $yesNoField }}_label">{{ $yesNoLabel }}</span>
@@ -255,6 +256,20 @@
                                 <label class="osca-yesno-pill" for="{{ $yesNoField }}_no"><i class="bi bi-x-lg"></i> No</label>
                             </div>
                         </div>
+                        @if($yesNoField === 'has_philhealth')
+                            <div class="osca-yesno-row is-sub" data-philhealth-no {{ old('has_philhealth') === 'Yes' ? '' : 'hidden' }}>
+                                <label class="osca-yesno-question" for="{{ $formId }}_philhealth_no">PhilHealth number <span class="text-muted fw-normal">(optional, 12 digits)</span></label>
+                                <input type="text" id="{{ $formId }}_philhealth_no" name="philhealth_no" value="{{ old('philhealth_no') }}" class="form-control" inputmode="numeric" maxlength="20" placeholder="12-345678901-2" style="max-width: 240px">
+                            </div>
+                            <script>
+                                (() => {
+                                    const box = document.currentScript.previousElementSibling;
+                                    const form = box.closest('form');
+                                    const sync = () => { const yes = form.querySelector('input[name="has_philhealth"]:checked')?.value === 'Yes'; box.hidden = !yes; if (!yes) box.querySelector('input').value = ''; };
+                                    form.querySelectorAll('input[name="has_philhealth"]').forEach((input) => input.addEventListener('change', sync));
+                                })();
+                            </script>
+                        @endif
                         @if($yesNoField === 'receives_pension')
                             <div class="osca-yesno-row is-sub" id="pension_source_group" hidden>
                                 <span class="osca-yesno-question">If yes, from: <span class="required-mark">*</span></span>

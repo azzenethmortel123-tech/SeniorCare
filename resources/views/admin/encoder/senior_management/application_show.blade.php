@@ -318,6 +318,7 @@
 
             @include('partials.senior_transfer_flag', ['senior' => $senior])
             @include('partials.senior_ip_status', ['senior' => $senior])
+            @include('partials.senior_philhealth', ['senior' => $senior])
 
             <!-- Applicant name + status -->
             <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">

@@ -63,6 +63,8 @@ trait RegistersSeniors
             'ip_status'        => 'required|in:Yes,No',
             'social_pensioner' => 'required|in:Yes,No',
             'sss_gsis_pvao'    => 'required|in:Yes,No',
+            'has_philhealth'   => 'nullable|in:Yes,No',
+            'philhealth_no'    => ['nullable', 'string', 'max:20', 'regex:/^\D*(\d\D*){12}$/'],
             'is_pwd'           => 'nullable|boolean',
             'remarks'          => 'nullable|string|max:255',
             'weight_kg'        => 'required|numeric|min:1|max:300',
@@ -193,6 +195,7 @@ trait RegistersSeniors
             'ip_status.required' => 'Pakisagot kung kabilang sa Indigenous Peoples (Oo o Hindi).',
             'social_pensioner.required' => 'Pakisagot kung tumatanggap ng Social Pension (Oo o Hindi).',
             'sss_gsis_pvao.required' => 'Pakisagot kung may pension mula sa SSS / GSIS / PVAO (Oo o Hindi).',
+            'philhealth_no.regex' => 'Ang PhilHealth number ay may 12 digits (hal. 12-345678901-2).',
         ]);
 
         $this->ensureSeniorEmailIsAvailable($email);
@@ -283,6 +286,12 @@ trait RegistersSeniors
         $senior->ip_status        = $request->input('ip_status');
         $senior->social_pensioner = $request->input('social_pensioner');
         $senior->sss_gsis_pvao    = $request->input('sss_gsis_pvao');
+        if (\App\Services\PhilHealthAdvice::ready() && $request->filled('has_philhealth')) {
+            $senior->has_philhealth = $request->input('has_philhealth');
+            $senior->philhealth_no = $request->input('has_philhealth') === 'Yes'
+                ? \App\Services\PhilHealthAdvice::formatNumber($request->input('philhealth_no'))
+                : null;
+        }
         $senior->is_pwd           = (bool) $request->boolean('is_pwd');
         $senior->is_validated     = false;
         $senior->is_deceased      = false;

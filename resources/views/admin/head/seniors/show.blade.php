@@ -475,6 +475,7 @@
         </div>
     </div>
 
+    @include('partials.senior_philhealth', ['senior' => $senior])
     <div class="mb-4">
         @include('partials.senior_registration_details', ['senior' => $senior])
     </div>

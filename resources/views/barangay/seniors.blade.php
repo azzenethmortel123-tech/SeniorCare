@@ -95,8 +95,16 @@
         <option value="1" @selected(request('is_pwd') === '1')>PWD: Yes</option>
         <option value="0" @selected(request('is_pwd') === '0')>PWD: No</option>
     </select>
+    @if(\App\Services\PhilHealthAdvice::ready())
+        <select name="has_philhealth" class="form-select form-select-sm" aria-label="Filter by PhilHealth">
+            <option value="">PhilHealth: All</option>
+            <option value="Yes" @selected(request('has_philhealth') === 'Yes')>PhilHealth: Yes</option>
+            <option value="No" @selected(request('has_philhealth') === 'No')>PhilHealth: None yet</option>
+            <option value="none" @selected(request('has_philhealth') === 'none')>PhilHealth: Not recorded</option>
+        </select>
+    @endif
     <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-funnel me-1"></i> Filter</button>
-    @if($search !== '' || $statusFilter !== 'all' || collect(['gender', 'age_group', 'is_pwd'])->contains(fn ($key) => request()->filled($key)))
+    @if($search !== '' || $statusFilter !== 'all' || collect(['gender', 'age_group', 'is_pwd', 'has_philhealth'])->contains(fn ($key) => request()->filled($key)))
         <a href="{{ route('barangay.seniors', ['sitio' => $activeSitio]) }}" class="btn btn-sm btn-outline-secondary">Clear</a>
     @endif
 </form>

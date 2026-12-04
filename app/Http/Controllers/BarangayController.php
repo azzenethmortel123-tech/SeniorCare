@@ -236,6 +236,8 @@ class BarangayController extends Controller
                 ->orWhereNotIn('status', ['Pending', 'Interview', 'Approved', 'Rejected'])))
             ->when(in_array($request->input('gender'), ['Male', 'Female'], true), fn ($q) => $q->where('gender', $request->input('gender')))
             ->when(in_array($request->input('is_pwd'), ['0', '1'], true), fn ($q) => $q->where('is_pwd', (int) $request->input('is_pwd')))
+            ->when(\App\Services\PhilHealthAdvice::ready() && in_array($request->input('has_philhealth'), ['Yes', 'No'], true), fn ($q) => $q->where('has_philhealth', $request->input('has_philhealth')))
+            ->when(\App\Services\PhilHealthAdvice::ready() && $request->input('has_philhealth') === 'none', fn ($q) => $q->where(fn ($w) => $w->whereNull('has_philhealth')->orWhere('has_philhealth', '')))
             ->when($request->filled('age_group'), function ($q) use ($request) {
                 $ageSql = 'COALESCE(TIMESTAMPDIFF(YEAR, birthdate, CURDATE()), age)';
                 match ($request->input('age_group')) {

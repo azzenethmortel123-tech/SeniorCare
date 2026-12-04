@@ -60,6 +60,8 @@
         </div>
     @endif
 
+    @include('senior.partials.philhealth_advice')
+
     <div class="sc-toolbar">
         <p class="text-muted mb-0"><i class="bi bi-info-circle me-1"></i>{{ __('Choose a category, then tap a service to see its details and requirements.') }}</p>
         <a href="{{ route('senior.my_applications') }}" class="sc-btn outline small"><i class="bi bi-list-check"></i> {{ __('My Applications') }} ({{ $applicationStats['total'] }})</a>

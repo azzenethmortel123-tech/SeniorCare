@@ -181,6 +181,12 @@ Route::post('/seniors/{id}/ip-status', [\App\Http\Controllers\SeniorIpStatusCont
     ->whereNumber('id')
     ->name('seniors.ip_status');
 
+// The Barangay or Encoder records whether a senior has PhilHealth (after OSCA confirms it).
+Route::post('/seniors/{id}/philhealth', [\App\Http\Controllers\SeniorPhilhealthController::class, 'update'])
+    ->middleware('admin.role:barangay_admin,encoder')
+    ->whereNumber('id')
+    ->name('seniors.philhealth');
+
 // Uploaded requirements of an application, laid out for printing by the admins who handle it.
 Route::middleware('admin.role:head_admin,encoder,federation_president,barangay_admin')->group(function () {
     Route::get('/admin/applications/{id}/documents', [\App\Http\Controllers\ApplicationDocumentController::class, 'show'])

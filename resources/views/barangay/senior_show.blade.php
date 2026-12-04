@@ -29,5 +29,6 @@
 
 @include('partials.senior_transfer_flag', ['senior' => $senior])
 @include('partials.senior_ip_status', ['senior' => $senior])
+@include('partials.senior_philhealth', ['senior' => $senior])
 @include('partials.senior_registration_details', ['senior' => $senior])
 @endsection

@@ -728,6 +728,17 @@
                                 <option value="No" @selected(request('ip_status') === 'No')>No</option>
                             </select>
                         </div>
+                        @if(\App\Services\PhilHealthAdvice::ready())
+                        <div class="filter-field">
+                            <label class="filter-label" for="filterPhilhealth">PhilHealth</label>
+                            <select id="filterPhilhealth" name="has_philhealth" class="form-select form-select-sm bg-light filter-select auto-filter">
+                                <option value="">All</option>
+                                <option value="Yes" @selected(request('has_philhealth') === 'Yes')>Has PhilHealth</option>
+                                <option value="No" @selected(request('has_philhealth') === 'No')>No PhilHealth yet</option>
+                                <option value="none" @selected(request('has_philhealth') === 'none')>Not recorded</option>
+                            </select>
+                        </div>
+                        @endif
                         <div class="filter-field">
                             <label class="filter-label" for="filterPwd">PWD</label>
                             <select id="filterPwd" name="is_pwd" class="form-select form-select-sm bg-light filter-select auto-filter">
@@ -754,7 +765,7 @@
                         </div>
                         <div class="filter-actions">
                             <button type="submit" class="btn btn-sm btn-success">Apply</button>
-                            @if(collect(['search','status','gender','age_group','has_osca_id','social_pensioner','sss_gsis_pvao','ip_status','is_pwd','active','is_deceased'])->contains(fn ($key) => request()->filled($key)))
+                            @if(collect(['search','status','gender','age_group','has_osca_id','social_pensioner','sss_gsis_pvao','has_philhealth','ip_status','is_pwd','active','is_deceased'])->contains(fn ($key) => request()->filled($key)))
                                 <a href="{{ route('admin.head.seniors', ['barangay' => $barangayTab ?? 'all']) }}" class="btn btn-sm btn-outline-secondary">Clear</a>
                             @endif
                         </div>

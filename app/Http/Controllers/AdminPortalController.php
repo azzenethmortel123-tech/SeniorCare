@@ -1441,6 +1441,13 @@ class AdminPortalController extends Controller
                 $query->where("seniors.{$yesNoColumn}", $request->input($yesNoColumn));
             }
         }
+        if (\App\Services\PhilHealthAdvice::ready()) {
+            match ($request->input('has_philhealth')) {
+                'Yes', 'No' => $query->where('seniors.has_philhealth', $request->input('has_philhealth')),
+                'none' => $query->where(fn ($q) => $q->whereNull('seniors.has_philhealth')->orWhere('seniors.has_philhealth', '')),
+                default => null,
+            };
+        }
 
         if ($request->filled('barangay_id')) {
             $query->where(

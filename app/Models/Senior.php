@@ -104,6 +104,8 @@ class Senior extends Model
         'ip_status',
         'social_pensioner',
         'sss_gsis_pvao',
+        'has_philhealth',
+        'philhealth_no',
         'is_pwd',
         'is_validated',
         'is_deceased',

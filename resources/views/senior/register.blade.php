@@ -1295,6 +1295,7 @@ input[type="file"] {
                     'ip_status' => ['Kabilang sa Indigenous Peoples (IP)?', 'Yes', 'No'],
                     'social_pensioner' => ['Tumatanggap ng Social Pension (DSWD)?', 'Yes', 'No'],
                     'sss_gsis_pvao' => ['May pension mula sa SSS / GSIS / PVAO?', 'Yes', 'No'],
+                    'has_philhealth' => ['May PhilHealth?', 'Yes', 'No'],
                 ] as $yesNoField => [$yesNoLabel, $yesValue, $noValue])
                     <div class="yesno-row" role="radiogroup" aria-labelledby="{{ $yesNoField }}_label">
                         <span class="yesno-question" id="{{ $yesNoField }}_label">{{ $yesNoLabel }}</span>
@@ -1305,6 +1306,19 @@ input[type="file"] {
                             <label class="yesno-pill" for="{{ $yesNoField }}_no"><i class="bi bi-x-lg"></i> Hindi</label>
                         </div>
                     </div>
+                    @if($yesNoField === 'has_philhealth')
+                        <div class="yesno-sub" data-philhealth-no @if(old('has_philhealth') !== 'Yes') style="display:none;" @endif>
+                            <label class="yesno-question" for="philhealth_no">PhilHealth number <span class="text-muted fw-normal">(kung alam, 12 digits)</span></label>
+                            <input type="text" id="philhealth_no" name="philhealth_no" value="{{ old('philhealth_no') }}" class="form-control" inputmode="numeric" maxlength="20" placeholder="12-345678901-2" style="max-width: 240px">
+                        </div>
+                        <script>
+                            (() => {
+                                const box = document.currentScript.previousElementSibling;
+                                const sync = () => { const yes = document.querySelector('input[name="has_philhealth"]:checked')?.value === 'Yes'; box.style.display = yes ? '' : 'none'; if (!yes) box.querySelector('input').value = ''; };
+                                document.querySelectorAll('input[name="has_philhealth"]').forEach((input) => input.addEventListener('change', sync));
+                            })();
+                        </script>
+                    @endif
                     @if($yesNoField === 'receives_pension')
                         <div class="yesno-sub" id="pension_source_group" style="display:none;">
                             <span class="yesno-question">Kung Oo, mula sa: <span class="required-mark">*</span></span>
@@ -1727,6 +1741,7 @@ function buildSummary() {
         <div class="summary-row"><span class="summary-label">IP status</span><span class="summary-value">${escapeHtml(getVal('ip_status'))}</span></div>
         <div class="summary-row"><span class="summary-label">Social Pension</span><span class="summary-value">${escapeHtml(getVal('social_pensioner'))}</span></div>
         <div class="summary-row"><span class="summary-label">SSS / GSIS / PVAO pension</span><span class="summary-value">${escapeHtml(getVal('sss_gsis_pvao'))}</span></div>
+        <div class="summary-row"><span class="summary-label">PhilHealth</span><span class="summary-value">${escapeHtml(getVal('has_philhealth'))}${getVal('philhealth_no') && getVal('philhealth_no') !== '—' ? ' (' + escapeHtml(getVal('philhealth_no')) + ')' : ''}</span></div>
     </div>`;
 
     // Account
