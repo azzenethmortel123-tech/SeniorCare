@@ -1,41 +1,51 @@
-{{-- Shared look of the "May record na ako sa OSCA" pages: same card as the registration choice page. --}}
+{{-- Shared look of the "May record na ako sa OSCA" and printed-form pages: cream card over the Municipal Hall photo, like the login pages. --}}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-    :root { --green:#225026; --deep:#17381a; --ink:#0f172a; --muted:#6b8570; --line:#cfe4d2; }
+    :root { --green:#183324; --deep:#12271b; --gold:#c9a24a; --gold-text:#7a5c1c; --cream:#f7f1e3; --card:#fffdf7; --ink:#1e2b22; --muted:#55604f; --line:#e8dec4; --serif:'Cormorant Garamond', Georgia, serif; }
     * { box-sizing:border-box; }
-    body { min-height:100vh; margin:0; display:flex; align-items:center; justify-content:center; padding:24px 16px; color:var(--ink); font-family:'Segoe UI',Arial,sans-serif; background:#f4f6f9 url('/assets/img/osca_office.jpg') center/cover fixed; }
-    .rc-shell { width:min(440px,100%); background:#edf7ef; border:1px solid rgba(255,255,255,.4); border-radius:8px; box-shadow:0 22px 40px rgba(15,23,42,.2); overflow:hidden; }
-    .rc-shell.is-wide { width:min(620px,100%); }
-    .rc-brand { display:flex; flex-direction:column; align-items:center; gap:12px; padding:26px 28px 18px; }
-    .rc-badge { padding:6px 12px; border-radius:999px; background:#fff; color:#4b8056; border:1px solid var(--line); font-size:.68rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
-    .rc-brand-header { display:flex; align-items:center; gap:12px; }
-    .rc-mark { width:48px; height:48px; border:1px solid var(--line); border-radius:50%; background:#fff; overflow:hidden; }
+    html { font-variant-numeric:lining-nums; }
+    body { min-height:100vh; margin:0; display:flex; align-items:center; justify-content:center; padding:24px 16px; color:var(--ink); font-family:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; background:linear-gradient(rgba(18,39,27,.55), rgba(18,39,27,.55)), #183324 url('/assets/img/osca_office.jpg') center/cover fixed; }
+    .rc-shell { width:min(560px,100%); padding:36px 40px 40px; background:var(--cream); border:1px solid var(--line); border-radius:32px; box-shadow:0 40px 80px -40px rgba(0,0,0,.55); }
+    .rc-shell.is-wide { width:min(720px,100%); }
+    .rc-brand { display:flex; flex-direction:row-reverse; align-items:center; justify-content:space-between; gap:12px; padding-bottom:22px; border-bottom:1px solid #e2d6b8; }
+    .rc-badge { color:var(--gold-text); font-size:12px; font-weight:600; letter-spacing:3px; text-transform:uppercase; }
+    .rc-brand-header { display:flex; align-items:center; gap:14px; }
+    .rc-mark { width:56px; height:56px; flex:none; border:2px solid var(--gold); border-radius:14px; background:var(--card); overflow:hidden; }
     .rc-mark img { width:100%; height:100%; object-fit:contain; }
-    .rc-eyebrow { color:#5d8967; font-size:.68rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
-    .rc-brand h1 { margin:0; font-size:1.45rem; font-weight:800; color:var(--green); }
-    .rc-panel { padding:0 28px 28px; }
-    .rc-topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
-    .rc-topbar a { color:#64816a; font-size:.78rem; font-weight:600; text-decoration:none; }
+    .rc-eyebrow { color:var(--gold-text); font-size:12px; font-weight:600; letter-spacing:3px; text-transform:uppercase; }
+    .rc-brand h1 { margin:0; font-family:var(--serif); font-size:30px; font-weight:600; line-height:1.1; color:var(--green); }
+    .rc-panel { padding:0; }
+    .rc-topbar { display:flex; justify-content:space-between; align-items:center; margin:18px 0 22px; }
+    .rc-topbar a { color:var(--gold-text); font-size:15px; font-weight:600; text-decoration:none; }
     .rc-topbar a:hover { color:var(--green); }
-    .rc-panel h2 { margin:0; font-size:1.3rem; font-weight:700; color:#295f35; }
-    .rc-intro { margin:6px 0 18px; color:var(--muted); font-size:.85rem; }
-    .rc-box { padding:16px; border:1px solid var(--line); border-radius:6px; background:#fff; }
-    .rc-box + .rc-box { margin-top:12px; }
-    .rc-box h3 { margin:0 0 10px; font-size:.95rem; font-weight:700; color:#295f35; }
-    .rc-panel label { display:block; margin-bottom:4px; color:#334155; font-size:.82rem; font-weight:600; }
-    .rc-panel .form-control, .rc-panel .form-select { min-height:44px; border-color:#c9d8cb; border-radius:6px; }
-    .rc-panel .form-control:focus, .rc-panel .form-select:focus { border-color:var(--green); box-shadow:0 0 0 .2rem rgba(34,80,38,.15); }
-    .rc-panel .form-control[readonly] { background:#f1f5f9; }
-    .rc-field { margin-bottom:12px; }
-    .rc-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:0 12px; }
-    .rc-grid-3 { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:0 12px; }
-    .rc-btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; width:100%; min-height:46px; border:0; border-radius:6px; background:var(--green); color:#fff; font-weight:700; }
-    .rc-btn:hover { background:var(--deep); color:#fff; }
-    .rc-error { margin-top:4px; color:#b42318; font-size:.8rem; }
-    .rc-alert { margin-bottom:14px; padding:10px 12px; border:1px solid #f3c2bd; border-radius:6px; background:#fef3f2; color:#912018; font-size:.85rem; }
-    .rc-note { margin:14px 0 0; color:var(--muted); font-size:.78rem; text-align:center; }
-    .rc-note a { color:#295f35; font-weight:700; }
-    .rc-check { display:flex; gap:8px; align-items:flex-start; margin-top:10px; font-size:.82rem; font-weight:400 !important; }
-    .rc-check input { margin-top:3px; }
-    .rc-hint { color:var(--muted); font-size:.76rem; }
-    @media (max-width:560px) { .rc-panel { padding:0 18px 20px; } .rc-brand { padding:22px 18px 14px; } .rc-grid, .rc-grid-3 { grid-template-columns:1fr; } }
+    .rc-panel h2 { margin:0; font-family:var(--serif); font-size:clamp(2.1rem, 1.6rem + 2vw, 3rem); font-weight:600; line-height:1.05; color:var(--green); }
+    .rc-intro { margin:8px 0 20px; color:var(--muted); font-size:16px; }
+    .rc-box { padding:22px; border:1px solid var(--line); border-radius:22px; background:var(--card); }
+    .rc-box + .rc-box { margin-top:14px; }
+    .rc-box h3 { margin:0 0 12px; font-family:var(--serif); font-size:24px; font-weight:600; color:var(--green); }
+    .rc-panel label { display:block; margin-bottom:6px; color:var(--ink); font-size:15px; font-weight:500; }
+    .rc-panel .form-control, .rc-panel .form-select { min-height:50px; border-color:#d8cba9; border-radius:14px; background-color:var(--card); font-size:16px; }
+    .rc-panel .form-control:focus, .rc-panel .form-select:focus { border-color:var(--gold); box-shadow:0 0 0 3px rgba(201,162,74,.25); }
+    .rc-panel .form-control[readonly] { background:#efe9dc; }
+    .rc-field { margin-bottom:16px; }
+    .rc-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:0 14px; }
+    .rc-grid-3 { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:0 14px; }
+    .rc-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:52px; border:0; border-radius:999px; background:var(--green); color:var(--cream); font-size:16px; font-weight:600; text-decoration:none; }
+    .rc-btn i { color:var(--gold); }
+    .rc-btn:hover { background:var(--deep); color:var(--cream); }
+    .rc-error { margin-top:6px; color:#8a2c1f; font-size:.88rem; }
+    .rc-alert { margin-bottom:16px; padding:14px 16px; border:1px solid #f0c9c4; border-radius:14px; background:#fdf1ef; color:#8a2c1f; font-size:15px; }
+    .rc-note { margin:16px 0 0; color:var(--muted); font-size:14px; text-align:center; }
+    .rc-note a, .rc-alert a, .rc-shell a:not([class]) { color:var(--gold-text); font-weight:600; text-underline-offset:3px; }
+    .rc-check { display:flex; gap:10px; align-items:flex-start; margin-top:12px; font-size:15px; font-weight:400 !important; }
+    .rc-check input { margin-top:4px; accent-color:var(--green); }
+    .rc-hint { color:var(--muted); font-size:.85rem; }
+    @media (max-width:560px) {
+        .rc-shell { padding:24px 20px 26px; border-radius:24px; }
+        .rc-brand > .rc-badge { display:none; }
+        .rc-mark { width:46px; height:46px; }
+        .rc-brand h1 { font-size:24px; }
+        .rc-grid, .rc-grid-3 { grid-template-columns:1fr; }
+    }
 </style>

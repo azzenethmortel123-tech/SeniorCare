@@ -1,1011 +1,269 @@
 @include('includes.header')
-
-@include('includes.public-page-theme')
+@php
+    // Real services from the database, grouped by classification (only the ones seniors can see).
+    $landingServices = collect(\App\Services\ServiceCatalog::all());
+    $landingClasses = collect(\App\Services\ServiceCatalog::classifications())
+        ->map(fn ($class) => $class + ['services' => $landingServices->where('classification_id', $class['id'])->pluck('title')->values()])
+        ->filter(fn ($class) => $class['services']->isNotEmpty())
+        ->values();
+    $landingFeatures = [
+        ['01', 'Senior Registration', 'Register new members and keep personal details and OSCA IDs up to date.'],
+        ['02', 'E-Services', 'Request pensions, aid and certificates online without a long queue.'],
+        ['03', 'Quarterly Health Records', 'Track check-ups every quarter so care is never missed.'],
+        ['04', 'Assistance History', 'See every benefit received, with dates and status, in one timeline.'],
+        ['05', 'Decision Support', 'Helps OSCA prioritize who needs assistance most, based on clear criteria.'],
+        ['06', 'Chatbot Support', 'Quick answers to common questions, any time of day.'],
+    ];
+    $landingSteps = [
+        ['1', 'Register', 'Create a senior profile at the OSCA office or online with your barangay.'],
+        ['2', 'Request', 'Apply for assistance or services and upload the needed documents.'],
+        ['3', 'Receive', 'Get updates on your request and claim your assistance on schedule.'],
+    ];
+@endphp
 
 <style>
-    :root {
-        /* OSCA palette — high contrast for senior readability */
-        --landing-green: #1e4d23;
-        --landing-green-dark: #123015;
-        --landing-green-deep: #0d240f;
-        --landing-green-soft: #eaf5ec;
-        --landing-gold: #d97706;
-        --landing-gold-bright: #f5b83d;
-        --landing-gold-soft: #fef3c7;
-        --landing-surface: #f5f8f4;
-        --landing-border: #d5e0d6;
-        --landing-text: #0f172a;
-        --landing-muted: #334155;
-        --landing-radius: 18px;
-        --landing-shadow: 0 10px 28px rgba(18, 48, 21, .07);
-        --landing-shadow-lg: 0 22px 48px rgba(18, 48, 21, .14);
-    }
-
-    body {
-        background: var(--landing-surface);
-        color: var(--landing-text);
-        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-        font-size: 1rem;
-        line-height: 1.6;
-    }
-
-    a:focus-visible,
-    button:focus-visible,
-    input:focus-visible {
-        outline: 3px solid var(--landing-gold) !important;
-        outline-offset: 3px !important;
-    }
-
-    .landing-shell {
-        overflow: hidden;
-        background: var(--landing-surface);
-    }
-
-    .landing-accent {
-        height: 5px;
-        background: linear-gradient(90deg, var(--landing-gold) 0%, #f59e0b 26%, var(--landing-green) 74%, var(--landing-green-dark) 100%);
-    }
-
-    /* ── Shared type ──────────────────────────────────────────────── */
-    .landing-section-label {
-        display: inline-flex;
-        align-items: center;
-        gap: .5rem;
-        color: #a65b08;
-        font-size: .8rem;
-        font-weight: 800;
-        letter-spacing: .12em;
-        text-transform: uppercase;
-    }
-
-    .landing-section-label::before {
-        width: 22px;
-        height: 2px;
-        border-radius: 2px;
-        background: currentColor;
-        content: "";
-    }
-
-    .landing-section-heading {
-        max-width: 700px;
-        margin: 0 0 2.25rem;
-    }
-
-    .landing-section-heading.center {
-        margin-inline: auto;
-        text-align: center;
-    }
-
-    .landing-section-title {
-        position: relative;
-        margin: .5rem 0 .75rem;
-        padding: 0;
-        color: var(--landing-green-dark);
-        font-size: clamp(1.7rem, 3vw, 2.25rem);
-        font-weight: 800;
-        letter-spacing: -.03em;
-        line-height: 1.2;
-    }
-
-    .landing-section-title::after {
-        display: none;
-    }
-
-    .landing-section-copy {
-        max-width: 640px;
-        margin: 0;
-        color: var(--landing-muted);
-        font-size: 1.05rem;
-        line-height: 1.7;
-    }
-
-    .landing-section-heading.center .landing-section-copy {
-        margin-inline: auto;
-    }
-
-    /* ── Buttons (min 50px tall for touch) ────────────────────────── */
-    .landing-primary,
-    .landing-secondary {
-        display: inline-flex;
-        min-height: 52px;
-        align-items: center;
-        justify-content: center;
-        gap: .6rem;
-        padding: .8rem 1.35rem;
-        border-radius: 12px;
-        font-size: 1.02rem;
-        font-weight: 700;
-        text-decoration: none;
-        transition: transform .18s ease, box-shadow .18s ease, background .18s ease, border-color .18s ease;
-    }
-
-    .landing-primary {
-        border: 1px solid var(--landing-green);
-        background: var(--landing-green);
-        box-shadow: 0 10px 22px rgba(30, 77, 35, .24);
-        color: #fff;
-    }
-
-    .landing-primary:hover {
-        transform: translateY(-2px);
-        border-color: var(--landing-green-dark);
-        background: var(--landing-green-dark);
-        box-shadow: 0 14px 26px rgba(30, 77, 35, .28);
-        color: #fff;
-    }
-
-    .landing-secondary {
-        border: 1.5px solid rgba(30, 77, 35, .28);
-        background: #fff;
-        color: var(--landing-green-dark);
-    }
-
-    .landing-secondary:hover {
-        transform: translateY(-2px);
-        border-color: var(--landing-green);
-        background: var(--landing-green-soft);
-        color: var(--landing-green-dark);
-    }
-
-    /* ── Hero ─────────────────────────────────────────────────────── */
-    .landing-hero {
-        position: relative;
-        overflow: hidden;
-        padding-block: clamp(3rem, 6vw, 5.5rem) clamp(4.5rem, 8vw, 7rem) !important;
-        border: 0;
-        background:
-            radial-gradient(ellipse at 92% 6%, rgba(217, 119, 6, .12), transparent 30%),
-            radial-gradient(ellipse at 0% 100%, rgba(30, 77, 35, .07), transparent 40%),
-            linear-gradient(135deg, #fbfdfa 0%, #eef5ef 60%, #e4eee5 100%);
-    }
-
-    .landing-hero::before,
-    .landing-hero::after {
-        position: absolute;
-        border-radius: 50%;
-        content: "";
-        pointer-events: none;
-    }
-
-    .landing-hero::before {
-        top: -240px;
-        right: 8%;
-        width: 420px;
-        height: 420px;
-        border: 1px solid rgba(30, 77, 35, .08);
-        box-shadow: 0 0 0 44px rgba(30, 77, 35, .025), 0 0 0 88px rgba(30, 77, 35, .018);
-    }
-
-    .landing-hero::after {
-        right: -260px;
-        bottom: -300px;
-        width: 420px;
-        height: 420px;
-        border: 1px solid rgba(217, 119, 6, .18);
-        box-shadow: 0 0 0 38px rgba(217, 119, 6, .035);
-    }
-
-    .landing-hero > .container {
-        position: relative;
-        z-index: 1;
-    }
-
-    .landing-eyebrow {
-        display: inline-flex;
-        align-items: center;
-        gap: .55rem;
-        padding: .5rem .95rem;
-        border: 1px solid rgba(30, 77, 35, .16);
-        border-radius: 999px;
-        background: #fff;
-        box-shadow: 0 6px 16px rgba(18, 48, 21, .06);
-        color: var(--landing-green-dark);
-        font-size: .78rem;
-        font-weight: 800;
-        letter-spacing: .06em;
-    }
-
-    .landing-eyebrow i {
-        color: var(--landing-gold);
-    }
-
-    .landing-title {
-        position: relative;
-        isolation: isolate;
-        max-width: 720px;
-        color: var(--landing-green-dark);
-        font-size: clamp(2.6rem, 5.2vw, 4.4rem);
-        font-weight: 800;
-        letter-spacing: -.045em;
-        line-height: 1.06;
-    }
-
-    .landing-title span {
-        position: relative;
-        color: var(--landing-green);
-        white-space: nowrap;
-    }
-
-    .landing-title span::after {
-        position: absolute;
-        right: 0;
-        bottom: .04em;
-        left: 0;
-        z-index: -1;
-        height: .26em;
-        border-radius: 4px;
-        background: rgba(245, 184, 61, .55);
-        content: "";
-    }
-
-    .landing-lead {
-        max-width: 580px;
-        color: var(--landing-muted);
-        font-size: clamp(1.05rem, 1.6vw, 1.2rem);
-        line-height: 1.7;
-    }
-
-    .landing-trust {
-        display: flex;
-        flex-wrap: wrap;
-        gap: .75rem 1.5rem;
-        margin-top: 1.75rem;
-        padding-top: 1.25rem;
-        border-top: 1px solid rgba(30, 77, 35, .14);
-        color: var(--landing-muted);
-        font-size: .92rem;
-        font-weight: 600;
-    }
-
-    .landing-trust i {
-        color: var(--landing-green);
-    }
-
-    .landing-visual {
-        position: relative;
-        border-radius: 200px 200px 22px 22px;
-        background: #dce9de;
-        box-shadow: var(--landing-shadow-lg);
-    }
-
-    .landing-visual::before {
-        position: absolute;
-        inset: -12px -12px auto auto;
-        z-index: -1;
-        width: 120px;
-        height: 120px;
-        border-radius: 24px;
-        background:
-            radial-gradient(circle, rgba(217, 119, 6, .35) 1.5px, transparent 2px) 0 0 / 14px 14px;
-        content: "";
-    }
-
-    .landing-visual img {
-        display: block;
-        width: 100%;
-        height: 440px;
-        border-radius: inherit;
-        object-fit: cover;
-    }
-
-    .landing-visual-caption {
-        position: absolute;
-        right: 1rem;
-        bottom: 1rem;
-        left: 1rem;
-        display: flex;
-        align-items: center;
-        gap: .85rem;
-        padding: .85rem 1rem;
-        border: 1px solid rgba(255, 255, 255, .6);
-        border-radius: 14px;
-        background: rgba(255, 255, 255, .94);
-        box-shadow: 0 10px 24px rgba(13, 36, 15, .18);
-        color: var(--landing-text);
-        backdrop-filter: blur(6px);
-    }
-
-    .landing-visual-caption .landing-icon {
-        flex: 0 0 44px;
-        width: 44px;
-        height: 44px;
-        margin: 0;
-        background: var(--landing-green);
-        color: var(--landing-gold-bright);
-    }
-
-    .landing-visual-caption strong {
-        display: block;
-        color: var(--landing-green-dark);
-        font-size: .98rem;
-    }
-
-    .landing-visual-caption small {
-        color: var(--landing-muted);
-    }
-
-    /* ── Benefits strip (overlaps hero) ───────────────────────────── */
-    .landing-benefits {
-        position: relative;
-        z-index: 2;
-        width: min(1140px, calc(100% - 2rem));
-        margin: -3rem auto 0;
-        padding: 1.25rem 1.1rem !important;
-        border: 1px solid var(--landing-border);
-        border-radius: var(--landing-radius);
-        background: #fff;
-        box-shadow: var(--landing-shadow-lg);
-    }
-
-    .landing-benefits .row > div + div {
-        border-left: 1px solid #e2e9e3;
-    }
-
-    .landing-benefits .fw-bold {
-        color: var(--landing-green-dark);
-    }
-
-    .landing-benefits small {
-        color: var(--landing-muted) !important;
-    }
-
-    /* ── Icons ────────────────────────────────────────────────────── */
-    .landing-icon {
-        display: inline-flex;
-        flex: 0 0 52px;
-        width: 52px;
-        height: 52px;
-        align-items: center;
-        justify-content: center;
-        margin-bottom: 1.1rem;
-        border-radius: 14px;
-        background: var(--landing-green-soft);
-        color: var(--landing-green);
-        font-size: 1.35rem;
-    }
-
-    .landing-benefits .landing-icon {
-        margin-bottom: 0;
-    }
-
-    /* ── Services ─────────────────────────────────────────────────── */
-    #landing-services {
-        padding-block: 5.5rem 4.5rem !important;
-    }
-
-    .landing-service-card {
-        position: relative;
-        display: flex;
-        height: 100%;
-        flex-direction: column;
-        overflow: hidden;
-        padding: 1.75rem;
-        border: 1px solid var(--landing-border);
-        border-radius: var(--landing-radius);
-        background: #fff;
-        box-shadow: var(--landing-shadow);
-        transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
-    }
-
-    .landing-service-card::before {
-        position: absolute;
-        inset: 0 0 auto;
-        height: 4px;
-        background: linear-gradient(90deg, var(--landing-green), var(--landing-gold));
-        content: "";
-        opacity: 0;
-        transition: opacity .2s ease;
-    }
-
-    .landing-service-card:hover {
-        transform: translateY(-5px);
-        border-color: rgba(30, 77, 35, .32);
-        box-shadow: var(--landing-shadow-lg);
-    }
-
-    .landing-service-card:hover::before {
-        opacity: 1;
-    }
-
-    .landing-service-step {
-        position: absolute;
-        top: 1.25rem;
-        right: 1.5rem;
-        color: rgba(30, 77, 35, .1);
-        font-size: 2.6rem;
-        font-weight: 800;
-        letter-spacing: -.04em;
-        line-height: 1;
-    }
-
-    .landing-service-card h3,
-    .landing-value-card h3 {
-        margin-bottom: .5rem;
-        color: var(--landing-green-dark);
-        font-size: 1.2rem;
-        font-weight: 800;
-    }
-
-    .landing-service-card p,
-    .landing-value-card p {
-        margin-bottom: 1.35rem;
-        color: var(--landing-muted);
-        font-size: 1rem;
-        line-height: 1.65;
-    }
-
-    .landing-service-link {
-        display: inline-flex;
-        align-items: center;
-        gap: .4rem;
-        margin-top: auto;
-        color: var(--landing-green);
-        font-size: .98rem;
-        font-weight: 700;
-        text-decoration: none;
-    }
-
-    .landing-service-link i {
-        transition: transform .18s ease;
-    }
-
-    .landing-service-link:hover {
-        color: var(--landing-green-dark);
-        text-decoration: underline;
-        text-underline-offset: .2em;
-    }
-
-    .landing-service-link:hover i,
-    .landing-service-card:hover .landing-service-link i {
-        transform: translateX(4px);
-    }
-
-    /* ── Events ───────────────────────────────────────────────────── */
-    .landing-events-section {
-        padding-block: 4.5rem !important;
-        border-color: var(--landing-border) !important;
-        background: #fff;
-    }
-
-    .landing-event-card {
-        height: 100%;
-        overflow: hidden;
-        border: 1px solid var(--landing-border);
-        border-radius: var(--landing-radius);
-        background: #fff;
-        box-shadow: var(--landing-shadow);
-        transition: transform .2s ease, box-shadow .2s ease;
-    }
-
-    .landing-event-card:hover {
-        transform: translateY(-4px);
-        box-shadow: var(--landing-shadow-lg);
-    }
-
-    .landing-event-photo {
-        display: block;
-        width: 100%;
-        height: 220px;
-        object-fit: cover;
-    }
-
-    .landing-event-content {
-        padding: 1.25rem 1.35rem 1.4rem;
-    }
-
-    .landing-event-date {
-        display: inline-flex;
-        align-items: center;
-        margin-bottom: .65rem;
-        padding: .3rem .7rem;
-        border-radius: 999px;
-        background: var(--landing-gold-soft);
-        color: #92400e;
-        font-size: .85rem;
-        font-weight: 700;
-    }
-
-    .landing-event-title {
-        margin-bottom: .4rem;
-        color: var(--landing-green-dark);
-        font-size: 1.12rem;
-        font-weight: 800;
-    }
-
-    /* ── Purpose ──────────────────────────────────────────────────── */
-    .landing-purpose-section {
-        position: relative;
-        overflow: hidden;
-        padding-block: 5rem !important;
-        background:
-            radial-gradient(ellipse at 100% 0%, rgba(245, 184, 61, .14), transparent 35%),
-            linear-gradient(135deg, var(--landing-green) 0%, var(--landing-green-dark) 60%, var(--landing-green-deep) 100%);
-    }
-
-    .landing-purpose-section::before {
-        position: absolute;
-        top: -190px;
-        right: -80px;
-        width: 400px;
-        height: 400px;
-        border: 1px solid rgba(255, 255, 255, .12);
-        border-radius: 50%;
-        box-shadow: 0 0 0 42px rgba(255, 255, 255, .025), 0 0 0 84px rgba(255, 255, 255, .02);
-        content: "";
-        pointer-events: none;
-    }
-
-    .landing-purpose-section > .container {
-        position: relative;
-        z-index: 1;
-    }
-
-    .landing-purpose-section .landing-section-label {
-        color: var(--landing-gold-bright);
-    }
-
-    .landing-purpose-section .landing-section-title {
-        color: #fff;
-    }
-
-    .landing-value-card {
-        height: 100%;
-        padding: 2rem;
-        border: 0;
-        border-top: 4px solid var(--landing-green);
-        border-radius: var(--landing-radius);
-        background: #fff;
-        box-shadow: 0 16px 34px rgba(5, 23, 8, .22);
-    }
-
-    .landing-value-card.gold {
-        border-top-color: var(--landing-gold);
-    }
-
-    .landing-value-card.gold .landing-icon {
-        background: var(--landing-gold-soft);
-        color: var(--landing-gold);
-    }
-
-    .landing-value-kicker {
-        display: block;
-        margin-bottom: .35rem;
-        color: #64748b;
-        font-size: .75rem;
-        font-weight: 800;
-        letter-spacing: .14em;
-        text-transform: uppercase;
-    }
-
-    .landing-value-card h3 {
-        font-size: 1.45rem;
-    }
-
-    /* ── Chat ─────────────────────────────────────────────────────── */
-    .landing-chat-section {
-        padding-block: 5rem !important;
-        background: var(--landing-surface);
-    }
-
-    .landing-chat-section > .container {
-        max-width: 1200px;
-        padding: clamp(1rem, 3vw, 2.5rem);
-        border: 1px solid var(--landing-border);
-        border-radius: 24px;
-        background: #fff;
-        box-shadow: var(--landing-shadow);
-    }
-
-    .landing-chat-intro {
-        padding: clamp(1rem, 2vw, 1.75rem);
-    }
-
-    .landing-chat-shell {
-        overflow: hidden;
-        border: 1px solid var(--landing-border);
-        border-radius: var(--landing-radius);
-        background: #fff;
-        box-shadow: 0 14px 32px rgba(18, 48, 21, .1);
-    }
-
-    .landing-chat-header {
-        display: flex;
-        align-items: center;
-        gap: .75rem;
-        padding: 1rem 1.15rem;
-        background: linear-gradient(135deg, var(--landing-green-dark), var(--landing-green));
-        color: #fff;
-    }
-
-    .landing-chat-avatar {
-        display: grid;
-        width: 44px;
-        height: 44px;
-        flex: 0 0 44px;
-        place-items: center;
-        border: 1px solid rgba(245, 184, 61, .6);
-        border-radius: 50%;
-        background: rgba(245, 184, 61, .16);
-        color: var(--landing-gold-bright);
-        font-size: 1.2rem;
-    }
-
-    .landing-chat-status {
-        margin-top: .15rem;
-        color: #e2f1e4;
-        font-size: .8rem;
-    }
-
-    .landing-chat-body {
-        display: flex;
-        height: 340px;
-        flex-direction: column;
-        gap: .85rem;
-        overflow-y: auto;
-        padding: 1.15rem;
-        background: #f8faf8;
-    }
-
-    .landing-chat-message {
-        max-width: 88%;
-        padding: .8rem 1rem;
-        border: 1px solid #d5dfd7;
-        border-radius: 14px 14px 14px 4px;
-        background: #fff;
-        color: var(--landing-text);
-        font-size: .95rem;
-        line-height: 1.6;
-    }
-
-    .landing-chat-message.user {
-        align-self: flex-end;
-        border-color: var(--landing-green);
-        border-radius: 14px 14px 4px 14px;
-        background: var(--landing-green);
-        color: #fff;
-    }
-
-    .landing-chat-questions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: .5rem;
-        padding: .75rem 1rem;
-        border-top: 1px solid #edf1ed;
-        background: #fff;
-    }
-
-    .landing-chat-question {
-        min-height: 42px;
-        padding: .5rem 1rem;
-        border: 1px solid #b2c8b6;
-        border-radius: 999px;
-        background: #fff;
-        color: var(--landing-green-dark);
-        font-size: .875rem;
-        font-weight: 700;
-        cursor: pointer;
-        transition: background .15s ease, border-color .15s ease;
-    }
-
-    .landing-chat-question:hover,
-    .landing-chat-question:focus-visible {
-        border-color: var(--landing-green);
-        background: var(--landing-green-soft);
-    }
-
-    .landing-chat-form {
-        display: flex;
-        gap: .5rem;
-        padding: .85rem 1rem;
-        border-top: 1px solid #edf1ed;
-        background: #fff;
-    }
-
-    .landing-chat-form input {
-        min-width: 0;
-        min-height: 48px;
-        border-color: #c5d4c7;
-        border-radius: 10px;
-        font-size: .95rem;
-    }
-
-    .landing-chat-form input:focus {
-        border-color: var(--landing-green);
-        box-shadow: 0 0 0 .2rem rgba(30, 77, 35, .15);
-    }
-
-    .landing-chat-form button {
-        flex: 0 0 auto;
-        min-height: 48px;
-        border: 0;
-        border-radius: 10px;
-        background: var(--landing-green);
-        color: #fff;
-        font-size: .95rem;
-        font-weight: 700;
-    }
-
-    .landing-chat-form button:hover {
-        background: var(--landing-green-dark);
-    }
-
-    /* ── Responsive ───────────────────────────────────────────────── */
-    @media (max-width: 991.98px) {
-        .landing-visual {
-            max-width: 460px;
-            margin-inline: auto;
-        }
-    }
-
-    @media (max-width: 767.98px) {
-        .landing-hero {
-            padding-block: 2.75rem 4rem !important;
-        }
-
-        .landing-title {
-            font-size: clamp(2.3rem, 10vw, 3.2rem);
-        }
-
-        .landing-title span {
-            white-space: normal;
-        }
-
-        .landing-visual {
-            margin: .5rem .5rem 0;
-            border-radius: 140px 140px 18px 18px;
-        }
-
-        .landing-visual img {
-            height: 320px;
-        }
-
-        .landing-benefits {
-            width: calc(100% - 1.5rem);
-            margin-top: -2rem;
-        }
-
-        .landing-benefits .row > div + div {
-            padding-top: .9rem;
-            border-top: 1px solid #e2e9e3;
-            border-left: 0;
-        }
-
-        #landing-services,
-        .landing-events-section,
-        .landing-purpose-section {
-            padding-block: 3.25rem !important;
-        }
-
-        .landing-section-heading {
-            margin-bottom: 1.5rem;
-        }
-
-        .landing-chat-section {
-            padding-block: 2.5rem !important;
-        }
-
-        .landing-chat-section > .container {
-            padding: .75rem;
-            border-radius: 16px;
-        }
-
-        .landing-chat-intro {
-            padding: 1rem .5rem;
-        }
-
-        .landing-chat-body {
-            height: 280px;
-        }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .landing-service-card,
-        .landing-event-card,
-        .landing-primary,
-        .landing-secondary,
-        .landing-service-link i {
-            transition: none;
-        }
+    .lp { overflow: hidden; }
+    .lp-wrap { max-width: 1240px; margin: 0 auto; padding-left: 32px; padding-right: 32px; }
+    .lp-kicker { color: var(--pub-gold-text); font-size: 12px; letter-spacing: 3px; text-transform: uppercase; }
+    .lp-h2 { margin: 0; color: var(--pub-green); font-size: clamp(2.1rem, 1.4rem + 2.4vw, 3.25rem); line-height: 1.05; }
+
+    /* Hero */
+    .lp-hero { position: relative; }
+    .lp-hero-ring { position: absolute; top: -220px; right: -180px; width: 760px; height: 760px; border: 90px solid rgba(201, 162, 74, .10); border-radius: 50%; pointer-events: none; }
+    .lp-hero-inner { position: relative; display: flex; flex-wrap: wrap; gap: 56px; align-items: center; padding-top: 88px; padding-bottom: 104px; }
+    .lp-hero-text { display: flex; flex: 1 1 520px; flex-direction: column; gap: 26px; min-width: 0; }
+    .lp-badge { display: flex; align-self: flex-start; gap: 10px; align-items: center; padding: 10px 18px; border: 1px solid #e2d6b8; border-radius: 999px; background: var(--pub-card); color: var(--pub-green); font-size: 12px; font-weight: 600; letter-spacing: 2px; }
+    .lp-hero h1 { margin: 0; color: var(--pub-green); font-size: clamp(3rem, 1.6rem + 5vw, 5.75rem); line-height: .98; letter-spacing: -1px; }
+    .lp-hero h1 span { background: linear-gradient(transparent 68%, rgba(201, 162, 74, .45) 68%); color: var(--pub-green-2); font-style: italic; }
+    .lp-lead { max-width: 560px; margin: 0; color: #4a5547; font-size: 19px; line-height: 1.65; }
+    .lp-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .lp-btn { display: inline-flex; gap: 10px; align-items: center; padding: 18px 26px; border: 1px solid #d8cba9; border-radius: 14px; background: var(--pub-card); color: var(--pub-green); font-size: 16px; font-weight: 600; text-decoration: none; }
+    .lp-btn:hover { border-color: var(--pub-gold); color: var(--pub-green); }
+    .lp-btn.is-primary { border-color: var(--pub-green); background: var(--pub-green); color: var(--pub-cream); }
+    .lp-btn.is-primary i { color: var(--pub-gold); }
+    .lp-btn.is-primary:hover { background: #12271b; color: var(--pub-cream); }
+    .lp-rule { height: 1px; margin-top: 8px; background: #e2d6b8; }
+    .lp-trust { display: flex; flex-wrap: wrap; gap: 28px; color: #3a463c; font-size: 15px; font-weight: 500; }
+    .lp-trust span { display: flex; gap: 8px; align-items: center; }
+    .lp-trust i { color: var(--pub-green-2); }
+    .lp-photo { position: relative; flex: 1 1 400px; min-width: 0; padding-bottom: 48px; }
+    .lp-photo img { display: block; box-sizing: border-box; width: 100%; height: 540px; border: 6px solid var(--pub-card); border-radius: 300px 300px 28px 28px; box-shadow: 0 30px 60px -30px rgba(24, 51, 36, .5); object-fit: cover; object-position: center bottom; }
+    .lp-photo-card { position: absolute; right: 24px; bottom: 0; left: 24px; display: flex; gap: 16px; align-items: center; padding: 20px 22px; border: 1px solid var(--pub-line); border-radius: 18px; background: var(--pub-card); box-shadow: 0 16px 40px -20px rgba(24, 51, 36, .4); }
+    .lp-photo-card .lp-pin { display: grid; flex: none; width: 52px; height: 52px; place-items: center; border-radius: 14px; background: var(--pub-green); color: var(--pub-gold); font-size: 22px; }
+    .lp-photo-card strong { display: block; color: var(--pub-green); font-family: var(--pub-serif); font-size: 24px; font-weight: 600; }
+    .lp-photo-card small { color: var(--pub-muted); font-size: 15px; }
+
+    /* Sections */
+    .lp-section { padding-top: 112px; padding-bottom: 96px; }
+    .lp-section-head { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-end; justify-content: space-between; margin-bottom: 48px; }
+    .lp-section-head > div { display: flex; flex-direction: column; gap: 12px; max-width: 620px; }
+    .lp-section-head p { max-width: 380px; margin: 0; color: var(--pub-muted); font-size: 16px; line-height: 1.6; }
+    .lp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 20px; }
+    .lp-card { display: flex; flex-direction: column; gap: 14px; padding: 32px; border: 1px solid var(--pub-line); border-radius: 20px; background: var(--pub-card); }
+    .lp-card-num { color: var(--pub-gold-text); font-family: var(--pub-serif); font-size: 34px; line-height: 1; }
+    .lp-card h3 { margin: 0; color: var(--pub-green); font-size: 26px; }
+    .lp-card p { margin: 0; color: var(--pub-muted); font-size: 15px; line-height: 1.6; }
+
+    /* Real services */
+    .lp-services { margin-top: 56px; }
+    .lp-services-title { display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; justify-content: space-between; margin-bottom: 20px; }
+    .lp-services-title h3 { margin: 0; color: var(--pub-green); font-size: 30px; }
+    .lp-class { gap: 16px; }
+    .lp-class-head { display: flex; gap: 14px; align-items: center; }
+    .lp-class-icon { display: grid; flex: none; width: 48px; height: 48px; place-items: center; border-radius: 14px; background: var(--pub-green); color: var(--pub-gold); font-size: 22px; }
+    .lp-class ul { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .lp-class li { display: flex; gap: 8px; color: #3a463c; font-size: 15px; }
+    .lp-class li::before { content: ''; flex: none; width: 6px; height: 6px; margin-top: 9px; border-radius: 50%; background: var(--pub-gold); }
+    .lp-link { display: inline-flex; gap: 6px; align-items: center; color: var(--pub-gold-text); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+
+    /* How it works */
+    .lp-how { border-top: 1px solid #e2d6b8; border-bottom: 1px solid #e2d6b8; background: #efe6d0; }
+    .lp-how-inner { display: flex; flex-direction: column; gap: 48px; padding-top: 96px; padding-bottom: 96px; }
+    .lp-center { display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; }
+    .lp-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 40px; }
+    .lp-step { display: flex; flex-direction: column; gap: 14px; align-items: center; text-align: center; }
+    .lp-step-num { display: grid; width: 64px; height: 64px; place-items: center; border-radius: 50%; background: var(--pub-green); color: var(--pub-gold); font-family: var(--pub-serif); font-size: 28px; }
+    .lp-step h3 { margin: 0; color: var(--pub-green); font-size: 26px; }
+    .lp-step p { max-width: 320px; margin: 0; color: var(--pub-muted); font-size: 15px; line-height: 1.6; }
+    .lp-events { padding-top: 64px; }
+    .lp-events .osca-ev { margin: 0; }
+
+    /* Assistant */
+    .lp-assist { display: flex; flex-wrap: wrap; gap: 48px; align-items: center; padding: 64px; border-radius: 32px; background: var(--pub-green); }
+    .lp-assist-text { display: flex; flex: 1 1 380px; flex-direction: column; gap: 20px; min-width: 0; }
+    .lp-assist-text .lp-kicker { color: var(--pub-gold); }
+    .lp-assist-text h2 { margin: 0; color: var(--pub-cream); font-size: clamp(2rem, 1.4rem + 2vw, 3rem); line-height: 1.08; }
+    .lp-assist-text p { margin: 0; color: #d9d2be; font-size: 16px; line-height: 1.65; }
+    .lp-assist-text a { align-self: flex-start; padding: 16px 28px; border-radius: 999px; background: var(--pub-gold); color: var(--pub-green); font-size: 15px; font-weight: 600; text-decoration: none; }
+    .lp-chat { display: flex; flex: 1 1 360px; flex-direction: column; gap: 12px; min-width: 0; padding: 24px; border-radius: 20px; background: var(--pub-cream); }
+    .lp-chat-log { display: flex; flex-direction: column; gap: 12px; max-height: 320px; overflow-y: auto; }
+    .landing-chat-message { align-self: flex-start; max-width: 88%; padding: 12px 16px; border: 1px solid var(--pub-line); border-radius: 16px 16px 16px 4px; background: var(--pub-card); color: var(--pub-ink); font-size: 14px; line-height: 1.5; }
+    .landing-chat-message.user { align-self: flex-end; border-color: var(--pub-green); border-radius: 16px 16px 4px 16px; background: var(--pub-green); color: var(--pub-cream); }
+    .landing-chat-message a { color: var(--pub-gold-text) !important; }
+    .lp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .landing-chat-question { padding: 7px 12px; border: 1px solid #d8cba9; border-radius: 999px; background: var(--pub-card); color: var(--pub-green); font-size: 13px; font-weight: 500; }
+    .landing-chat-question:hover { border-color: var(--pub-gold); }
+    .lp-chat label { margin-top: 8px; color: var(--pub-muted); font-size: 12px; }
+    .lp-chat form { display: flex; gap: 8px; }
+    .lp-chat input { flex: 1; min-width: 0; padding: 12px 14px; border: 1px solid #d8cba9; border-radius: 12px; background: var(--pub-card); font: inherit; font-size: 14px; }
+    .lp-chat button[type="submit"] { min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; background: var(--pub-green); color: var(--pub-cream); font-size: 14px; font-weight: 600; }
+
+    /* Closing */
+    .lp-closing { display: flex; flex-direction: column; gap: 20px; align-items: center; max-width: 900px; margin: 0 auto; padding: 0 32px 112px; text-align: center; }
+    .lp-closing .lp-line { width: 64px; height: 1px; background: var(--pub-gold); }
+    .lp-closing p { max-width: 600px; margin: 0; color: var(--pub-muted); font-size: 17px; line-height: 1.6; }
+    .lp-pill { padding: 16px 30px; border: 1px solid var(--pub-green); border-radius: 999px; color: var(--pub-green); font-size: 15px; font-weight: 500; text-decoration: none; }
+    .lp-pill.is-solid { background: var(--pub-green); color: var(--pub-cream); font-weight: 600; }
+
+    @media (max-width: 767px) {
+        .lp-wrap { padding-left: 16px; padding-right: 16px; }
+        .lp-hero-inner { gap: 36px; padding-top: 48px; padding-bottom: 64px; }
+        .lp-photo img { height: 380px; }
+        .lp-section { padding-top: 72px; padding-bottom: 64px; }
+        .lp-how-inner { padding-top: 64px; padding-bottom: 64px; }
+        .lp-assist { padding: 32px 20px; border-radius: 24px; }
+        .lp-card { padding: 24px; }
+        .lp-btn { padding: 15px 20px; }
+        .lp-closing { padding: 0 16px 80px; }
     }
 </style>
 
-<div class="landing-shell">
-    <div class="landing-accent"></div>
-
-    <section class="landing-hero py-5">
-        <div class="container py-lg-3">
-            <div class="row align-items-center g-4 g-lg-5">
-                <div class="col-lg-7 text-center text-lg-start">
-                    <span class="landing-eyebrow mb-3">
-                        <i class="bi bi-shield-check" aria-hidden="true"></i>
-                        OSCA BANSUD · BANSUD, ORIENTAL MINDORO
-                    </span>
-                    <h1 class="landing-title mx-auto mx-lg-0 mb-3">
-                        SeniorCare <span>E-Services</span> System.
-                    </h1>
-                    <p class="landing-lead mx-auto mx-lg-0 mb-4">
-                        Mag-register, alamin ang mga serbisyo, at makipag-ugnayan sa OSCA sa iisang ligtas at madaling gamiting portal.
-                    </p>
-                    <div class="d-flex flex-wrap justify-content-center justify-content-lg-start gap-2">
-                        <a href="{{ route('senior.register') }}" class="landing-primary">
-                            <i class="bi bi-person-plus-fill" aria-hidden="true"></i> Register Now
-                        </a>
-                        <a href="{{ route('login.choice') }}" class="landing-secondary">
-                            <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Log In
-                        </a>
-                        <a href="#landing-chat" class="landing-secondary">
-                            <i class="bi bi-chat-dots" aria-hidden="true"></i> Ask a Question
-                        </a>
-                    </div>
-                    <div class="landing-trust justify-content-center justify-content-lg-start">
-                        <span><i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i> Official OSCA Portal</span>
-                        <span><i class="bi bi-lock-fill me-1" aria-hidden="true"></i> Data Privacy Protected</span>
-                    </div>
+<div class="lp">
+    <section id="top" class="lp-hero">
+        <div class="lp-hero-ring" aria-hidden="true"></div>
+        <div class="lp-wrap lp-hero-inner">
+            <div class="lp-hero-text">
+                <span class="lp-badge"><i class="bi bi-shield" style="color:#7a5c1c" aria-hidden="true"></i>OSCA BANSUD · BANSUD, ORIENTAL MINDORO</span>
+                <h1>SeniorCare <span>E-Services</span> System.</h1>
+                <p class="lp-lead">Mag-register, alamin ang mga serbisyo, at makipag-ugnayan sa OSCA sa iisang ligtas at madaling gamiting portal.</p>
+                <div class="lp-actions">
+                    <a href="{{ route('senior.register') }}" class="lp-btn is-primary"><i class="bi bi-person-plus" aria-hidden="true"></i>Register Now</a>
+                    <a href="{{ route('login.choice') }}" class="lp-btn">Log In</a>
+                    <a href="#assist" class="lp-btn">Ask a Question</a>
                 </div>
+                <div class="lp-rule"></div>
+                <div class="lp-trust">
+                    <span><i class="bi bi-check-circle" aria-hidden="true"></i>Official OSCA Portal</span>
+                    <span><i class="bi bi-lock" aria-hidden="true"></i>Data Privacy Protected</span>
+                </div>
+            </div>
+            <div class="lp-photo">
+                <img src="{{ asset('assets/img/osca_office.jpg') }}" alt="Bansud Municipal Hall with the Philippine flag">
+                <div class="lp-photo-card">
+                    <span class="lp-pin" aria-hidden="true"><i class="bi bi-geo-alt"></i></span>
+                    <span><strong>OSCA Bansud Office</strong><small>Poblacion, Bansud, Oriental Mindoro</small></span>
+                </div>
+            </div>
+        </div>
+    </section>
 
-                <div class="col-lg-5">
-                    <div class="landing-visual">
-                        <img src="{{ asset('assets/img/osca_office.jpg') }}" alt="Opisina ng OSCA sa Bansud, Oriental Mindoro">
-                        <div class="landing-visual-caption">
-                            <span class="landing-icon" aria-hidden="true"><i class="bi bi-geo-alt-fill"></i></span>
-                            <div>
-                                <strong>OSCA Bansud Office</strong>
-                                <small>Poblacion, Bansud, Oriental Mindoro</small>
+    <section id="services" class="lp-wrap lp-section">
+        <div class="lp-section-head">
+            <div>
+                <span class="lp-kicker">Services</span>
+                <h2 class="lp-h2">Everything OSCA offers, in one trusted place.</h2>
+            </div>
+            <p>Designed for seniors, their families, and the staff who serve them across every barangay.</p>
+        </div>
+        <div class="lp-grid">
+            @foreach($landingFeatures as [$num, $title, $text])
+                <div class="lp-card">
+                    <span class="lp-card-num">{{ $num }}</span>
+                    <h3>{{ $title }}</h3>
+                    <p>{{ $text }}</p>
+                </div>
+            @endforeach
+        </div>
+
+        @if($landingClasses->isNotEmpty())
+            <div class="lp-services">
+                <div class="lp-services-title">
+                    <h3>Services you can apply for</h3>
+                    <a href="{{ url('services') }}" class="lp-link">See all services and requirements <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                </div>
+                <div class="lp-grid">
+                    @foreach($landingClasses as $class)
+                        <div class="lp-card lp-class">
+                            <div class="lp-class-head">
+                                <span class="lp-class-icon" aria-hidden="true"><i class="bi {{ $class['icon'] }}"></i></span>
+                                <h3>{{ $class['name'] }}</h3>
                             </div>
+                            @if($class['description'])<p>{{ $class['description'] }}</p>@endif
+                            <ul>
+                                @foreach($class['services']->take(5) as $serviceTitle)<li>{{ $serviceTitle }}</li>@endforeach
+                            </ul>
+                            @if($class['services']->count() > 5)<small class="text-muted">and {{ $class['services']->count() - 5 }} more</small>@endif
                         </div>
-                    </div>
+                    @endforeach
                 </div>
+            </div>
+        @endif
+    </section>
+
+    <section id="how" class="lp-how">
+        <div class="lp-wrap lp-how-inner">
+            <div class="lp-center">
+                <span class="lp-kicker">How it works</span>
+                <h2 class="lp-h2">Three simple steps</h2>
+            </div>
+            <div class="lp-steps">
+                @foreach($landingSteps as [$num, $title, $text])
+                    <div class="lp-step">
+                        <span class="lp-step-num">{{ $num }}</span>
+                        <h3>{{ $title }}</h3>
+                        <p>{{ $text }}</p>
+                    </div>
+                @endforeach
             </div>
         </div>
     </section>
 
-    <section class="landing-benefits">
-        <div class="container">
-            <div class="row g-3">
-                <div class="col-md-4">
-                    <div class="d-flex align-items-center gap-3 h-100">
-                        <span class="landing-icon mb-0" aria-hidden="true"><i class="bi bi-card-checklist"></i></span>
-                        <div>
-                            <div class="fw-bold fs-6">Online Registration</div>
-                            <small class="text-secondary">Simulan ang aplikasyon kahit saan.</small>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="d-flex align-items-center gap-3 h-100">
-                        <span class="landing-icon mb-0" aria-hidden="true"><i class="bi bi-heart-pulse"></i></span>
-                        <div>
-                            <div class="fw-bold fs-6">Services &amp; Benefits</div>
-                            <small class="text-secondary">Tingnan ang mga programang para sa senior.</small>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="d-flex align-items-center gap-3 h-100">
-                        <span class="landing-icon mb-0" aria-hidden="true"><i class="bi bi-chat-square-text"></i></span>
-                        <div>
-                            <div class="fw-bold fs-6">Quick Help</div>
-                            <small class="text-secondary">Magtanong sa OSCA chatbot sa ibaba.</small>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <section id="landing-services" class="py-5">
-        <div class="container">
-            <div class="landing-section-heading">
-                <div class="landing-section-label">OSCA ONLINE SERVICES</div>
-                <h2 class="landing-section-title">How can we help you?</h2>
-                <p class="landing-section-copy">Piliin ang susunod na hakbang. Para sa personal na impormasyon o aplikasyon, mag-log in muna sa iyong account.</p>
-            </div>
-            <div class="row g-3">
-                <div class="col-md-4">
-                    <article class="landing-service-card">
-                        <span class="landing-service-step" aria-hidden="true">01</span>
-                        <span class="landing-icon" aria-hidden="true"><i class="bi bi-person-vcard"></i></span>
-                        <h3>Senior Citizen Registration</h3>
-                        <p>Isumite ang iyong detalye at sundin ang mga hakbang para sa OSCA interview.</p>
-                        <a class="landing-service-link" href="{{ route('senior.register') }}">Start Registration <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-                    </article>
-                </div>
-                <div class="col-md-4">
-                    <article class="landing-service-card">
-                        <span class="landing-service-step" aria-hidden="true">02</span>
-                        <span class="landing-icon" aria-hidden="true"><i class="bi bi-grid"></i></span>
-                        <h3>OSCA Services</h3>
-                        <p>Alamin ang mga programa, serbisyo, at impormasyong inilaan para sa mga senior citizen.</p>
-                        <a class="landing-service-link" href="{{ url('services') }}">Explore Services <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-                    </article>
-                </div>
-                <div class="col-md-4">
-                    <article class="landing-service-card">
-                        <span class="landing-service-step" aria-hidden="true">03</span>
-                        <span class="landing-icon" aria-hidden="true"><i class="bi bi-person-lock"></i></span>
-                        <h3>Account &amp; Applications</h3>
-                        <p>I-access ang iyong profile, application status, at mga feature para sa senior.</p>
-                        <a class="landing-service-link" href="{{ route('login.choice') }}">Go to Login <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-                    </article>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    {{-- Photos of past events: a small "Events" heading and a carousel (partials/event_carousel). --}}
     @if(isset($eventHistory) && $eventHistory->isNotEmpty())
-        <section class="landing-events-section py-4 bg-white border-top border-bottom" aria-label="Events">
-            <div class="container">
-                @include('partials.event_carousel', ['events' => $eventHistory])
-            </div>
+        <section class="lp-wrap lp-events" aria-label="Events">
+            @include('partials.event_carousel', ['events' => $eventHistory])
         </section>
     @endif
 
-    <section class="landing-purpose-section py-5">
-        <div class="container">
-            <div class="landing-section-heading center">
-                <div class="landing-section-label">OUR PURPOSE</div>
-                <h2 class="landing-section-title">Dignified Service. Compassionate Care.</h2>
+    <section id="assist" class="lp-wrap lp-section">
+        <div class="lp-assist">
+            <div class="lp-assist-text">
+                <span class="lp-kicker">SeniorCare Assistant</span>
+                <h2>Questions? Ask anytime — in English or Tagalog.</h2>
+                <p>Our chatbot shows the requirements of each service and the status of your own requests, straight from the system.</p>
+                <a href="#landingChatInput">Start a conversation</a>
             </div>
-            <div class="row g-3">
-                <div class="col-lg-6">
-                    <article class="landing-value-card">
-                        <span class="landing-icon" aria-hidden="true"><i class="bi bi-eye"></i></span>
-                        <span class="landing-value-kicker">01 / Our Vision</span>
-                        <h3>Vision</h3>
-                        <p class="mb-0">Isang samahan ng nakatatandang mamamayan na nagkakaisa, may dangal, paggalang, pagmamahal, paglilingkod, pangangalaga at pagmamalasakit sa kapwa.</p>
-                    </article>
+            <div class="lp-chat" aria-label="OSCA chatbot">
+                <div class="lp-chat-log" id="landingChatMessages" aria-live="polite" aria-atomic="false">
+                    <div class="landing-chat-message">Magandang araw po! Maaari kitang gabayan sa registration, requirements, at mga serbisyo ng OSCA. Ano ang maitutulong ko?</div>
                 </div>
-                <div class="col-lg-6">
-                    <article class="landing-value-card gold">
-                        <span class="landing-icon" aria-hidden="true"><i class="bi bi-compass"></i></span>
-                        <span class="landing-value-kicker">02 / Our Mission</span>
-                        <h3>Mission</h3>
-                        <p class="mb-0">Mabigyan ng tamang pagkalinga at gabayan ang mga nakatatanda upang mapahalagahan ang kanilang karapatan at mga biyayang dapat nilang tamasahin mula sa pamahalaan.</p>
-                    </article>
+                <div class="lp-chips" aria-label="Common questions">
+                    <button type="button" class="landing-chat-question" data-question="How do I register?">How do I register?</button>
+                    <button type="button" class="landing-chat-question" data-guide="requirements">Service requirements</button>
+                    <button type="button" class="landing-chat-question" data-guide="status">My request status</button>
+                    <button type="button" class="landing-chat-question" data-guide="archived">Archived account</button>
                 </div>
+                <label for="landingChatInput">Type your question</label>
+                <form id="landingChatForm">
+                    <input id="landingChatInput" type="text" maxlength="500" placeholder="e.g. Kailan ang next payout?" required>
+                    <button type="submit">Send</button>
+                </form>
             </div>
         </div>
     </section>
 
-    <section id="landing-chat" class="landing-chat-section py-5">
-        <div class="container">
-            <div class="row align-items-center justify-content-center g-4">
-                <div class="col-lg-4 landing-chat-intro">
-                    <div class="landing-section-label">OSCA ASSISTANT</div>
-                    <h2 class="landing-section-title">Need help? Ask our assistant.</h2>
-                    <p class="landing-section-copy mx-0 mb-3">Magtanong tungkol sa registration, requirements, serbisyo, o account. Para sa sensitibong impormasyon gaya ng application status, mag-log in sa iyong account.</p>
-                    <a href="{{ route('login.choice') }}" class="landing-service-link fs-6">Log In for Account Details <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-                </div>
-                <div class="col-lg-7">
-                    <div class="landing-chat-shell" aria-label="OSCA chatbot">
-                        <div class="landing-chat-header">
-                            <span class="landing-chat-avatar"><i class="bi bi-robot" aria-hidden="true"></i></span>
-                            <div>
-                                <div class="fw-bold fs-6">OSCA SeniorCare Assistant</div>
-                                <div class="landing-chat-status"><i class="bi bi-circle-fill text-success me-1" style="font-size:.5rem;" aria-hidden="true"></i> Automated general help</div>
-                            </div>
-                        </div>
-                        <div class="landing-chat-body" id="landingChatMessages" aria-live="polite" aria-atomic="false">
-                            <div class="landing-chat-message">Kumusta! Maaari kitang gabayan sa registration, requirements, at mga serbisyo ng OSCA. Ano ang maitutulong ko?</div>
-                        </div>
-                        <div class="landing-chat-questions" aria-label="Common questions">
-                            <button type="button" class="landing-chat-question" data-question="How do I register?">How do I register?</button>
-                            <button type="button" class="landing-chat-question" data-question="What are the requirements?">Requirements</button>
-                            <button type="button" class="landing-chat-question" data-question="What services are available?">Available Services</button>
-                            <button type="button" class="landing-chat-question" data-question="How do I check my application status?">Application Status</button>
-                        </div>
-                        <form id="landingChatForm" class="landing-chat-form">
-                            <input id="landingChatInput" class="form-control" type="text" maxlength="500" placeholder="Type your question..." aria-label="Type your question" required>
-                            <button class="px-3" type="submit"><i class="bi bi-send me-1" aria-hidden="true"></i> Send</button>
-                        </form>
-                    </div>
-                </div>
-            </div>
+    <section class="lp-closing">
+        <span class="lp-line"></span>
+        <h2 class="lp-h2">Serving the seniors of Bansud with respect.</h2>
+        <p>Visit the OSCA office or register online to get started. Family members may assist with the application.</p>
+        <div class="lp-actions justify-content-center">
+            <a href="{{ route('senior.register') }}" class="lp-pill is-solid">Register online</a>
+            <a href="#contact" class="lp-pill">Visit the office</a>
         </div>
     </section>
 </div>
 
+<link rel="stylesheet" href="{{ asset('assets/css/osca-guide.css') }}?v=1">
+<script src="{{ asset('assets/js/osca-guide.js') }}?v=1"></script>
 <script>
     (() => {
         const form = document.getElementById('landingChatForm');
@@ -1079,7 +337,7 @@
                 const anchor = document.createElement('a');
                 anchor.href = link.url;
                 anchor.className = 'd-inline-flex align-items-center gap-1 mt-2 fw-bold text-decoration-underline';
-                anchor.style.color = 'var(--landing-green-dark)';
+                
                 anchor.innerHTML = `${link.label} <i class="bi bi-arrow-right-short" aria-hidden="true"></i>`;
                 bubble.appendChild(anchor);
             }
@@ -1131,6 +389,30 @@
             }, 500);
         }
 
+        // Guided answers from the system's own data: service requirements, my request status, archived account.
+        const guide = window.OscaGuide ? window.OscaGuide({
+            log: messagesContainer,
+            bubble: who => {
+                const el = document.createElement('div');
+                el.className = 'landing-chat-message' + (who === 'user' ? ' user' : '');
+                return { el: el, body: el };
+            },
+            urls: {
+                services: @json(route('assistant.services', [], false)),
+                service: @json(route('assistant.service', ['slug' => '__ID__'], false)),
+                requests: @json(route('assistant.requests', [], false)),
+                request: @json(route('assistant.request', ['id' => 0], false)).replace(/0$/, '__ID__'),
+                login: @json(route('senior.login.form', [], false)),
+                myApplications: @json(route('senior.my_applications', [], false)),
+                servicesPage: @json(url('/services')),
+            },
+        }) : null;
+        function runGuide(flow) {
+            if (!guide || !guide[flow]) return false;
+            guide[flow]();
+            return true;
+        }
+
         // Form Submit Handler
         form.addEventListener('submit', event => {
             event.preventDefault();
@@ -1139,15 +421,19 @@
 
             addMessage(question, true);
             input.value = '';
+            const asked = question.toLowerCase();
+            if (/(requirement|kailangan|dokumento|document|dalhin)/.test(asked) && runGuide('requirements')) return;
+            if (/(status|my request|application|pending|nasaan)/.test(asked) && runGuide('status')) return;
+            if (/(archive|na-archive|hindi makapasok|ticket)/.test(asked) && runGuide('archived')) return;
             answerQuestion(question);
         });
 
         // Quick Question Chip Click Handlers
         document.querySelectorAll('.landing-chat-question').forEach(button => {
             button.addEventListener('click', () => {
-                const question = button.dataset.question || button.textContent.trim();
-                addMessage(question, true);
-                answerQuestion(question);
+                addMessage(button.textContent.trim(), true);
+                if (button.dataset.guide && runGuide(button.dataset.guide)) return;
+                answerQuestion(button.dataset.question || button.textContent.trim());
             });
         });
     })();

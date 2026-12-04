@@ -428,7 +428,31 @@ public function seniorChatReply(Request $request, $id)
 
         $progress = $this->seniorProgress($senior);
 
+        // Home page (new look): two latest notices, what the senior received, and the next date for them.
+        $latestAnnouncements = $this->seniorAnnouncementsQuery()->orderByDesc('date')->orderByDesc('id')->take(2)->get();
+        $receivedAid = rescue(fn () => DB::table('allowances')
+            ->leftJoin('allowance_releases', 'allowance_releases.id', '=', 'allowances.allowance_release_id')
+            ->where('allowances.senior_id', $senior_id)
+            ->where('allowances.status', 'Claimed')
+            ->orderByDesc('allowances.claimed_at')
+            ->take(5)
+            ->get(['allowance_releases.title as release_title', 'allowances.assistance_type', 'allowances.amount', 'allowances.claimed_at', 'allowances.date_released', 'allowances.remarks'])
+            ->map(fn ($row) => [
+                'type' => $row->release_title ?: ($row->assistance_type ?: 'Allowance'),
+                'date' => $row->claimed_at ?: $row->date_released,
+                'note' => $row->amount ? '₱' . number_format((float) $row->amount, 2) : ($row->remarks ?: '—'),
+            ])
+            ->concat(DB::table('service_applications')->where('senior_id', $senior_id)->where('step_status', 'Claimed')
+                ->orderByDesc('updated_at')->take(5)->get(['service_name', 'updated_at'])
+                ->map(fn ($row) => ['type' => $row->service_name, 'date' => $row->updated_at, 'note' => 'Claimed']))
+            ->sortByDesc('date')->take(5)->values(), collect(), false);
+        $nextSchedule = rescue(fn () => \App\Services\CalendarFeed::forSenior($senior, today(), today()->addDays(90))
+            ->reject(fn ($item) => $item['type'] === 'birthday')
+            ->sortBy(fn ($item) => $item['date'] . ' ' . ($item['time'] ?? ''))
+            ->first(), null, false);
+
         return view('senior.dashboard', compact(
+            'latestAnnouncements', 'receivedAid', 'nextSchedule',
             'progress',
             'senior','barangay','full_name','barangay_name',
             'total_services','total_applications','total_announcements','latest_ann',

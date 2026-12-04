@@ -334,6 +334,28 @@
                                 <small class="text-muted">Added at the end of every email/message to seniors so they can open SeniorCare.</small>
                             </div>
                             <hr class="my-4">
+                            <h6 class="fw-bold mb-2"><i class="bi bi-building me-1"></i> OSCA Office Details</h6>
+                            <p class="small text-muted mb-3">Shown to the public on the home page (footer and help).</p>
+                            <div class="row g-2 mb-3">
+                                <div class="col-12">
+                                    <label class="small fw-bold text-muted d-block mb-1" for="officeAddress">Office address</label>
+                                    <input type="text" id="officeAddress" name="office_address" value="{{ old('office_address', $settings['office_address']) }}" class="form-control" maxlength="200">
+                                </div>
+                                <div class="col-12">
+                                    <label class="small fw-bold text-muted d-block mb-1" for="officeHours">Office hours</label>
+                                    <input type="text" id="officeHours" name="office_hours" value="{{ old('office_hours', $settings['office_hours']) }}" class="form-control" maxlength="150" placeholder="Monday to Friday, 8:00 AM – 5:00 PM">
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="small fw-bold text-muted d-block mb-1" for="officePhone">Phone number</label>
+                                    <input type="text" id="officePhone" name="office_phone" value="{{ old('office_phone', $settings['office_phone']) }}" class="form-control" maxlength="60" placeholder="e.g. (043) 123 4567">
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="small fw-bold text-muted d-block mb-1" for="officeEmail">Email</label>
+                                    <input type="email" id="officeEmail" name="office_email" value="{{ old('office_email', $settings['office_email']) }}" class="form-control @error('office_email') is-invalid @enderror" maxlength="150">
+                                    @error('office_email')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
+                            </div>
+                            <hr class="my-4">
                             <h6 class="fw-bold mb-2"><i class="bi bi-cone-striped me-1"></i> Maintenance Mode</h6>
                             <p class="small text-muted mb-3">When ON, other users see the maintenance page; only the System Admin has access.</p>
                             <input type="hidden" name="maintenance_mode" value="0">

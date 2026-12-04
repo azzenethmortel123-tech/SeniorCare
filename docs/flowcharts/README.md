@@ -1,53 +1,31 @@
-# OSCA SeniorCare flowcharts
+# SeniorCare flowcharts
 
-One Mermaid flowchart per role, plus an overview of how the roles connect.
+The flowcharts follow the format of `FINAL FLOW_SENIORCARE.drawio`: black and white, process boxes, decisions, input/display shapes, lettered off-page connectors, and X end points. They cover the final roles only.
 
-| File | Role |
-|---|---|
-| `00-overview.mmd` | All roles: registration, services, quarterly pension, records, help desk |
-| `01-senior.mmd` | Senior citizen (public site and senior portal) |
-| `02-barangay-admin.mmd` | Barangay Admin |
-| `03-encoder.mmd` | Encoder |
-| `04-head-admin.mmd` | OSCA Head Admin |
-| `05-staff.mmd` | Staff |
-| `06-federation-president.mmd` | Federation President |
-| `07-mswdo-president.mmd` | MSWDO President |
-| `08-lgu-admin.mmd` | LGU Roster Officer |
-| `09-treasurer.mmd` | Treasurer's Office |
-| `10-support-agent.mmd` | Support Agent |
-| `11-system-admin.mmd` | System Admin |
+| File | Page | Connector |
+|---|---|---|
+| `00-main-flow.drawio` | Main flow: landing page, chatbot, login, registration | start |
+| `A-senior.drawio` | Senior portal | A |
+| `B-head-admin.drawio` | OSCA Head | B |
+| `C-barangay-admin.drawio` | Barangay Admin | C |
+| `D-encoder.drawio` | Encoder | D |
+| `E-federation-president.drawio` | Federation President | E |
+| `F-system-admin.drawio` | System Admin | F |
+| `ALL-PAGES.drawio` | Every page above in one file | |
 
-Each chart comes in two forms: `.drawio` (open and edit in draw.io) and `.mmd` (Mermaid code).
+Connector **N** is the SeniorCare Assistant (chatbot) flow, shown on the senior page.
 
-## Paste into draw.io (no upload)
+## Open in draw.io
 
-`ALL-ROLES.drawio` holds every chart, one page per role. It is plain text (XML) you can paste:
+1. Go to https://app.diagrams.net (or use the draw.io desktop app).
+2. Choose **File > Open from > Device** and pick a `.drawio` file. You can also drag the file onto the page.
+3. Press **Ctrl+Shift+H** to fit the whole chart on screen.
+4. To export, choose **File > Export as > PNG** (or PDF). Set Zoom to 200% for a sharp image.
 
-1. Open `ALL-ROLES.drawio` as text (VS Code: right-click > Open With > Text Editor), Ctrl+A, Ctrl+C.
-2. Open https://app.diagrams.net > Create New Diagram > Blank Diagram > Create.
-3. Menu **Extras > Edit Diagram**.
-4. In the box: Ctrl+A, then Ctrl+V (paste), then **OK**.
-5. The pages appear at the bottom (00 Overview to 11 System Admin), already arranged.
+## Paste instead of uploading
 
-One role only: do the same with that role's `.drawio` file.
+1. Open the `.drawio` file as text. In VS Code: right-click the file, then **Open With > Text Editor**. Press Ctrl+A, then Ctrl+C.
+2. In draw.io, choose **Create New Diagram > Blank Diagram**, then **Extras > Edit Diagram**.
+3. Press Ctrl+A, then Ctrl+V, then **OK**.
 
-## draw.io (already arranged, editable)
-
-1. Open https://app.diagrams.net in the browser (or the draw.io desktop app).
-2. If asked where to save, choose **Device** (or Decide later).
-3. **File > Open from > Device**, pick a `.drawio` file from this folder. Or drag the file onto the draw.io page.
-4. The chart opens already arranged. Press **Ctrl+Shift+H** (View > Fit) to see the whole chart.
-5. Export: **File > Export as > PNG** (or PDF/SVG). Tick **Transparent background** off, set **Zoom 200%** for a sharp image, then Export.
-6. To put several roles in one file, one role per page: click **+** at the bottom (new page), then **File > Import from > Device** and pick the next `.drawio`.
-
-Arrows follow the same route as the Mermaid layout, so nothing needs to be moved.
-The dashboard of each admin role branches into its sidebar menu groups (green boxes), then the pages.
-
-## How to view or export the Mermaid code
-
-- **mermaid.live**: open https://mermaid.live, paste the content of a `.mmd` file, then export PNG, SVG or PDF.
-- **draw.io / diagrams.net**: Arrange > Insert > Advanced > Mermaid, paste the code.
-- **VS Code**: install a Mermaid preview extension and open the `.mmd` file.
-- **Word / Docs**: export PNG or SVG from mermaid.live and insert it.
-
-Shapes: dark green pill = start/end, white box = step or page, light green bold box = menu group, gold diamond = decision, hexagon = the Need help button.
+The ERD is in `../erd/` and the DFD is in `../dfd/`.

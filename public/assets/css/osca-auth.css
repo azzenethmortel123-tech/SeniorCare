@@ -1,0 +1,78 @@
+/* Auth pages (login choice, admin login, senior login, password pages): cream card over the Municipal Hall photo. */
+:root { --cream: #f7f1e3; --card: #fffdf7; --green: #183324; --gold: #c9a24a; --gold-text: #7a5c1c; --line: #e8dec4; --ink: #1e2b22; --muted: #55604f; --serif: 'Cormorant Garamond', Georgia, serif; }
+* { box-sizing: border-box; }
+body {
+    display: flex; min-height: 100vh; margin: 0; align-items: center; justify-content: center; padding: 24px 16px;
+    background: linear-gradient(rgba(18, 39, 27, .55), rgba(18, 39, 27, .55)), #183324 url('../img/osca_office.jpg') center / cover fixed;
+    color: var(--ink); font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+.lc-card { width: min(560px, 100%); padding: 40px; border: 1px solid var(--line); border-radius: 32px; background: var(--cream); box-shadow: 0 40px 80px -40px rgba(0, 0, 0, .55); }
+.lc-top { display: flex; gap: 16px; align-items: center; justify-content: space-between; padding-bottom: 24px; border-bottom: 1px solid #e2d6b8; }
+.lc-brand { display: flex; gap: 14px; align-items: center; color: inherit; text-decoration: none; }
+.lc-mark { display: grid; flex: none; width: 56px; height: 56px; place-items: center; overflow: hidden; border: 2px solid var(--gold); border-radius: 14px; background: var(--card); }
+.lc-mark img { width: 100%; height: 100%; object-fit: contain; }
+.lc-eyebrow { display: block; color: var(--gold-text); font-size: 12px; font-weight: 600; letter-spacing: 3px; }
+.lc-name { display: block; color: var(--green); font-family: var(--serif); font-size: 30px; font-weight: 600; line-height: 1.1; }
+.lc-home { color: var(--gold-text); font-size: 15px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.lc-home:hover { color: var(--green); }
+.lc-kicker { display: block; margin-top: 28px; color: var(--gold-text); font-size: 12px; font-weight: 600; letter-spacing: 4px; }
+h1 { margin: 10px 0 6px; color: var(--green); font-family: var(--serif); font-size: clamp(2.4rem, 1.8rem + 2.4vw, 3.4rem); font-weight: 600; line-height: 1; }
+.lc-intro { margin: 0 0 22px; color: var(--muted); font-size: 16px; }
+.lc-option { display: flex; gap: 20px; align-items: center; margin-bottom: 16px; padding: 22px 24px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); color: inherit; text-decoration: none; transition: transform .15s ease, box-shadow .15s ease; }
+.lc-option:hover { box-shadow: 0 16px 34px -22px rgba(24, 51, 36, .6); color: inherit; transform: translateY(-2px); }
+.lc-option:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.lc-icon { display: grid; flex: none; width: 56px; height: 56px; place-items: center; border-radius: 14px; background: var(--green); color: var(--gold); font-size: 24px; }
+.lc-option h2 { margin: 0 0 4px; color: var(--green); font-family: var(--serif); font-size: 26px; font-weight: 600; }
+.lc-option p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.45; }
+.lc-arrow { margin-left: auto; color: var(--green); font-size: 22px; }
+.lc-option.is-dark { border-color: var(--green); background: var(--green); }
+.lc-option.is-dark h2 { color: var(--cream); }
+.lc-option.is-dark p { color: #d9d2be; }
+.lc-option.is-dark .lc-icon { background: var(--gold); color: var(--green); }
+.lc-option.is-dark .lc-arrow { color: var(--gold); }
+.lc-register { margin: 8px 0 0; color: #3a463c; font-size: 16px; text-align: center; }
+.lc-register a { color: var(--gold-text); font-weight: 600; text-underline-offset: 4px; }
+.lc-note { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: center; margin-top: 18px; color: var(--muted); font-size: 14px; }
+.lc-note span { display: inline-flex; gap: 6px; align-items: center; }
+@media (max-width: 520px) {
+    .lc-card { padding: 26px 20px; border-radius: 24px; }
+    .lc-name { font-size: 24px; }
+    .lc-mark { width: 46px; height: 46px; }
+    .lc-option { gap: 14px; padding: 18px 16px; }
+    .lc-icon { width: 46px; height: 46px; font-size: 20px; }
+    .lc-option h2 { font-size: 22px; }
+}
+    
+/* Forms on the auth pages */
+.au-field { margin-bottom: 18px; }
+.au-field label { display: block; margin-bottom: 8px; color: var(--ink); font-size: 15px; font-weight: 500; }
+.au-input { display: flex; align-items: center; border: 1px solid #d8cba9; border-radius: 14px; background: var(--card); transition: border-color .15s, box-shadow .15s; }
+.au-input:focus-within { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201, 162, 74, .25); }
+.au-input > i { padding-left: 16px; color: var(--gold-text); font-size: 18px; }
+.au-input input, .au-field textarea { flex: 1; min-width: 0; padding: 15px 14px; border: 0; border-radius: 14px; background: transparent; color: var(--ink); font: inherit; font-size: 16px; outline: 0; }
+.au-field textarea { width: 100%; border: 1px solid #d8cba9; background: var(--card); }
+.au-eye { margin-right: 8px; padding: 8px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-size: 18px; cursor: pointer; }
+.au-eye:hover { background: #efe6d0; color: var(--green); }
+.au-btn { display: inline-flex; width: 100%; gap: 10px; align-items: center; justify-content: center; padding: 16px 24px; border: 0; border-radius: 999px; background: var(--green); color: var(--cream); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; text-decoration: none; }
+.au-btn:hover { background: #12271b; color: var(--cream); }
+.au-btn i { color: var(--gold); }
+.au-btn.is-light { border: 1px solid var(--green); background: transparent; color: var(--green); }
+.au-btn.is-light i { color: var(--green); }
+.au-alert { display: flex; gap: 10px; margin-bottom: 18px; padding: 14px 16px; border: 1px solid #f0c9c4; border-radius: 14px; background: #fdf1ef; color: #8a2c1f; font-size: 15px; line-height: 1.45; }
+.au-alert.is-ok { border-color: #cfe0c8; background: #eef5ea; color: #1f4d33; }
+.au-alert a { color: inherit; font-weight: 600; }
+.au-links { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: space-between; margin-top: 18px; font-size: 15px; }
+.au-links a, .au-linkbtn { padding: 0; border: 0; background: none; color: var(--gold-text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.au-links a:hover, .au-linkbtn:hover { color: var(--green); }
+.au-divider { display: flex; gap: 12px; align-items: center; margin: 22px 0 16px; color: var(--muted); font-size: 13px; }
+.au-divider::before, .au-divider::after { content: ''; flex: 1; height: 1px; background: #e2d6b8; }
+.au-dialog { width: min(460px, calc(100vw - 32px)); padding: 26px; border: 1px solid var(--line); border-radius: 24px; background: var(--cream); color: var(--ink); box-shadow: 0 30px 70px -30px rgba(0, 0, 0, .6); }
+.au-dialog::backdrop { background: rgba(18, 39, 27, .6); }
+.au-dialog h3 { margin: 0; color: var(--green); font-family: var(--serif); font-size: 26px; font-weight: 600; }
+.au-dialog-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.au-close { width: 38px; height: 38px; border: 0; border-radius: 50%; background: #efe6d0; color: var(--green); font-size: 1.3rem; }
+.au-row { display: flex; gap: 10px; justify-content: flex-end; }
+.au-row .au-btn { width: auto; padding: 12px 20px; font-size: 15px; }
+
+/* Cormorant uses old-style figures by default (1 looks like I, 0 like O); use normal numbers everywhere. */
+html { font-variant-numeric: lining-nums; }

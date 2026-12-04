@@ -711,6 +711,10 @@ class SystemAdminController extends Controller
             'public_site_url'     => SystemSettingsService::get('public_site_url'),
             'maintenance_mode'    => SystemSettingsService::get('maintenance_mode'),
             'maintenance_message' => SystemSettingsService::get('maintenance_message'),
+            'office_address'      => SystemSettingsService::get('office_address'),
+            'office_hours'        => SystemSettingsService::get('office_hours'),
+            'office_phone'        => SystemSettingsService::get('office_phone'),
+            'office_email'        => SystemSettingsService::get('office_email'),
             'smtp_enabled'        => SystemSettingsService::get('smtp_enabled', '0'),
             'smtp_host'           => SystemSettingsService::get('smtp_host', ''),
             'smtp_port'           => SystemSettingsService::get('smtp_port', '587'),
@@ -766,7 +770,16 @@ class SystemAdminController extends Controller
             'public_site_url'     => ['nullable', 'string', 'max:150', 'regex:/^(https?:\/\/)?[a-z0-9.-]+\.[a-z]{2,}(\/\S*)?$/i'],
             'maintenance_mode'    => 'required|in:0,1',
             'maintenance_message' => 'nullable|string|max:500',
+            'office_address'      => 'nullable|string|max:200',
+            'office_hours'        => 'nullable|string|max:150',
+            'office_phone'        => 'nullable|string|max:60',
+            'office_email'        => 'nullable|email|max:150',
         ]);
+        foreach (['office_address', 'office_hours', 'office_phone', 'office_email'] as $officeKey) {
+            if ($request->has($officeKey)) {
+                SystemSettingsService::set($officeKey, trim((string) $request->input($officeKey)));
+            }
+        }
 
         SystemSettingsService::set('site_name', trim($request->site_name));
         if ($request->has('public_site_url')) {

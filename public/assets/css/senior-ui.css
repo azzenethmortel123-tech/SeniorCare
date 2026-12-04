@@ -562,3 +562,6 @@ body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-s
 :is(h1, h2, h3, .sc-card-head h2, .sc-page-title, .sc-hello h2) { font-family: var(--sc-serif) !important; font-weight: 600 !important; letter-spacing: 0; }
 :is(.sc-card-head h2) { font-size: 1.35rem; }
 #seniorSidebar { background: #183324 !important; background-image: none !important; }
+
+/* Cormorant uses old-style figures by default (1 looks like I, 0 like O); use normal numbers everywhere. */
+html { font-variant-numeric: lining-nums; }

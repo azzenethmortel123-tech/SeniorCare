@@ -25,11 +25,7 @@ class EncoderController extends Controller
 
     public function dashboard()
     {
-        $dashboardSummary = app(\App\Services\SeniorDashboardSummary::class)->build(
-            includeHealthAlerts: true
-        );
-
-        return view('admin.encoder.dashboard', compact('dashboardSummary'));
+        return view('admin.encoder.dashboard');
     }
     public function seniorCitizenManagement()
     {

@@ -1812,3 +1812,9 @@ html body :is(.workspace-banner, .dashboard-header, .sa-topbar, .top-header) :is
 html body :is(.osca-todo, .osca-calendar, .osca-panel) :is(h2, h3, .h5, .h6) { font-family: var(--osca-serif) !important; font-weight: 600 !important; font-size: 1.35rem !important; }
 /* One deep green for every sidebar, like the design. */
 html body :is(.enc-sidebar, .sa-sidebar, #saSidebar, .fed-sidebar, .mswdo-sidebar, #sidebarPanel):not(.theme-staff) { background: #183324 !important; background-image: none !important; }
+
+/* Cormorant uses old-style figures by default (1 looks like I, 0 like O); use normal numbers everywhere. */
+html { font-variant-numeric: lining-nums; }
+
+/* Label on the dark "Total Seniors" tile stays readable. */
+html body .senior-dashboard-summary .senior-summary-banner--total .metric-label { color: #e9e1cc !important; opacity: 1 !important; }

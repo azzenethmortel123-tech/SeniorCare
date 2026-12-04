@@ -351,8 +351,8 @@
                     <i class="bi bi-list fs-5"></i>
                 </button>
                 <div class="dashboard-heading">
-                    <h1 class="fw-bold mb-0">Dashboard Overview</h1>
-                    <p>Office of Senior Citizens Affairs <span class="d-none d-sm-inline">| Bansud, Oriental Mindoro</span></p>
+                    <span class="dh-kicker">Magandang araw</span>
+                    <h1 class="fw-bold mb-0">Dashboard</h1>
                 </div>
             </div>
             <div class="dashboard-header-actions">
@@ -370,36 +370,8 @@
         </header>
 
         <div class="dashboard-container">
-            @include('partials.admin_todo')
+            @include('admin.head.partials.dashboard_overview', ['head' => \App\Services\HeadDashboardData::build()])
             @include('partials.calendar', ['calendarFor' => 'admin'])
-            @include('partials.senior_dashboard_summary')
-            <section class="table-card mt-4">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <div>
-                        <h2 class="h6 fw-bold mb-1">Recent Registration Activities</h2>
-                        <p class="small text-muted mb-0">Barangay approval and rejection decisions with remarks.</p>
-                    </div>
-                    <a href="{{ route('admin.head.senior_id_issuance') }}" class="btn btn-sm btn-outline-success">ID Issuance Queue</a>
-                </div>
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead><tr><th>Date</th><th>Senior</th><th>Barangay</th><th>Decision</th><th>Remarks</th></tr></thead>
-                        <tbody>
-                            @forelse($recentRegistrationActivities as $activity)
-                                <tr>
-                                    <td>{{ $activity->created_at ? \Carbon\Carbon::parse($activity->created_at)->format('M d, Y g:i A') : '—' }}</td>
-                                    <td class="fw-semibold">{{ $activity->last_name }}, {{ $activity->first_name }} {{ $activity->middle_name }}</td>
-                                    <td>{{ $activity->barangay_name ?? '—' }}</td>
-                                    <td><span class="badge {{ $activity->new_status === 'Approved' ? 'bg-success' : 'bg-danger' }}">{{ $activity->new_status }}</span></td>
-                                    <td>{{ $activity->reason ?: '—' }}</td>
-                                </tr>
-                            @empty
-                                <tr><td colspan="5" class="text-center text-muted py-4">No registration decisions recorded yet.</td></tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </section>
         </div>
     </main>
 </div>

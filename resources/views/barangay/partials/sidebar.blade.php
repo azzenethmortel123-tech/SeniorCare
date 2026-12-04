@@ -1,6 +1,6 @@
 {{-- Pages that do not use layouts.barangay (e.g. OSCA ID Notifications) get the shared theme here. --}}
 @if(!View::hasSection('content'))
-<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261210">
+<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261212">
 @endif
 <aside class="enc-sidebar theme-barangay" id="sidebarPanel">
     <div class="enc-logo-area" style="background: linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.02) 100%);">

@@ -602,5 +602,9 @@
     "You availed it": "Na-avail mo na",
     "time(s)": "beses",
     "last": "huli",
-    "Take a picture of the ID with the camera. It is checked right away.": "Kunan ng larawan ang ID gamit ang camera. Susuriin ito agad."
+    "Take a picture of the ID with the camera. It is checked right away.": "Kunan ng larawan ang ID gamit ang camera. Susuriin ito agad.",
+    "My request status": "Status ng aking request",
+    "Service requirements": "Requirements ng service",
+    "What else can I help you with?": "Ano pa ang maitutulong ko?",
+    "Hello! Pick a topic below. I can show the requirements of a service or the status of your own request.": "Kumusta po! Pumili sa ibaba. Maipapakita ko ang requirements ng isang service o ang status ng iyong request."
 }

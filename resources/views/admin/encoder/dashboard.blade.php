@@ -307,6 +307,7 @@
         }
 
         @include('admin.encoder.partials.sidebar-styles')
+        .dh-title { margin: 2px 0 0; color: #183324; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.9rem; font-weight: 600; line-height: 1; }
     </style>
 </head>
 <body>
@@ -321,15 +322,15 @@
                     <i class="bi bi-list fs-4"></i>
                 </button>
                 <div>
-                    <h5 class="fw-bold mb-0 text-dark">Dashboard Overview</h5>
-                    <small class="text-muted fw-semibold">Encoder Portal | OSCA SeniorCare System</small>
+                    <span class="dh-kicker">Magandang araw</span>
+                    <h1 class="dh-title mb-0">Dashboard</h1>
                 </div>
             </div>
 
             <div class="d-flex align-items-center gap-3">
                 <div class="text-end d-none d-sm-block">
                     <span class="d-block fw-bold text-dark" style="font-size: 0.85rem;">
-                        {{ session('admin_name') ?? 'Data Encoder' }}
+                        {{ session('full_name') ?: 'Data Encoder' }}
                     </span>
                     <small class="text-secondary">
                         <i class="bi bi-circle-fill text-success me-1" style="font-size: 0.45rem;"></i> Online
@@ -342,9 +343,8 @@
         </header>
 
         <div class="dashboard-container">
-            @include('partials.admin_todo')
+            @include('admin.encoder.partials.dashboard_overview', ['enc' => \App\Services\EncoderDashboardData::build(session('admin_id'))])
             @include('partials.calendar', ['calendarFor' => 'admin'])
-            @include('partials.senior_dashboard_summary')
         </div>
     </main>
 </div>

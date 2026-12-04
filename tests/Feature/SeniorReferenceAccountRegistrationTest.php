@@ -246,12 +246,12 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
         $this->get('http://localhost/admin/login')
             ->assertOk()
             ->assertSee('href="' . route('login.choice', [], false) . '"', false)
-            ->assertSee('Back to login options');
+            ->assertSee('Login options');
 
         $this->get('http://localhost/senior/login')
             ->assertOk()
             ->assertSee('href="' . route('login.choice', [], false) . '"', false)
-            ->assertSee('Back to portal selection');
+            ->assertSee('Login options');
     }
 
     public function test_login_forms_post_to_relative_same_origin_paths_on_https_tunnel_hosts(): void

@@ -45,7 +45,7 @@
         color: rgba(255, 255, 255, .56);
     }
 </style>
-<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261210">
+<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261212">
 <aside class="enc-sidebar theme-encoder" id="sidebarPanel">
     <div class="enc-logo-area">
         <img src="{{ osca_logo() }}" alt="OSCA SeniorCare logo" style="width:42px;height:42px;object-fit:contain;border-radius:50%;">

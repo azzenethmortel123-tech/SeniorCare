@@ -1,0 +1,147 @@
+{{-- OSCA Head dashboard (SeniorCare design). Needs $head from App\Services\HeadDashboardData::build(). --}}
+@include('partials.dash_styles')
+@php $stats = $head['stats']; @endphp
+
+<div class="dh-stats">
+    <a href="{{ route('admin.head.seniors') }}" class="dh-stat is-dark">
+        <span>Registered seniors</span>
+        <strong>{{ number_format($stats['registered']) }}</strong>
+        <small>All barangays</small>
+    </a>
+    <a href="{{ route('admin.head.seniors', ['status' => 'Pending']) }}" class="dh-stat">
+        <span>Pending registrations</span>
+        <strong>{{ number_format($stats['pending']) }}</strong>
+        <small>Waiting for a decision</small>
+    </a>
+    <a href="{{ route('admin.head.services') }}" class="dh-stat">
+        <span>Open assistance requests</span>
+        <strong>{{ number_format($stats['open_requests']) }}</strong>
+        <small>This month</small>
+    </a>
+    <a href="{{ route('admin.reports.health') }}" class="dh-stat">
+        <span>Health checks due</span>
+        <strong>{{ number_format($stats['health_due']) }}</strong>
+        <small>This quarter</small>
+    </a>
+</div>
+
+@include('partials.admin_todo')
+
+<div class="dh-grid">
+    <section class="dh-card">
+        <div class="dh-card-head">
+            <h2>Pending registrations</h2>
+            <a href="{{ route('admin.head.seniors', ['status' => 'Pending']) }}" class="dh-link">View all →</a>
+        </div>
+        @if($head['pending']->isNotEmpty())
+            <div class="table-responsive">
+                <table class="dh-table">
+                    <thead><tr><th>Name</th><th>Barangay</th><th>Encoded by</th><th>Status</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach($head['pending'] as $row)
+                            <tr>
+                                <td class="fw-semibold">{{ $row->name }}</td>
+                                <td>{{ $row->barangay }}</td>
+                                <td>{{ $row->by }}</td>
+                                <td><span class="dh-pill">{{ $row->status }}</span></td>
+                                <td class="text-end"><a href="{{ route('admin.seniors.show', $row->id) }}" class="dh-link">Review</a></td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @else
+            <p class="dh-empty mb-0">No registrations are waiting for a decision.</p>
+        @endif
+    </section>
+
+    <section class="dh-dark">
+        <span class="dh-kicker">Decision support</span>
+        <h2>Priority for assistance</h2>
+        <p>Ranked by age, health status, income source and living arrangement.</p>
+        @forelse($head['priority'] as $index => $person)
+            <div class="dh-rank">
+                <b>{{ $index + 1 }}</b>
+                <span><strong>{{ $person->name }}</strong><small>{{ $person->detail }}</small></span>
+                <span class="dh-band {{ strtolower($person->band) === 'high' ? 'is-high' : '' }}" style="flex:none">{{ $person->band }}</span>
+            </div>
+        @empty
+            <p class="mb-3">No ranking yet. Open the DSS report to rank the approved seniors.</p>
+        @endforelse
+        <a href="{{ route('admin.head.beneficiary_ranking') }}" class="dh-btn is-gold mt-2">Open DSS report</a>
+    </section>
+</div>
+
+<div class="dh-grid is-even">
+    <section class="dh-card">
+        <div class="dh-card-head">
+            <h2>Assistance requests</h2>
+            <a href="{{ route('admin.head.services') }}" class="dh-link">View all →</a>
+        </div>
+        @forelse($head['requests'] as $request)
+            <div class="dh-row">
+                <span><strong>{{ $request->service }}</strong><small>{{ $request->who }}</small></span>
+                <span class="dh-actions">
+                    <span class="dh-pill is-grey">{{ $request->step }}</span>
+                    <a href="{{ route('admin.head.services', ['search' => $request->service]) }}" class="dh-btn is-light">Details</a>
+                </span>
+            </div>
+        @empty
+            <p class="dh-empty mb-0">No open assistance requests.</p>
+        @endforelse
+    </section>
+
+    <section class="dh-card">
+        <div class="dh-card-head">
+            <h2>Quarterly health check</h2>
+            <p>Q{{ $head['quarter'] }}, {{ $head['year'] }} · completion by barangay</p>
+        </div>
+        @forelse($head['health'] as $barangay)
+            <div class="dh-bar">
+                <div class="dh-bar-top"><span>{{ $barangay->name }}</span><span>{{ $barangay->percent }}%</span></div>
+                <div class="dh-bar-track"><i style="width: {{ $barangay->percent }}%"></i></div>
+            </div>
+        @empty
+            <p class="dh-empty mb-0">No approved seniors yet.</p>
+        @endforelse
+        <a href="{{ route('admin.reports.health') }}" class="dh-link">Open Health Monitoring →</a>
+    </section>
+</div>
+
+<div class="dh-grid">
+    <section class="dh-card">
+        <div class="dh-card-head">
+            <h2>Recent Registration Activities</h2>
+            <a href="{{ route('admin.head.senior_id_issuance') }}" class="dh-link">ID Issuance Queue →</a>
+            <p>Barangay approval and rejection decisions with remarks.</p>
+        </div>
+        @if(($recentRegistrationActivities ?? collect())->isNotEmpty())
+            <div class="table-responsive">
+                <table class="dh-table">
+                    <thead><tr><th>Date</th><th>Senior</th><th>Barangay</th><th>Decision</th><th>Remarks</th></tr></thead>
+                    <tbody>
+                        @foreach($recentRegistrationActivities as $activity)
+                            <tr>
+                                <td class="text-nowrap">{{ $activity->created_at ? \Carbon\Carbon::parse($activity->created_at)->format('M d, g:i A') : '—' }}</td>
+                                <td class="fw-semibold">{{ $activity->last_name }}, {{ $activity->first_name }}</td>
+                                <td>{{ $activity->barangay_name ?? '—' }}</td>
+                                <td><span class="dh-pill {{ $activity->new_status === 'Approved' ? 'is-green' : 'is-red' }}">{{ $activity->new_status }}</span></td>
+                                <td>{{ $activity->reason ?: '—' }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @else
+            <p class="dh-empty mb-0">No registration decisions recorded yet.</p>
+        @endif
+    </section>
+
+    <section class="dh-card">
+        <div class="dh-card-head"><h2>User accounts</h2></div>
+        @foreach($head['accounts'] as $label => $count)
+            <div class="dh-row"><span>{{ $label }}</span><strong>{{ number_format($count) }}</strong></div>
+        @endforeach
+        <a href="{{ route('admin.head.accounts') }}" class="dh-link d-inline-block mt-2">Manage users →</a>
+    </section>
+</div>

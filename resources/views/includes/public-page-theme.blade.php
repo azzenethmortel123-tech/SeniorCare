@@ -4,18 +4,19 @@
     and the pages match the welcome page.
 --}}
 <style>
+    html { font-variant-numeric: lining-nums; }
     :root {
-        --public-green: #1e4d23;
-        --public-green-dark: #123015;
-        --public-green-soft: #eaf5ec;
-        --public-gold: #d97706;
-        --public-gold-bright: #f5b83d;
-        --public-gold-soft: #fef3c7;
-        --public-surface: #f5f8f4;
-        --public-border: #d5e0d6;
-        --public-text: #0f172a;
-        --public-muted: #334155;
-        --public-radius: 18px;
+        --public-green: #1f4d33;
+        --public-green-dark: #183324;
+        --public-green-soft: #ebf0e3;
+        --public-gold: #a8822f;
+        --public-gold-bright: #c9a24a;
+        --public-gold-soft: #f3e7c6;
+        --public-surface: #f7f1e3;
+        --public-border: #e8dec4;
+        --public-text: #1e2b22;
+        --public-muted: #55604f;
+        --public-radius: 20px;
         --public-shadow: 0 10px 28px rgba(18, 48, 21, .07);
         --public-shadow-lg: 0 22px 48px rgba(18, 48, 21, .14);
     }
@@ -23,7 +24,7 @@
     body {
         background: var(--public-surface);
         color: var(--public-text);
-        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
         line-height: 1.65;
     }
 
@@ -36,7 +37,7 @@
         background:
             radial-gradient(ellipse at 92% 6%, rgba(217, 119, 6, .12), transparent 30%),
             radial-gradient(ellipse at 0% 100%, rgba(30, 77, 35, .07), transparent 40%),
-            linear-gradient(135deg, #fbfdfa 0%, #eef5ef 60%, #e4eee5 100%);
+            linear-gradient(135deg, #fbf7ec 0%, #f3ead6 60%, #efe6d0 100%);
         text-align: center;
     }
 
@@ -521,4 +522,8 @@
             transition: none;
         }
     }
+
+    /* SeniorCare look: serif titles, calmer weights. */
+    body :is(h1, h2, h3, .page-title, .section-title, .card-title) { font-family: 'Cormorant Garamond', Georgia, serif !important; font-weight: 600 !important; letter-spacing: 0 !important; }
+    body :is(h4, h5, h6, strong, b, .fw-bold) { font-weight: 600 !important; }
 </style>

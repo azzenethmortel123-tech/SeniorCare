@@ -280,96 +280,87 @@
         }
     </style>
     @yield('extra_style')
-    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261210">
+    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261212">
     <link rel="stylesheet" href="{{ asset('assets/css/sa-uniform.css') }}?v=7">
+    <style>
+        /* Flat SeniorCare sidebar: section labels, plain links, gold edge on the active page. */
+        html body #saSidebar.sa-flat { background: #183324 !important; background-image: none !important; box-shadow: none !important; }
+        html body #saSidebar.sa-flat .sa-brand { display: flex; gap: 12px; align-items: center; padding: 20px 20px 18px; border-bottom: 1px solid rgba(247, 241, 227, .1) !important; }
+        html body #saSidebar.sa-flat .sa-brand-logo { width: 40px; height: 40px; flex: none; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px rgba(201, 162, 74, .6); }
+        html body #saSidebar.sa-flat .sa-brand .name { color: #f7f1e3 !important; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.45rem; font-weight: 600 !important; letter-spacing: 0; line-height: 1; }
+        html body #saSidebar.sa-flat .sa-brand .tag { margin-top: 4px; color: #c9a24a !important; font-size: .66rem !important; font-weight: 500 !important; letter-spacing: .18em !important; }
+        html body #saSidebar.sa-flat .sa-nav { padding: 4px 12px 14px; scrollbar-width: thin; scrollbar-color: rgba(247, 241, 227, .18) transparent; }
+        html body #saSidebar.sa-flat .sa-nav::-webkit-scrollbar { width: 6px; }
+        html body #saSidebar.sa-flat .sa-nav::-webkit-scrollbar-track { background: transparent !important; }
+        html body #saSidebar.sa-flat .sa-nav-section-label { padding: 16px 12px 5px; color: rgba(233, 225, 204, .55) !important; font-size: .64rem; font-weight: 500 !important; letter-spacing: .2em; text-transform: uppercase; }
+        html body #saSidebar.sa-flat .sa-nav a { min-height: 0 !important; margin: 0 0 1px; padding: 7px 12px !important; line-height: 1.35; border-radius: 10px !important; color: rgba(247, 241, 227, .82) !important; font-size: .88rem; font-weight: 400 !important; }
+        html body #saSidebar.sa-flat .sa-nav a i { width: 18px; color: rgba(233, 225, 204, .6) !important; }
+        html body #saSidebar.sa-flat .sa-nav a:hover { background: rgba(247, 241, 227, .07) !important; color: #fff !important; }
+        html body #saSidebar.sa-flat .sa-nav a.active { background: rgba(247, 241, 227, .1) !important; color: #fff !important; font-weight: 500 !important; box-shadow: inset 3px 0 0 #c9a24a !important; }
+        html body #saSidebar.sa-flat .sa-nav a.active i { color: #c9a24a !important; }
+        html body #saSidebar.sa-flat .sa-sidebar-footer { padding: 14px 16px 16px; border-top: 1px solid rgba(247, 241, 227, .1) !important; }
+        html body #saSidebar.sa-flat .sa-user { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+        html body #saSidebar.sa-flat .sa-user-avatar { display: grid; width: 38px; height: 38px; flex: none; place-items: center; border-radius: 50%; background: #c9a24a; color: #183324; font-weight: 600 !important; }
+        html body #saSidebar.sa-flat .sa-user-text { min-width: 0; }
+        html body #saSidebar.sa-flat .sa-user-text strong { display: block; overflow: hidden; color: #f7f1e3; font-size: .9rem; text-overflow: ellipsis; white-space: nowrap; }
+        html body #saSidebar.sa-flat .sa-user-text small { color: rgba(233, 225, 204, .65); font-size: .76rem; }
+        html body #saSidebar.sa-flat .sa-sidebar-footer form button { padding: 8px 12px; border: 1px solid rgba(247, 241, 227, .22) !important; border-radius: 10px !important; background: transparent !important; color: #f7f1e3 !important; font-size: .84rem; font-weight: 500 !important; }
+        html body #saSidebar.sa-flat .sa-sidebar-footer form button:hover { border-color: #b42318 !important; background: #b42318 !important; color: #fff !important; }
+    </style>
 </head>
 <body>
 
-<aside class="sa-sidebar" id="saSidebar">
+<aside class="sa-sidebar sa-flat" id="saSidebar">
     <div class="sa-brand">
-        <div class="tag">OSCA SeniorCare</div>
-        <div class="name">System Admin</div>
+        <img src="{{ asset('assets/img/osca-logo.png') }}" alt="" class="sa-brand-logo">
+        <div>
+            <div class="name">SeniorCare</div>
+            <div class="tag">System Admin</div>
+        </div>
     </div>
 
     <nav class="sa-nav">
         @php
-            $accountNavActive = request()->routeIs('admin.system.accounts*', 'admin.system.osca_members*', 'admin.system.reset_password*', 'admin.system.unlock_requests*', 'admin.system.barangay_officers*', 'admin.system.support*');
-            $systemNavActive = request()->routeIs('admin.system.activity*', 'admin.system.settings*', 'admin.system.health', 'admin.system.errors', 'admin.system.forms*');
             $settingsSection = request('section', 'general');
+            $saLink = fn (string $pattern) => request()->routeIs($pattern) ? 'active' : '';
+            $saSetting = fn (string $section) => request()->routeIs('admin.system.settings*') && $settingsSection === $section ? 'active' : '';
         @endphp
-        <details class="sa-nav-group" open>
-            <summary>Overview <i class="bi bi-chevron-down sa-group-chevron"></i></summary>
-            <div class="sa-nav-group-links">
-                <a href="{{ route('admin.system.dashboard') }}" class="{{ request()->routeIs('admin.system.dashboard') ? 'active' : '' }}">
-                    <i class="bi bi-speedometer2"></i> Dashboard
-                </a>
-            </div>
-        </details>
+        <div class="sa-nav-section-label">Main</div>
+        <a href="{{ route('admin.system.dashboard') }}" class="{{ $saLink('admin.system.dashboard') }}"><i class="bi bi-grid-1x2"></i> Dashboard</a>
 
-        <details class="sa-nav-group" {{ $accountNavActive ? 'open' : '' }}>
-            <summary>Accounts &amp; Personnel <i class="bi bi-chevron-down sa-group-chevron"></i></summary>
-            <div class="sa-nav-group-links">
-                <a href="{{ route('admin.system.accounts') }}" class="{{ request()->routeIs('admin.system.accounts*') ? 'active' : '' }}">
-                    <i class="bi bi-people-fill"></i> Manage Accounts
-                </a>
-                <a href="{{ route('admin.system.osca_members') }}" class="{{ request()->routeIs('admin.system.osca_members*') ? 'active' : '' }}">
-                    <i class="bi bi-person-vcard"></i> About OSCA Members
-                </a>
-                <a href="{{ route('admin.system.reset_password') }}" class="{{ request()->routeIs('admin.system.reset_password*') ? 'active' : '' }}">
-                    <i class="bi bi-key-fill"></i> Reset Password
-                </a>
-                <a href="{{ route('admin.system.unlock_requests') }}" class="{{ request()->routeIs('admin.system.unlock_requests*') ? 'active' : '' }}">
-                    <i class="bi bi-unlock-fill"></i> Unlock Requests
-                </a>
-                @if(\Illuminate\Support\Facades\Route::has('admin.system.support.index'))
-                <a href="{{ route('admin.system.support.index') }}" class="{{ request()->routeIs('admin.system.support*') ? 'active' : '' }}">
-                    <i class="bi bi-headset"></i> Help Desk Tickets
-                </a>
-                @endif
-            </div>
-        </details>
+        <div class="sa-nav-section-label">Accounts</div>
+        <a href="{{ route('admin.system.accounts') }}" class="{{ $saLink('admin.system.accounts*') }}"><i class="bi bi-people"></i> Manage Accounts</a>
+        <a href="{{ route('admin.system.osca_members') }}" class="{{ $saLink('admin.system.osca_members*') }}"><i class="bi bi-person-vcard"></i> About OSCA Members</a>
+        <a href="{{ route('admin.system.reset_password') }}" class="{{ $saLink('admin.system.reset_password*') }}"><i class="bi bi-key"></i> Reset Password</a>
+        <a href="{{ route('admin.system.unlock_requests') }}" class="{{ $saLink('admin.system.unlock_requests*') }}"><i class="bi bi-unlock"></i> Unlock Requests</a>
+        @if(\Illuminate\Support\Facades\Route::has('admin.system.support.index'))
+            <a href="{{ route('admin.system.support.index') }}" class="{{ $saLink('admin.system.support*') }}"><i class="bi bi-headset"></i> Help Desk Tickets</a>
+        @endif
 
-        <details class="sa-nav-group" {{ $systemNavActive ? 'open' : '' }}>
-            <summary>System Operations <i class="bi bi-chevron-down sa-group-chevron"></i></summary>
-            <div class="sa-nav-group-links">
-                <a href="{{ route('admin.system.health') }}" class="{{ request()->routeIs('admin.system.health') ? 'active' : '' }}">
-                    <i class="bi bi-heart-pulse"></i> System Health
-                </a>
-                <a href="{{ route('admin.system.errors') }}" class="{{ request()->routeIs('admin.system.errors') ? 'active' : '' }}">
-                    <i class="bi bi-bug"></i> Error Log
-                </a>
-                <a href="{{ route('admin.system.forms') }}" class="{{ request()->routeIs('admin.system.forms*') ? 'active' : '' }}">
-                    <i class="bi bi-printer"></i> Printable Forms
-                </a>
-                <a href="{{ route('admin.system.activity') }}" class="{{ request()->routeIs('admin.system.activity*') ? 'active' : '' }}">
-                    <i class="bi bi-clipboard-data"></i> Monitoring &amp; Audit
-                </a>
-                <a href="{{ route('admin.system.settings', ['section' => 'smtp']) }}" class="{{ request()->routeIs('admin.system.settings*') && $settingsSection === 'smtp' ? 'active' : '' }}">
-                    <i class="bi bi-envelope"></i> Email (SMTP)
-                </a>
-                <a href="{{ route('admin.system.settings', ['section' => 'emails']) }}" class="{{ request()->routeIs('admin.system.settings*') && $settingsSection === 'emails' ? 'active' : '' }}">
-                    <i class="bi bi-envelope-paper"></i> Email Templates
-                </a>
-                <a href="{{ route('admin.system.settings', ['section' => 'notifications']) }}" class="{{ request()->routeIs('admin.system.settings*') && $settingsSection === 'notifications' ? 'active' : '' }}">
-                    <i class="bi bi-bell"></i> Notification Settings
-                </a>
-                <a href="{{ route('admin.system.settings', ['section' => 'security']) }}" class="{{ request()->routeIs('admin.system.settings*') && $settingsSection === 'security' ? 'active' : '' }}">
-                    <i class="bi bi-shield-lock"></i> Security
-                </a>
-                <a href="{{ route('admin.system.settings', ['section' => 'backup']) }}" class="{{ request()->routeIs('admin.system.settings*') && $settingsSection === 'backup' ? 'active' : '' }}">
-                    <i class="bi bi-database-down"></i> Backup
-                </a>
-                <a href="{{ route('admin.system.settings', ['section' => 'general']) }}" class="{{ request()->routeIs('admin.system.settings*') && $settingsSection === 'general' ? 'active' : '' }}">
-                    <i class="bi bi-gear-fill"></i> General Settings
-                </a>
-            </div>
-        </details>
+        <div class="sa-nav-section-label">Monitoring</div>
+        <a href="{{ route('admin.system.health') }}" class="{{ $saLink('admin.system.health') }}"><i class="bi bi-heart-pulse"></i> System Health</a>
+        <a href="{{ route('admin.system.errors') }}" class="{{ $saLink('admin.system.errors') }}"><i class="bi bi-bug"></i> Error Log</a>
+        <a href="{{ route('admin.system.activity') }}" class="{{ $saLink('admin.system.activity*') }}"><i class="bi bi-clipboard-data"></i> Monitoring &amp; Audit</a>
+        <a href="{{ route('admin.system.forms') }}" class="{{ $saLink('admin.system.forms*') }}"><i class="bi bi-printer"></i> Printable Forms</a>
+
+        <div class="sa-nav-section-label">Settings</div>
+        <a href="{{ route('admin.system.settings', ['section' => 'general']) }}" class="{{ $saSetting('general') }}"><i class="bi bi-gear"></i> General Settings</a>
+        <a href="{{ route('admin.system.settings', ['section' => 'smtp']) }}" class="{{ $saSetting('smtp') }}"><i class="bi bi-envelope"></i> Email (SMTP)</a>
+        <a href="{{ route('admin.system.settings', ['section' => 'emails']) }}" class="{{ $saSetting('emails') }}"><i class="bi bi-envelope-paper"></i> Email Templates</a>
+        <a href="{{ route('admin.system.settings', ['section' => 'notifications']) }}" class="{{ $saSetting('notifications') }}"><i class="bi bi-bell"></i> Notification Settings</a>
+        <a href="{{ route('admin.system.settings', ['section' => 'security']) }}" class="{{ $saSetting('security') }}"><i class="bi bi-shield-lock"></i> Security</a>
+        <a href="{{ route('admin.system.settings', ['section' => 'backup']) }}" class="{{ $saSetting('backup') }}"><i class="bi bi-database-down"></i> Backup</a>
     </nav>
 
     <div class="sa-sidebar-footer">
+        @php $saName = session('full_name') ?: (session('admin') ?: 'System Admin'); @endphp
+        <div class="sa-user">
+            <span class="sa-user-avatar">{{ strtoupper(mb_substr($saName, 0, 1)) }}</span>
+            <span class="sa-user-text"><strong>{{ $saName }}</strong><small>System Admin</small></span>
+        </div>
         <form action="{{ route('logout') }}" method="POST">
             @csrf
-            <button type="submit"><i class="bi bi-box-arrow-right me-1"></i> Logout</button>
+            <button type="submit"><i class="bi bi-box-arrow-right me-1"></i> Sign Out</button>
         </form>
     </div>
 </aside>

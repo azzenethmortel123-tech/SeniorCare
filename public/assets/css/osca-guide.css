@@ -1,0 +1,25 @@
+/* Chatbot guided answers: choice buttons, requirement lists and the request progress. */
+.og-choices { display: flex; flex-wrap: wrap; gap: 6px; align-self: flex-start; max-width: 100%; margin: 2px 0 4px; }
+.og-choice { padding: 7px 13px; border: 1px solid #d8cba9; border-radius: 999px; background: #fffdf7; color: #183324; font: inherit; font-size: .86rem; font-weight: 500; line-height: 1.25; text-align: left; cursor: pointer; transition: border-color .15s, background .15s; }
+.og-choice:hover:not(:disabled) { border-color: #c9a24a; background: #f7f1e3; }
+.og-choice.is-quiet { border-style: dashed; color: #55604f; }
+.og-choice:disabled { opacity: .45; cursor: default; }
+.og-choice.is-picked { border-color: #183324; background: #183324; color: #f7f1e3; opacity: 1; }
+.og-line { margin: 0 0 6px; }
+.og-line:last-child { margin-bottom: 0; }
+.og-title { font-weight: 600; font-size: 1.02em; }
+.og-label { margin-top: 8px; font-weight: 600; }
+.og-muted { color: #55604f; font-size: .9em; }
+.og-note { padding: 6px 9px; border-left: 3px solid #c9a24a; background: rgba(201, 162, 74, .12); font-size: .92em; }
+.og-list { margin: 0 0 8px; padding-left: 18px; }
+.og-list li { margin-bottom: 2px; }
+.og-badge { display: inline-block; margin-bottom: 6px; padding: 2px 10px; border-radius: 999px; background: #f3e7c6; color: #7a5c1c; font-size: .82em; font-weight: 600; }
+.og-badge.is-green { background: #e7f0e2; color: #1f4d33; }
+.og-badge.is-red { background: #f8e1dc; color: #8a2c1f; }
+.og-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 8px 0; }
+.og-steps span { padding-top: 6px; border-top: 4px solid #e8dec4; color: #55604f; font-size: .72em; line-height: 1.2; }
+.og-steps span.is-done { border-top-color: #183324; color: #183324; font-weight: 600; }
+.og-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.og-links a { display: inline-block; padding: 5px 11px; border-radius: 999px; background: #183324; color: #f7f1e3 !important; font-size: .82em; font-weight: 600; text-decoration: none; }
+.og-links a:hover { background: #12271b; }
+.og-typing { color: #55604f; letter-spacing: 2px; }

@@ -9,14 +9,17 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
     @include('senior.partials.record_shell_styles')
     <style>
-        .pf-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 14px; border: 1px solid #cfe4d2; border-radius: 8px; background: #fff; }
-        .pf-form + .pf-form { margin-top: 8px; }
-        .pf-form > i { color: #225026; font-size: 1.6rem; }
+        .pf-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 16px 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
+        .pf-form + .pf-form { margin-top: 10px; }
+        .pf-form > i { color: var(--gold-text); font-size: 1.7rem; }
         .pf-form > div { flex: 1 1 180px; }
-        .pf-form strong { display: block; color: #17381a; }
-        .pf-form small { color: #6b8570; }
-        .pf-steps { margin: 0; padding-left: 20px; color: #17381a; }
-        .pf-steps li { margin-bottom: 6px; }
+        .pf-form strong { display: block; color: var(--green); }
+        .pf-form small { color: var(--muted); }
+        .pf-form .rc-btn { min-height: 42px; padding: 0 18px; font-size: 15px; }
+        .pf-dl { display: inline-flex; gap: 6px; align-items: center; min-height: 42px; padding: 0 16px; border: 1px solid var(--green); border-radius: 999px; color: var(--green); font-weight: 600; text-decoration: none; }
+        .pf-dl:hover { background: #efe6d0; color: var(--green); }
+        .pf-steps { margin: 0; padding-left: 20px; color: var(--ink); }
+        .pf-steps li { margin-bottom: 8px; }
     </style>
 </head>
 <body>
@@ -46,7 +49,7 @@
                         <i class="bi {{ str_ends_with(strtolower($form->file_name), '.pdf') ? 'bi-file-earmark-pdf' : 'bi-file-earmark-text' }}" aria-hidden="true"></i>
                         <div><strong>{{ $form->title }}</strong>@if($form->description)<small>{{ $form->description }}</small>@endif</div>
                         @if($printable)<a href="{{ route('forms.file', $form->id) }}" target="_blank" rel="noopener" class="rc-btn" style="width:auto" data-no-loader><i class="bi bi-printer"></i> I-print</a>@endif
-                        <a href="{{ route('forms.file', ['id' => $form->id, 'download' => 1]) }}" class="btn btn-outline-success btn-sm" data-no-loader><i class="bi bi-download"></i> I-download</a>
+                        <a href="{{ route('forms.file', ['id' => $form->id, 'download' => 1]) }}" class="pf-dl" data-no-loader><i class="bi bi-download"></i> I-download</a>
                     </div>
                 @endforeach
             @endif

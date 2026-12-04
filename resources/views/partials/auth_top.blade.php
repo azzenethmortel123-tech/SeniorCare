@@ -1,0 +1,8 @@
+{{-- Top of an auth card: logo and name on the left, a back link on the right. Optional $backUrl, $backLabel. --}}
+<div class="lc-top">
+    <a href="{{ url('/') }}" class="lc-brand">
+        <span class="lc-mark"><img src="{{ osca_logo() }}" alt="OSCA SeniorCare logo"></span>
+        <span><span class="lc-eyebrow">OSCA BANSUD</span><span class="lc-name">SeniorCare</span></span>
+    </a>
+    <a href="{{ $backUrl ?? url('/') }}" class="lc-home">← {{ $backLabel ?? 'Home' }}</a>
+</div>

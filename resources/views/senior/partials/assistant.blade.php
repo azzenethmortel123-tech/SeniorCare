@@ -229,6 +229,8 @@
     }
 </style>
 @unless(session('senior_limited_access'))
+<link rel="stylesheet" href="{{ asset('assets/css/osca-guide.css') }}?v=1">
+<script src="{{ asset('assets/js/osca-guide.js') }}?v=1"></script>
 <div class="senior-assistant-widget" id="seniorAssistantWidget">
     <button type="button" class="senior-assistant-toggle" id="seniorAssistantToggle" aria-label="{{ __('Open OSCA assistant (drag to move)') }}" title="OSCA Assistant">
         <i class="bi bi-robot"></i>
@@ -248,13 +250,12 @@
 
         <div class="senior-assistant-body" id="assistantMessages">
             <div class="assistant-message">
-                <div class="assistant-bubble">{{ __('Hello! I have ready-made answers about status, requirements, services, health updates and announcements.') }}</div>
+                <div class="assistant-bubble">{{ __('Hello! Pick a topic below. I can show the requirements of a service or the status of your own request.') }}</div>
             </div>
 
             <div class="assistant-choice-list">
-                <button type="button" class="assistant-choice" data-action="status">{{ __('Check my application') }}</button>
-                <button type="button" class="assistant-choice" data-action="requirements">{{ __('Requirements') }}</button>
-                <button type="button" class="assistant-choice" data-action="requirements">{{ __('Documents') }}</button>
+                <button type="button" class="assistant-choice" data-action="guide-status">{{ __('My request status') }}</button>
+                <button type="button" class="assistant-choice" data-action="guide-requirements">{{ __('Service requirements') }}</button>
                 <button type="button" class="assistant-choice" data-action="events">{{ __('Announcements / Events') }}</button>
                 <button type="button" class="assistant-choice" data-action="priority">{{ __('Check my priority') }}</button>
                 <button type="button" class="assistant-choice" data-action="help">{{ __('Need general help') }}</button>
@@ -362,6 +363,38 @@
             messages.scrollTop = messages.scrollHeight;
         };
 
+        // Guided answers from the system's own data (services, requirements, my requests).
+        const guide = window.OscaGuide ? window.OscaGuide({
+            log: messages,
+            bubble: function (who) {
+                const el = document.createElement('div');
+                el.className = 'assistant-message';
+                const body = document.createElement('div');
+                body.className = 'assistant-bubble' + (who === 'user' ? ' user' : '');
+                el.appendChild(body);
+                return { el: el, body: body };
+            },
+            urls: {
+                services: @json(route('assistant.services', [], false)),
+                service: @json(route('assistant.service', ['slug' => '__ID__'], false)),
+                requests: @json(route('assistant.requests', [], false)),
+                request: @json(route('assistant.request', ['id' => 0], false)).replace(/0$/, '__ID__'),
+                login: @json(route('senior.login.form', [], false)),
+                myApplications: @json(route('senior.my_applications', [], false)),
+                servicesPage: @json(route('senior.services', [], false)),
+            },
+        }) : null;
+        function showGuideMenu() {
+            guide.say({{ \Illuminate\Support\Js::from(__('What else can I help you with?')) }});
+            guide.choices([
+                { label: {{ \Illuminate\Support\Js::from(__('My request status')) }}, run: guide.status },
+                { label: {{ \Illuminate\Support\Js::from(__('Service requirements')) }}, run: guide.requirements },
+                { label: {{ \Illuminate\Support\Js::from(__('Announcements / Events')) }}, run: function () { addAssistantMessage(presetAnswers.events, 'bot', assistantLinks.events); } },
+                { label: {{ \Illuminate\Support\Js::from(__('Check my priority')) }}, run: function () { requestDecisionSupport('Check my priority and recommended assistance'); } },
+            ]);
+        }
+        if (guide) guide.setMenu(showGuideMenu);
+
         function usesDecisionSupport(question) {
             return /priority|prioritize|beneficiary|recommend|rekomend|kwalipikado|eligible|medical assistance|gamot|tulong/.test(question.toLowerCase());
         }
@@ -459,7 +492,11 @@
             button.addEventListener('click', function () {
                 const action = button.dataset.action;
                 addAssistantMessage(button.textContent.trim(), 'user');
-                if (action === 'priority') {
+                if (guide && action === 'guide-status') {
+                    guide.status();
+                } else if (guide && action === 'guide-requirements') {
+                    guide.requirements();
+                } else if (action === 'priority') {
                     requestDecisionSupport('Check my priority and recommended assistance');
                 } else {
                     addAssistantMessage(presetAnswers[action] || presetAnswers.help, 'bot', assistantLinks[action] || []);
@@ -477,9 +514,12 @@
                 bodyInput.value = '';
                 return;
             }
+            bodyInput.value = '';
+            const asked = question.toLowerCase();
+            if (guide && /(requirement|kailangan|dokumento|document|dalhin)/.test(asked)) { guide.requirements(); return; }
+            if (guide && /(status|request|application|pending|approved|nasaan|kailan)/.test(asked)) { guide.status(); return; }
             const answer = answerQuestion(question);
             addAssistantMessage(answer.answer, 'bot', answer.links || []);
-            bodyInput.value = '';
         });
     })();
 </script>

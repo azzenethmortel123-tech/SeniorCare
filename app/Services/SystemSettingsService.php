@@ -18,6 +18,11 @@ class SystemSettingsService
         // Link at the end of every message to seniors; System Admin can change it.
         'public_site_url' => 'https://seniorcare.freepage.cc',
         'maintenance_mode' => '0',
+        // OSCA office details shown on the public pages (landing footer, help).
+        'office_address' => 'OSCA Office, Municipal Hall, Poblacion, Bansud, Oriental Mindoro',
+        'office_hours' => 'Monday to Friday, 8:00 AM – 5:00 PM',
+        'office_phone' => '',
+        'office_email' => '',
         'maintenance_message' => 'Ang sistema ay pansamantalang hindi magagamit dahil sa maintenance. Bumalik po mamaya.',
         'smtp_enabled' => '0',
         'smtp_host' => '',

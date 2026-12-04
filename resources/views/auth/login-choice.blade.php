@@ -5,46 +5,41 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Choose Login - SeniorCare</title>
     <link rel="icon" type="image/png" href="{{ osca_logo() }}">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
-    <style>
-        :root { --green:#225026; --deep:#17381a; --gold:#f4d03f; --ink:#0f172a; --muted:#64748b; --border:#dfe7e3; }
-        * { box-sizing:border-box; }
-        body { min-height:100vh; margin:0; display:flex; align-items:center; justify-content:center; padding:24px; color:var(--ink); font-family:'Segoe UI',Arial,sans-serif; background:#f4f6f9 url('{{ asset('assets/img/osca_office.jpg') }}') center/cover fixed; }
-        .choice-shell { width:min(400px,100%); min-height:0; display:block; overflow:hidden; background:#edf7ef; border:1px solid rgba(255,255,255,.4); border-radius:8px; box-shadow:0 22px 40px rgba(15,23,42,.2); }
-        .choice-brand { display:block; padding:26px 28px 18px; color:var(--green); background:#edf7ef; border-right:0; }.choice-brand-top { display:flex; flex-direction:column; align-items:center; gap:12px; }.choice-badge { width:max-content; padding:6px 12px; border-radius:999px; background:#fff; color:#4b8056; border:1px solid #cfe4d2; font-size:.68rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }.choice-brand-header { display:flex; align-items:center; gap:12px; text-align:center; }.choice-mark { width:48px; height:48px; display:grid; place-items:center; border:1px solid #cfe4d2; border-radius:50%; background:#fff; color:#4b965c; font-size:1.25rem; }.choice-brand h1 { margin:0; font-size:1.45rem; font-weight:800; }.choice-eyebrow { color:#5d8967; font-size:.68rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }.choice-brand-copy { display:none; }.choice-footer { display:none; }
-        .choice-panel { padding:0 28px 28px; background:#edf7ef; }.choice-topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:22px; }.choice-tag { padding:6px 10px; border:1px solid #cfe4d2; border-radius:999px; background:#fff; color:#4b8056; font-size:.68rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }.choice-home { color:#64816a; font-size:.78rem; font-weight:600; text-decoration:none; }.choice-home:hover { color:var(--green); }.choice-panel h2 { margin:0; font-size:1.35rem; font-weight:700; color:#295f35; }.choice-panel-intro { margin:6px 0 18px; color:#6b8570; font-size:.82rem; }.choice-grid { display:grid; gap:10px; }.choice-card { display:flex; align-items:center; gap:11px; padding:13px; border:1px solid #cfe4d2; border-radius:6px; background:#fff; color:inherit; text-decoration:none; transition:border-color .15s,box-shadow .15s,transform .15s; }.choice-card:hover { color:inherit; border-color:#4b965c; box-shadow:0 6px 16px rgba(34,80,38,.1); transform:translateY(-1px); }.choice-icon { width:38px; height:38px; flex:0 0 38px; display:grid; place-items:center; border-radius:6px; background:#edf7ef; color:#4b965c; font-size:1rem; }.choice-card h3 { margin:0 0 3px; font-size:.9rem; font-weight:700; color:#295f35; }.choice-card p { margin:0; color:#6b8570; font-size:.74rem; line-height:1.35; }.choice-arrow { margin-left:auto; color:#4b965c; }
-        .choice-mark img { width:100%; height:100%; object-fit:contain; border-radius:inherit; }
-        @media(max-width:720px) { .choice-shell { display:block; min-height:0; }.choice-brand { min-height:0; padding:22px 24px 14px; }.choice-panel { padding:0 24px 24px; }.choice-topbar { margin-bottom:20px; } }
-    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('assets/css/osca-auth.css') }}?v=2">
 </head>
 <body>
-    <main class="choice-shell">
-        <aside class="choice-brand">
-            <div class="choice-brand-top">
-                <span class="choice-badge">Official Portal</span>
-                <div class="choice-brand-header"><span class="choice-mark"><img src="{{ osca_logo() }}" alt="OSCA SeniorCare logo"></span><div><div class="choice-eyebrow">OSCA Bansud</div><h1>SeniorCare</h1></div></div>
-                <p class="choice-brand-copy">Secure access to OSCA services, records, applications, and support.</p>
-            </div>
-            <div class="choice-footer"><span>Portal status</span><strong>Active</strong></div>
-        </aside>
-        <main class="choice-panel">
-            <div class="choice-topbar"><span class="choice-tag">Account Access</span><a href="{{ url('/') }}" class="choice-home"><i class="bi bi-house-door me-1"></i>Home</a></div>
-            <h2>Choose your login</h2>
-            <p class="choice-panel-intro">Select the portal that matches your account.</p>
-            <div class="choice-grid">
-                <a href="{{ url('admin/login') }}" class="choice-card">
-                    <span class="choice-icon"><i class="bi bi-building-fill-gear"></i></span>
-                    <span><h3>Admin Portal</h3><p>For OSCA Head, Encoder, System Admin, Federation President and Barangay Admin accounts.</p></span>
-                    <i class="bi bi-arrow-right choice-arrow"></i>
-                </a>
-                <a href="{{ url('senior/login') }}" class="choice-card">
-                    <span class="choice-icon"><i class="bi bi-person-vcard-fill"></i></span>
-                    <span><h3>Senior Citizen Portal</h3><p>For registered senior citizens checking services, applications, and records.</p></span>
-                    <i class="bi bi-arrow-right choice-arrow"></i>
-                </a>
-            </div>
-        </main>
+    <main class="lc-card">
+        <div class="lc-top">
+            <a href="{{ url('/') }}" class="lc-brand">
+                <span class="lc-mark"><img src="{{ osca_logo() }}" alt="OSCA SeniorCare logo"></span>
+                <span><span class="lc-eyebrow">OSCA BANSUD</span><span class="lc-name">SeniorCare</span></span>
+            </a>
+            <a href="{{ url('/') }}" class="lc-home">← Home</a>
+        </div>
+
+        <span class="lc-kicker">OFFICIAL PORTAL</span>
+        <h1>Choose your login</h1>
+        <p class="lc-intro">Piliin ang portal na tugma sa iyong account.</p>
+
+        <a href="{{ url('admin/login') }}" class="lc-option">
+            <span class="lc-icon" aria-hidden="true"><i class="bi bi-building"></i></span>
+            <span><h2>Admin Portal</h2><p>OSCA Head, Encoder, System Admin, Federation President at Barangay Admin</p></span>
+            <i class="bi bi-arrow-right lc-arrow" aria-hidden="true"></i>
+        </a>
+        <a href="{{ url('senior/login') }}" class="lc-option is-dark">
+            <span class="lc-icon" aria-hidden="true"><i class="bi bi-person-vcard"></i></span>
+            <span><h2>Senior Citizen Portal</h2><p>Para sa mga rehistradong senior: serbisyo, request at records</p></span>
+            <i class="bi bi-arrow-right lc-arrow" aria-hidden="true"></i>
+        </a>
+
+        <p class="lc-register">Wala pang account? <a href="{{ route('senior.register') }}">Magparehistro</a></p>
+        <div class="lc-note">
+            <span><i class="bi bi-lock" aria-hidden="true"></i> Secure login</span>
+            <span>Data Privacy Act of 2012</span>
+        </div>
     </main>
 @include('partials.help_widget', ['helpSource' => 'login'])
 </body>

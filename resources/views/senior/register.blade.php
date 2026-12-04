@@ -7,7 +7,7 @@
     <link rel="icon" type="image/png" href="{{ osca_logo() }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/assets/css/mobile-responsive.css">
 
 <style>
@@ -963,33 +963,103 @@ input[type="file"] {
     .reg-stepper li small { font-size: .68rem; }
     #seniorRegisterForm > .form-step.active { padding: 14px 14px 6px; }
 }
+/* ===== SeniorCare look (2026-12): header, left stepper, cream cards ===== */
+:root { --primary-green: #1f4d33; --dark-green: #183324; --dark-green-2: #12271b; --accent-gold: #c9a24a; --light-bg: #f7f1e3; --soft-green: #efe6d0; --border-color: #e8dec4; --text-dark: #1e2b22; --text-muted: #55604f; }
+html body { display: block !important; min-height: 100vh; margin: 0 !important; padding: 0 !important; background: #f7f1e3 !important; color: #1e2b22; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif !important; }
+.rg-top { display: flex; gap: 16px; align-items: center; justify-content: space-between; padding: 18px max(16px, calc((100vw - 1240px) / 2)); background: #183324; }
+.rg-brand { display: flex; gap: 14px; align-items: center; color: #f7f1e3; text-decoration: none; }
+.rg-mark { display: grid; width: 48px; height: 48px; place-items: center; overflow: hidden; border: 2px solid #c9a24a; border-radius: 50%; background: #fffdf7; }
+.rg-mark img { width: 100%; height: 100%; object-fit: contain; }
+.rg-brand strong { display: block; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.7rem; font-weight: 600; line-height: 1; }
+.rg-brand small { color: #c9a24a; font-size: .78rem; letter-spacing: .2em; }
+.rg-back { color: #f7f1e3; font-size: 1rem; font-weight: 500; text-decoration: none; }
+.rg-back:hover { color: #c9a24a; }
+html body .auth-shell.rg-wrap { display: block !important; width: 100% !important; max-width: 1240px !important; min-height: 0 !important; margin: 0 auto; padding: 48px 16px 64px !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+.rg-kicker { display: block; color: #7a5c1c; font-size: .8rem; font-weight: 600; letter-spacing: .25em; text-transform: uppercase; }
+.rg-intro { margin-bottom: 28px; }
+.rg-intro h1 { margin: 10px 0 10px; color: #183324; font-family: 'Cormorant Garamond', Georgia, serif; font-size: clamp(2.2rem, 1.5rem + 2.6vw, 3.6rem); font-weight: 600; line-height: 1.05; }
+.rg-intro p { max-width: 720px; margin: 0; color: #4a5547; font-size: 1.05rem; line-height: 1.6; }
+.rg-layout { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.rg-side { position: sticky; top: 16px; padding: 28px 24px; border-radius: 24px; background: #183324; color: #f7f1e3; }
+html body .rg-side .reg-stepper { display: flex; flex-direction: column; gap: 22px; margin: 0; padding: 0; }
+html body .rg-side .reg-stepper li { display: grid; grid-template-columns: 40px 1fr; grid-template-rows: auto auto; column-gap: 14px; align-items: center; color: #f7f1e3; text-align: left; }
+html body .rg-side .reg-stepper li::before { display: none; }
+html body .rg-side .reg-stepper li span { grid-row: 1 / 3; width: 40px; height: 40px; border: 1px solid rgba(247, 241, 227, .35); background: transparent; color: #f7f1e3; font-size: 1rem; font-weight: 600; }
+html body .rg-side .reg-stepper li small { color: #f7f1e3; font-size: 1.02rem; font-weight: 600; }
+html body .rg-side .reg-stepper li em { color: #c8c0a8; font-size: .85rem; font-style: normal; }
+html body .rg-side .reg-stepper li.current span { border-color: #c9a24a; background: #c9a24a; color: #183324; }
+html body .rg-side .reg-stepper li.done span { border-color: #c9a24a; background: transparent; color: #c9a24a; }
+html body .rg-side .reg-stepper li.current small { color: #fff; }
+.rg-help { margin-top: 26px; padding-top: 22px; border-top: 1px solid rgba(201, 162, 74, .35); }
+.rg-help .rg-kicker { color: #c9a24a; font-size: .74rem; }
+.rg-help p { margin: 10px 0 8px; color: #e9e1cc; font-size: .95rem; line-height: 1.55; }
+.rg-help a { color: #c9a24a; font-weight: 600; }
+html body main.rg-main { display: block !important; min-width: 0; max-width: none !important; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+.rg-step-label { display: block; margin-bottom: 10px; color: #7a5c1c; font-size: .95rem; font-weight: 500; }
+html body .rg-main .form-container { max-width: none !important; margin: 0 !important; padding: 0 !important; }
+html body .rg-main .progress-wrapper { display: none !important; }
+html body #seniorRegisterForm > .form-step.active { margin-bottom: 18px; padding: 30px 32px 18px; border: 1px solid #e8dec4; border-radius: 26px; background: #fffdf7; box-shadow: none; }
+html body #seniorRegisterForm .section-title { margin-bottom: 18px; padding: 0; border: 0; color: #183324; font-family: 'Cormorant Garamond', Georgia, serif; font-size: clamp(1.6rem, 1.3rem + 1vw, 2.2rem); font-weight: 600; }
+html body #seniorRegisterForm .section-title::before { display: none; }
+html body #seniorRegisterForm .form-label { color: #1e2b22; font-weight: 500; }
+html body #seniorRegisterForm :is(.form-control, .form-select) { min-height: 50px; border-color: #d8cba9; border-radius: 14px; background-color: #fffdf7; font-size: 1rem; }
+html body #seniorRegisterForm :is(.form-control, .form-select):focus { border-color: #c9a24a; box-shadow: 0 0 0 3px rgba(201, 162, 74, .25); }
+html body #seniorRegisterForm .step-nav { margin-top: 0; padding: 18px 0 6px; border-top: 1px solid #e8dec4; background: #f7f1e3; }
+html body #seniorRegisterForm :is(.btn-next, .btn-submit) { padding: 14px 32px; border: 0; border-radius: 999px; background: #183324 !important; color: #f7f1e3; font-weight: 600; }
+html body #seniorRegisterForm :is(.btn-next, .btn-submit):hover { background: #12271b !important; }
+html body #seniorRegisterForm .btn-prev { padding: 14px 26px; border: 1px solid #183324; border-radius: 999px; background: transparent; color: #183324; font-weight: 600; }
+html body .reg-type-bar { border-color: #e2d6b8; border-left-color: #c9a24a; border-radius: 14px; background: #efe6d0; }
+html body :is(.reg-type-bar a, .reg-checklist i) { color: #1f4d33; }
+html body .alert-custom { border-radius: 16px; }
+@media (max-width: 991.98px) {
+    .rg-layout { grid-template-columns: 1fr; }
+    .rg-side { position: static; padding: 20px; }
+    html body .rg-side .reg-stepper { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    html body .rg-side .reg-stepper li { display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: center; }
+    html body .rg-side .reg-stepper li em { display: none; }
+    html body .rg-side .reg-stepper li small { font-size: .78rem; }
+    .rg-help { display: none; }
+}
+@media (max-width: 575.98px) {
+    .rg-brand strong { font-size: 1.35rem; }
+    .rg-mark { width: 40px; height: 40px; }
+    html body .auth-shell.rg-wrap { padding-top: 28px !important; }
+    html body #seniorRegisterForm > .form-step.active { padding: 20px 18px 10px; border-radius: 20px; }
+}
 </style>
 
 <body>
-<div class="auth-shell">
-    <aside class="brand-panel">
-        <div class="brand-panel-top">
-            <span class="panel-badge">Official Portal</span>
-            <div class="brand-header">
-                <div class="brand-mark"><img src="{{ osca_logo() }}" alt="OSCA SeniorCare logo"></div>
-                <div>
-                    <div class="brand-eyebrow">OSCA Bansud</div>
-                    <h1>SeniorCare</h1>
-                </div>
-            </div>
+<header class="rg-top">
+    <a href="{{ parse_url(url('/'), PHP_URL_PATH) ?: '/' }}" class="rg-brand">
+        <span class="rg-mark"><img src="{{ osca_logo() }}" alt="OSCA SeniorCare logo"></span>
+        <span><strong>SeniorCare</strong><small>OSCA · BANSUD</small></span>
+    </a>
+    <a href="{{ parse_url(url('/'), PHP_URL_PATH) ?: '/' }}" class="rg-back">← Back to home</a>
+</header>
+<div class="auth-shell rg-wrap">
+    <div class="rg-intro">
+        <span class="rg-kicker">Senior Citizen Registration</span>
+        <h1>Magparehistro sa SeniorCare</h1>
+        <p>For residents of Bansud aged 60 and above. A family member may fill this out on the senior's behalf. Fields marked <span class="required-mark">*</span> are required.</p>
+    </div>
+    <div class="rg-layout">
+    <aside class="rg-side">
+    {{-- Steps --}}
+    <ol class="reg-stepper" aria-label="Mga hakbang">
+        <li data-stepper="1"><span>1</span><small>{{ !empty($carriedOscaId) ? 'OSCA ID' : ['new' => 'Start', 'transfer' => 'OSCA ID', 'existing' => 'OSCA ID'][$registrationType] }}</small><em>{{ !empty($carriedOscaId) ? 'OSCA ID number' : ['new' => 'Bago magsimula', 'transfer' => 'OSCA ID mula sa dating bayan', 'existing' => 'OSCA ID o reference'][$registrationType] }}</em></li>
+        <li data-stepper="2"><span>2</span><small>Personal &amp; Address</small><em>Pangalan, kaarawan at tirahan</em></li>
+        <li data-stepper="3"><span>3</span><small>Account &amp; Documents</small><em>Account, valid ID at litrato</em></li>
+        <li data-stepper="4"><span>4</span><small>Review</small><em>Suriin at ipadala</em></li>
+    </ol>
+        <div class="rg-help">
+            <span class="rg-kicker">Kailangan ng tulong?</span>
+            <p>Visit the OSCA office at the Municipal Hall{{ \App\Services\SystemSettingsService::get('office_phone') ? ' or call ' . \App\Services\SystemSettingsService::get('office_phone') : '' }}.</p>
+            <a href="{{ route('senior.login.form', [], false) }}">May account na? Mag-sign in</a>
         </div>
     </aside>
 
-    <main class="login-panel">
-        <div class="panel-topbar">
-            <span class="panel-tag">Senior Registration</span>
-            <a href="{{ route('senior.login.form', [], false) }}" class="ghost-link"><i class="bi bi-box-arrow-in-right"></i> Sign in</a>
-        </div>
-
-        <div class="login-header">
-            <h2>Create your account</h2>
-            <p>Sundin ang 4 na hakbang sa ibaba. Fields marked <span class="required-mark">*</span> are required.</p>
-        </div>
+    <main class="login-panel rg-main">
+        <span class="rg-step-label" id="rgStepLabel">Step 1 of 4</span>
 
         @if (session('error'))
             <div class="alert-custom alert-danger" role="alert">
@@ -1028,13 +1098,6 @@ input[type="file"] {
 
         <div class="form-container">
 
-    <!-- Steps -->
-    <ol class="reg-stepper" aria-label="Mga hakbang">
-        <li data-stepper="1"><span>1</span><small>{{ !empty($carriedOscaId) ? 'OSCA ID' : ['new' => 'Start', 'transfer' => 'OSCA ID', 'existing' => 'OSCA ID'][$registrationType] }}</small></li>
-        <li data-stepper="2"><span>2</span><small>Personal &amp; Address</small></li>
-        <li data-stepper="3"><span>3</span><small>Account &amp; Documents</small></li>
-        <li data-stepper="4"><span>4</span><small>Review</small></li>
-    </ol>
 
     <!-- Progress Bar -->
     <div class="progress-wrapper">
@@ -1483,6 +1546,7 @@ input[type="file"] {
 </div>
 </main>
 </div>
+</div>
 
 @include('partials.message_popup')
 <script src="/assets/js/osca-identity-check.js?v=20261205"></script>
@@ -1505,6 +1569,8 @@ function updateProgress() {
         item.classList.toggle('done', number < currentStep);
         item.classList.toggle('current', number === currentStep);
     });
+    const stepLabel = document.getElementById('rgStepLabel');
+    if (stepLabel) stepLabel.textContent = 'Step ' + currentStep + ' of ' + totalSteps + ' · ' + stepNames[currentStep];
     const percent = (currentStep / totalSteps) * 100;
     document.getElementById('progressFill').style.width = percent + '%';
     document.getElementById('stepText').textContent = `${currentStep}/${totalSteps}`;

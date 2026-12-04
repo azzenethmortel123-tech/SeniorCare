@@ -4,78 +4,66 @@
 @section('page_title', 'Federation Dashboard')
 
 @section('content')
-    <div class="mb-4">
-        <h2 class="h4 fw-bold mb-1">Barangay Coordination Overview</h2>
-        <p class="text-muted mb-0">Coordinate information, review reports from Barangays, and relay approved changes to OSCA Head.</p>
+@include('partials.dash_styles')
+    <div class="dh-hello">
+        <span class="dh-kicker">Magandang araw</span>
+        <h1>Barangay Coordination Overview</h1>
+        <p class="text-muted mb-0 mt-2">Coordinate information, review reports from Barangays, and relay approved changes to OSCA Head.</p>
     </div>
+
+    <div class="dh-stats">
+        <div class="dh-stat is-dark"><span>Barangays</span><strong>{{ number_format($summary['barangays']) }}</strong><small>Under the Federation</small></div>
+        <a href="{{ route('admin.federation.archive_reports') }}" class="dh-stat"><span>Reports to Review</span><strong>{{ number_format($summary['incoming_reports']) }}</strong><small>From Barangays</small></a>
+        <a href="{{ route('admin.federation.archive_reports') }}" class="dh-stat"><span>Reports Forwarded</span><strong>{{ number_format($summary['forwarded_reports']) }}</strong><small>Sent to OSCA Head</small></a>
+        <div class="dh-stat"><span>IDs Awaiting Pickup Readiness</span><strong>{{ number_format($summary['pending_id_handoffs']) }}</strong><small>OSCA IDs</small></div>
+    </div>
+
 @include('partials.admin_todo')
-@include('partials.calendar', ['calendarFor' => 'admin'])
-    <div class="row g-3 mb-4">
-        @foreach([
-            ['label' => 'Barangays', 'value' => $summary['barangays'], 'color' => 'primary'],
-            ['label' => 'Reports to Review', 'value' => $summary['incoming_reports'], 'color' => 'warning'],
-            ['label' => 'Reports Forwarded', 'value' => $summary['forwarded_reports'], 'color' => 'success'],
-            ['label' => 'IDs Awaiting Pickup Readiness', 'value' => $summary['pending_id_handoffs'], 'color' => 'info'],
-        ] as $card)
-            <div class="col-6 col-xl-3">
-                <div class="card metric-card h-100"><div class="card-body">
-                    <div class="small text-muted fw-semibold">{{ $card['label'] }}</div>
-                    <div class="fs-3 fw-bold text-{{ $card['color'] }}">{{ number_format($card['value']) }}</div>
-                </div></div>
+
+    <div class="dh-action-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr))">
+        <a href="{{ route('admin.federation.service_applications.index') }}" class="dh-action is-dark">
+            <span class="dh-action-icon"><i class="bi bi-file-earmark-text"></i></span>
+            <strong>Review Senior Applications</strong>
+            <small>Accept or reject service applications, track processing stages, and notify seniors of status updates.</small>
+        </a>
+        <a href="{{ route('admin.federation.archive_reports') }}" class="dh-action">
+            <span class="dh-action-icon"><i class="bi bi-inbox"></i></span>
+            <strong>Barangay Reports</strong>
+            <small>Review death and transfer reports, then forward them to OSCA Head. Federation does not directly change senior records.</small>
+        </a>
+        <a href="{{ route('admin.federation.broadcasts') }}" class="dh-action">
+            <span class="dh-action-icon"><i class="bi bi-broadcast"></i></span>
+            <strong>Share Information with Barangays</strong>
+            <small>Send an announcement notification to Barangay Admins and review past Federation broadcasts.</small>
+        </a>
+    </div>
+
+    <section class="dh-card mb-4">
+        <div class="dh-card-head">
+            <h2>Recent Registration Activities</h2>
+            <p>Barangay approval and rejection decisions with remarks.</p>
+        </div>
+        @if($recentRegistrationActivities->isNotEmpty())
+            <div class="table-responsive">
+                <table class="dh-table">
+                    <thead><tr><th>Date</th><th>Senior</th><th>Barangay</th><th>Decision</th><th>Remarks</th></tr></thead>
+                    <tbody>
+                        @foreach($recentRegistrationActivities as $activity)
+                            <tr>
+                                <td class="text-nowrap">{{ $activity->created_at ? \Carbon\Carbon::parse($activity->created_at)->format('M d, Y g:i A') : '—' }}</td>
+                                <td class="fw-semibold">{{ $activity->last_name }}, {{ $activity->first_name }} {{ $activity->middle_name }}</td>
+                                <td>{{ $activity->barangay_name ?? '—' }}</td>
+                                <td><span class="dh-pill {{ $activity->new_status === 'Approved' ? 'is-green' : 'is-red' }}">{{ $activity->new_status }}</span></td>
+                                <td>{{ $activity->reason ?: '—' }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
             </div>
-        @endforeach
-    </div>
-    <div class="row g-3">
-        <div class="col-12 col-lg-6">
-            <a href="{{ route('admin.federation.service_applications.index') }}" class="card h-100 border-0 shadow-sm text-decoration-none text-dark">
-                <div class="card-body p-4">
-                    <i class="bi bi-file-earmark-text-fill fs-3 text-warning"></i>
-                    <h3 class="h5 fw-bold mt-3">Review Senior Applications</h3>
-                    <p class="text-muted mb-0">Accept or reject service applications, track processing stages, and notify seniors of status updates.</p>
-                </div>
-            </a>
-        </div>
-        <div class="col-12 col-lg-6">
-            <a href="{{ route('admin.federation.archive_reports') }}" class="card h-100 border-0 shadow-sm text-decoration-none text-dark">
-                <div class="card-body p-4">
-                    <i class="bi bi-inbox-fill fs-3 text-primary"></i>
-                    <h3 class="h5 fw-bold mt-3">Barangay Reports</h3>
-                    <p class="text-muted mb-0">Review death and transfer reports, then forward them to OSCA Head. Federation does not directly change senior records.</p>
-                </div>
-            </a>
-        </div>
-        <div class="col-12 col-lg-6">
-            <a href="{{ route('admin.federation.broadcasts') }}" class="card h-100 border-0 shadow-sm text-decoration-none text-dark">
-                <div class="card-body p-4">
-                    <i class="bi bi-broadcast fs-3 text-success"></i>
-                    <h3 class="h5 fw-bold mt-3">Share Information with Barangays</h3>
-                    <p class="text-muted mb-0">Send an announcement notification to Barangay Admins and review past Federation broadcasts.</p>
-                </div>
-            </a>
-        </div>
-    </div>
-    <section class="card border-0 shadow-sm mt-4">
-        <div class="card-header bg-white py-3">
-            <h2 class="h6 fw-bold mb-1">Recent Registration Activities</h2>
-            <p class="text-muted small mb-0">Barangay approval and rejection decisions with remarks.</p>
-        </div>
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light"><tr><th>Date</th><th>Senior</th><th>Barangay</th><th>Decision</th><th>Remarks</th></tr></thead>
-                <tbody>
-                    @forelse($recentRegistrationActivities as $activity)
-                        <tr>
-                            <td>{{ $activity->created_at ? \Carbon\Carbon::parse($activity->created_at)->format('M d, Y g:i A') : '—' }}</td>
-                            <td class="fw-semibold">{{ $activity->last_name }}, {{ $activity->first_name }} {{ $activity->middle_name }}</td>
-                            <td>{{ $activity->barangay_name ?? '—' }}</td>
-                            <td><span class="badge {{ $activity->new_status === 'Approved' ? 'text-bg-success' : 'text-bg-danger' }}">{{ $activity->new_status }}</span></td>
-                            <td>{{ $activity->reason ?: '—' }}</td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="5" class="text-center text-muted py-4">No registration decisions recorded yet.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+        @else
+            <p class="dh-empty mb-0">No registration decisions recorded yet.</p>
+        @endif
     </section>
+
+@include('partials.calendar', ['calendarFor' => 'admin'])
 @endsection
