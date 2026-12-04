@@ -35,6 +35,7 @@ class AdminNotificationInbox
         'senior_id_issued' => ['OSCA ID', 'bi-person-vcard-fill', 'green'],
         'senior_id_ready_for_pickup' => ['OSCA ID', 'bi-box-seam-fill', 'gold'],
         'senior_id_ready' => ['OSCA ID', 'bi-box-seam-fill', 'gold'],
+        'health_referral' => ['Health', 'bi-clipboard2-pulse-fill', 'red'],
         'new_application' => ['Service', 'bi-clipboard2-check-fill', 'teal'],
         'announcement_pending_review' => ['For review', 'bi-megaphone-fill', 'gold'],
         'event_pending_review' => ['For review', 'bi-calendar-event-fill', 'gold'],
@@ -44,6 +45,18 @@ class AdminNotificationInbox
         'senior_list_report' => ['Report', 'bi-file-earmark-text-fill', 'teal'],
         'senior_unlock_request' => ['Security', 'bi-unlock-fill', 'red'],
         'archive_request' => ['Archive', 'bi-archive-fill', 'slate'],
+        'allowance_release' => ['Allowance release', 'bi-cash-stack', 'green'],
+        'pension_quarter_reminder' => ['Pension', 'bi-calendar-check-fill', 'gold'],
+        'pension_payout_proposed' => ['Pension payout', 'bi-calendar-event-fill', 'gold'],
+        'pension_payout_agreed' => ['Pension payout', 'bi-calendar-check-fill', 'green'],
+        'pension_funds_released' => ['Pension funds', 'bi-bank2', 'green'],
+        'record_account_created' => ['New record', 'bi-person-vcard-fill', 'teal'],
+        'support_ticket' => ['Help desk', 'bi-headset', 'red'],
+        'announcement' => ['Announcement', 'bi-megaphone-fill', 'teal'],
+        'senior_moved_barangay' => ['Senior moved', 'bi-arrow-left-right', 'slate'],
+        'senior_moved_in' => ['Senior moved in', 'bi-box-arrow-in-right', 'slate'],
+        'senior_moved_out' => ['Senior moved out', 'bi-box-arrow-right', 'slate'],
+        'senior_sitio_changed' => ['Address change', 'bi-geo-alt-fill', 'slate'],
     ];
 
     public function query(): Builder
@@ -161,6 +174,7 @@ class AdminNotificationInbox
             'federation_president' => 'admin.federation.dashboard',
             'mswdo_president' => 'admin.mswdo.reports',
             'lgu_admin' => 'admin.lgu.rosters',
+            'treasurer' => 'admin.treasurer.index',
             default => 'admin.login',
         };
     }

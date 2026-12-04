@@ -610,8 +610,14 @@
                         <h2><i class="bi bi-flag-fill me-1"></i> Seniors Needing a Check-up</h2>
                         <p>Priority cases come first, then the oldest. The system only recommends; a health professional decides.</p>
                     </div>
-                    <span class="badge bg-success">{{ $flagged->count() }} flagged</span>
+                    <div class="d-flex flex-wrap align-items-center gap-2 no-print">
+                        <span class="badge bg-success">{{ $flagged->count() }} flagged</span>
+                        @if(\App\Services\HealthReferrals::ready())
+                            <a href="{{ route('admin.health_referrals.index') }}" class="btn btn-sm btn-outline-success text-nowrap"><i class="bi bi-clipboard2-pulse"></i> Health Referrals</a>
+                        @endif
+                    </div>
                 </div>
+                @php $openReferrals = \App\Services\HealthReferrals::openForMany($flagged->pluck('senior_id')); @endphp
 
                 <form method="GET" action="{{ route('admin.reports.health') }}#flagged" class="row g-2 align-items-end mb-3 no-print">
                     <input type="hidden" name="quarter" value="{{ request('quarter') }}">
@@ -664,7 +670,7 @@
                                     <th>Age</th>
                                     <th>Not treated</th>
                                     <th>Flag</th>
-                                    <th class="no-print">Letter</th>
+                                    <th class="no-print">Referral</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -688,7 +694,20 @@
                                             <span class="health-level {{ $item->level === 'urgent' ? 'is-urgent' : 'is-check' }}">{{ $item->level === 'urgent' ? 'Priority' : 'Check-up' }}</span>
                                         </td>
                                         <td class="no-print health-letter-cell">
-                                            <a href="{{ route('admin.reports.health.letter', $item->senior_id) }}" class="btn btn-sm btn-outline-success text-nowrap"><i class="bi bi-file-earmark-text"></i> Letter</a>
+                                            @php $openReferral = $openReferrals->get($item->senior_id); @endphp
+                                            @if($openReferral)
+                                                <span class="d-inline-flex flex-wrap gap-1 align-items-center">
+                                                    <a href="{{ route('admin.health_referrals.show', $openReferral->id) }}" class="btn btn-sm btn-outline-success text-nowrap" title="See what happened after the referral"><i class="bi bi-clock-history"></i> {{ \App\Services\HealthReferrals::label($openReferral->status) }}</a>
+                                                    <a href="{{ route('admin.reports.health.letter', $item->senior_id) }}" class="btn btn-sm btn-outline-secondary text-nowrap" title="Print the referral letter again"><i class="bi bi-printer"></i> Letter</a>
+                                                </span>
+                                            @elseif(\App\Services\HealthReferrals::ready())
+                                                <form method="POST" action="{{ route('admin.reports.health.referral', $item->senior_id) }}" class="d-inline">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-sm btn-success text-nowrap" title="Keep a referral record, tell the senior and the Barangay, then open the letter"><i class="bi bi-send-check"></i> Issue referral</button>
+                                                </form>
+                                            @else
+                                                <a href="{{ route('admin.reports.health.letter', $item->senior_id) }}" class="btn btn-sm btn-outline-success text-nowrap"><i class="bi bi-file-earmark-text"></i> Letter</a>
+                                            @endif
                                         </td>
                                     </tr>
                                 @endforeach

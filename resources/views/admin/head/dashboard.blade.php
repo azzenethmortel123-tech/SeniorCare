@@ -371,6 +371,7 @@
 
         <div class="dashboard-container">
             @include('partials.admin_todo')
+            @include('partials.calendar', ['calendarFor' => 'admin'])
             @include('partials.senior_dashboard_summary')
             <section class="table-card mt-4">
                 <div class="d-flex justify-content-between align-items-center mb-3">

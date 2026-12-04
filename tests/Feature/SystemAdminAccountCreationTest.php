@@ -225,7 +225,7 @@ class SystemAdminAccountCreationTest extends TestCase
             'notifications' => 'Notification Settings',
             'security' => 'Security',
             'backup' => 'Database Backup',
-            'general' => 'Pangkalahatang Settings',
+            'general' => 'General Settings',
         ] as $section => $heading) {
             $this->withSession($session)
                 ->get(route('admin.system.settings', ['section' => $section]))

@@ -6,7 +6,7 @@
     <title>Health Check-up Letter - {{ $item->full_name }}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261205">
     <style>
         body { background: #e9eee9; color: #111; font-family: Arial, Helvetica, sans-serif; }
         .letter-tools { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 16px; background: #fff; border-bottom: 3px solid #c9a227; }

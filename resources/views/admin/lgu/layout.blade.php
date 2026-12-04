@@ -39,7 +39,7 @@
         }
     </style>
     @yield('styles')
-    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261205">
 </head>
 <body>
     <aside class="mswdo-sidebar" id="mswdoSidebar">

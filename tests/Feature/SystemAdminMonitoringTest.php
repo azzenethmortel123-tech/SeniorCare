@@ -125,7 +125,7 @@ class SystemAdminMonitoringTest extends TestCase
 
         $this->withSession($session)->get('/admin/system/dashboard')
             ->assertOk()
-            ->assertSee('Maling login (24 oras)')
+            ->assertSee('Failed logins (24 hours)')
             ->assertSee('System Status')
             ->assertSee('Pedro Encoder');
 
@@ -140,7 +140,7 @@ class SystemAdminMonitoringTest extends TestCase
 
         $this->withSession($session)->get('/admin/system/activity?action=security')
             ->assertOk()
-            ->assertSee('Maling login attempt')
+            ->assertSee('Failed login attempt')
             ->assertDontSee('Gumawa ng account</td>', false);
     }
 

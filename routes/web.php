@@ -216,8 +216,17 @@ Route::get('/files/{path}', [\App\Http\Controllers\SeniorFileController::class, 
     ->where('path', '.*')
     ->name('files.show');
 
+// Check-up summaries and prescriptions of health referrals; the controller checks who may open each one.
+Route::get('/health-referral-files/{fileId}', [\App\Http\Controllers\HealthReferralController::class, 'file'])
+    ->whereNumber('fileId')
+    ->name('health_referrals.file');
+
 // Senior
 Route::middleware('senior.auth')->group(function () {
+    Route::post('/senior/health-referrals/{id}/updates', [\App\Http\Controllers\HealthReferralController::class, 'seniorUpdate'])
+        ->whereNumber('id')
+        ->name('senior.health_referrals.update');
+
     Route::get('/senior/messages', [SeniorPortalController::class, 'seniorChatIndex'])
         ->name('senior.chat.index');
 
@@ -581,6 +590,12 @@ Route::middleware('admin.role:mswdo_president')
             ->name('announcements');
         Route::post('/announcements', [MswdoPresidentController::class, 'storeAnnouncement'])
             ->name('announcements.store');
+        // Monitoring of the senior records and the masterlists (view only).
+        Route::get('/seniors', [MswdoPresidentController::class, 'seniors'])->name('seniors');
+        Route::get('/seniors/{id}', [MswdoPresidentController::class, 'showSenior'])->whereNumber('id')->name('seniors.show');
+        Route::get('/masterlists', [MswdoPresidentController::class, 'masterlists'])->name('masterlists');
+        Route::get('/masterlists/{id}/download', [MasterlistSubmissionController::class, 'download'])->whereNumber('id')->name('masterlists.download');
+
         Route::get('/reports', [MswdoPresidentController::class, 'reports'])
             ->name('reports');
         Route::get('/reports/{id}', [MswdoPresidentController::class, 'showReport'])
@@ -940,6 +955,14 @@ Route::middleware('admin.role:head_admin')->group(function () {
     Route::get('/admin/reports/health/{senior}/letter', [AdminPortalController::class, 'healthLetter'])
         ->whereNumber('senior')
         ->name('admin.reports.health.letter');
+    Route::post('/admin/reports/health/{senior}/referral', [\App\Http\Controllers\HealthReferralController::class, 'issue'])
+        ->whereNumber('senior')
+        ->name('admin.reports.health.referral');
+    Route::get('/admin/health-referrals', [\App\Http\Controllers\HealthReferralController::class, 'adminIndex'])
+        ->name('admin.health_referrals.index');
+    Route::get('/admin/health-referrals/{id}', [\App\Http\Controllers\HealthReferralController::class, 'adminShow'])
+        ->whereNumber('id')
+        ->name('admin.health_referrals.show');
 
     Route::get('/admin/reports/pdf/{id}', [AdminPortalController::class, 'reportPdf'])
         ->name('admin.reports.pdf');
@@ -1271,6 +1294,15 @@ Route::middleware('admin.role:barangay_admin')
 
     Route::get('/seniors', [BarangayController::class, 'seniors'])
         ->name('seniors');
+
+    Route::get('/health-referrals', [\App\Http\Controllers\HealthReferralController::class, 'barangayIndex'])
+        ->name('health_referrals.index');
+    Route::get('/health-referrals/{id}', [\App\Http\Controllers\HealthReferralController::class, 'barangayShow'])
+        ->whereNumber('id')
+        ->name('health_referrals.show');
+    Route::post('/health-referrals/{id}/updates', [\App\Http\Controllers\HealthReferralController::class, 'barangayUpdate'])
+        ->whereNumber('id')
+        ->name('health_referrals.update');
 
     Route::get('/members', [BarangayController::class, 'members'])
         ->name('members');

@@ -21,7 +21,7 @@
         <span class="osca-stat-icon"><i class="bi bi-shield-exclamation"></i></span>
         <span>
             <span class="osca-stat-value d-block">{{ number_format($security['failed_logins_24h']) }}</span>
-            <span class="osca-stat-label d-block">Maling login (24 oras)</span>
+            <span class="osca-stat-label d-block">Failed logins (24 hours)</span>
         </span>
     </a>
     <a href="{{ route('admin.system.accounts') }}" class="osca-stat {{ $security['locked_now'] > 0 ? 'tone-gold' : 'tone-green' }}">
@@ -45,14 +45,14 @@
         <span class="osca-stat-icon"><i class="bi bi-bug-fill"></i></span>
         <span>
             <span class="osca-stat-value d-block">{{ number_format($errors24h) }}</span>
-            <span class="osca-stat-label d-block">System errors (24 oras)</span>
+            <span class="osca-stat-label d-block">System errors (24 hours)</span>
         </span>
     </a>
     <a href="{{ route('admin.system.settings', ['section' => 'backup']) }}" class="osca-stat {{ $backup['ok'] ? 'tone-green' : 'tone-gold' }}">
         <span class="osca-stat-icon"><i class="bi bi-cloud-arrow-down-fill"></i></span>
         <span>
             <span class="osca-stat-value d-block" style="font-size:1.05rem !important;">{{ $backup['last_at'] ? $backup['last_at']->diffForHumans() : 'None yet' }}</span>
-            <span class="osca-stat-label d-block">Huling backup</span>
+            <span class="osca-stat-label d-block">Last backup</span>
             @unless($backup['ok'])
                 <span class="osca-stat-hint">Create a new backup</span>
             @endunless
@@ -101,7 +101,7 @@
                                 <th>Event</th>
                                 <th>Account</th>
                                 <th>Details</th>
-                                <th>Kailan</th>
+                                <th>When</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -117,7 +117,7 @@
                                             <span class="badge bg-secondary-subtle text-secondary-emphasis">{{ str_replace('_', ' ', $event->target_type) }}</span>
                                         @endif
                                     </td>
-                                    <td class="small text-muted">{{ $event->description ?? '—' }}</td>
+                                    <td class="small text-muted">{{ \App\Models\SystemActivityLog::english($event->description) ?? '—' }}</td>
                                     <td class="small text-muted text-nowrap" title="{{ $event->created_at->format('M d, Y g:i A') }}">{{ $event->created_at->diffForHumans() }}</td>
                                 </tr>
                             @empty

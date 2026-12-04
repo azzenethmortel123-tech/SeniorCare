@@ -62,7 +62,7 @@ class AuthLockoutService
         }, 3);
 
         if ($row) {
-            $this->logSecurityEvent($accountTable, $row, 'login_failed', "Maling password. Attempt {$attempts} of {$this->maxAttempts()}.");
+            $this->logSecurityEvent($accountTable, $row, 'login_failed', "Wrong password. Attempt {$attempts} of {$this->maxAttempts()}.");
             if ($lockedNow) {
                 $this->logSecurityEvent($accountTable, $row, 'account_locked', "Account locked for {$this->lockoutDurationHours()} hour(s) after {$attempts} failed attempts.");
             }

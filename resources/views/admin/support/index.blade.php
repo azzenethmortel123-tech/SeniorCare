@@ -2,11 +2,12 @@
 
 @section('title', 'Help Desk Tickets')
 @section('page_title', 'Help Desk Tickets')
+@section('page_subtitle', 'Concerns and questions from seniors')
 
 @section('content')
 <style>
     .hd-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-    .hd-tab { padding: 7px 12px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; color: #334155; font-size: .85rem; font-weight: 600; text-decoration: none; }
+    .hd-tab { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border: 1px solid #cfe0d2; border-radius: 999px; background: #fff; color: #225026; font-size: .82rem; font-weight: 700; text-decoration: none; }
     .hd-tab.active { border-color: #225026; background: #225026; color: #fff; }
     .hd-status { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: .75rem; font-weight: 700; white-space: nowrap; }
     .hd-status.is-open { background: #fdf3d0; color: #7a5c00; }
@@ -22,7 +23,7 @@
     }
 </style>
 
-<p class="text-muted mb-3">
+<p class="sa-intro">
     Concerns and questions from seniors. Answer them here; the senior gets the answer by email and can track it with the ticket number.
     Open a ticket for the overrides: restore access, unlock, reset the password or correct the record.
 </p>

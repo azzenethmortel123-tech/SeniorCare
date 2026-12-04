@@ -29,7 +29,7 @@
             </span>
             <span class="sys-check-state">
                 <i class="bi {{ $ok ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill' }}"></i>
-                {{ $ok ? 'OK' : 'Suriin' }}
+                {{ $ok ? 'OK' : 'Check' }}
             </span>
         </li>
     @endforeach

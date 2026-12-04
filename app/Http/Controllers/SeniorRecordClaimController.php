@@ -125,7 +125,7 @@ class SeniorRecordClaimController extends Controller
             'info_certified' => ['accepted'],
             'privacy_consent' => ['accepted'],
             'id_photo' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:3072'],
-        ] + RequirementDocuments::validIdRules($request), SeniorPassword::messages() + RequirementDocuments::validIdMessages() + [
+        ] + RequirementDocuments::validIdRules($request, true), SeniorPassword::messages() + RequirementDocuments::validIdMessages() + [
             'id_photo.required' => 'Kumuha o mag-upload ng 1x1 picture o selfie.',
             'email.required' => 'Kailangan ang email para sa pag-reset ng password at mga abiso.',
             'email.unique' => 'Ginagamit na ng ibang account ang email na ito.',
@@ -133,6 +133,9 @@ class SeniorRecordClaimController extends Controller
             'info_certified.accepted' => 'Pakikumpirma na tama ang impormasyon.',
             'privacy_consent.accepted' => 'Kailangan ang pahintulot sa Data Privacy.',
         ]);
+
+        // The valid ID is photographed with the camera and has to pass the check.
+        \App\Services\SeniorIdentityVerification::assertIdChecked($request);
 
         $changes = [];
         DB::transaction(function () use ($senior, $data, $request, &$changes) {

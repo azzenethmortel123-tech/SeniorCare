@@ -99,7 +99,7 @@ trait RegistersSeniors
         }
 
         // Kind of valid ID, its back, and a second ID when the first is a secondary one.
-        $rules = array_merge($rules, \App\Services\RequirementDocuments::validIdRules($request));
+        $rules = array_merge($rules, \App\Services\RequirementDocuments::validIdRules($request, $registeredByType === 'senior'));
 
         // Data Privacy consent and mobility, once the columns exist (hosts without artisan add them by SQL).
         if (Schema::hasColumn('seniors', 'privacy_consent_at')) {
@@ -196,6 +196,10 @@ trait RegistersSeniors
         ]);
 
         $this->ensureSeniorEmailIsAvailable($email);
+        // A senior registering on their own photographs the valid ID, and it has to pass the check.
+        if ($registeredByType === 'senior') {
+            SeniorIdentityVerification::assertIdChecked($request);
+        }
 
         $age = Carbon::parse($request->birthdate)->age;
         if ($age < 60) {

@@ -21,6 +21,7 @@
     function style() {
         const css = document.createElement('style');
         css.textContent = `
+            .osca-bell-placed { margin-right: 4px; }
             .osca-profile-trigger { cursor: pointer; border-radius: 12px; outline: none; }
             .osca-profile-trigger:focus-visible { box-shadow: 0 0 0 3px rgba(201, 162, 39, .55); }
             .osca-profile-chip { display: inline-grid; width: 42px; height: 42px; place-items: center; border: 0; border-radius: 50%; background: #225026; color: #fff; font-weight: 800; cursor: pointer; box-shadow: 0 0 0 2px #f4d03f; }
@@ -88,8 +89,9 @@
         chip.className = 'osca-profile-chip';
         chip.textContent = initials;
         chip.dataset.profileAvatar = '1';
+        const slot = header.querySelector('[data-profile-slot]');
         const holder = Array.from(header.children).filter((el) => getComputedStyle(el).display !== 'none').pop();
-        (holder && holder !== header.firstElementChild && /flex/.test(getComputedStyle(holder).display) ? holder : header).appendChild(chip);
+        (slot || (holder && holder !== header.firstElementChild && /flex/.test(getComputedStyle(holder).display) ? holder : header)).appendChild(chip);
         return { header, targets: [chip], anchor: chip };
     }
 
@@ -123,8 +125,24 @@
             });
     }
 
+    /** A bell added to a page that had none: next to the avatar (before the name), like on the other pages. */
+    function placeBell(found) {
+        const holder = document.querySelector('[data-bell-float]');
+        if (!holder) return;
+        const bell = holder.querySelector('[data-osca-bell]');
+        if (!bell || !found) { holder.classList.add('is-floating'); return; }
+        bell.classList.remove('ms-auto');
+        bell.classList.add('osca-bell-placed');
+        const first = found.targets[found.targets.length - 1] === found.anchor && found.targets.length > 1 ? found.targets[0] : found.anchor;
+        const slot = found.header.querySelector('[data-profile-slot]');
+        (slot && slot.contains(found.anchor) ? slot : first).insertAdjacentElement('beforebegin', bell);
+        // The holder stays (hidden): it keeps the bell's style and script.
+        holder.dataset.bellPlaced = '1';
+    }
+
     function init() {
         const found = findTrigger();
+        placeBell(found);
         if (!found) return;
         style();
         const box = document.createElement('div');

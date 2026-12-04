@@ -18,6 +18,7 @@
     @include('senior.partials.todo', ['todo' => $progress['todo'] ?? []])
 
     @include('senior.partials.progress', ['progress' => $progress ?? null])
+    @include('partials.calendar', ['calendarFor' => 'senior'])
 
     <h2 class="visually-hidden">{{ __('Quick Access') }}</h2>
     <div class="sc-tiles">

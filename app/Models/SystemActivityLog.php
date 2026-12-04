@@ -39,6 +39,33 @@ class SystemActivityLog extends Model
         return in_array($this->action, self::SECURITY_ACTIONS, true);
     }
 
+    /** Older entries were written in Tagalog: shown in English on the admin pages. */
+    public static function english(?string $text): ?string
+    {
+        if ($text === null || $text === '') {
+            return $text;
+        }
+        $text = strtr($text, [
+            'Maling password.' => 'Wrong password.',
+            'Na-unlock ang account sa pamamagitan ng System Admin.' => 'Account unlocked by the System Admin.',
+            'Na-update ang SMTP configuration.' => 'SMTP configuration updated.',
+            'Nagpadala ng SMTP test email.' => 'Sent an SMTP test email.',
+            'Na-update ang notification channels.' => 'Notification channels updated.',
+            'Na-update ang account lockout policy.' => 'Account lockout policy updated.',
+            'Na-update ang awtomatikong backup settings.' => 'Automatic backup settings updated.',
+            'Gumawa ng database backup.' => 'Created a database backup.',
+            'Inaprubahan ang senior account unlock request.' => 'Senior account unlock request approved.',
+            'Ni-reject ang senior account unlock request.' => 'Senior account unlock request rejected.',
+            'Na-update ang detalye: ' => 'Details updated: ',
+            'Na-update ang account details para sa Barangay ID ' => 'Account details updated for Barangay ID ',
+            'Nagdagdag ng miyembro sa ' => 'Added a member to ',
+            'Bagong account: ' => 'New account: ',
+        ]);
+        $text = preg_replace('/^Bagong (.+) account\.$/u', 'New $1 account.', $text);
+
+        return preg_replace('/^Na-lock ang account nang (\d+) oras matapos ang (\d+) maling attempts\.$/u', 'Account locked for $1 hour(s) after $2 failed attempts.', $text);
+    }
+
     /**
      * Human-readable label for the `action` code, used in the System
      * Activity table so entries read like a sentence rather than a code.
@@ -58,7 +85,7 @@ class SystemActivityLog extends Model
             'updated_security_settings' => 'Updated security settings',
             'created_database_backup' => 'Created a database backup',
             'submitted_masterlist' => 'Submitted a masterlist to the LGU',
-            'login_failed'         => 'Maling login attempt',
+            'login_failed'         => 'Failed login attempt',
             'account_locked'       => 'Account locked',
             'account_unlocked'     => 'Account unlocked',
             'senior_unlock_request_approved' => 'Approved an unlock request',

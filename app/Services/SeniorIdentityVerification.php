@@ -14,7 +14,10 @@ class SeniorIdentityVerification
 {
     public const MINIMUM_AGE = 60;
 
-    public const OCR_STATUSES = ['matched', 'partial', 'mismatch', 'unreadable', 'underage', 'not_checked'];
+    public const OCR_STATUSES = ['matched', 'partial', 'mismatch', 'unreadable', 'underage', 'wrong_type', 'not_checked'];
+
+    /** Tries a senior gets before an ID that did not pass is sent on for OSCA staff to check. */
+    public const MAX_ID_TRIES = 3;
 
     /** live: passed the camera aliveness check; uploaded: a picked file, no aliveness check. matched/mismatch are from older records. */
     public const FACE_STATUSES = ['live', 'not_live', 'uploaded', 'no_face', 'not_checked', 'matched', 'mismatch'];
@@ -55,10 +58,29 @@ class SeniorIdentityVerification
         return $request->input('id_ocr_status') === 'underage';
     }
 
+    /**
+     * A senior registering on their own must photograph the valid ID and let it be checked: it passes
+     * (name or birthday matches, and it is the chosen kind of ID), or three tries were made and OSCA staff
+     * check it. Stops the registration otherwise.
+     */
+    public static function assertIdChecked(Request $request): void
+    {
+        $status = (string) $request->input('id_ocr_status');
+        $tries = (int) $request->input('id_check_attempts');
+        if (in_array($status, ['matched', 'partial'], true) || ($tries >= self::MAX_ID_TRIES && $status !== 'underage')) {
+            return;
+        }
+        throw \Illuminate\Validation\ValidationException::withMessages([
+            'valid_id_document' => $status === 'wrong_type'
+                ? 'Hindi ito mukhang ang napiling ID. Kunan ang mismong ID card gamit ang camera.'
+                : 'Kunan ng larawan ang iyong valid ID gamit ang camera at hintaying pumasa ang pagsusuri.',
+        ]);
+    }
+
     /** True when the record should be checked carefully at the interview. */
     public static function needsReview(?string $ocrStatus, ?string $faceStatus): bool
     {
-        return in_array($ocrStatus, ['partial', 'mismatch', 'unreadable', 'underage'], true)
+        return in_array($ocrStatus, ['partial', 'mismatch', 'unreadable', 'underage', 'wrong_type'], true)
             || in_array($faceStatus, ['not_live', 'no_face', 'mismatch'], true);
     }
 }

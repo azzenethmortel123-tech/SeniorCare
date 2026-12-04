@@ -103,6 +103,7 @@ body {
 .form-group { margin-bottom: 11px; }
 .form-group label { display: block; font-size: 0.88rem; font-weight: 700; margin-bottom: 6px; color: #334155; }
 .required-mark { color: #dc2626; font-weight: 800; }
+.camera-countdown { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 4.5rem; font-weight: 800; text-shadow: 0 2px 10px rgba(0, 0, 0, .7); pointer-events: none; z-index: 5; }
 .field-error { color: #dc2626; font-size: 0.86rem; margin-top: 5px; }
 .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
 .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
@@ -1368,7 +1369,7 @@ input[type="file"] {
                         <button type="button" class="photo-tab active" id="tabCameraBtn" onclick="switchPhotoTab('camera')">
                             <i class="bi bi-camera-fill me-1"></i> Gamitin ang Camera
                         </button>
-                        <button type="button" class="photo-tab" id="tabUploadBtn" onclick="switchPhotoTab('upload')">
+                        <button type="button" class="photo-tab" id="tabUploadBtn" onclick="switchPhotoTab('upload')" hidden>
                             <i class="bi bi-upload me-1"></i> Mag-upload ng Larawan
                         </button>
                     </div>
@@ -1390,7 +1391,7 @@ input[type="file"] {
                             </button>
                         </div>
                         <div class="small text-muted text-center mt-2">
-                            <i class="bi bi-person-bounding-box me-1"></i>Aliveness check: pagpindot ng Kunan ng Larawan, ilingon ang ulo sa isang gilid, sa kabila, tapos humarap muli. Saka kukunan ang larawan.
+                            <i class="bi bi-person-bounding-box me-1"></i>Aliveness check: pagpindot ng Kunan ng Larawan, ilingon ang ulo sa isang gilid, sa kabila, tapos humarap muli. Pagkatapos, may 3 segundong bilang bago kunan ang larawan.
                         </div>
                         <div class="camera-controls" style="margin-top:6px;">
                             <button type="button" class="btn-cam btn-cam-retake" id="retakeBtn" style="display:none;" onclick="retakePhoto()">
@@ -1415,7 +1416,7 @@ input[type="file"] {
             <div class="alert alert-info">
                 <strong>Dalhin sa interview:</strong> ang orihinal ng valid ID na in-upload mo. Isang <strong>primary ID</strong> (PhilSys / National ID o UMID), o kung wala, <strong>dalawang secondary ID</strong> (hal. Passport, Driver's License, SSS/GSIS ID, PRC, Postal ID, Voter's ID, Senior Citizens ID, Marriage Certificate).
             </div>
-            @include('partials.valid_id_fields', ['field' => 'form-group', 'hint' => 'text-muted'])
+            @include('partials.valid_id_fields', ['field' => 'form-group', 'hint' => 'text-muted', 'camera' => true])
 
             <div class="osca-idcheck" aria-live="polite">
                 <div class="osca-idcheck-head"><i class="bi bi-shield-check" aria-hidden="true"></i> Awtomatikong pagsusuri ng ID at mukha</div>
@@ -1470,7 +1471,7 @@ input[type="file"] {
 </div>
 
 @include('partials.message_popup')
-<script src="/assets/js/osca-identity-check.js?v=20261203"></script>
+<script src="/assets/js/osca-identity-check.js?v=20261205"></script>
 <script src="/assets/js/osca-password-rules.js"></script>
 <script>
 const totalSteps = 4;
@@ -1606,6 +1607,19 @@ function validateCurrentStep() {
         }
         if (pass !== confirm) {
             oscaMessage('Ang password at confirm password ay hindi magkatugma.');
+            return false;
+        }
+    }
+
+    // The valid ID must pass the automatic check (or be passed on to OSCA staff after three tries).
+    if (currentStep === 3 && valid && document.getElementById('has_osca_id').value === '0' && window.oscaIdentityCheck) {
+        const status = window.oscaIdentityCheck.idStatus();
+        if (status.running) {
+            oscaMessage('Sinusuri pa ang valid ID. Hintayin sandali, tapos pindutin ulit ang Susunod.');
+            return false;
+        }
+        if (!window.oscaIdentityCheck.idOk()) {
+            oscaMessage(window.oscaIdentityCheck.idFailMessage());
             return false;
         }
     }
@@ -1995,7 +2009,8 @@ function switchPhotoTab(tab) {
 }
 
 function startCamera() {
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } })
+    // A sharper picture: ask the front camera for HD.
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false })
         .then(function (stream) {
             cameraStream = stream;
             const video = document.getElementById('cameraVideo');
@@ -2005,6 +2020,8 @@ function startCamera() {
             document.getElementById('photoPreviewWrap').style.display = 'none';
         })
         .catch(function () {
+            // Only when the camera cannot be used is a picked photo allowed.
+            document.getElementById('tabUploadBtn').hidden = false;
             oscaMessage('Hindi ma-access ang camera. Siguraduhing pinayagan ang camera access, o gamitin na lang ang "Mag-upload ng Larawan".');
         });
 }
@@ -2042,6 +2059,20 @@ async function capturePhoto() {
         return;
     }
     if (window.oscaIdentityCheck) window.oscaIdentityCheck.setLive(liveness.status === 'live' ? 'live' : null);
+
+    // 3-second countdown after the aliveness check, so the senior can face the camera and keep still.
+    captureBtn.disabled = true;
+    const count = document.createElement('div');
+    count.className = 'camera-countdown';
+    document.getElementById('cameraFrame').appendChild(count);
+    for (let n = 3; n > 0; n--) {
+        count.textContent = n;
+        hint.textContent = 'Humarap nang diretso at huwag gumalaw…';
+        await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+    count.remove();
+    hint.textContent = 'Ilagay ang mukha sa loob ng oval';
+    captureBtn.disabled = false;
 
     const canvas = document.getElementById('cameraCanvas');
     canvas.width = video.videoWidth;
@@ -2355,6 +2386,7 @@ window.oscaIdentityCheck = window.OscaIdentity && window.OscaIdentity.attachRegi
     photoInput: document.getElementById('id_photo'),
     idInput: identityForm.querySelector('[name="valid_id_document"]'),
     panel: document.getElementById('seniorIdentityPanel'),
+    requirePass: true,
     person: () => ({
         firstName: identityForm.querySelector('[name="first_name"]').value,
         lastName: identityForm.querySelector('[name="last_name"]').value,

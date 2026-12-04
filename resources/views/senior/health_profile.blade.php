@@ -12,6 +12,7 @@
                 <a class="sc-btn small" href="{{ route('senior.health_profile', ['edit' => 1]) }}"><i class="bi bi-pencil-square"></i> {{ __('Edit Health Profile') }}</a>
             </div>
         @endif
+        @include('senior.partials.health_referrals')
         @include('health.partials.health_profile_content')
     </div>
 @endsection

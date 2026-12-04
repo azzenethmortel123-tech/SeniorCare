@@ -39,7 +39,7 @@
         }
     </style>
     @yield('styles')
-    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261205">
 </head>
 <body>
     <aside class="mswdo-sidebar" id="mswdoSidebar">
@@ -57,6 +57,18 @@
                 $mswdoProgramsActive = request()->routeIs('admin.mswdo.programs*', 'admin.mswdo.outcomes*', 'admin.mswdo.payouts*');
                 $mswdoUpdatesActive = request()->routeIs('admin.mswdo.updates*', 'admin.mswdo.announcements*');
             @endphp
+            @php $mswdoRecordsActive = request()->routeIs('admin.mswdo.seniors*', 'admin.mswdo.masterlists*'); @endphp
+            <details class="mswdo-nav-group" {{ $mswdoRecordsActive ? 'open' : '' }}>
+                <summary><i class="bi bi-people-fill"></i> Senior Records <i class="bi bi-chevron-down mswdo-nav-chevron"></i></summary>
+                <div class="mswdo-nav-links">
+                    <a class="{{ request()->routeIs('admin.mswdo.seniors*') ? 'active' : '' }}" href="{{ route('admin.mswdo.seniors') }}">
+                        <i class="bi bi-person-lines-fill"></i> Senior Records
+                    </a>
+                    <a class="{{ request()->routeIs('admin.mswdo.masterlists*') ? 'active' : '' }}" href="{{ route('admin.mswdo.masterlists') }}">
+                        <i class="bi bi-list-check"></i> Masterlists
+                    </a>
+                </div>
+            </details>
             <details class="mswdo-nav-group" {{ $mswdoReportsActive ? 'open' : '' }}>
                 <summary><i class="bi bi-clipboard-data"></i> Reports <i class="bi bi-chevron-down mswdo-nav-chevron"></i></summary>
                 <div class="mswdo-nav-links">
@@ -108,7 +120,7 @@
                     <i class="bi bi-list fs-5"></i>
                 </button>
                 <div>
-                    <h1 class="h5 fw-bold mb-0">@yield('page_title', 'Senior List Reports')</h1>
+                    <h1 class="h5 fw-bold mb-0">@yield('page_title', $__env->yieldContent('title', 'MSWDO Portal'))</h1>
                     <small class="text-muted">MSWDO President Portal</small>
                 </div>
             </div>

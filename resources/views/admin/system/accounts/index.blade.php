@@ -180,17 +180,19 @@
     <div class="sa-card mb-3">
         <div class="p-3">
             <form method="GET" class="d-flex flex-wrap gap-2 align-items-center">
-                <div class="btn-group flex-wrap gap-1" role="group" style="max-width:100%;">
+                <div class="sa-pills" role="group" aria-label="Filter by role">
                     @foreach(['all' => 'All', 'head_admin' => 'Head Admin', 'encoder' => 'Encoder', 'staff' => 'Staff', 'system_admin' => 'System Admin', 'mswdo_president' => 'MSWDO President', 'federation_president' => 'Federation President', 'lgu_admin' => 'LGU Roster Officer', 'treasurer' => 'Treasurer\'s Office', 'barangay_admin' => 'Barangay Admin', 'senior' => 'Senior'] as $key => $label)
                         <a href="{{ route('admin.system.accounts', ['role' => $key, 'q' => request('q')]) }}"
-                           class="btn btn-sm {{ $roleTab === $key ? 'btn-sa-primary' : 'btn-sa-outline' }}">
+                           class="{{ $roleTab === $key ? 'active' : '' }}" @if($roleTab === $key) aria-current="page" @endif>
                             {{ $label }} ({{ $key === 'all' ? $totalAccounts : ($roleSummary[$key] ?? 0) }})
                         </a>
                     @endforeach
                 </div>
                 <input type="hidden" name="role" value="{{ $roleTab }}">
-                <input type="text" name="q" value="{{ request('q') }}" class="form-control form-control-sm ms-auto" style="max-width:220px;" placeholder="Search name/username...">
-                <button class="btn-sa-outline btn-sm"><i class="bi bi-search"></i></button>
+                <div class="d-flex gap-2 w-100 mt-1">
+                    <input type="text" name="q" value="{{ request('q') }}" class="form-control" placeholder="Search name or username..." aria-label="Search accounts">
+                    <button class="btn-sa-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+                </div>
             </form>
         </div>
     </div>
@@ -206,7 +208,7 @@
                         <th>Status</th>
                         <th>Lock Status</th>
                         <th>Created</th>
-                        <th style="width:1%;">Aksyon</th>
+                        <th style="width:1%;">Action</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -248,7 +250,7 @@
                                                     <p>Unlock the account of <strong>{{ $a->display_name }}</strong>?</p>
                                                 </div>
                                                 <div class="modal-footer">
-                                                    <button type="button" class="btn-sa-outline btn-sm" data-bs-dismiss="modal">Kanselahin</button>
+                                                    <button type="button" class="btn-sa-outline btn-sm" data-bs-dismiss="modal">Cancel</button>
                                                     <form action="{{ route('admin.system.accounts.unlock', ['source' => $a->source_key, 'id' => $a->id]) }}" method="POST">
                                                         @csrf
                                                         <button type="submit" class="btn-sa-success btn-sm">Unlock</button>
@@ -260,7 +262,7 @@
                                 @endif
 
                                 @if($a->source_key === 'admin')
-                                    <a href="{{ route('admin.system.accounts.edit', $a->id) }}" class="btn-sa-outline btn-sm"><i class="bi bi-pencil"></i></a>
+                                    <a href="{{ route('admin.system.accounts.edit', $a->id) }}" class="btn-sa-outline btn-sm" aria-label="Edit {{ $a->display_name }}" title="Edit"><i class="bi bi-pencil"></i></a>
                                     <form action="{{ route('admin.system.accounts.toggle', $a->id) }}" method="POST" data-confirm="Are you sure about this account action?">
                                         @csrf
                                         <button class="{{ $a->active ? 'btn-sa-danger' : 'btn-sa-success' }} btn-sm">

@@ -57,3 +57,9 @@ html { scroll-behavior: smooth; }
 @media print {
     * { animation: none !important; transition: none !important; }
 }
+
+/* Notification bell added to a page that had none: until it is placed next to the avatar it stays hidden;
+   with no avatar to sit beside, it floats at the upper right. */
+.osca-bell-float { display: none; }
+.osca-bell-float.is-floating { display: block; position: fixed; top: 12px; right: 16px; z-index: 1050; }
+@media print { .osca-bell-float, .osca-bell-placed { display: none !important; } }

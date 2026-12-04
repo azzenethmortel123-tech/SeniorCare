@@ -343,6 +343,7 @@
 
         <div class="dashboard-container">
             @include('partials.admin_todo')
+            @include('partials.calendar', ['calendarFor' => 'admin'])
             @include('partials.senior_dashboard_summary')
         </div>
     </main>

@@ -104,7 +104,7 @@ class SystemHealthService
             'last_at' => $at,
             'last_file' => $latest?->getFilename(),
             'message' => $at
-                ? 'Huling backup ' . $at->diffForHumans()
+                ? 'Last backup ' . $at->diffForHumans()
                 : 'Wala pang backup',
         ];
     }

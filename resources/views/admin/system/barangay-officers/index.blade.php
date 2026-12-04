@@ -6,12 +6,12 @@
 
 @section('extra_style')
     <style>
-        .officer-card { max-width: 900px; }
+        .officer-card { max-width: 100%; }
         .officer-table { table-layout: fixed; font-size: .8rem !important; }
         .officer-table th,
         .officer-table td { padding: 7px 10px !important; }
         .officer-table th:first-child { width: 24%; }
-        .officer-table th:last-child { width: 150px; }
+        .officer-table th:last-child { width: 1%; white-space: nowrap; }
         .officer-table .officer-action { white-space: nowrap; }
         .officer-modal .modal-dialog { max-width: 560px; }
         .officer-modal .modal-header { padding: 12px 16px; }

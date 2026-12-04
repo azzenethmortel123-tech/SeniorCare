@@ -89,7 +89,7 @@
     </section>
 
     <section class="osca-reg-section">
-        <h3 class="osca-reg-title"><span class="osca-reg-step">2</span> Personal na Impormasyon</h3>
+        <h3 class="osca-reg-title"><span class="osca-reg-step">2</span> Personal Information</h3>
         <dl class="osca-reg-grid cols-3">
             <div><dt>Last Name</dt><dd>{{ $senior->last_name ?: $regBlank }}</dd></div>
             <div><dt>First Name</dt><dd>{{ $senior->first_name ?: $regBlank }}</dd></div>

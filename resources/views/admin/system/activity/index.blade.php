@@ -10,7 +10,7 @@
         <div class="p-3">
             <form method="GET" class="row g-2 align-items-end">
                 <div class="col-auto">
-                    <label class="small fw-bold text-muted d-block mb-1">Aksyon</label>
+                    <label class="small fw-bold text-muted d-block mb-1">Action</label>
                     <select name="action" class="form-select form-select-sm" style="min-width:200px;">
                         <option value="">All</option>
                         <option value="security" @selected(request('action') === 'security')>Security events only</option>
@@ -40,7 +40,7 @@
             <table class="sa-table">
                 <thead>
                     <tr>
-                        <th>Aksyon</th>
+                        <th>Action</th>
                         <th>Target</th>
                         <th>Done By</th>
                         <th>Details</th>
@@ -63,7 +63,7 @@
                             @endif
                         </td>
                         <td>{{ $log->actor_name ?? 'Unknown' }}</td>
-                        <td class="small text-muted">{{ $log->description ?? '—' }}</td>
+                        <td class="small text-muted">{{ \App\Models\SystemActivityLog::english($log->description) ?? '—' }}</td>
                         <td class="small text-muted">{{ $log->created_at->format('M d, Y g:i A') }}</td>
                     </tr>
                 @empty

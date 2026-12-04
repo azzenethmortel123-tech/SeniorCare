@@ -376,7 +376,7 @@
     </div>
 </form>
 
-<script src="{{ asset('assets/js/osca-identity-check.js') }}?v=20261203"></script>
+<script src="{{ asset('assets/js/osca-identity-check.js') }}?v=20261205"></script>
 <script>
     (() => {
         const form = document.getElementById(@json($formId));

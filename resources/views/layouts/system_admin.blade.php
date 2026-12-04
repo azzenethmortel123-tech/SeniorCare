@@ -280,7 +280,8 @@
         }
     </style>
     @yield('extra_style')
-    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261205">
+    <link rel="stylesheet" href="{{ asset('assets/css/sa-uniform.css') }}?v=2">
 </head>
 <body>
 
@@ -292,7 +293,7 @@
 
     <nav class="sa-nav">
         @php
-            $accountNavActive = request()->routeIs('admin.system.accounts*', 'admin.system.osca_members*', 'admin.system.reset_password*', 'admin.system.unlock_requests*');
+            $accountNavActive = request()->routeIs('admin.system.accounts*', 'admin.system.osca_members*', 'admin.system.reset_password*', 'admin.system.unlock_requests*', 'admin.system.barangay_officers*', 'admin.system.support*');
             $systemNavActive = request()->routeIs('admin.system.activity*', 'admin.system.settings*', 'admin.system.health', 'admin.system.errors', 'admin.system.forms*');
             $settingsSection = request('section', 'general');
         @endphp
@@ -382,7 +383,11 @@
                 <small>@yield('page_subtitle', 'System Admin Panel')</small>
             </div>
         </div>
-        <div>@yield('topbar_actions')</div>
+        {{-- Page buttons and the profile avatar, together on the right. --}}
+        <div class="sa-topbar-right">
+            <div class="sa-topbar-actions">@yield('topbar_actions')</div>
+            <span data-profile-slot></span>
+        </div>
     </div>
 
     <div class="sa-body">

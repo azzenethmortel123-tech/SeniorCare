@@ -257,7 +257,7 @@
             @if(session('role') === 'head_admin')
                 {{-- Five groups by kind of work. Every page and permission is the same as before; only the menu is regrouped. --}}
                 @php
-                    $recordsActive = request()->routeIs('admin.head.seniors*', 'admin.seniors.show', 'admin.health-profile.show', 'admin.head.senior_id_issuance', 'admin.senior_account_claims.*', 'admin.head.archive_requests*', 'admin.head.archived', 'admin.reports.health');
+                    $recordsActive = request()->routeIs('admin.head.seniors*', 'admin.seniors.show', 'admin.health-profile.show', 'admin.head.senior_id_issuance', 'admin.senior_account_claims.*', 'admin.head.archive_requests*', 'admin.head.archived', 'admin.reports.health', 'admin.health_referrals.*');
                     $benefitsActive = request()->routeIs('admin.head.services*', 'admin.head.allowances*', 'admin.allowances.*', 'admin.head.pension_no_show_schedules', 'admin.reports.incentives*');
                     $communityActive = request()->routeIs('admin.head.events*', 'admin.events.*', 'admin.head.announcements*', 'admin.announcements*', 'admin.chat.*');
                     $reportsActive = !request()->routeIs('admin.reports.health', 'admin.reports.incentives*')
@@ -279,6 +279,7 @@
                         @endif
                         <a class="{{ $navLink(request()->routeIs('admin.head.archive_requests*')) }}" href="{{ route('admin.head.archive_requests') }}"><i class="bi bi-inbox-fill"></i> Archive / Restore Requests</a>
                         <a class="{{ $navLink(request()->routeIs('admin.reports.health', 'admin.health-profile.show')) }}" href="{{ route('admin.reports.health') }}"><i class="bi bi-heart-pulse-fill"></i> Health Monitoring</a>
+                        <a class="{{ $navLink(request()->routeIs('admin.health_referrals.*')) }}" href="{{ route('admin.health_referrals.index') }}"><i class="bi bi-clipboard2-pulse-fill"></i> Health Referrals</a>
                         <a class="{{ $navLink(request()->routeIs('admin.head.archived')) }}" href="{{ route('admin.head.archived') }}"><i class="bi bi-archive-fill"></i> Archived Records</a>
                     </div>
                 </details>
@@ -428,7 +429,7 @@
         }
     }
 </style>
-<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261205">
 
 @include('partials.admin_floating_chat')
 @include('partials.admin_mobile_nav')

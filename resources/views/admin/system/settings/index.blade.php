@@ -326,7 +326,7 @@
         <div class="row g-3">
             <div class="col-lg-7">
                 <div class="sa-card">
-                    <div class="sa-card-header"><i class="bi bi-sliders me-1"></i> Pangkalahatang Settings</div>
+                    <div class="sa-card-header"><i class="bi bi-sliders me-1"></i> General Settings</div>
                     <div class="p-4">
                         <form action="{{ route('admin.system.settings.update') }}" method="POST">
                             @csrf

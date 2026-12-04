@@ -9,6 +9,7 @@
         <p class="text-muted mb-0">Coordinate information, review reports from Barangays, and relay approved changes to OSCA Head.</p>
     </div>
 @include('partials.admin_todo')
+@include('partials.calendar', ['calendarFor' => 'admin'])
     <div class="row g-3 mb-4">
         @foreach([
             ['label' => 'Barangays', 'value' => $summary['barangays'], 'color' => 'primary'],

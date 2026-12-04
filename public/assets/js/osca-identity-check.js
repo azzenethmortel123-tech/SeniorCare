@@ -13,6 +13,7 @@
     const FACE_API_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js';
     const FACE_MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/';
     const MINIMUM_AGE = 60;
+    const MAX_ID_TRIES = 3;
     const PLAUSIBLE_BIRTH_AGE = 40;
     const LIVENESS_SECONDS = 20;
 
@@ -232,9 +233,46 @@
         return (likely.length ? likely : dates).reduce((earliest, date) => (iso(date) < iso(earliest) ? date : earliest));
     }
 
+    /**
+     * Words printed on each kind of ID, to tell that the picture really is that ID
+     * (a PhilHealth form is not a PhilSys card). At least one must be read.
+     */
+    const ID_KEYWORDS = {
+        'PhilSys / National ID': ['PAMBANSANG', 'PAGKAKAKILANLAN', 'PHILIPPINE IDENTIFICATION', 'PHILSYS', 'NATIONAL ID'],
+        'UMID': ['UNIFIED', 'MULTI PURPOSE', 'UMID', 'CRN'],
+        'Passport': ['PASSPORT', 'PASAPORTE'],
+        "Driver's License": ['DRIVER', 'LICENSE', 'LAND TRANSPORTATION', 'LTO'],
+        'GSIS ID': ['GSIS', 'GOVERNMENT SERVICE INSURANCE'],
+        'SSS ID': ['SOCIAL SECURITY', 'SSS'],
+        'PRC ID': ['PROFESSIONAL REGULATION', 'PRC'],
+        'Postal ID': ['POSTAL', 'PHLPOST', 'PHILPOST', 'PHILIPPINE POSTAL'],
+        "Voter's ID": ['COMMISSION ON ELECTIONS', 'COMELEC', 'VOTER'],
+        "Voter's Certification": ['COMMISSION ON ELECTIONS', 'COMELEC', 'VOTER', 'CERTIFICATION'],
+        'Senior Citizens ID (OSCA)': ['SENIOR CITIZEN', 'OSCA', 'SENIOR'],
+        'PhilHealth ID': ['PHILHEALTH', 'PHILIPPINE HEALTH'],
+        'PhilHealth MDR': ['PHILHEALTH', 'MEMBER DATA'],
+        'NBI Clearance': ['NBI', 'NATIONAL BUREAU', 'CLEARANCE'],
+        'Police Clearance': ['POLICE', 'PNP', 'CLEARANCE'],
+        'Certificate of Late Registration of Birth (PSA)': ['BIRTH', 'PHILIPPINE STATISTICS', 'PSA', 'CIVIL REGISTRAR'],
+        'Birth Certificate ng panganay na anak': ['BIRTH', 'LIVE BIRTH', 'CIVIL REGISTRAR', 'PSA'],
+        'Marriage Certificate': ['MARRIAGE', 'CIVIL REGISTRAR'],
+        'Baptismal Certificate': ['BAPTISM', 'BAPTISMAL', 'PARISH'],
+        'NCIP Certification': ['NCIP', 'INDIGENOUS'],
+        'NCMF Certification': ['NCMF', 'MUSLIM'],
+    };
+
+    /** true: the ID's own words were read; false: none of them; null: no list for this kind of ID. */
+    function idTypeMatches(text, idType) {
+        const words = ID_KEYWORDS[idType];
+        if (!words || !text) return null;
+        const upper = normalize(text);
+        return words.some((word) => upper.includes(normalize(word)));
+    }
+
     function compareIdText(text, person) {
         const idDate = birthdateOnId(text, person.birthdate);
         return {
+            typeMatch: idTypeMatches(text, person.idType),
             nameMatch: nameAppears(text, person.lastName) && nameAppears(text, person.firstName),
             birthdateMatch: Boolean(idDate) && iso(idDate) === person.birthdate,
             idBirthdate: idDate ? iso(idDate) : null,
@@ -250,8 +288,9 @@
             partial: ['warning', 'Bahagyang tugma lang ang valid ID sa form — susuriin ito ng OSCA staff.'],
             mismatch: ['danger', 'Hindi tugma ang pangalan at birthday sa valid ID — susuriin ito ng OSCA staff.'],
             unreadable: ['warning', 'Hindi malinaw na mabasa ang valid ID — susuriin ito ng OSCA staff.'],
-            underage: ['danger', 'Ayon sa birthday sa valid ID, wala pang 60 taong gulang. 60 pataas lang ang puwedeng mag-register. Kung mali ang pagbasa, mag-upload ng mas malinaw na litrato ng ID.'],
-            not_checked: ['secondary', 'Hindi awtomatikong nasuri ang ID (PDF o walang ID) — susuriin ito ng OSCA staff.'],
+            underage: ['danger', 'Ayon sa birthday sa valid ID, wala pang 60 taong gulang. 60 pataas lang ang puwedeng mag-register. Kung mali ang pagbasa, kunan ulit nang mas malinaw ang ID.'],
+            wrong_type: ['danger', 'Hindi ito mukhang ang napiling ID. Kunan ang mismong ID card (hindi form o ibang papel), nasa loob ng kahon at maliwanag.'],
+            not_checked: ['secondary', 'Wala pang larawan ng valid ID. Kunan ang ID para masuri agad.'],
         },
         face: {
             live: ['success', 'Pumasa sa aliveness check ang selfie.'],
@@ -279,19 +318,22 @@
         document.head.appendChild(style);
     }
 
-    function attachRegistrationCheck({ form, photoInput, idInput, panel, person }) {
+    /** requirePass: the form is not sent until the valid ID passed the check (senior self-registration). */
+    function attachRegistrationCheck({ form, photoInput, idInput, panel, person, requirePass = false }) {
         if (!form || !photoInput || !idInput) return null;
         ensureStyles();
 
         const hidden = {};
-        ['id_ocr_status', 'id_ocr_name_match', 'id_ocr_birthdate_match', 'id_ocr_birthdate', 'face_match_status']
+        ['id_ocr_status', 'id_ocr_name_match', 'id_ocr_birthdate_match', 'id_ocr_birthdate', 'face_match_status', 'id_check_attempts']
             .forEach((name) => {
                 const input = form.querySelector(`input[type="hidden"][name="${name}"]`) || Object.assign(document.createElement('input'), { type: 'hidden', name });
                 form.appendChild(input);
                 hidden[name] = input;
             });
 
-        const state = { ocr: 'not_checked', face: 'not_checked', running: null, idText: null, id: null, live: null };
+        const state = { ocr: 'not_checked', face: 'not_checked', running: null, idText: null, id: null, live: null, attempts: 0 };
+        const typeSelect = form.querySelector('[name="valid_id_type"]');
+        const personWithType = () => ({ ...person(), idType: typeSelect ? typeSelect.value : '' });
         const escape = (value) => String(value).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
         function render(extra) {
@@ -319,9 +361,11 @@
         /** Compares the ID text read earlier with the form, without reading the ID again. */
         function compare() {
             if (!state.idText) return;
-            state.id = compareIdText(state.idText, person());
+            state.id = compareIdText(state.idText, personWithType());
             if (state.id.idAge !== null && state.id.idAge < MINIMUM_AGE) {
                 state.ocr = 'underage';
+            } else if (state.id.typeMatch === false) {
+                state.ocr = 'wrong_type';
             } else {
                 state.ocr = state.id.nameMatch && state.id.birthdateMatch ? 'matched' : (state.id.nameMatch || state.id.birthdateMatch ? 'partial' : 'mismatch');
             }
@@ -342,6 +386,8 @@
                 state.id = null;
                 hidden.id_ocr_birthdate.value = '';
                 if (isImage(idFile)) {
+                    state.attempts++;
+                    hidden.id_check_attempts.value = String(state.attempts);
                     const text = await readIdText(idFile);
                     if (!text || normalize(text).length < 20) {
                         state.ocr = 'unreadable';
@@ -375,6 +421,23 @@
             hidden.id_ocr_status.value = state.ocr;
             hidden.face_match_status.value = state.face;
             render();
+            form.dispatchEvent(new CustomEvent('osca:idcheck', { detail: { ocr: state.ocr, attempts: state.attempts, ok: idOk() } }));
+        }
+
+        /**
+         * The ID passed: its name or birthday matches and it is the chosen kind of ID. After three tries that
+         * did not pass, the senior may go on and OSCA staff check it (never when the ID shows under 60).
+         */
+        function idFailMessage() {
+            if (state.ocr === 'not_checked' || !state.attempts) return 'Kunan muna ng larawan ang iyong valid ID gamit ang camera.';
+            const tries = MAX_ID_TRIES - state.attempts;
+            return (STATUS_TEXT.ocr[state.ocr] ? STATUS_TEXT.ocr[state.ocr][1] : 'Hindi pa pumasa ang valid ID.')
+                + ` Kunan ulit ang ID nang malinaw (${tries} subok pa bago ipasa sa OSCA staff para suriin).`;
+        }
+
+        function idOk() {
+            if (state.ocr === 'underage') return false;
+            return ['matched', 'partial'].includes(state.ocr) || state.attempts >= MAX_ID_TRIES;
         }
 
         function recheck() {
@@ -386,7 +449,10 @@
         idInput.addEventListener('change', recheck);
         // A corrected birthday on the form is compared again with the ID already read.
         form.addEventListener('change', (event) => {
-            if (event.target.name === 'birthdate' && state.idText) { compare(); render(); }
+            if ((event.target.name === 'birthdate' || event.target.name === 'valid_id_type') && state.idText) {
+                compare(); render();
+                form.dispatchEvent(new CustomEvent('osca:idcheck', { detail: { ocr: state.ocr, attempts: state.attempts, ok: idOk() } }));
+            }
         });
         if (panel) {
             panel.addEventListener('click', (event) => {
@@ -419,6 +485,13 @@
                 event.stopImmediatePropagation();
                 render();
                 showMessage(STATUS_TEXT.ocr.underage[1]);
+                return;
+            }
+            if (requirePass && !idOk()) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                render();
+                showMessage(idFailMessage());
             }
         }, true);
 
@@ -428,6 +501,10 @@
 
         return {
             recheck,
+            /** Whether the valid ID passed the check (or may go on for OSCA staff to check). */
+            idOk,
+            idFailMessage,
+            idStatus() { return { ocr: state.ocr, attempts: state.attempts, running: !!state.running }; },
             /** The camera aliveness result for the next photo ('live', 'not_live', ...), or null for a picked file. */
             setLive(status) { state.live = status || null; },
         };

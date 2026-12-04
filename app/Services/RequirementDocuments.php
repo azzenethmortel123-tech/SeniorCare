@@ -191,7 +191,8 @@ class RequirementDocuments
      * Validation of the valid ID at registration: its kind, front and back. A secondary ID needs a second
      * secondary ID (kind, front, back), as posted: "anumang dalawa kung walang primary ID".
      */
-    public static function validIdRules(\Illuminate\Http\Request $request): array
+    /** $imagesOnly: the senior's own registration takes pictures from the camera, never a PDF. */
+    public static function validIdRules(\Illuminate\Http\Request $request, bool $imagesOnly = false): array
     {
         $needsBack = function (string $typeField, string $frontField) use ($request) {
             $front = $request->file($frontField);
@@ -199,7 +200,7 @@ class RequirementDocuments
             return self::hasBack('Valid ID', (string) $request->input($typeField))
                 && !($front instanceof UploadedFile && self::isPdf($front));
         };
-        $file = ['file', 'mimes:pdf,jpg,jpeg,png', 'max:3072'];
+        $file = ['file', $imagesOnly ? 'mimes:jpg,jpeg,png' : 'mimes:pdf,jpg,jpeg,png', 'max:3072'];
         $rules = [
             'valid_id_type' => ['required', \Illuminate\Validation\Rule::in(self::idTypes())],
             'valid_id_document' => array_merge(['required'], $file),

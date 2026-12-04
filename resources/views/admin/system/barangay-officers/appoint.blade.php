@@ -62,7 +62,7 @@
                 </div>
                 <div class="d-flex gap-2">
                     <button type="submit" class="btn-sa-primary"><i class="bi bi-check-lg me-1"></i> Appoint</button>
-                    <a href="{{ route('admin.system.barangay_officers') }}" class="btn-sa-outline">Kanselahin</a>
+                    <a href="{{ route('admin.system.barangay_officers') }}" class="btn-sa-outline">Cancel</a>
                 </div>
             </form>
         </div>

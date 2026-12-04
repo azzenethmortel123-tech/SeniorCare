@@ -236,7 +236,7 @@
     </dialog>
 
     @include('partials.message_popup')
-    <script src="/assets/js/osca-identity-check.js?v=20261203"></script>
+    <script src="/assets/js/osca-identity-check.js?v=20261205"></script>
     <script src="/assets/js/osca-document-check.js"></script>
     <script>
     (function () {

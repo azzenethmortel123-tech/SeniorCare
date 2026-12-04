@@ -24,7 +24,7 @@
                         <th>Username</th>
                         <th>Role</th>
                         <th>Status</th>
-                        <th style="width:1%;">Aksyon</th>
+                        <th style="width:1%;">Action</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -69,7 +69,7 @@
                                                 <small class="text-muted">Share it with the account owner another way (the system does not send it).</small>
                                             </div>
                                             <div class="modal-footer">
-                                                <button type="button" class="btn-sa-outline btn-sm" data-bs-dismiss="modal">Kanselahin</button>
+                                                <button type="button" class="btn-sa-outline btn-sm" data-bs-dismiss="modal">Cancel</button>
                                                 <button type="submit" class="btn-sa-primary btn-sm">Reset Password</button>
                                             </div>
                                         </form>

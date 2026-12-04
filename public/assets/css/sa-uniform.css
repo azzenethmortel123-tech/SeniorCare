@@ -1,0 +1,119 @@
+/*
+ * System Admin: one look on every page (loaded after osca-theme.css).
+ *  - card headers: white, green title with its icon, same size everywhere (no dark bars);
+ *  - buttons: one height per size, no underline, never squeezed onto two lines;
+ *  - tables: full width, same header and row spacing, action buttons side by side;
+ *  - top bar: title on the left; page buttons and the profile avatar together on the right.
+ */
+
+/* ── Page width and spacing ─────────────────────────────────────── */
+html body .sa-main .sa-body { max-width: 1240px !important; }
+html body .sa-main .sa-body > .sa-card,
+html body .sa-main .sa-body > form > .sa-card,
+html body .sa-main .sa-body > div > .sa-card { margin-bottom: 18px; }
+
+/* ── Top bar ─────────────────────────────────────────────────────── */
+html body .sa-topbar { gap: 14px; }
+html body .sa-topbar h4 { font-size: 1.15rem !important; }
+html body .sa-topbar small { font-size: .82rem !important; }
+.sa-topbar-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; margin-left: auto; }
+.sa-topbar-actions:empty { display: none; }
+.sa-topbar-right { display: flex; gap: 12px; align-items: center; margin-left: auto; }
+
+/* ── Cards ───────────────────────────────────────────────────────── */
+html body .sa-main .sa-card {
+    overflow: hidden;
+    border: 1px solid #dfe8e1 !important;
+    border-radius: 12px !important;
+    background: #fff;
+    box-shadow: 0 2px 10px rgba(18, 48, 21, .05);
+}
+html body .sa-main .sa-card-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    min-height: 54px;
+    padding: 12px 18px !important;
+    border-bottom: 1px solid #e3ebe5;
+    border-radius: 0 !important;
+    background: #fff !important;
+    color: #17381a !important;
+    font-size: 1rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+}
+html body .sa-main .sa-card-header > i:first-child,
+html body .sa-main .sa-card-header > span > i:first-child {
+    display: inline-grid;
+    width: 32px;
+    height: 32px;
+    place-items: center;
+    margin-right: 4px !important;
+    border-radius: 8px;
+    background: #e8f3ea;
+    color: #225026;
+    font-size: 1rem;
+}
+html body .sa-main .sa-card-header > span { display: inline-flex; align-items: center; gap: 4px; }
+
+/* ── Tables ──────────────────────────────────────────────────────── */
+html body .sa-main table.sa-table { width: 100% !important; font-size: .88rem; }
+html body .sa-main table.sa-table thead th { padding: 11px 14px !important; white-space: nowrap; }
+html body .sa-main table.sa-table tbody td { padding: 11px 14px !important; }
+/* Action cells (buttons only): side by side on one line. Cells holding a form with fields are left alone. */
+html body .sa-main table.sa-table td:last-child:not(:has(input:not([type="hidden"]), select, textarea, .modal)) { white-space: nowrap; }
+html body .sa-main table.sa-table td:last-child > form:not(:has(input:not([type="hidden"]), select, textarea)) { display: inline-block; margin: 0 0 0 4px; }
+html body .sa-main table.sa-table td:last-child > form:first-child { margin-left: 0; }
+
+/* ── Buttons: one height per size, never two lines ──────────────── */
+html body .sa-main :is(.btn-sa-primary, .btn-sa-outline, .btn-sa-danger, .btn-sa-success) {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    padding: 0 14px !important;
+    border-radius: 8px !important;
+    font-size: .86rem !important;
+    font-weight: 600 !important;
+    line-height: 1.2;
+    text-decoration: none !important;
+    white-space: nowrap;
+    cursor: pointer;
+}
+html body .sa-main :is(.btn-sa-primary, .btn-sa-outline, .btn-sa-danger, .btn-sa-success).btn-sm {
+    min-height: 32px;
+    padding: 0 10px !important;
+    font-size: .8rem !important;
+}
+html body .sa-main :is(.btn-sa-primary, .btn-sa-outline, .btn-sa-danger, .btn-sa-success) .me-1 { margin-right: 0 !important; }
+html body .sa-main .btn-sa-outline { border-color: #b9cdbd !important; color: #225026 !important; background: #fff !important; }
+html body .sa-main .btn-sa-outline:hover { background: #eef6ef !important; }
+html body .sa-main .sa-body a.btn, html body .sa-main .sa-topbar a.btn { text-decoration: none !important; }
+html body .sa-main .sa-body .btn { display: inline-flex; gap: 6px; align-items: center; justify-content: center; white-space: nowrap; }
+html body .sa-main .sa-body .btn-sm { min-height: 32px; }
+
+/* ── Forms ───────────────────────────────────────────────────────── */
+html body .sa-main .form-control, html body .sa-main .form-select { min-height: 38px; border-radius: 8px !important; font-size: .9rem; }
+html body .sa-main .form-control-sm, html body .sa-main .form-select-sm { min-height: 32px; font-size: .84rem; }
+html body .sa-main .sa-body label.small.fw-bold { color: #3d4f43 !important; }
+html body .sa-main .sa-form-card { max-width: 720px; }
+
+/* ── Filter pills (e.g. account roles): same size, wrap from the left ── */
+.sa-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.sa-pills > a, .sa-pills > button {
+    display: inline-flex; gap: 6px; align-items: center; min-height: 34px; padding: 0 12px;
+    border: 1px solid #cfe0d2; border-radius: 999px; background: #fff; color: #225026;
+    font-size: .82rem; font-weight: 700; text-decoration: none; white-space: nowrap;
+}
+.sa-pills > a.active, .sa-pills > a[aria-current="page"] { border-color: #225026; background: #225026; color: #fff; }
+
+/* ── Empty table rows and notes ──────────────────────────────────── */
+html body .sa-main table.sa-table td[colspan] { padding: 28px 14px !important; color: #6b7a6e; text-align: center; }
+html body .sa-main .sa-intro { margin-bottom: 16px; padding: 12px 16px; border: 1px solid #dfe8e1; border-left: 4px solid #c9a227; border-radius: 10px; background: #fff; color: #3d4f43; font-size: .9rem; }
+
+@media (max-width: 991px) {
+    .sa-topbar-actions { width: 100%; justify-content: flex-start; margin-left: 0; }
+}

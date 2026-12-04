@@ -50,12 +50,23 @@ class InjectPageLoader
             // The small profile box under the avatar at the upper right.
             $profile = \App\Services\AdminProfileCard::current();
             if ($profile) {
-                $script .= '<script src="'.e($path('assets/js/osca-admin-profile.js')).'?v=2" data-profile="'
+                $script .= '<script src="'.e($path('assets/js/osca-admin-profile.js')).'?v=5" data-profile="'
                     .e(json_encode($profile + [
                         'upload' => (string) parse_url(route('admin.profile.photo.store'), PHP_URL_PATH),
                         'remove' => (string) parse_url(route('admin.profile.photo.destroy'), PHP_URL_PATH),
                         'token' => csrf_token(),
                     ], JSON_UNESCAPED_UNICODE)).'" defer></script>';
+            }
+            // Every admin page has the notification bell: a page without one gets it, and the profile
+            // script puts it next to the avatar at the upper right (it floats there when there is no avatar).
+            if (! str_contains($content, 'data-osca-bell') && ! $request->is('admin/notifications*') && view()->exists('partials.admin_notification_bell')) {
+                $bell = rescue(fn () => view('partials.admin_notification_bell')->render(), '', false);
+                if ($bell !== '') {
+                    $script = '<div class="osca-bell-float" data-bell-float>'.$bell.'</div>'
+                        // If nothing placed it (no avatar or no profile script), it floats at the upper right.
+                        .'<script>setTimeout(function(){var b=document.querySelector("[data-bell-float]");if(b&&!b.dataset.bellPlaced)b.classList.add("is-floating");},1500);</script>'
+                        .$script;
+                }
             }
         }
         $content = substr($content, 0, $at).$script.substr($content, $at);
@@ -63,7 +74,7 @@ class InjectPageLoader
         // Smooth page changes and button feedback (assets/css/osca-motion.css), in the head so it applies from the start.
         $head = stripos($content, '</head>');
         if ($head !== false && !str_contains($content, 'osca-motion.css')) {
-            $content = substr($content, 0, $head).'<link rel="stylesheet" href="'.e($path('assets/css/osca-motion.css')).'?v=1">'.substr($content, $head);
+            $content = substr($content, 0, $head).'<link rel="stylesheet" href="'.e($path('assets/css/osca-motion.css')).'?v=2">'.substr($content, $head);
         }
         $response->setContent($content);
         $response->headers->remove('Content-Length');

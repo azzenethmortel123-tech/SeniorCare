@@ -129,7 +129,7 @@
                         <div class="rc-hint">Malinaw na mukha, nakaharap sa camera. JPG o PNG, hanggang 3 MB.</div>
                         @error('id_photo')<div class="rc-error">{{ $message }}</div>@enderror
                     </div>
-                    @include('partials.valid_id_fields', ['field' => 'rc-field', 'control' => 'form-control', 'hint' => 'rc-hint'])
+                    @include('partials.valid_id_fields', ['field' => 'rc-field', 'control' => 'form-control', 'hint' => 'rc-hint', 'camera' => true])
                     {{-- Same automatic ID check as the registration form: name and birthday on the ID vs the record. --}}
                     <div class="osca-idcheck mt-2" id="recordIdentityPanel" aria-live="polite"></div>
                 </div>
@@ -163,7 +163,7 @@
         </section>
     </main>
     <script src="/assets/js/osca-password-rules.js"></script>
-    <script src="/assets/js/osca-identity-check.js?v=20261203"></script>
+    <script src="/assets/js/osca-identity-check.js?v=20261205"></script>
     <script>
         (function () {
             var form = document.querySelector('form[action*="register/record"]');
@@ -173,6 +173,7 @@
                 photoInput: document.getElementById('id_photo'),
                 idInput: document.getElementById('valid_id_document'),
                 panel: document.getElementById('recordIdentityPanel'),
+                requirePass: true,
                 person: function () {
                     return {
                         firstName: document.getElementById('first_name').value,

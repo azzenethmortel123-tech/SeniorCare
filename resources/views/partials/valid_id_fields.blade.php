@@ -1,11 +1,14 @@
 {{--
     Valid ID at registration: kind (Primary / Secondary), front and back; a secondary ID asks for a second one.
-    Optional: $field (wrapper class, default "form-group"), $control (input/select class), $hint (small text class).
+    Optional: $field (wrapper class, default "form-group"), $control (input/select class), $hint (small text class),
+    $camera (true on the senior's own registration: the ID is photographed with the camera and checked; no PDF).
 --}}
 @php
     $field = $field ?? 'form-group';
     $control = $control ?? '';
     $hint = $hint ?? 'text-muted';
+    $camera = (bool) ($camera ?? false);
+    $accept = $camera ? 'image/jpeg,image/png' : 'image/*,application/pdf';
     $docs = \App\Services\RequirementDocuments::class;
     $optionsFor = function (array $groups, ?string $selected) use ($docs) {
         $html = '';
@@ -33,13 +36,13 @@
 </div>
 <div class="{{ $field }}">
     <label for="valid_id_document">{{ __('Valid ID (front)') }} <span class="required-mark">*</span></label>
-    <input type="file" name="valid_id_document" id="valid_id_document" class="{{ $control }}" accept="image/*,application/pdf" required data-valid-id-front>
-    <small class="{{ $hint }} d-block mt-1">{{ __('JPG, PNG, or PDF. Max 3 MB.') }}</small>
+    <input type="file" name="valid_id_document" id="valid_id_document" class="{{ $control }}" accept="{{ $accept }}" @if($camera) data-id-camera="front" @endif required data-valid-id-front>
+    <small class="{{ $hint }} d-block mt-1">{{ $camera ? __('Take a picture of the ID with the camera. It is checked right away.') : __('JPG, PNG, or PDF. Max 3 MB.') }}</small>
     @error('valid_id_document')<div class="field-error rc-error text-danger small">{{ $message }}</div>@enderror
 </div>
 <div class="{{ $field }}" data-valid-id-back-wrap hidden>
     <label for="valid_id_back">{{ __('Valid ID (back)') }} <span class="required-mark">*</span></label>
-    <input type="file" name="valid_id_back" id="valid_id_back" class="{{ $control }}" accept="image/*,application/pdf" data-valid-id-back>
+    <input type="file" name="valid_id_back" id="valid_id_back" class="{{ $control }}" accept="{{ $accept }}" @if($camera) data-id-camera="back" @endif data-valid-id-back>
     <small class="{{ $hint }} d-block mt-1">{{ __('Not needed for a PDF with both sides, or for a paper or booklet ID.') }}</small>
     @error('valid_id_back')<div class="field-error rc-error text-danger small">{{ $message }}</div>@enderror
 </div>
@@ -57,13 +60,16 @@
     </div>
     <div class="{{ $field }}">
         <label for="valid_id_document_2">{{ __('Second ID (front)') }} <span class="required-mark">*</span></label>
-        <input type="file" name="valid_id_document_2" id="valid_id_document_2" class="{{ $control }}" accept="image/*,application/pdf" data-valid-id-front-2>
+        <input type="file" name="valid_id_document_2" id="valid_id_document_2" class="{{ $control }}" accept="{{ $accept }}" @if($camera) data-id-camera="front" @endif data-valid-id-front-2>
         @error('valid_id_document_2')<div class="field-error rc-error text-danger small">{{ $message }}</div>@enderror
     </div>
     <div class="{{ $field }}" data-valid-id-back-wrap-2 hidden>
         <label for="valid_id_back_2">{{ __('Second ID (back)') }} <span class="required-mark">*</span></label>
-        <input type="file" name="valid_id_back_2" id="valid_id_back_2" class="{{ $control }}" accept="image/*,application/pdf" data-valid-id-back-2>
+        <input type="file" name="valid_id_back_2" id="valid_id_back_2" class="{{ $control }}" accept="{{ $accept }}" @if($camera) data-id-camera="back" @endif data-valid-id-back-2>
         @error('valid_id_back_2')<div class="field-error rc-error text-danger small">{{ $message }}</div>@enderror
     </div>
 </div>
 @include('partials.valid_id_sides_script')
+@if($camera)
+    @once<script src="/assets/js/osca-id-camera.js?v=1" defer></script>@endonce
+@endif

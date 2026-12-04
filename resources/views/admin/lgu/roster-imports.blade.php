@@ -29,6 +29,7 @@
     <p class="text-muted mb-3">Upload the official beneficiary list for OSCA review.</p>
     
     @include('partials.admin_todo')
+    @include('partials.calendar', ['calendarFor' => 'admin'])
 
     @if(session('success'))<div class="alert alert-success mt-3 mb-0">{{ session('success') }}</div>@endif
     @if($errors->any())<div class="alert alert-danger mt-3 mb-0">{{ $errors->first() }}</div>@endif

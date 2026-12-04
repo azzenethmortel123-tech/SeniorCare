@@ -21,7 +21,7 @@ class PageLoaderTest extends TestCase
     {
         $html = '<html><head><title>x</title></head><body><p>Hi</p></body></html>';
         $out = $this->run_('/senior/dashboard', new Response($html, 200, ['Content-Type' => 'text/html; charset=UTF-8']));
-        $this->assertStringContainsString('osca-motion.css?v=1"></head>', $out->getContent());
+        $this->assertStringContainsString('osca-motion.css?v=2"></head>', $out->getContent());
         $this->assertSame(1, substr_count($out->getContent(), 'osca-motion.css'));
 
         $this->assertSame(1, substr_count($out->getContent(), 'osca-loader.js'));

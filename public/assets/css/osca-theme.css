@@ -1490,10 +1490,11 @@ html body .mswdo-main .btn-outline-secondary:hover {
     color: var(--osca-green-dark) !important;
 }
 
-/* Square icon-only action buttons inside tables */
-html body .main-workspace td .btn-sm:has(> i:only-child),
-html body .sa-main td .btn-sm:has(> i:only-child),
-html body .fed-main td .btn-sm:has(> i:only-child) {
+/* Square icon-only action buttons inside tables. Only buttons labelled for screen readers (aria-label/title)
+   are icon-only: a button with an icon and a word ("Save") keeps its width. */
+html body .main-workspace td .btn-sm:is([aria-label], [title]):has(> i:only-child),
+html body .sa-main td .btn-sm:is([aria-label], [title]):has(> i:only-child),
+html body .fed-main td .btn-sm:is([aria-label], [title]):has(> i:only-child) {
     width: 32px;
     padding: 0;
 }

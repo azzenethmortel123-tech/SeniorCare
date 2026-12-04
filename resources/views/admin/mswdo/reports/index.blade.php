@@ -4,6 +4,7 @@
 
 @section('content')
     @include('partials.admin_todo')
+    @include('partials.calendar', ['calendarFor' => 'admin'])
     @if(session('success'))
         <div class="alert alert-success">{{ session('success') }}</div>
     @endif

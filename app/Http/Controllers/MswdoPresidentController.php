@@ -115,6 +115,71 @@ class MswdoPresidentController extends Controller
         return view('admin.mswdo.updates.index', compact('events', 'announcements'));
     }
 
+    /**
+     * Senior Records (view only): every senior in the system, by barangay and status, so the MSWDO
+     * can monitor the records. No editing here.
+     */
+    public function seniors(Request $request)
+    {
+        $filters = [
+            'q' => trim((string) $request->query('q', '')),
+            'barangay_id' => $request->filled('barangay_id') ? (int) $request->query('barangay_id') : null,
+            'status' => (string) $request->query('status', ''),
+            'gender' => (string) $request->query('gender', ''),
+            'pensioner' => (string) $request->query('pensioner', ''),
+        ];
+        $query = DB::table('seniors')
+            ->leftJoin('barangays', 'barangays.id', '=', 'seniors.barangay_id')
+            ->when($filters['q'] !== '', function ($q) use ($filters) {
+                $term = '%' . $filters['q'] . '%';
+                $q->where(fn ($w) => $w->where('seniors.first_name', 'like', $term)->orWhere('seniors.last_name', 'like', $term)->orWhere('seniors.osca_id_no', 'like', $term));
+            })
+            ->when($filters['barangay_id'], fn ($q, $id) => $q->where('seniors.barangay_id', $id))
+            ->when($filters['status'] !== '', fn ($q) => $q->where('seniors.status', $filters['status']))
+            ->when($filters['gender'] !== '', fn ($q) => $q->whereIn('seniors.gender', $filters['gender'] === 'Male' ? ['Male', 'Lalaki'] : ['Female', 'Babae']))
+            ->when($filters['pensioner'] !== '' && Schema::hasColumn('seniors', 'social_pensioner'), fn ($q) => $q->where('seniors.social_pensioner', $filters['pensioner']));
+
+        $stats = [
+            'total' => DB::table('seniors')->count(),
+            'approved' => DB::table('seniors')->where('status', 'Approved')->where('active', 1)->count(),
+            'pending' => DB::table('seniors')->whereIn('status', ['Pending', 'Interview'])->count(),
+            'pensioners' => Schema::hasColumn('seniors', 'social_pensioner') ? DB::table('seniors')->where('social_pensioner', 'Yes')->count() : 0,
+        ];
+        $byBarangay = DB::table('barangays')->leftJoin('seniors', 'seniors.barangay_id', '=', 'barangays.id')
+            ->groupBy('barangays.id', 'barangays.name')->orderBy('barangays.name')
+            ->get(['barangays.id', 'barangays.name', DB::raw('COUNT(seniors.id) as total'),
+                DB::raw("SUM(CASE WHEN seniors.status = 'Approved' THEN 1 ELSE 0 END) as approved")]);
+
+        return view('admin.mswdo.seniors.index', [
+            'seniors' => $query->orderBy('seniors.last_name')->orderBy('seniors.first_name')
+                ->select('seniors.*', 'barangays.name as barangay_name')->paginate(25)->withQueryString(),
+            'filters' => $filters,
+            'stats' => $stats,
+            'byBarangay' => $byBarangay,
+            'barangays' => DB::table('barangays')->orderBy('name')->get(['id', 'name']),
+            'statuses' => DB::table('seniors')->distinct()->orderBy('status')->pluck('status')->filter()->values(),
+        ]);
+    }
+
+    public function showSenior(int $id)
+    {
+        $senior = \App\Models\Senior::with('barangay')->findOrFail($id);
+
+        return view('admin.mswdo.seniors.show', compact('senior'));
+    }
+
+    /** Masterlists the Encoder sent to the LGU, with the LGU's answer (view and download only). */
+    public function masterlists(Request $request)
+    {
+        $status = (string) $request->query('status', '');
+        $submissions = \App\Models\MasterlistSubmission::query()
+            ->when($status !== '', fn ($q) => $q->where('status', $status))
+            ->orderByDesc('submitted_at')->orderByDesc('id')
+            ->paginate(15)->withQueryString();
+
+        return view('admin.mswdo.masterlists', compact('submissions', 'status'));
+    }
+
     public function reports()
     {
         $reports = SeniorListReport::query()

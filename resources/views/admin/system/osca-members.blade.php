@@ -7,10 +7,10 @@
 @section('extra_style')
     <style>
         .osca-member-table {
-            max-width: 980px;
+            max-width: 100%;
             table-layout: fixed;
         }
-        .osca-member-card { max-width: 980px; }
+        .osca-member-card { max-width: 100%; }
         .osca-member-table th,
         .osca-member-table td {
             padding: 7px 10px !important;
@@ -46,7 +46,7 @@
     @endif
 
     @if(!$showArchived)
-    <div class="alert alert-info">
+    <div class="sa-intro">
         Manage OSCA members and add multiple people to a position. Barangay representative names are linked to their Barangay Admin accounts. Upload JPG, PNG, or WEBP images up to 4 MB.
     </div>
 
