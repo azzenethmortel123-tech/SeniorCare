@@ -95,18 +95,7 @@
 
 @section('content')
     @php
-        $roleLabels = [
-            'head_admin' => 'Head Admin',
-            'encoder' => 'Encoder',
-            'staff' => 'Staff',
-            'system_admin' => 'System Admin',
-            'mswdo_president' => 'MSWDO President',
-            'federation_president' => 'Federation President',
-            'lgu_admin' => 'LGU Roster Officer',
-            'treasurer' => 'Treasurer\'s Office',
-            'barangay_admin' => 'Barangay Admin',
-            'senior' => 'Senior',
-        ];
+        $roleLabels = collect(\App\Services\AdminRoles::ROLES)->map(fn ($meta) => $meta[0])->all() + ['senior' => 'Senior'];
     @endphp
 
     @include('partials.confirm-modal')
@@ -123,7 +112,7 @@
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
-                        @if($errors->hasAny(['full_name', 'username', 'position', 'password']))
+                        @if($errors->hasAny(['full_name', 'username', 'role', 'designation', 'barangay_id', 'password', 'contact_number', 'email', 'address']))
                             <div class="alert alert-danger py-2 small">
                                 <ul class="mb-0 ps-3">
                                     @foreach($errors->all() as $error)
@@ -144,9 +133,10 @@
                         </div>
 
                         <div class="form-group">
-                            <label for="newAccountPosition" class="small fw-bold text-muted d-block mb-1">Position in the municipality</label>
-                            @include('admin.system.accounts.partials.position_select', ['selectId' => 'newAccountPosition', 'selected' => old('position')])
+                            @include('admin.system.accounts.partials.role_select', ['selectId' => 'newAccountRole', 'selected' => old('role')])
                         </div>
+
+                        @include('admin.system.accounts.partials.contact_fields')
 
                         <div class="form-group">
                             <label for="newAccountPassword" class="small fw-bold text-muted d-block mb-1">Password</label>
@@ -181,7 +171,7 @@
         <div class="p-3">
             <form method="GET" class="d-flex flex-wrap gap-2 align-items-center">
                 <div class="sa-pills" role="group" aria-label="Filter by role">
-                    @foreach(['all' => 'All', 'head_admin' => 'Head Admin', 'encoder' => 'Encoder', 'staff' => 'Staff', 'system_admin' => 'System Admin', 'mswdo_president' => 'MSWDO President', 'federation_president' => 'Federation President', 'lgu_admin' => 'LGU Roster Officer', 'treasurer' => 'Treasurer\'s Office', 'barangay_admin' => 'Barangay Admin', 'senior' => 'Senior'] as $key => $label)
+                    @foreach(['all' => 'All'] + $roleLabels as $key => $label)
                         <a href="{{ route('admin.system.accounts', ['role' => $key, 'q' => request('q')]) }}"
                            class="{{ $roleTab === $key ? 'active' : '' }}" @if($roleTab === $key) aria-current="page" @endif>
                             {{ $label }} ({{ $key === 'all' ? $totalAccounts : ($roleSummary[$key] ?? 0) }})
@@ -218,8 +208,8 @@
                         <td>{{ $a->username }}</td>
                         <td>
                             <span class="sa-badge sa-badge-role">{{ $roleLabels[$a->role] ?? str_replace('_', ' ', $a->role) }}</span>
-                            @if($a->source_key === 'admin' && \App\Services\AdminPositions::label($positions[$a->id] ?? null))
-                                <small class="text-muted d-block mt-1">{{ \App\Services\AdminPositions::label($positions[$a->id] ?? null) }}</small>
+                            @if($a->source_key === 'admin' && \App\Services\AdminRoles::designation($positions[$a->id] ?? null))
+                                <small class="text-muted d-block mt-1">{{ \App\Services\AdminRoles::designation($positions[$a->id] ?? null) }}</small>
                             @endif
                         </td>
                         <td>

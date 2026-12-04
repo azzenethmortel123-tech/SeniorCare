@@ -447,7 +447,7 @@
 
             {{-- Auto-filter --}}
             <div class="filter-container">
-                <form method="GET" action="{{ route('admin.head.events') }}" id="filterForm">
+                <form method="GET" action="{{ route('admin.head.events') }}" id="filterForm" data-live-filter>
                     @if($showArchived ?? false)
                         <input type="hidden" name="archived" value="1">
                     @endif
@@ -509,6 +509,7 @@
                             ['name' => 'decision', 'value' => 'reject', 'label' => 'Reject all', 'icon' => 'bi-x-circle', 'class' => 'btn-outline-danger', 'reason' => true],
                         ],
                     ])
+                <div data-live-results>
                 <div class="table-responsive">
                     <table class="table custom-table align-middle mb-0">
                         <thead>
@@ -622,6 +623,7 @@
                         {{ $events->links() }}
                     </div>
                 @endif
+                </div>
             </div>
         </div>
     </main>
@@ -639,13 +641,16 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script>
-    document.querySelectorAll('a[href*="/admin/events/"][href$="/view"]').forEach((link) => {
-        link.addEventListener('click', (event) => {
+    // Delegated, so it still works after the list is refreshed while searching.
+    document.addEventListener('click', (event) => {
+        const link = event.target.closest('a[href*="/admin/events/"][href$="/view"]');
+        if (!link) return;
+        {
             event.preventDefault();
             document.getElementById('eventPreviewFrame').src = link.href + '?embed=1';
             document.getElementById('eventPreviewTitle').textContent = link.closest('tr')?.querySelector('td:nth-child(2)')?.textContent.trim() || 'Event';
             bootstrap.Modal.getOrCreateInstance(document.getElementById('eventPreviewModal')).show();
-        });
+        }
     });
 
     const sidebarToggle = document.getElementById('sidebarToggle');
@@ -655,7 +660,7 @@
     }
     document.querySelectorAll('.auto-filter').forEach(function (el) {
         el.addEventListener('change', function () {
-            document.getElementById('filterForm').submit();
+            /* handled by osca-live-filter.js */
         });
     });
     let searchTimer = null;
@@ -664,7 +669,7 @@
         titleInput.addEventListener('input', function () {
             clearTimeout(searchTimer);
             searchTimer = setTimeout(function () {
-                document.getElementById('filterForm').submit();
+                /* handled by osca-live-filter.js */
             }, 500);
         });
     }

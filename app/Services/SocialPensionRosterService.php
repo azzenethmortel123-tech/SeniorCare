@@ -213,7 +213,7 @@ class SocialPensionRosterService
                 || !$batch->created_by
                 || !DB::table('admins')
                     ->where('id', $batch->created_by)
-                    ->where('role', 'lgu_admin')
+                    ->where('role', 'encoder')
                     ->where('active', 1)
                     ->exists()) {
                 return false;

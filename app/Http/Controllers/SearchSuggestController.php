@@ -66,8 +66,6 @@ class SearchSuggestController extends Controller
             'head_admin' => route('admin.seniors.show', $id, false),
             'encoder' => route('admin.encoder.senior_management.show', $id, false),
             'barangay_admin' => route('barangay.seniors.show', $id, false),
-            'staff' => route('staff.seniors.show', $id, false),
-            'mswdo_president' => route('admin.mswdo.seniors.show', $id, false),
             default => null,
         };
     }

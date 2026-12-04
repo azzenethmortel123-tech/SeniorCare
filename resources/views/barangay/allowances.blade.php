@@ -8,11 +8,11 @@
 <div class="content-card mb-4">
     <div class="p-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
-            <h6 class="fw-bold mb-1"><i class="bi bi-people-fill text-success me-2"></i>LGU Social Pension Beneficiaries</h6>
-            <small class="text-muted">Read-only LGU-confirmed recipient list for {{ $barangayName }}, automatically sorted by surname.</small>
+            <h6 class="fw-bold mb-1"><i class="bi bi-people-fill text-success me-2"></i>Social Pension Beneficiaries</h6>
+            <small class="text-muted">Read-only recipient list from the pension roster for {{ $barangayName }}, automatically sorted by surname.</small>
         </div>
         @if($activePensionRoster['batch'])
-            <span class="badge bg-success">Active LGU roster · {{ number_format($activePensionRoster['seniors']->count()) }} recipients</span>
+            <span class="badge bg-success">Active roster · {{ number_format($activePensionRoster['seniors']->count()) }} recipients</span>
         @endif
     </div>
     @if($activePensionRoster['batch'])
@@ -31,13 +31,13 @@
                             <td>{{ $senior->barangay_name ?? 'Unassigned' }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="4" class="text-center text-muted py-4">No active LGU-confirmed Social Pension beneficiaries in this barangay.</td></tr>
+                        <tr><td colspan="4" class="text-center text-muted py-4">No active Social Pension beneficiaries in this barangay.</td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
     @else
-        <div class="p-3 text-muted">No active LGU Social Pension roster yet. Waiting for the OSCA import and confirmation.</div>
+        <div class="p-3 text-muted">No active Social Pension roster yet. Waiting for the Encoder's upload and the OSCA Head's approval.</div>
     @endif
 </div>
 

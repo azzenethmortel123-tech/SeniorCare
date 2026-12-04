@@ -82,22 +82,6 @@ class DailyAutomationTest extends TestCase
         return app(DailyAutomation::class);
     }
 
-    public function test_masterlist_reminder_only_from_the_25th_once_and_only_if_nothing_was_sent(): void
-    {
-        $this->travelTo(now()->setDate(2026, 11, 10));
-        $this->assertStringStartsWith('skipped', $this->automation()->masterlistReminder());
-
-        $this->travelTo(now()->setDate(2026, 11, 25));
-        $this->assertSame('reminded encoder', $this->automation()->masterlistReminder());
-        $this->assertSame(1, DB::table('notifications')->where('recipient_role', 'encoder')->where('type', 'masterlist_reminder')->count());
-        $this->assertStringStartsWith('skipped: already reminded', $this->automation()->masterlistReminder());
-
-        // Next month, but the masterlist was already submitted: no reminder.
-        $this->travelTo(now()->setDate(2026, 12, 26));
-        DB::table('masterlist_submissions')->insert(['submitted_at' => now()->setDate(2026, 12, 3)]);
-        $this->assertSame('skipped: masterlist already submitted this month', $this->automation()->masterlistReminder());
-    }
-
     public function test_monthly_report_notice_runs_once_a_month_with_last_months_numbers(): void
     {
         $this->travelTo(now()->setDate(2026, 12, 1)->setTime(8, 0));
@@ -170,7 +154,7 @@ class DailyAutomationTest extends TestCase
     {
         $results = $this->automation()->run();
 
-        $this->assertSame(['secure_uploads', 'backup', 'broadcast_reminders', 'masterlist_reminder', 'monthly_report', 'incentive_list', 'pension_quarter_reminder'], array_keys($results));
+        $this->assertSame(['secure_uploads', 'backup', 'broadcast_reminders', 'monthly_report', 'incentive_list'], array_keys($results));
         $this->assertNotNull(SystemSettingsService::get('automation_last_run_at'));
     }
 }

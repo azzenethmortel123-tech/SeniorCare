@@ -77,28 +77,22 @@
 
             <!-- Per-role summary -->
             <div class="row g-3 mb-4">
-                <div class="col-6 col-md-3">
+                <div class="col-6 col-md-4">
                     <div class="role-stat-card">
                         <div class="role-stat-icon" style="background:#eef2ff;color:#4338ca;"><i class="bi bi-person-fill-gear"></i></div>
                         <div class="fw-bold fs-4">{{ $roleSummary['head_admin'] }}</div>
                         <div class="text-muted small">Head Admin</div>
                     </div>
                 </div>
-                <div class="col-6 col-md-3">
+                <div class="col-6 col-md-4">
                     <div class="role-stat-card">
                         <div class="role-stat-icon" style="background:#f0fdf4;color:#16a34a;"><i class="bi bi-pencil-square"></i></div>
                         <div class="fw-bold fs-4">{{ $roleSummary['encoder'] }}</div>
                         <div class="text-muted small">Encoder</div>
                     </div>
                 </div>
-                <div class="col-6 col-md-3">
-                    <div class="role-stat-card">
-                        <div class="role-stat-icon" style="background:#fefce8;color:#a16207;"><i class="bi bi-clipboard-check-fill"></i></div>
-                        <div class="fw-bold fs-4">{{ $roleSummary['staff'] }}</div>
-                        <div class="text-muted small">Staff</div>
-                    </div>
                 </div>
-                <div class="col-6 col-md-3">
+                <div class="col-6 col-md-4">
                     <div class="role-stat-card">
                         <div class="role-stat-icon" style="background:#fdf2f8;color:#be185d;"><i class="bi bi-person-vcard-fill"></i></div>
                         <div class="fw-bold fs-4">{{ $roleSummary['barangay_admin'] }}</div>
@@ -116,7 +110,6 @@
                             <option value="">All</option>
                             <option value="head_admin" {{ request('role') == 'head_admin' ? 'selected' : '' }}>Head Admin</option>
                             <option value="encoder" {{ request('role') == 'encoder' ? 'selected' : '' }}>Encoder</option>
-                            <option value="staff" {{ request('role') == 'staff' ? 'selected' : '' }}>Staff</option>
                             <option value="barangay_admin" {{ request('role') == 'barangay_admin' ? 'selected' : '' }}>Barangay Admin</option>
                         </select>
                     </div>
@@ -160,7 +153,6 @@
                                               style="background:
                                                   @if($acc->role === 'head_admin') #eef2ff; color:#4338ca;
                                                   @elseif($acc->role === 'encoder') #f0fdf4; color:#16a34a;
-                                                  @elseif($acc->role === 'staff') #fefce8; color:#a16207;
                                                   @else #fdf2f8; color:#be185d;
                                                   @endif">
                                             {{ ucwords(str_replace('_', ' ', $acc->role)) }}
@@ -175,27 +167,6 @@
                                     </td>
                                     <td class="small text-muted">{{ \Carbon\Carbon::parse($acc->created_at)->format('M d, Y') }}</td>
                                     <td class="text-end">
-                                        @if($acc->source_table === 'admins' && $acc->role === 'staff')
-                                            @php $staffAccess = \App\Services\StaffPermissions::granted((int) $acc->id); @endphp
-                                            <button type="button" class="btn btn-sm btn-outline-secondary btn-action" onclick="document.getElementById('staffAccess{{ $acc->id }}').showModal()"><i class="bi bi-shield-lock"></i> Access ({{ count($staffAccess) }})</button>
-                                            <dialog class="staff-access-dialog" id="staffAccess{{ $acc->id }}" aria-labelledby="staffAccessTitle{{ $acc->id }}">
-                                                <form method="POST" action="{{ route('admin.head.accounts.staff_access', $acc->id) }}">
-                                                    @csrf
-                                                    <h2 id="staffAccessTitle{{ $acc->id }}">Access of {{ $acc->display_name }}</h2>
-                                                    <p class="small text-muted">Staff can view senior records and reports. Turn on only what this person needs. They can never approve, edit pension records or set DSS priority.</p>
-                                                    @foreach(\App\Services\StaffPermissions::ALL as $permission => [$permissionLabel, $permissionHint])
-                                                        <label class="d-flex gap-2 align-items-start text-start py-2 border-bottom">
-                                                            <input type="checkbox" class="form-check-input mt-1" name="permissions[]" value="{{ $permission }}" @checked(in_array($permission, $staffAccess, true))>
-                                                            <span><strong class="d-block">{{ $permissionLabel }}</strong><small class="text-muted">{{ $permissionHint }}</small></span>
-                                                        </label>
-                                                    @endforeach
-                                                    <div class="d-flex gap-2 justify-content-end mt-3">
-                                                        <button type="button" class="btn btn-outline-secondary" onclick="this.closest('dialog').close()">Cancel</button>
-                                                        <button type="submit" class="btn btn-success">Save</button>
-                                                    </div>
-                                                </form>
-                                            </dialog>
-                                        @endif
                                         @if($acc->source_table === 'admins')
                                             <form action="{{ route('admin.head.accounts.toggle', $acc->id) }}" method="POST" class="d-inline"
                                                   data-confirm="Are you sure about this action?">

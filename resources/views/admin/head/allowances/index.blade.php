@@ -532,7 +532,7 @@
 
             <!-- Filters (auto-filter, consistent with Events index) -->
             <div class="filter-container">
-                <form method="GET" action="{{ route('admin.head.allowances') }}" id="filterForm">
+                <form method="GET" action="{{ route('admin.head.allowances') }}" id="filterForm" data-live-filter>
                     <div class="row g-3 align-items-end">
                         <div class="col-md-4">
                             <label class="filter-label">Search Release Title</label>
@@ -581,6 +581,7 @@
                         </a>
                     @endunless
                 </div>
+                <div data-live-results>
                 <div class="table-responsive">
                     <table class="table custom-table align-middle mb-0">
                         <thead>
@@ -648,6 +649,7 @@
                         {{ $releases->links() }}
                     </div>
                 @endif
+                </div>
             </div>
 
         </div>
@@ -672,13 +674,16 @@
     const sidebarToggle = document.getElementById('sidebarToggle');
     const sidebarPanel = document.getElementById('sidebarPanel');
 
-    document.querySelectorAll('a[href*="/admin/allowances/release/"]').forEach((link) => {
-        link.addEventListener('click', (event) => {
+    // Delegated, so it still works after the list is refreshed while searching.
+    document.addEventListener('click', (event) => {
+        const link = event.target.closest('a[href*="/admin/allowances/release/"]');
+        if (!link) return;
+        {
             event.preventDefault();
             document.getElementById('allowancePreviewFrame').src = link.href + '?embed=1';
             document.getElementById('allowancePreviewTitle').textContent = link.closest('tr')?.querySelector('td:first-child')?.textContent.trim() || 'Allowance Release';
             bootstrap.Modal.getOrCreateInstance(document.getElementById('allowancePreviewModal')).show();
-        });
+        }
     });
 
     if (sidebarToggle) {
@@ -690,7 +695,7 @@
     // Auto-filter (consistent with Events index)
     document.querySelectorAll('.auto-filter').forEach(function (el) {
         el.addEventListener('change', function () {
-            document.getElementById('filterForm').submit();
+            /* handled by osca-live-filter.js */
         });
     });
     let searchTimer = null;
@@ -699,7 +704,7 @@
         searchInput.addEventListener('input', function () {
             clearTimeout(searchTimer);
             searchTimer = setTimeout(function () {
-                document.getElementById('filterForm').submit();
+                /* handled by osca-live-filter.js */
             }, 500);
         });
     }

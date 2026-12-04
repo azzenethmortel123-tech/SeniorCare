@@ -9,11 +9,11 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Announcements are posted at once to everyone they are for; no other admin approves them.
- * Only the OSCA Head, the Encoder and the MSWDO can post one.
+ * Only the OSCA Head and the Encoder can post one.
  */
 class AnnouncementPublisher
 {
-    public const ROLES = ['head_admin', 'encoder', 'mswdo_president'];
+    public const ROLES = ['head_admin', 'encoder'];
 
     public static function rules(): array
     {
@@ -62,7 +62,7 @@ class AnnouncementPublisher
         $id = DB::table('announcements')->insertGetId($row);
 
         $when = \Carbon\Carbon::parse($data['date'])->format('F d, Y') . ', ' . $data['time'];
-        $by = ['head_admin' => 'OSCA', 'encoder' => 'OSCA', 'mswdo_president' => 'MSWDO'][$role];
+        $by = 'OSCA';
 
         if (in_array($data['audience'], ['Seniors', 'Panglahatan'], true)) {
             $seniors = DB::table('seniors')

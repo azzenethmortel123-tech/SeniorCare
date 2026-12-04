@@ -43,11 +43,11 @@ class AdminProfileCard
             if (!$row) {
                 return null;
             }
-            $position = !empty($row->position) ? AdminPositions::label($row->position) : null;
+            $position = AdminRoles::designation($row->position ?? null);
 
             return [
                 'name' => $row->full_name ?: $row->username,
-                'position' => $position ?: (AdminPositions::ROLE_LABELS[$row->role] ?? ucwords(str_replace('_', ' ', $row->role))),
+                'position' => $position ?: AdminRoles::label($row->role),
                 'contact' => Schema::hasColumn('admins', 'contact_number') ? $row->contact_number : null,
                 'email' => $row->email ?? null,
                 'address' => $row->address ?? null,

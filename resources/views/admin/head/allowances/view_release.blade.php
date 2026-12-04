@@ -506,7 +506,7 @@
 
             <!-- Filter -->
             <div class="filter-container">
-                <form method="GET" action="{{ route('admin.head.allowances.view', $release->id) }}" id="filterForm">
+                <form method="GET" action="{{ route('admin.head.allowances.view', $release->id) }}" id="filterForm" data-live-filter>
                     <div class="row g-3 align-items-end">
                         <div class="col-md-5">
                             <label class="filter-label">Search Senior</label>
@@ -539,6 +539,7 @@
 
             <!-- Eligible Seniors Table -->
             <div class="table-card">
+                <div data-live-results>
                 <div class="table-responsive">
                     <table class="table custom-table align-middle mb-0">
                         <thead>
@@ -632,6 +633,7 @@
                         {{ $beneficiaries->links() }}
                     </div>
                 @endif
+                </div>
             </div>
 
         </div>
@@ -648,7 +650,7 @@
 
     document.querySelectorAll('.auto-filter').forEach(function (el) {
         el.addEventListener('change', function () {
-            document.getElementById('filterForm').submit();
+            /* handled by osca-live-filter.js */
         });
     });
     let searchTimer = null;
@@ -657,7 +659,7 @@
         searchInput.addEventListener('input', function () {
             clearTimeout(searchTimer);
             searchTimer = setTimeout(function () {
-                document.getElementById('filterForm').submit();
+                /* handled by osca-live-filter.js */
             }, 500);
         });
     }

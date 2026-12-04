@@ -22,7 +22,7 @@
             <label class="form-label" for="recipient_role">{{ __('To') }}</label>
             <select name="recipient_role" id="recipient_role" class="form-select" required>
                 <option value="" disabled @selected(!old('recipient_role'))>{{ __('Choose a recipient...') }}</option>
-                @foreach(['head_admin' => 'Head Admin', 'federation_president' => 'Federation President', 'encoder' => 'Encoder', 'staff' => 'Staff', 'barangay_admin' => 'Barangay Admin'] as $role => $label)
+                @foreach(['head_admin' => 'Head Admin', 'federation_president' => 'Federation President', 'encoder' => 'Encoder', 'barangay_admin' => 'Barangay Admin'] as $role => $label)
                     <option value="{{ $role }}" @selected(old('recipient_role') === $role)>{{ $label }}</option>
                 @endforeach
             </select>

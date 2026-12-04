@@ -441,10 +441,8 @@ class AdminPortalController extends Controller
         return [
             'head_admin' => 'Head Admin',
             'encoder' => 'Encoder',
-            'staff' => 'Staff',
             'barangay_admin' => 'Barangay Admin',
             'system_admin' => 'System Admin',
-            'mswdo_president' => 'MSWDO President',
             'federation_president' => 'Federation President',
         ][$role] ?? 'Admin';
     }
@@ -830,7 +828,7 @@ class AdminPortalController extends Controller
                     return ['response' => $this->chatApiNotFound()];
                 }
 
-                $recipientRole = in_array($role, ['head_admin', 'encoder', 'staff', 'barangay_admin', 'federation_president'], true)
+                $recipientRole = in_array($role, ['head_admin', 'encoder', 'barangay_admin', 'federation_president'], true)
                     ? $role
                     : 'encoder';
 
@@ -1817,10 +1815,6 @@ class AdminPortalController extends Controller
                 ->where('role', 'encoder')
                 ->count(),
 
-            'staff'          => DB::table('admins')
-                ->where('role', 'staff')
-                ->count(),
-
             'barangay_admin' => DB::table('barangay_admin_accounts')
                 ->whereNull('archived_at')
                 ->count(),
@@ -1899,7 +1893,7 @@ class AdminPortalController extends Controller
             'full_name' => 'required|string|max:150',
             'username'  => ['required', 'string', 'max:100', 'unique:admins,username', 'unique:barangay_admin_accounts,username'],
             'password'  => 'required|string|min:6|confirmed',
-            'role'      => 'required|in:head_admin,encoder,staff',
+            'role'      => 'required|in:head_admin,encoder',
         ]);
 
         DB::table('admins')->insert([
@@ -1922,7 +1916,7 @@ class AdminPortalController extends Controller
     }
 
     /** Accounts the OSCA Head creates and manages; the others belong to the System Admin. */
-    private const HEAD_MANAGED_ROLES = ['head_admin', 'encoder', 'staff'];
+    private const HEAD_MANAGED_ROLES = ['head_admin', 'encoder'];
 
     public function toggleAccountStatus($id)
     {
@@ -1960,23 +1954,6 @@ class AdminPortalController extends Controller
                     ? 'Account deactivated.'
                     : 'Account reactivated.'
             );
-    }
-
-    /** What a Staff account may see or print beyond its view-only records (Head Admin only). */
-    public function updateStaffAccess(Request $request, int $id)
-    {
-        $account = DB::table('admins')->where('id', $id)->where('role', 'staff')->first();
-        abort_unless($account, 404);
-        $data = $request->validate([
-            'permissions' => 'nullable|array',
-            'permissions.*' => ['string', \Illuminate\Validation\Rule::in(array_keys(\App\Services\StaffPermissions::ALL))],
-        ]);
-
-        \App\Services\StaffPermissions::save($id, $data['permissions'] ?? []);
-        app(AuditLogService::class)->log('staff_access_updated', 'admin', $id, $account->full_name ?? $account->username,
-            'Staff access: ' . (implode(', ', $data['permissions'] ?? []) ?: 'view only'));
-
-        return back()->with('success', 'Access updated for ' . ($account->full_name ?? $account->username) . '.');
     }
 
     public function resetAccountPassword(Request $request, $id)
@@ -2230,28 +2207,13 @@ class AdminPortalController extends Controller
             'phone' => 'nullable|string|max:50',
         ]);
 
-        DB::transaction(function () use ($id, $validated) {
-            DB::table('barangay_admin_accounts')
-                ->where('barangay_id', $id)
-                ->where('role', 'barangay_admin')
-                ->whereNull('archived_at')
-                ->update([
-                    'status' => 'Inactive',
-                    'archived_at' => now(),
-                ]);
-
-            DB::table('barangay_admin_accounts')->insert([
-                'barangay_id' => $id,
-                'username' => $validated['username'],
-                'password' => Hash::make($validated['password']),
-                'brgy_staff_name' => $validated['brgy_staff_name'],
-                'role' => 'barangay_admin',
-                'email' => $validated['email'] ?? null,
-                'phone' => $validated['phone'] ?? null,
-                'status' => 'Active',
-                'created_at' => now(),
-            ]);
-        });
+        \App\Services\BarangayAdminAppointment::appoint((int) $id, [
+            'name' => $validated['brgy_staff_name'],
+            'username' => $validated['username'],
+            'password' => $validated['password'],
+            'email' => $validated['email'] ?? null,
+            'phone' => $validated['phone'] ?? null,
+        ]);
 
         $destination = $isSystemAdmin
             ? 'admin.system.barangay_officers'
@@ -3109,20 +3071,11 @@ class AdminPortalController extends Controller
         AllowanceBudgetAllocator $allocator
     )
     {
-        // The payout date comes from the MSWDO (LGU-funded) or the MSWDO and LGU together (DSWD).
-        $payoutReady = \App\Services\PensionPayoutSchedule::ready();
+        // The OSCA Head sets the payout date when approving the roster.
         $validated = $request->validate([
-            'date_released' => $payoutReady ? 'nullable' : 'required|date|after:today',
+            'date_released' => 'required|date|after:today',
             'head_reviewed' => 'required|accepted',
         ], ['date_released.after' => 'The payout date must be tomorrow or later.']);
-        if ($payoutReady) {
-            $batchForDate = DB::table('social_pension_roster_imports')->where('id', $id)->first();
-            $agreedDate = $batchForDate ? \App\Services\PensionPayoutSchedule::agreedDate($batchForDate) : null;
-            if (!$agreedDate) {
-                return back()->withErrors(['roster' => 'There is no payout date yet, or it has passed. The MSWDO (LGU-funded) or the MSWDO and the LGU (DSWD) must set a date that is tomorrow or later.']);
-            }
-            $validated['date_released'] = $agreedDate;
-        }
 
         try {
             $releaseId = DB::transaction(function () use ($id, $validated, $pensionRoster, $allocator) {
@@ -3131,12 +3084,7 @@ class AdminPortalController extends Controller
                     ->where('status', 'submitted')
                     ->lockForUpdate()
                     ->first();
-                abort_if(!$batch, 404, 'Only an LGU-submitted roster can be scheduled.');
-                abort_if(!$batch->created_by || !DB::table('admins')
-                    ->where('id', $batch->created_by)
-                    ->where('role', 'lgu_admin')
-                    ->where('active', 1)
-                    ->exists(), 403, 'The submitting LGU account is no longer authorized.');
+                abort_if(!$batch, 404, 'Only a submitted roster can be scheduled.');
                 abort_if(DB::table('allowance_releases')
                     ->where('social_pension_roster_import_id', $id)
                     ->exists(), 409, 'This roster already has a pension release.');
@@ -3167,7 +3115,7 @@ class AdminPortalController extends Controller
                         || !$batch->social_pension_monthly_amount
                         || !$batch->social_pension_coverage_months,
                     409,
-                    'The submitted roster or its LGU release details are incomplete or no longer eligible.'
+                    'The submitted roster or its release details are incomplete or no longer eligible.'
                 );
 
                 $allocation = $allocator->fixedMonthlyStipend(
@@ -3225,7 +3173,7 @@ class AdminPortalController extends Controller
                     'allowance_release_id' => $releaseId,
                     'actor_id' => session('admin_id'),
                     'action' => 'pension_release_approved',
-                    'reason' => 'OSCA Head scheduled a release from the submitted LGU roster.',
+                    'reason' => 'OSCA Head scheduled a release from the submitted roster.',
                     'selection_snapshot' => json_encode([
                         'roster_import_id' => $id,
                         'social_pension_monthly_amount' => (float) $batch->social_pension_monthly_amount,
@@ -3250,16 +3198,8 @@ class AdminPortalController extends Controller
             'federation_president',
             'pension_release_ready',
             'Social Pension release ready for distribution',
-            'The OSCA Head scheduled a pension release from the submitted LGU roster. Review and distribute the barangay lists.',
+            'The OSCA Head scheduled a pension release from the submitted roster. Review and distribute the barangay lists.',
             route('admin.federation.pension_releases')
-        );
-        // The Treasurer's Office holds the payroll and the funds.
-        \App\Models\Notification::notifyAdminsForRole(
-            'treasurer',
-            'pension_release_ready',
-            'Pension payroll ready',
-            'A pension release is scheduled on ' . \Carbon\Carbon::parse($validated['date_released'])->format('F d, Y') . '. Print the payroll and prepare the funds.',
-            \Illuminate\Support\Facades\Route::has('admin.treasurer.index') ? route('admin.treasurer.index') : null
         );
         $release = DB::table('allowance_releases')->where('id', $releaseId)->first();
         $recipients = DB::table('allowances')
@@ -3285,7 +3225,7 @@ class AdminPortalController extends Controller
             ->route('admin.head.allowances.view', $releaseId)
             ->with(
                 'success',
-                'The LGU-submitted pension roster was scheduled. Federation can now distribute the Barangay lists. '
+                'The pension roster was scheduled. Federation can now distribute the Barangay lists. '
                 . sprintf('Email sent to %d of %d senior(s).', $emailReport['email_sent'], $emailReport['recipients'])
             );
     }
@@ -3309,21 +3249,21 @@ class AdminPortalController extends Controller
                 'social_pension_roster_import',
                 $id,
                 $batch->file_name,
-                'OSCA Head returned the submitted LGU roster for correction.'
+                'OSCA Head returned the submitted roster to the Encoder for correction.'
             );
         });
 
         \App\Models\Notification::notifyAdminsForRole(
-            'lgu_admin',
+            'encoder',
             'pension_roster_returned',
             'Pension roster returned for correction',
             "OSCA Head returned the roster \"{$batch->file_name}\". Note: {$validated['review_note']}",
-            route('admin.lgu.rosters', ['import_id' => $id])
+            route('admin.encoder.pension_roster', ['import_id' => $id])
         );
 
         return redirect()
             ->route('admin.head.allowances.create', ['roster_import_id' => $id])
-            ->with('success', 'Roster returned to the LGU account for correction.');
+            ->with('success', 'Roster returned to the Encoder for correction.');
     }
 
     public function createAllowance(Request $request, SocialPensionRosterService $pensionRoster)
@@ -3370,7 +3310,7 @@ class AdminPortalController extends Controller
         abort_if(
             $request->input('release_type') === 'pension',
             403,
-            'Pension releases must be created from an LGU-submitted roster.'
+            'Pension releases must be created from a submitted pension roster.'
         );
 
         $validated = $request->validate([
@@ -3405,7 +3345,7 @@ class AdminPortalController extends Controller
         if ($allEligible->isEmpty()) {
             return back()->withErrors([
                 'release_type' => $releaseType === 'pension'
-                    ? 'The active LGU Social Pension roster has no recipients. Import and confirm the roster first.'
+                    ? 'The active Social Pension roster has no recipients. Import and confirm the roster first.'
                     : ($selectionMode === 'ip_only'
                         ? 'No verified IP seniors yet. Ask the Barangay to verify IP status first.'
                         : 'There are no active, approved seniors in the current records.'),
@@ -3607,7 +3547,6 @@ class AdminPortalController extends Controller
         if (\Illuminate\Support\Facades\Schema::hasTable('notifications')) {
             $adminRoles = DB::table('admins')
                 ->where('active', 1)
-                ->where('role', '!=', 'lgu_admin')
                 ->distinct()
                 ->pluck('role')
                 ->push('barangay_admin')
@@ -3621,7 +3560,6 @@ class AdminPortalController extends Controller
             foreach ($adminRoles as $adminRole) {
                 $notificationLink = match ($adminRole) {
                     'barangay_admin' => route('barangay.allowances'),
-                    'staff' => route('staff.allowances'),
                     'head_admin' => route('admin.head.allowances.view', $releaseId),
                     'federation_president' => route('admin.federation.pension_releases'),
                     default => null,

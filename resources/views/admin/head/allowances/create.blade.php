@@ -423,10 +423,10 @@
                 <section class="table-card p-3 mb-4" id="activePensionRoster" aria-labelledby="pensionRosterHeading">
                     @if($pendingRosterImports->isNotEmpty())
                         <div class="alert alert-info">
-                            <strong>LGU-submitted pension rosters awaiting review and payout scheduling</strong>
+                            <strong>Pension rosters from the Encoder awaiting review and payout scheduling</strong>
                             <div class="table-responsive mt-2">
                                 <table class="table table-sm table-bordered align-middle mb-0">
-                                    <thead><tr><th>Release</th><th>Source file</th><th>Matched</th><th>LGU budget</th><th>Submitted</th><th>Review</th></tr></thead>
+                                    <thead><tr><th>Release</th><th>Source file</th><th>Matched</th><th>Budget</th><th>Submitted</th><th>Review</th></tr></thead>
                                     <tbody>
                                     @foreach($pendingRosterImports as $pendingImport)
                                         <tr>
@@ -443,7 +443,7 @@
                             </div>
                         </div>
                     @else
-                        <div class="alert alert-secondary">No LGU-submitted Social Pension roster is awaiting review.</div>
+                        <div class="alert alert-secondary">No Social Pension roster from the Encoder is awaiting review.</div>
                     @endif
 
                     @if($rosterPreview)
@@ -451,7 +451,7 @@
                             <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
                                 <div>
                                     <div class="fw-bold">{{ $rosterPreview->release_title }}</div>
-                                    <div class="small text-muted">{{ $rosterPreview->file_name }} · {{ number_format($rosterPreview->matched_count) }} of {{ number_format($rosterPreview->row_count) }} recipients matched and submitted by LGU.</div>
+                                    <div class="small text-muted">{{ $rosterPreview->file_name }} · {{ number_format($rosterPreview->matched_count) }} of {{ number_format($rosterPreview->row_count) }} recipients matched and submitted by the Encoder.</div>
                                     <div class="small mt-1">
                                         Budget ₱{{ number_format((float) $rosterPreview->total_budget, 2) }}
                                         · Standard amount ₱{{ number_format((float) $rosterPreview->social_pension_monthly_amount, 2) }} / month
@@ -464,36 +464,20 @@
                             <div class="d-flex flex-wrap gap-2 mt-2">
                                 <form method="POST" action="{{ route('admin.head.allowances.pension_roster.release', $rosterPreview->id) }}" class="d-flex flex-wrap align-items-end gap-2">
                                     @csrf
-                                    @php
-                                        $payoutReady = \App\Services\PensionPayoutSchedule::ready();
-                                        $agreedPayout = $payoutReady ? \App\Services\PensionPayoutSchedule::agreedDate($rosterPreview) : null;
-                                    @endphp
-                                    @if($payoutReady)
-                                        {{-- Set by the MSWDO (LGU-funded) or agreed by the MSWDO and the LGU (DSWD). --}}
-                                        <div>
-                                            <span class="form-label small mb-1 d-block">Payout date ({{ \App\Services\PensionPayoutSchedule::sourceLabel($rosterPreview->funding_level) }})</span>
-                                            @if($agreedPayout)
-                                                <strong>{{ \App\Services\PensionPayoutSchedule::when($rosterPreview) }}</strong>
-                                            @else
-                                                <span class="text-danger small">Waiting for {{ \App\Services\PensionPayoutSchedule::isDswd($rosterPreview->funding_level) ? 'the MSWDO and the LGU to agree on' : 'the MSWDO to set' }} the payout date{{ ($rosterPreview->payout_status ?? null) === 'proposed' ? ' (proposed: ' . \App\Services\PensionPayoutSchedule::when($rosterPreview) . ')' : '' }}.</span>
-                                            @endif
-                                        </div>
-                                    @else
-                                        <div>
-                                            <label class="form-label small mb-1" for="pensionReleaseDate">Payout date</label>
-                                            <input class="form-control form-control-sm" type="date" id="pensionReleaseDate" name="date_released" min="{{ today()->addDay()->toDateString() }}" required>
-                                        </div>
-                                    @endif
+                                    <div>
+                                        <label class="form-label small mb-1" for="pensionReleaseDate">Payout date</label>
+                                        <input class="form-control form-control-sm" type="date" id="pensionReleaseDate" name="date_released" min="{{ today()->addDay()->toDateString() }}" value="{{ old('date_released') }}" required>
+                                    </div>
                                     <label class="form-check small pb-1">
                                         <input class="form-check-input" type="checkbox" name="head_reviewed" value="1" required>
-                                        I reviewed the submitted beneficiary list and LGU amount details.
+                                        I reviewed the submitted beneficiary list and amount details.
                                     </label>
-                                    <button type="submit" class="btn btn-success btn-sm" @disabled($payoutReady && !$agreedPayout)>Approve and schedule payout</button>
+                                    <button type="submit" class="btn btn-success btn-sm" >Approve and schedule payout</button>
                                 </form>
                                 <form method="POST" action="{{ route('admin.head.allowances.pension_roster.return', $rosterPreview->id) }}" class="d-flex gap-2">
                                     @csrf
-                                    <input name="review_note" class="form-control form-control-sm" maxlength="1000" placeholder="Reason for returning to LGU" required>
-                                    <button class="btn btn-sm btn-outline-danger text-nowrap" type="submit">Return to LGU</button>
+                                    <input name="review_note" class="form-control form-control-sm" maxlength="1000" placeholder="Reason for returning to the Encoder" required>
+                                    <button class="btn btn-sm btn-outline-danger text-nowrap" type="submit">Return to Encoder</button>
                                 </form>
                             </div>
                             @if($rosterPreview->barangayCounts->isNotEmpty())

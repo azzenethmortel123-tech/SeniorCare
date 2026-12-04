@@ -70,7 +70,7 @@ class AdminProfileTest extends TestCase
     {
         $this->withoutMiddleware()->withSession(['role' => 'system_admin', 'admin_id' => 1])
             ->post(route('admin.system.accounts.update', 2), [
-                'full_name' => 'Maria Santos', 'username' => 'head', 'position' => 'osca_head',
+                'full_name' => 'Maria Santos', 'username' => 'head', 'role' => 'head_admin',
                 'contact_number' => '0917 123 4567', 'email' => 'maria@example.com', 'address' => 'OSCA Office, Bansud',
             ])->assertRedirect(route('admin.system.accounts'));
 

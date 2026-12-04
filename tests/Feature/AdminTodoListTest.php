@@ -87,27 +87,21 @@ class AdminTodoListTest extends TestCase
         $this->assertSame(1, (new AdminTodoList())->forCurrentAdmin()->firstWhere('key', 'barangay_birthdays')['count']);
     }
 
-    public function test_head_admin_sees_reviews_ids_and_returned_masterlists(): void
+    public function test_head_admin_sees_reviews_and_ids(): void
     {
         $this->assertSame([
             'head_announcements' => 2,
             'head_issue_ids' => 1,
-            'head_returned_masterlists' => 1,
         ], $this->counts(['admin_id' => 1, 'role' => 'head_admin']));
     }
 
-    public function test_encoder_sees_returned_and_unsent_masterlist_and_id_flags(): void
+    public function test_encoder_sees_id_flags_and_reports(): void
     {
         $this->assertSame([
-            'encoder_returned_masterlists' => 1,
-            'encoder_monthly_masterlist' => 1,
             'encoder_id_flags' => 1,
             'encoder_rejected_announcements' => 1,
             'encoder_archive' => 2, // Barangay reports go straight to the Encoder now
         ], $this->counts(['admin_id' => 2, 'role' => 'encoder']));
-
-        DB::table('masterlist_submissions')->insert(['status' => 'submitted', 'submitted_at' => now()]);
-        $this->assertArrayNotHasKey('encoder_monthly_masterlist', $this->counts(['admin_id' => 2, 'role' => 'encoder']));
     }
 
     public function test_barangay_admin_only_counts_their_own_barangay(): void
@@ -121,16 +115,13 @@ class AdminTodoListTest extends TestCase
         ], $this->counts(['admin_id' => 5, 'role' => 'barangay_admin']));
     }
 
-    public function test_federation_and_staff_lists(): void
+    public function test_federation_lists(): void
     {
         $this->assertSame([
             'federation_new_applications' => 1,
             'federation_received' => 1,
             'federation_archive_reports' => 1,
         ], $this->counts(['admin_id' => 3, 'role' => 'federation_president']));
-
-        // Staff: the allowances table does not exist here, so that item is left out instead of failing.
-        $this->assertSame(['staff_attendance' => 1], $this->counts(['admin_id' => 4, 'role' => 'staff']));
     }
 
     public function test_federation_is_reminded_of_applications_waiting_a_week_at_another_office(): void

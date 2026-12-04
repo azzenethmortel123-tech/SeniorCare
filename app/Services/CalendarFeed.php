@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * One calendar for everything with a date: events, announcements, allowance and pension releases,
- * payouts, interviews, Federation meetings, MSWDO notices, report deadlines and birthdays.
+ * payouts, interviews, Federation meetings and birthdays.
  * Each viewer only gets what is meant for them:
  *  - "Officers" items are for admins only; seniors never see them;
  *  - items for one barangay are shown to that barangay (its admin and its seniors) only;
@@ -25,12 +25,11 @@ class CalendarFeed
         'release' => ['Releases & payouts', '#b45309', 'bi-cash-coin'],
         'interview' => ['Interviews', '#7c3aed', 'bi-chat-square-text'],
         'meeting' => ['Meetings & notices', '#1d4ed8', 'bi-people'],
-        'report' => ['Report deadlines', '#b91c1c', 'bi-file-earmark-text'],
         'birthday' => ['Birthdays', '#c026d3', 'bi-cake2'],
     ];
 
     /** Roles that see everything for every barangay (the barangay admin sees their barangay). */
-    private const OFFICE_ROLES = ['head_admin', 'encoder', 'staff', 'system_admin', 'federation_president', 'mswdo_president', 'lgu_admin', 'treasurer'];
+    private const OFFICE_ROLES = ['head_admin', 'encoder', 'system_admin', 'federation_president'];
 
     // ------------------------------------------------------------ admins
 
@@ -47,17 +46,11 @@ class CalendarFeed
         $add('releases', fn () => self::allowanceReleases($start, $end, $scoped ? $barangayId : null));
         $add('pension', fn () => self::pensionPayouts($start, $end));
         $add('incentives', fn () => self::incentivePayouts($start, $end, $scoped ? $barangayId : null, null));
-        if (in_array($role, ['barangay_admin', 'head_admin', 'encoder', 'staff'], true)) {
+        if (in_array($role, ['barangay_admin', 'head_admin', 'encoder'], true)) {
             $add('interviews', fn () => self::interviews($start, $end, $scoped ? $barangayId : null, null));
         }
-        if (in_array($role, ['barangay_admin', 'federation_president', 'head_admin', 'mswdo_president'], true)) {
+        if (in_array($role, ['barangay_admin', 'federation_president', 'head_admin'], true)) {
             $add('broadcasts', fn () => self::broadcasts($start, $end, $scoped ? $barangayId : null));
-        }
-        if (in_array($role, ['mswdo_president', 'federation_president', 'head_admin'], true)) {
-            $add('mswdo', fn () => self::mswdoNotices($start, $end));
-        }
-        if (in_array($role, ['head_admin', 'encoder'], true)) {
-            $add('reports', fn () => self::reportDeadlines($start, $end));
         }
         if ($role !== 'system_admin') {
             $add('birthdays', fn () => self::birthdays($start, $end, $scoped ? $barangayId : null));
@@ -249,31 +242,6 @@ class CalendarFeed
             ->get(['title', 'event_date', 'event_time', 'venue', 'purpose'])
             ->map(fn ($row) => self::item($row->event_date, $row->event_time ? Carbon::parse($row->event_time)->format('g:i A') : null, 'meeting', $row->title,
                 trim(ucfirst((string) $row->purpose) . ($row->venue ? ' · ' . $row->venue : '')), 'Officers', null));
-    }
-
-    private static function mswdoNotices(Carbon $start, Carbon $end): Collection
-    {
-        if (!Schema::hasTable('mswdo_announcements')) {
-            return collect();
-        }
-
-        return DB::table('mswdo_announcements')->whereNotNull('event_date')
-            ->whereBetween('event_date', [$start->toDateString(), $end->toDateString()])
-            ->get(['title', 'event_date', 'event_time', 'venue'])
-            ->map(fn ($row) => self::item($row->event_date, $row->event_time, 'meeting', 'MSWDO: ' . $row->title, (string) $row->venue, 'Officers', null));
-    }
-
-    private static function reportDeadlines(Carbon $start, Carbon $end): Collection
-    {
-        if (!class_exists(ReportCalendar::class)) {
-            return collect();
-        }
-
-        return ReportCalendar::rows()
-            ->filter(fn ($row) => $row->due && Carbon::parse($row->due)->between($start, $end))
-            ->map(fn ($row) => self::item($row->due, null, 'report', 'Due: ' . ($row->label ?? $row->key),
-                $row->submission ? 'Submitted' : 'Not submitted yet', 'Officers', null))
-            ->values();
     }
 
     /** Birthdays of active seniors in the range, one entry per day with the names. */

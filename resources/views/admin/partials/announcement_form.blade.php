@@ -1,4 +1,4 @@
-{{-- The announcement form of the OSCA Head, the Encoder and the MSWDO. It is posted at once; no approval.
+{{-- The announcement form of the OSCA Head and the Encoder. It is posted at once; no approval.
      Expects $action (URL) and $barangays. --}}
 <form method="POST" action="{{ $action }}" data-confirm="Post this announcement now? Everyone it is for will see it right away." data-confirm-ok="Post" data-confirm-tone="success">
     @csrf

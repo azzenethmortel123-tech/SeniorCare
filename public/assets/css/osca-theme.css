@@ -1,31 +1,32 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap');
 /*
  * OSCA SeniorCare — shared portal theme.
  * Loaded last in every portal layout so all roles share one look,
  * built on the same green + gold palette as the public site.
  */
 :root {
-    --osca-green: #1e4d23;
-    --osca-green-dark: #123015;
-    --osca-green-deep: #0d240f;
-    --osca-green-mid: #2f6b38;
-    --osca-green-soft: #eaf5ec;
-    --osca-green-tint: #f3f8f3;
-    --osca-gold: #d97706;
-    --osca-gold-bright: #f5b83d;
-    --osca-gold-soft: #fef3c7;
-    --osca-surface: #f5f8f4;
-    --osca-panel: #ffffff;
-    --osca-border: #dbe5dc;
-    --osca-border-strong: #c9d8cb;
-    --osca-text: #0f172a;
-    --osca-text-soft: #334155;
-    --osca-muted: #5b6b62;
+    --osca-green: #1f4d33;
+    --osca-green-dark: #183324;
+    --osca-green-deep: #12271b;
+    --osca-green-mid: #2f6b45;
+    --osca-green-soft: #ebf0e3;
+    --osca-green-tint: #f3ecdd;
+    --osca-gold: #a8822f;
+    --osca-gold-bright: #c9a24a;
+    --osca-gold-soft: #f3e7c6;
+    --osca-surface: #f7f1e3;
+    --osca-panel: #fffdf7;
+    --osca-border: #e8dec4;
+    --osca-border-strong: #d8cba9;
+    --osca-text: #1e2b22;
+    --osca-text-soft: #3a463c;
+    --osca-muted: #55604f;
     --osca-danger: #b42318;
-    --osca-radius: 12px;
-    --osca-radius-sm: 8px;
-    --osca-shadow: 0 1px 2px rgba(18, 48, 21, .04), 0 4px 14px rgba(18, 48, 21, .05);
-    --osca-shadow-lg: 0 10px 28px rgba(18, 48, 21, .1);
-    --osca-font: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+    --osca-radius: 16px;
+    --osca-radius-sm: 10px;
+    --osca-shadow: 0 1px 2px rgba(24, 51, 36, .04), 0 8px 24px -16px rgba(24, 51, 36, .25);
+    --osca-shadow-lg: 0 16px 40px -20px rgba(24, 51, 36, .4);
+    --osca-font: 'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
 
     /* Status accents used by summary cards across dashboards */
     --osca-status-total: #1e4d23;
@@ -1655,97 +1656,7 @@ html body .osca-todo-clear-icon { display: grid; flex: 0 0 40px; width: 40px; he
     html body .osca-todo-list { grid-template-columns: 1fr; }
 }
 
-/* ===== Admin mobile navigation (every portal; script: partials/admin_mobile_nav) ===== */
-html body .osca-nav-close, html body .osca-nav-fab, html body .osca-nav-backdrop { display: none; }
-@media (max-width: 991.98px) {
-    html body.osca-admin-nav .osca-nav-sidebar {
-        position: fixed !important; top: 0 !important; left: 0 !important; bottom: 0 !important;
-        z-index: 1450 !important;
-        width: min(286px, 86vw) !important; height: auto !important; max-height: none !important;
-        margin-left: 0 !important;
-        overflow-y: auto !important; overscroll-behavior: contain;
-        transform: translateX(-105%) !important;
-        transition: transform .24s ease, box-shadow .24s ease, visibility 0s linear .24s !important;
-        box-shadow: none;
-        visibility: hidden;
-    }
-    /* Sign out stays in view at the bottom of the menu on every phone browser (top and bottom: 0
-       follow the visible screen; 100vh can reach under the browser bar). */
-    html body.osca-admin-nav .osca-nav-sidebar :is(.sidebar-footer, .enc-footer, .sa-sidebar-footer, .fed-footer),
-    html body.osca-admin-nav .osca-nav-sidebar > form:has(.mswdo-logout) {
-        position: sticky !important; bottom: 0; z-index: 2;
-        margin-top: auto !important;
-        padding-top: 10px !important; padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important;
-        background: var(--osca-green-dark, #17381a) !important;
-    }
-    html body.osca-admin-nav .osca-nav-sidebar.show {
-        transform: translateX(0) !important;
-        box-shadow: 12px 0 32px rgba(13, 36, 15, .35);
-        visibility: visible;
-        transition-delay: 0s !important;
-    }
-    /* Content always takes the full width on phones and tablets. */
-    html body.osca-admin-nav .main-workspace,
-    html body.osca-admin-nav .fed-main,
-    html body.osca-admin-nav .sa-main,
-    html body.osca-admin-nav .mswdo-main { margin-left: 0 !important; width: 100% !important; max-width: 100vw; overflow-x: clip; }
-
-    /* One backdrop for all portals; the older per-portal ones stay hidden. */
-    html body.osca-admin-nav #sidebarBackdrop,
-    html body.osca-admin-nav .sidebar-backdrop,
-    html body.osca-admin-nav .fed-backdrop,
-    html body.osca-admin-nav .mswdo-sidebar-backdrop,
-    html body.osca-admin-nav .staff-sidebar-backdrop { display: none !important; }
-    html body.osca-admin-nav .osca-nav-backdrop {
-        position: fixed; inset: 0; z-index: 1440; display: block;
-        background: rgba(13, 36, 15, .5); backdrop-filter: blur(1px);
-        opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility .2s ease;
-    }
-    html body.osca-admin-nav .osca-nav-backdrop.show { opacity: 1; visibility: visible; }
-    html body.osca-nav-open { overflow: hidden; }
-
-    /* Close button inside the open sidebar. */
-    html body.osca-admin-nav .osca-nav-close {
-        position: absolute; top: 12px; right: 12px; z-index: 2;
-        display: grid; width: 36px; height: 36px; place-items: center; padding: 0;
-        border: 1px solid rgba(255,255,255,.22); border-radius: 10px;
-        background: rgba(255,255,255,.12); color: #fff; font-size: 1rem;
-    }
-    html body.osca-admin-nav .enc-sidebar.theme-staff .osca-nav-close,
-    html body.osca-admin-nav .mswdo-sidebar .osca-nav-close { border-color: var(--osca-border); background: var(--osca-green-soft); color: var(--osca-green-dark); }
-    html body.osca-admin-nav .osca-nav-sidebar :is(.sidebar-logo-area, .enc-logo-area, .sa-brand, .fed-brand) { padding-right: 56px !important; }
-
-    /* Every menu button looks the same. */
-    html body.osca-admin-nav .osca-nav-toggle {
-        display: inline-grid !important; flex: 0 0 auto; width: 42px; height: 42px; place-items: center; padding: 0 !important;
-        border: 1px solid var(--osca-border) !important; border-radius: 12px !important;
-        background: var(--osca-green-soft) !important; color: var(--osca-green-dark) !important; font-size: 1.25rem;
-        box-shadow: none !important;
-    }
-    html body.osca-admin-nav .osca-nav-toggle i { font-size: 1.35rem !important; line-height: 1; }
-    html body.osca-nav-open .osca-nav-toggle, html body.osca-nav-open .osca-nav-fab { visibility: hidden; }
-    html body.osca-admin-nav .osca-nav-toggle:focus-visible { outline: 3px solid var(--osca-gold-bright); outline-offset: 2px; }
-    html body.osca-admin-nav .osca-nav-fab {
-        position: fixed; top: 12px; left: 12px; z-index: 1430;
-        display: grid; width: 46px; height: 46px; place-items: center; padding: 0;
-        border: 0; border-radius: 14px; background: var(--osca-green); color: #fff; font-size: 1.4rem;
-        box-shadow: var(--osca-shadow-lg);
-    }
-
-    /* Page headers: consistent spacing and wrapping. */
-    html body.osca-admin-nav :is(.dashboard-header, .workspace-banner, .fed-topbar, .sa-topbar, .mswdo-topbar, .top-header) {
-        gap: 10px; padding-left: 14px !important; padding-right: 14px !important;
-    }
-    html body.osca-admin-nav :is(.dashboard-container, .page-wrap, .fed-content, .sa-body, .mswdo-content) { padding-left: 14px !important; padding-right: 14px !important; }
-    html body.osca-admin-nav :is(.osca-stat-grid) { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-}
-@media (max-width: 575.98px) {
-    html body.osca-admin-nav :is(.dashboard-header, .workspace-banner, .fed-topbar, .sa-topbar, .mswdo-topbar) h1 { font-size: 1rem; }
-    html body.osca-admin-nav .table-responsive, html body.osca-admin-nav .osca-table-wrap { -webkit-overflow-scrolling: touch; }
-}
-@media (prefers-reduced-motion: reduce) {
-    html body.osca-admin-nav .osca-nav-sidebar, html body.osca-admin-nav .osca-nav-backdrop { transition: none !important; }
-}
+/* Admin mobile navigation: see assets/css/osca-mobile-nav.css (loaded by partials/admin_mobile_nav). */
 
 /* ===== Stat banners: one design on every admin page (same look as the dashboard status cards) =====
    Label top-left, icon chip top-right, big number below, coloured strip on top; the first card of a
@@ -1881,3 +1792,23 @@ html body .sidebar-nav-group-links > .sidebar-nav-sublabel:first-child { margin-
 @media (max-width: 991.98px) {
     html body.osca-admin-nav .sidebar-mobile-backdrop { display: none !important; }
 }
+
+/* ===== SeniorCare look (2026-12): cream background, deep green, gold, serif titles ===== */
+:root { --osca-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif; }
+html body { background-color: var(--osca-surface); }
+html body :is(h1, h2, h3, .h1, .h2, .h3, .display-1, .display-2, .display-3, .display-4, .display-5, .display-6),
+html body :is(.page-title, .dashboard-header h1, .workspace-banner h4, .workspace-banner h1, .fed-topbar h1, .sa-topbar h4, .top-header h1, .osca-panel-title h2, .section-title, .card-title) {
+    font-family: var(--osca-serif) !important;
+    font-weight: 600 !important;
+    letter-spacing: 0;
+}
+html body :is(.workspace-banner h4, .sa-topbar h4, .dashboard-header h1, .top-header h1) { font-size: 1.7rem !important; line-height: 1.1; }
+/* Small labels and numbers keep the plain font; numbers on summary cards use the serif. */
+html body :is(.osca-stat-value, .stat-value, .sa-stat-value) { font-family: var(--osca-serif) !important; }
+/* The serif reads small: give titles a little more size. */
+html body :is(h2, .h2) { font-size: clamp(1.3rem, 1.1rem + .6vw, 1.6rem); }
+html body :is(h3, .h3, .card-title, .osca-panel-title h2) { font-size: 1.3rem; line-height: 1.2; }
+html body :is(.workspace-banner, .dashboard-header, .sa-topbar, .top-header) :is(h1, h4, h5) { font-family: var(--osca-serif) !important; font-weight: 600 !important; font-size: 1.75rem !important; line-height: 1.1; }
+html body :is(.osca-todo, .osca-calendar, .osca-panel) :is(h2, h3, .h5, .h6) { font-family: var(--osca-serif) !important; font-weight: 600 !important; font-size: 1.35rem !important; }
+/* One deep green for every sidebar, like the design. */
+html body :is(.enc-sidebar, .sa-sidebar, #saSidebar, .fed-sidebar, .mswdo-sidebar, #sidebarPanel):not(.theme-staff) { background: #183324 !important; background-image: none !important; }

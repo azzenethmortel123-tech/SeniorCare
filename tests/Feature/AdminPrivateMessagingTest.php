@@ -84,7 +84,7 @@ class AdminPrivateMessagingTest extends TestCase
 
         DB::table('admins')->insert([
             ['id' => 1, 'username' => 'head', 'full_name' => 'Head One', 'role' => 'head_admin', 'active' => 1],
-            ['id' => 2, 'username' => 'staff', 'full_name' => 'Staff Two', 'role' => 'staff', 'active' => 1],
+            ['id' => 2, 'username' => 'encoder2', 'full_name' => 'Encoder Two', 'role' => 'encoder', 'active' => 1],
             ['id' => 3, 'username' => 'encoder', 'full_name' => 'Encoder Three', 'role' => 'encoder', 'active' => 1],
             ['id' => 4, 'username' => 'system', 'full_name' => 'System Four', 'role' => 'system_admin', 'active' => 1],
         ]);
@@ -182,7 +182,7 @@ class AdminPrivateMessagingTest extends TestCase
             ->post('http://localhost/admin/messages/1/read')
             ->assertForbidden();
 
-        $this->withSession($this->adminSession(2, 'staff'))
+        $this->withSession($this->adminSession(2, 'encoder'))
             ->get('http://localhost/admin/messages/1')
             ->assertOk()
             ->assertSee('Head One')
@@ -210,16 +210,16 @@ class AdminPrivateMessagingTest extends TestCase
             'is_read' => 0,
             'created_at' => now(),
         ]);
-        $this->withSession($this->adminSession(2, 'staff'))
+        $this->withSession($this->adminSession(2, 'encoder'))
             ->get("http://localhost/admin/messages/{$staffConversationId}")
             ->assertOk();
         $this->assertDatabaseHas('chat_messages', ['id' => $staffInboundId, 'is_read' => 0]);
-        $this->withSession($this->adminSession(2, 'staff'))
+        $this->withSession($this->adminSession(2, 'encoder'))
             ->post("http://localhost/admin/messages/{$staffConversationId}/read")
             ->assertRedirect(route('admin.chat.show', ['id' => $staffConversationId, 'read_receipt' => 1]));
         $this->assertDatabaseHas('chat_messages', ['id' => $staffInboundId, 'is_read' => 1]);
 
-        $this->withSession($this->adminSession(2, 'staff'))
+        $this->withSession($this->adminSession(2, 'encoder'))
             ->post('http://localhost/admin/messages/1/reply', ['body' => 'Private reply'])
             ->assertRedirect();
 
@@ -293,76 +293,6 @@ class AdminPrivateMessagingTest extends TestCase
             ->post("http://localhost/admin/messages/{$conversationId}/read")
             ->assertForbidden();
         $this->assertDatabaseHas('chat_messages', ['id' => $adminMessageId, 'is_read' => 0]);
-    }
-
-    public function test_staff_conversation_get_is_read_only_and_post_marks_only_inbound_senior_messages(): void
-    {
-        DB::table('seniors')->insert([
-            'id' => 1,
-            'first_name' => 'Ana',
-            'last_name' => 'Santos',
-            'status' => 'Approved',
-            'active' => 1,
-            'is_deceased' => 0,
-            'barangay_id' => 10,
-        ]);
-        $conversationId = DB::table('conversations')->insertGetId([
-            'senior_id' => 1,
-            'recipient_role' => 'staff',
-            'conversation_type' => 'senior',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-        $inboundMessageId = DB::table('chat_messages')->insertGetId([
-            'conversation_id' => $conversationId,
-            'sender_type' => 'senior',
-            'sender_id' => 1,
-            'body' => 'Incoming for staff',
-            'is_read' => 0,
-            'created_at' => now(),
-        ]);
-        $outgoingMessageId = DB::table('chat_messages')->insertGetId([
-            'conversation_id' => $conversationId,
-            'sender_type' => 'admin',
-            'sender_id' => 2,
-            'sender_source' => 'admins',
-            'body' => 'Outgoing from staff',
-            'is_read' => 0,
-            'created_at' => now(),
-        ]);
-
-        $staffSession = $this->adminSession(2, 'staff');
-        $this->withSession($staffSession)
-            ->get(route('staff.messages.show', $conversationId))
-            ->assertOk()
-            ->assertSee('Incoming for staff');
-        $this->assertDatabaseHas('chat_messages', ['id' => $inboundMessageId, 'is_read' => 0]);
-
-        $this->withSession($staffSession)
-            ->post(route('staff.messages.read', $conversationId))
-            ->assertRedirect(route('staff.messages.show', ['id' => $conversationId, 'read_receipt' => 1]));
-        $this->assertDatabaseHas('chat_messages', ['id' => $inboundMessageId, 'is_read' => 1]);
-        $this->assertDatabaseHas('chat_messages', ['id' => $outgoingMessageId, 'is_read' => 0]);
-
-        $wrongRoleConversationId = DB::table('conversations')->insertGetId([
-            'senior_id' => 1,
-            'recipient_role' => 'encoder',
-            'conversation_type' => 'senior',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-        $wrongRoleMessageId = DB::table('chat_messages')->insertGetId([
-            'conversation_id' => $wrongRoleConversationId,
-            'sender_type' => 'senior',
-            'sender_id' => 1,
-            'body' => 'Not addressed to staff',
-            'is_read' => 0,
-            'created_at' => now(),
-        ]);
-        $this->withSession($staffSession)
-            ->post(route('staff.messages.read', $wrongRoleConversationId))
-            ->assertNotFound();
-        $this->assertDatabaseHas('chat_messages', ['id' => $wrongRoleMessageId, 'is_read' => 0]);
     }
 
     private function adminSession(int $id, string $role): array

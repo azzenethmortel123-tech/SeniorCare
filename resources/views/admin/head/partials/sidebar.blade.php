@@ -261,7 +261,7 @@
                     $benefitsActive = request()->routeIs('admin.head.services*', 'admin.head.allowances*', 'admin.allowances.*', 'admin.head.pension_no_show_schedules', 'admin.reports.incentives*');
                     $communityActive = request()->routeIs('admin.head.events*', 'admin.events.*', 'admin.head.announcements*', 'admin.announcements*', 'admin.chat.*');
                     $reportsActive = !request()->routeIs('admin.reports.health', 'admin.reports.incentives*')
-                        && request()->routeIs('admin.head.reports*', 'admin.reports.*', 'admin.head.masterlists*', 'admin.head.beneficiary_ranking*', 'admin.head.dss_policy*', 'admin.head.dss_reports');
+                        && request()->routeIs('admin.head.reports*', 'admin.reports.*', 'admin.head.beneficiary_ranking*', 'admin.head.dss_policy*', 'admin.head.dss_reports');
                     $navLink = fn (bool $active) => 'nav-link' . ($active ? ' active' : '');
                 @endphp
 
@@ -311,7 +311,6 @@
                     <summary><i class="bi bi-bar-chart-line-fill"></i> Reports &amp; Analysis <i class="bi bi-chevron-down sidebar-group-chevron"></i></summary>
                     <div class="sidebar-nav-group-links">
                         <a class="{{ $navLink(request()->routeIs('admin.head.reports*', 'admin.reports.*') && !request()->routeIs('admin.reports.health', 'admin.reports.incentives*')) }}" href="{{ route('admin.head.reports') }}"><i class="bi bi-file-earmark-bar-graph"></i> Reports</a>
-                        <a class="{{ $navLink(request()->routeIs('admin.head.masterlists*')) }}" href="{{ route('admin.head.masterlists') }}"><i class="bi bi-send-check"></i> LGU Submissions</a>
                         <span class="sidebar-nav-sublabel">Decision Support (DSS)</span>
                         <a class="{{ $navLink(request()->routeIs('admin.head.beneficiary_ranking*')) }}" href="{{ route('admin.head.beneficiary_ranking') }}"><i class="bi bi-speedometer2"></i> DSS Assessment</a>
                         <a class="{{ $navLink(request()->routeIs('admin.head.dss_policy*')) }}" href="{{ route('admin.head.dss_policy') }}"><i class="bi bi-sliders"></i> Policy &amp; Criteria</a>
@@ -429,7 +428,7 @@
         }
     }
 </style>
-<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261205">
+<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261210">
 
 @include('partials.admin_floating_chat')
 @include('partials.admin_mobile_nav')

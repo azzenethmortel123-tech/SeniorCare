@@ -21,11 +21,9 @@ class AdminNotificationInbox
     private const TYPES = [
         'federation_broadcast' => ['Federation broadcast', 'bi-broadcast', 'teal'],
         'federation_broadcast_reminder' => ['Reminder today', 'bi-alarm-fill', 'gold'],
-        'masterlist_reminder' => ['Masterlist reminder', 'bi-send-exclamation', 'gold'],
         'monthly_report_ready' => ['Monthly report', 'bi-file-earmark-bar-graph-fill', 'teal'],
         'birthday_list_ready' => ['Birthday list', 'bi-cake2-fill', 'gold'],
         'incentive_list_ready' => ['Incentive list', 'bi-gift-fill', 'gold'],
-        'mswdo_announcement' => ['MSWDO announcement', 'bi-megaphone-fill', 'teal'],
         'osca_report' => ['Office report', 'bi-inbox-fill', 'gold'],
         'incentive_ready' => ['Provincial Incentive', 'bi-gift-fill', 'green'],
         'new_registration' => ['Registration', 'bi-person-plus-fill', 'green'],
@@ -40,16 +38,10 @@ class AdminNotificationInbox
         'announcement_pending_review' => ['For review', 'bi-megaphone-fill', 'gold'],
         'event_pending_review' => ['For review', 'bi-calendar-event-fill', 'gold'],
         'new_announcement' => ['Announcement', 'bi-megaphone-fill', 'teal'],
-        'masterlist_submitted' => ['Masterlist', 'bi-send-check-fill', 'teal'],
-        'masterlist_reviewed' => ['Masterlist', 'bi-clipboard-check-fill', 'green'],
-        'senior_list_report' => ['Report', 'bi-file-earmark-text-fill', 'teal'],
         'senior_unlock_request' => ['Security', 'bi-unlock-fill', 'red'],
         'archive_request' => ['Archive', 'bi-archive-fill', 'slate'],
         'allowance_release' => ['Allowance release', 'bi-cash-stack', 'green'],
         'pension_quarter_reminder' => ['Pension', 'bi-calendar-check-fill', 'gold'],
-        'pension_payout_proposed' => ['Pension payout', 'bi-calendar-event-fill', 'gold'],
-        'pension_payout_agreed' => ['Pension payout', 'bi-calendar-check-fill', 'green'],
-        'pension_funds_released' => ['Pension funds', 'bi-bank2', 'green'],
         'record_account_created' => ['New record', 'bi-person-vcard-fill', 'teal'],
         'support_ticket' => ['Help desk', 'bi-headset', 'red'],
         'announcement' => ['Announcement', 'bi-megaphone-fill', 'teal'],
@@ -165,18 +157,7 @@ class AdminNotificationInbox
 
     public static function dashboardRoute(): string
     {
-        return match (session('role')) {
-            'head_admin' => 'admin.head.dashboard',
-            'encoder' => 'admin.encoder.dashboard',
-            'staff' => 'staff.dashboard',
-            'barangay_admin' => 'barangay.dashboard',
-            'system_admin' => 'admin.system.dashboard',
-            'federation_president' => 'admin.federation.dashboard',
-            'mswdo_president' => 'admin.mswdo.reports',
-            'lgu_admin' => 'admin.lgu.rosters',
-            'treasurer' => 'admin.treasurer.index',
-            default => 'admin.login',
-        };
+        return \App\Services\AdminRoles::home(session('role'));
     }
 
     private function barangayId(): ?int

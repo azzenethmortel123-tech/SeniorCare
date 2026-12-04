@@ -151,16 +151,4 @@ class CalendarAndMswdoRecordsTest extends TestCase
         $this->assertNotContains('Bato only event', $alcadesma);
         $this->assertContains('Birthday: Ana Cruz (70)', $alcadesma);
     }
-
-    public function test_mswdo_monitors_senior_records_and_masterlists_view_only(): void
-    {
-        DB::table('masterlist_submissions')->insert(['reference_no' => 'ML-2026-0001', 'title' => 'December masterlist', 'senior_count' => 2, 'status' => 'acknowledged', 'submitted_at' => now(), 'senior_snapshot' => '[]']);
-        $mswdo = $this->withoutMiddleware()->withSession(['role' => 'mswdo_president', 'admin_id' => 6]);
-
-        $mswdo->get(route('admin.mswdo.seniors'))->assertOk()->assertSee('Cruz, Ana')->assertSee('Reyes, Ben')->assertSee('View only');
-        $mswdo->get(route('admin.mswdo.seniors', ['barangay_id' => 2]))->assertOk()->assertSee('Reyes, Ben')->assertDontSee('Cruz, Ana');
-        $mswdo->get(route('admin.mswdo.seniors', ['q' => 'Ana']))->assertOk()->assertDontSee('Reyes, Ben');
-        $mswdo->get(route('admin.mswdo.masterlists'))->assertOk()->assertSee('ML-2026-0001')->assertSee('Acknowledged by LGU');
-        $mswdo->get(route('admin.mswdo.masterlists.download', 1))->assertOk();
-    }
 }

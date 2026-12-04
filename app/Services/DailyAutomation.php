@@ -13,7 +13,6 @@ use Throwable;
  * Routine work the system does by itself once a day, so staff do not have to remember it:
  *  - nightly database backup (keeps the newest N files)
  *  - day-of reminders for Federation broadcasts
- *  - masterlist reminder to the Encoder from the 25th when nothing was sent to the LGU this month
  *  - on the 1st: last month's report is announced as ready, and this month's incentive list goes out
  *
  * Runs from the scheduler (`php artisan osca:daily-automation`) and, because the office PC may not run
@@ -51,10 +50,8 @@ class DailyAutomation
             'secure_uploads' => fn () => SeniorFiles::moveOldFiles() . ' old upload(s) moved to private storage',
             'backup' => fn () => $this->nightlyBackup(),
             'broadcast_reminders' => fn () => $this->broadcastReminders->sendDue() . ' broadcast reminder(s)',
-            'masterlist_reminder' => fn () => $this->masterlistReminder(),
             'monthly_report' => fn () => $this->monthlyReportReady(),
             'incentive_list' => fn () => $this->monthlyIncentiveList(),
-            'pension_quarter_reminder' => fn () => PensionPayoutSchedule::quarterlyReminder(),
         ] as $task => $callback) {
             try {
                 $results[$task] = (string) $callback();
@@ -88,42 +85,6 @@ class DailyAutomation
         $this->log('automatic_database_backup', 'database', $filename, 'Automatic backup' . ($removed ? "; removed {$removed} old backup(s)." : '.'));
 
         return "created {$filename}" . ($removed ? ", pruned {$removed}" : '');
-    }
-
-    public function masterlistReminder(): string
-    {
-        if (!ReportCalendar::monthlyMasterlistReminderOn()) {
-            return 'skipped: turned off in settings';
-        }
-        if (today()->day < 25 || !Schema::hasTable('masterlist_submissions')) {
-            return 'skipped: not yet the 25th';
-        }
-        $month = today()->format('Y-m');
-        if (SystemSettingsService::get('automation_masterlist_reminder_month') === $month) {
-            return 'skipped: already reminded this month';
-        }
-        if (DB::table('masterlist_submissions')->where('submitted_at', '>=', today()->startOfMonth())->exists()) {
-            return 'skipped: masterlist already submitted this month';
-        }
-
-        $monthName = today()->format('F');
-        Notification::notifyAdminsForRole(
-            'encoder',
-            'masterlist_reminder',
-            "Reminder: submit the {$monthName} masterlist",
-            'No senior masterlist has been submitted to the LGU this month. Review and submit it before ' . today()->endOfMonth()->format('M d') . '.',
-            route('admin.encoder.masterlists')
-        );
-        Notification::notifyAdminsForRole(
-            'head_admin',
-            'masterlist_reminder',
-            "No masterlist yet for {$monthName}",
-            'The Encoder has been reminded to submit this month\'s masterlist to the LGU.',
-            route('admin.head.masterlists')
-        );
-        SystemSettingsService::set('automation_masterlist_reminder_month', $month);
-
-        return 'reminded encoder';
     }
 
     /** On the first run of a month, tells the Head Admin that last month's report is ready, with the key numbers. */

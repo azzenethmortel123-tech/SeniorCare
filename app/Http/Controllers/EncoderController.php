@@ -9,7 +9,6 @@ use App\Models\Barangay;
 use Illuminate\Support\Facades\Hash;
 
 use App\Models\SeniorStatusLog;
-use App\Models\SeniorListReport;
 use App\Models\Notification;
 use App\Http\Controllers\Concerns\RegistersSeniors;
 use App\Http\Controllers\Concerns\HasIllnessStats;
@@ -524,62 +523,6 @@ public function applicationShow($id)
             'fromDate' => $fromDate,
             'toDate' => $toDate,
         ]);
-    }
-
-    public function sendSeniorListReport(Request $request)
-    {
-        $validated = $request->validate([
-            'status' => 'required|in:Pending,Interview,Approved,Rejected',
-            'barangay_id' => 'nullable|integer|exists:barangays,id',
-            'from_date' => 'nullable|date',
-            'to_date' => 'nullable|date|after_or_equal:from_date',
-        ]);
-
-        $query = Senior::with('barangay')
-            ->where('active', 1)
-            ->where('status', $validated['status'])
-            ->when($validated['barangay_id'] ?? null, fn ($query, $barangayId) => $query->where('barangay_id', $barangayId))
-            ->when($validated['from_date'] ?? null, fn ($query, $date) => $query->whereDate('created_at', '>=', $date))
-            ->when($validated['to_date'] ?? null, fn ($query, $date) => $query->whereDate('created_at', '<=', $date))
-            ->orderBy('last_name')
-            ->get();
-
-        if ($query->isEmpty()) {
-            return back()->withErrors(['report' => 'No senior records match the current filter.']);
-        }
-
-        $filters = [
-            'status' => $validated['status'],
-            'barangay_id' => $validated['barangay_id'] ?? null,
-            'from_date' => $validated['from_date'] ?? null,
-            'to_date' => $validated['to_date'] ?? null,
-        ];
-
-        $reportTitle = 'Senior List Report — ' . $validated['status'];
-        SeniorListReport::create([
-            'submitted_by' => session('admin_id'),
-            'submitted_by_name' => session('full_name') ?? session('admin'),
-            'title' => $reportTitle,
-            'senior_count' => $query->count(),
-            'filters' => $filters,
-            'senior_snapshot' => $query->map(fn (Senior $senior) => [
-                'osca_id' => $senior->osca_id_no ?? $senior->osca_no,
-                'name' => trim($senior->last_name . ', ' . $senior->first_name),
-                'barangay' => $senior->barangay?->name,
-                'status' => $senior->status,
-                'registered_at' => $senior->created_at?->toDateString(),
-            ])->values()->all(),
-        ]);
-
-        Notification::notifyAdminsForRole(
-            'mswdo_president',
-            'senior_list_report',
-            'Bagong Senior List Report',
-            session('full_name') . ' sent a Senior List Report (' . $query->count() . ' senior record(s)).',
-            route('admin.mswdo.reports')
-        );
-
-        return back()->with('success', 'Senior List Report sent to the MSWDO President.');
     }
 
     public function dailyRegistrationReport(Request $request)

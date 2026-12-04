@@ -22,9 +22,8 @@
                     <input type="text" name="username" value="{{ old('username', $account->username) }}" class="form-control" required>
                 </div>
 
-                <div class="mb-4">
-                    <label for="editPosition" class="small fw-bold text-muted d-block mb-1">Position in the municipality</label>
-                    @include('admin.system.accounts.partials.position_select', ['selectId' => 'editPosition', 'selected' => old('position', $account->position)])
+                <div class="mb-3">
+                    @include('admin.system.accounts.partials.role_select', ['selectId' => 'editRole', 'selected' => old('role', $account->role), 'roles' => \App\Services\AdminRoles::officeRoles(), 'designation' => $account->position])
                 </div>
 
                 @include('admin.system.accounts.partials.contact_fields', ['account' => $account])

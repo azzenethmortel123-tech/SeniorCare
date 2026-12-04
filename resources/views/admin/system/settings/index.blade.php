@@ -271,13 +271,6 @@
                         <input type="number" class="form-control" id="automationBackupKeep" name="automation_backup_keep" min="3" max="90" value="{{ $automation['backup_keep'] }}">
                         <div class="form-text">Older ones are removed so the disk does not fill up.</div>
                     </div>
-                    <div class="col-sm-6">
-                        <label class="form-label fw-semibold" for="automationMasterlistReminder">Monthly masterlist reminder</label>
-                        <select class="form-select" id="automationMasterlistReminder" name="automation_masterlist_reminder_enabled">
-                            <option value="1" @selected($automation['masterlist_reminder'])>On (remind the Encoder from the 25th)</option>
-                            <option value="0" @selected(!$automation['masterlist_reminder'])>Off (submit any time, monthly or yearly)</option>
-                        </select>
-                    </div>
                     <div class="col-sm-2">
                         <button type="submit" class="btn-sa-primary w-100">Save</button>
                     </div>

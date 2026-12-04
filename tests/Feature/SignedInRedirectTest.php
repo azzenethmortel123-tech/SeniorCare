@@ -25,7 +25,7 @@ class SignedInRedirectTest extends TestCase
     {
         $this->assertSame(route('senior.dashboard'), $this->visit(['senior_id' => 5])->headers->get('Location'));
         session()->flush();
-        $this->assertSame(route('admin.treasurer.index'), $this->visit(['role' => 'treasurer', 'admin_id' => 1])->headers->get('Location'));
+        $this->assertSame(route('admin.encoder.dashboard'), $this->visit(['role' => 'encoder', 'admin_id' => 1])->headers->get('Location'));
         session()->flush();
         $this->assertSame(route('barangay.dashboard'), $this->visit(['role' => 'barangay_admin', 'admin_id' => 2])->headers->get('Location'));
 

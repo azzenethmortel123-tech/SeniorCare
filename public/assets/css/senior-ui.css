@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap');
 /* ==========================================================================
    OSCA SeniorCare — Senior portal UI (layouts/senior.blade.php)
    Designed for older users: large readable text, high contrast, big tap targets,
@@ -5,25 +6,25 @@
    ========================================================================== */
 
 :root {
-    --sc-green: #1e4d23;
-    --sc-green-dark: #123015;
-    --sc-green-soft: #e8f3ea;
-    --sc-green-tint: #f4f8f3;
-    --sc-gold: #f5b83d;
-    --sc-gold-dark: #b45309;
-    --sc-gold-soft: #fff4dc;
+    --sc-green: #1f4d33;
+    --sc-green-dark: #183324;
+    --sc-green-soft: #ebf0e3;
+    --sc-green-tint: #f3ecdd;
+    --sc-gold: #c9a24a;
+    --sc-gold-dark: #7a5c1c;
+    --sc-gold-soft: #f3e7c6;
     --sc-teal: #0e7490;
     --sc-teal-soft: #e3f3f7;
     --sc-red: #b42318;
     --sc-red-soft: #fdecea;
-    --sc-ink: #17231b;
-    --sc-text: #2d3a32;
-    --sc-muted: #56655b;
-    --sc-line: #d9e3da;
-    --sc-bg: #f3f6f1;
-    --sc-card: #ffffff;
-    --sc-radius: 10px;
-    --sc-shadow: 0 1px 2px rgba(18, 48, 21, .05), 0 10px 26px rgba(18, 48, 21, .07);
+    --sc-ink: #1e2b22;
+    --sc-text: #3a463c;
+    --sc-muted: #55604f;
+    --sc-line: #e8dec4;
+    --sc-bg: #f7f1e3;
+    --sc-card: #fffdf7;
+    --sc-radius: 16px;
+    --sc-shadow: 0 1px 2px rgba(24, 51, 36, .04), 0 10px 28px -18px rgba(24, 51, 36, .3);
     --sc-sidebar: 260px;   /* same as the older senior pages' content offset */
     --sc-bottom: 0px;
 }
@@ -554,3 +555,10 @@ body.sc-nav-open .senior-assistant-widget { display: none; }
 .sc-blank a { font-style: normal; font-weight: 600; color: var(--sc-green); text-decoration: none; }
 .sc-blank a:hover { text-decoration: underline; }
 @media (max-width: 575px) { .sc-profile-hero { flex-direction: column; text-align: center; } .sc-profile-meta { justify-content: center; } }
+
+/* ===== SeniorCare look (2026-12): cream background, deep green, gold, serif titles ===== */
+:root { --sc-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif; }
+body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif !important; background: var(--sc-bg); }
+:is(h1, h2, h3, .sc-card-head h2, .sc-page-title, .sc-hello h2) { font-family: var(--sc-serif) !important; font-weight: 600 !important; letter-spacing: 0; }
+:is(.sc-card-head h2) { font-size: 1.35rem; }
+#seniorSidebar { background: #183324 !important; background-image: none !important; }

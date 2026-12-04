@@ -1,8 +1,10 @@
-{{-- Shared mobile navigation for every admin sidebar (head, encoder, barangay, federation, staff,
-     system admin, MSWDO). Below 992px the sidebar slides in from the left with a backdrop, closes on
+{{-- Shared mobile navigation for every admin sidebar (head, encoder, barangay, federation,
+     system admin). Below 992px the sidebar slides in from the left with a backdrop, closes on
      backdrop tap, Escape, a link tap or when the screen widens. Pages keep their own menu button;
-     pages without one get a floating button. Styles live in osca-theme.css (.osca-nav-*). --}}
+     pages without one get a floating button. Styles: assets/css/osca-mobile-nav.css, loaded here so every
+     page has them (some pages do not load osca-theme.css). --}}
 @once
+<link rel="stylesheet" href="{{ asset('assets/css/osca-mobile-nav.css') }}?v=1">
 <script>
 (() => {
     const SIDEBARS = '#sidebarPanel, #fedSidebar, #saSidebar, #mswdoSidebar';

@@ -126,12 +126,11 @@ class PensionNoShowScheduleController extends Controller
                 $previousConsolidation = DB::table('pension_no_show_consolidations')
                     ->where('schedule_id', $previousSchedule->id)
                     ->whereNotNull('reviewed_at')
-                    ->whereNotNull('submitted_to_lgu_at')
                     ->first();
                 abort_if(
                     !$previousConsolidation,
                     409,
-                    'The previous follow-up cycle must be reviewed and submitted to the LGU before scheduling another cycle.'
+                    'The previous follow-up cycle must be reviewed before scheduling another cycle.'
                 );
 
                 $eligibleAllowances = DB::table('pension_no_show_schedule_beneficiaries as members')
@@ -221,7 +220,7 @@ class PensionNoShowScheduleController extends Controller
         });
 
         return redirect()
-            ->route('admin.lgu.pension_reports', ['release_id' => $validated['allowance_release_id']])
+            ->route('admin.head.pension_no_show_schedules')
             ->with('success', 'The follow-up schedule was sent to Federation for barangay coordination.');
     }
 
@@ -750,53 +749,6 @@ class PensionNoShowScheduleController extends Controller
         return back()->with('success', 'The consolidated report was marked reviewed.');
     }
 
-    public function submitToLgu(Request $request, int $scheduleId)
-    {
-        $validated = $request->validate([
-            'submission_reference' => 'nullable|string|max:255',
-            'submission_notes' => 'nullable|string|max:1000',
-        ]);
-
-        DB::transaction(function () use ($scheduleId, $validated) {
-            $consolidation = DB::table('pension_no_show_consolidations')
-                ->where('schedule_id', $scheduleId)
-                ->lockForUpdate()
-                ->first();
-            abort_if(!$consolidation, 404, 'No consolidated report is ready for submission.');
-            abort_if(!$consolidation->reviewed_at, 409, 'Review the consolidated report before recording LGU submission.');
-            abort_if($consolidation->submitted_to_lgu_at, 409, 'LGU submission has already been recorded.');
-
-            DB::table('pension_no_show_consolidations')
-                ->where('id', $consolidation->id)
-                ->whereNull('submitted_to_lgu_at')
-                ->update([
-                    'submitted_to_lgu_by' => session('admin_id'),
-                    'submitted_to_lgu_at' => now(),
-                    'submission_reference' => $validated['submission_reference'] ?? null,
-                    'submission_notes' => $validated['submission_notes'] ?? null,
-                    'updated_at' => now(),
-                ]);
-
-            app(AuditLogService::class)->log(
-                'pension_no_show_report_submitted_to_lgu',
-                'pension_no_show_schedule',
-                $scheduleId,
-                null,
-                'OSCA Head recorded submission of the reviewed consolidated report to the LGU.'
-            );
-        });
-
-        Notification::notifyAdminsForRole(
-            'lgu_admin',
-            'pension_no_show_report_submitted',
-            'Pension no-show report from OSCA',
-            'OSCA Head submitted the consolidated no-show report. You can view or print it in Pension Reports.',
-            route('admin.lgu.pension_reports')
-        );
-
-        return back()->with('success', 'Submission of the reviewed consolidated report to the LGU was recorded.');
-    }
-
     public function reviewReleaseReport(int $releaseId)
     {
         DB::transaction(function () use ($releaseId) {
@@ -830,56 +782,6 @@ class PensionNoShowScheduleController extends Controller
         return redirect()
             ->route('admin.head.pension_no_show_schedules')
             ->with('success', 'The pension release report was marked reviewed.');
-    }
-
-    public function submitReleaseReportToLgu(Request $request, int $releaseId)
-    {
-        $validated = $request->validate([
-            'submission_reference' => 'nullable|string|max:255',
-            'submission_notes' => 'nullable|string|max:1000',
-        ]);
-
-        DB::transaction(function () use ($releaseId, $validated) {
-            $release = $this->lockNoShowFreePensionRelease($releaseId);
-            $submission = DB::table('pension_release_report_submissions')
-                ->where('allowance_release_id', $releaseId)
-                ->lockForUpdate()
-                ->first();
-            abort_if(!$submission, 404, 'The pension release report must be reviewed before submission.');
-            abort_if(!$submission->reviewed_at, 409, 'Review the pension release report before recording LGU submission.');
-            abort_if($submission->submitted_to_lgu_at, 409, 'LGU submission has already been recorded.');
-
-            DB::table('pension_release_report_submissions')
-                ->where('id', $submission->id)
-                ->whereNull('submitted_to_lgu_at')
-                ->update([
-                    'submitted_to_lgu_by' => session('admin_id'),
-                    'submitted_to_lgu_at' => now(),
-                    'submission_reference' => $validated['submission_reference'] ?? null,
-                    'submission_notes' => $validated['submission_notes'] ?? null,
-                    'updated_at' => now(),
-                ]);
-
-            app(AuditLogService::class)->log(
-                'pension_release_report_submitted_to_lgu',
-                'allowance_release',
-                $releaseId,
-                $release->title,
-                'OSCA Head recorded submission of the reviewed pension release report to the LGU.'
-            );
-        });
-
-        Notification::notifyAdminsForRole(
-            'lgu_admin',
-            'pension_release_report_submitted',
-            'Pension release report from OSCA',
-            'OSCA Head submitted the pension release report. You can view or print it in Pension Reports.',
-            route('admin.lgu.pension_reports')
-        );
-
-        return redirect()
-            ->route('admin.head.pension_no_show_schedules')
-            ->with('success', 'Submission of the reviewed pension release report to the LGU was recorded.');
     }
 
     public function printConsolidatedReport(int $scheduleId)

@@ -2,11 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\AdminRoles;
 use App\Services\AuthLockoutService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
+/**
+ * Admin sign-in with only the username and password. The role comes from the account the System Admin
+ * made, and the person goes straight to that role's page.
+ */
 class AdminAuthController extends Controller
 {
     public function showLogin()
@@ -19,126 +24,77 @@ class AdminAuthController extends Controller
         $request->validate([
             'username' => 'required|string',
             'password' => 'required|string',
-            'role'     => 'required|string|in:head_admin,encoder,staff,barangay_admin,system_admin,mswdo_president,federation_president,lgu_admin,treasurer',
-            'barangay' => 'nullable|string'
         ]);
 
         $username = trim($request->input('username'));
         $password = $request->input('password');
-        $role     = $request->input('role');
         $lockout = app(AuthLockoutService::class);
+        $back = fn (string $message) => back()->withErrors(['login' => $message])->withInput($request->except('password'));
 
-        // Office and president accounts are stored in admins; barangay-appointed accounts remain separate.
-        if (\in_array($role, ['head_admin', 'encoder', 'staff', 'system_admin', 'mswdo_president', 'federation_president', 'lgu_admin', 'treasurer'], true)) {
-            $admin = DB::table('admins')
+        // Every active account with this username: office accounts first, then Barangay Admins.
+        $accounts = DB::table('admins')
+            ->where('username', $username)
+            ->whereIn('role', AdminRoles::officeRoles())
+            ->where(fn ($q) => $q->whereNull('active')->orWhere('active', 1))
+            ->get()
+            ->map(fn ($row) => ['table' => 'admins', 'row' => $row, 'role' => $row->role])
+            ->concat(DB::table('barangay_admin_accounts')
                 ->where('username', $username)
-                ->where('role', $role)
-                ->where(function ($q) {
-                    $q->whereNull('active')->orWhere('active', 1);
-                })
-                ->first();
+                ->where('role', 'barangay_admin')
+                ->where('status', 'Active')
+                ->whereNull('archived_at')
+                ->get()
+                ->map(fn ($row) => ['table' => 'barangay_admin_accounts', 'row' => $row, 'role' => 'barangay_admin']));
 
-            if ($admin) {
-                if ($lockout->isLocked('admins', $admin->id)) {
-                    return back()->withErrors(['login' => 'This account is locked for ' . $lockout->lockoutDurationHours() . ' hour(s).'])
-                        ->withInput($request->except('password'));
-                }
-
-                if ($admin && Hash::check($password, $admin->password)) {
-                    $lockout->resetAttempts('admins', $admin->id);
-
-                    $request->session()->regenerate();
-
-                    session([
-                        'admin'     => $admin->username,
-                        'admin_id'  => $admin->id,
-                        'account_source' => 'admins',
-                        'role'      => $role,
-                        'full_name' => $admin->full_name ?? $admin->username,
-                        'barangay_id' => null,
-                        'brgy_staff_name' => null,
-                    ]);
-
-                    return match ($role) {
-                        'head_admin' => redirect()->route('admin.head.dashboard'),
-                        'federation_president' => redirect()->route('admin.federation.dashboard'),
-                        'encoder' => redirect()->route('admin.encoder.dashboard'),
-                        'staff' => redirect()->route('staff.dashboard'),
-                        'system_admin' => redirect()->route('admin.system.dashboard'),
-                        'mswdo_president' => redirect()->route('admin.mswdo.reports'),
-                        'lgu_admin' => redirect()->route('admin.lgu.rosters'),
-                        'treasurer' => redirect()->route('admin.treasurer.index'),
-                    };
-                }
-
-                $attempts = $lockout->recordFailure('admins', $admin->id);
-                $maxAttempts = $lockout->maxAttempts();
-                $lockoutHours = $lockout->lockoutDurationHours();
-                $remaining = max(0, $maxAttempts - $attempts);
-
-                $message = $attempts >= $maxAttempts
-                    ? "The account was locked after {$maxAttempts} failed attempts. The System Admin can unlock it, or it unlocks after {$lockoutHours} hour(s)."
-                    : "Incorrect credentials. Attempt {$attempts} of {$maxAttempts}. Attempts left: {$remaining}.";
-
-                return back()->withErrors(['login' => $message])
-                    ->withInput($request->except('password'));
-            }
+        if ($accounts->isEmpty()) {
+            return $back('Incorrect username or password, or the account is inactive.');
         }
 
-        $admin = DB::table('barangay_admin_accounts')
-            ->where('username', $username)
-            ->where('role', $role)
-            ->where('status', 'Active')
-            ->whereNull('archived_at')
-            ->first();
-
-        if ($admin) {
-            if ($lockout->isLocked('barangay_admin_accounts', $admin->id)) {
-                return back()->withErrors(['login' => 'This account is locked for ' . $lockout->lockoutDurationHours() . ' hour(s).'])
-                    ->withInput($request->except('password'));
+        $match = $accounts->first(fn ($account) => Hash::check($password, $account['row']->password));
+        if (!$match) {
+            $account = $accounts->first();
+            if ($lockout->isLocked($account['table'], $account['row']->id)) {
+                return $back('This account is locked for ' . $lockout->lockoutDurationHours() . ' hour(s).');
             }
-
-            if (Hash::check($password, $admin->password)) {
-                $lockout->resetAttempts('barangay_admin_accounts', $admin->id);
-
-                $request->session()->regenerate();
-
-                session([
-                    'admin'           => $admin->username,
-                    'admin_id'        => $admin->id,
-                    'account_source'  => 'barangay_admin',
-                    'role'            => $admin->role,
-                    'barangay_id'     => $admin->barangay_id,
-                    'brgy_staff_name' => $admin->brgy_staff_name,
-                    'full_name'       => $admin->brgy_staff_name,
-                ]);
-
-                return match ($admin->role) {
-                    'head_admin' => redirect()->route('admin.head.dashboard'),
-                    'encoder' => redirect()->route('admin.encoder.dashboard'),
-                    'staff' => redirect()->route('staff.dashboard'),
-                    'system_admin' => redirect()->route('admin.system.dashboard'),
-                    'mswdo_president' => redirect()->route('admin.mswdo.reports'),
-                    'federation_president' => redirect()->route('admin.federation.dashboard'),
-                    default => redirect()->route('barangay.dashboard'),
-                };
-            }
-
-            $attempts = $lockout->recordFailure('barangay_admin_accounts', $admin->id);
+            $attempts = $lockout->recordFailure($account['table'], $account['row']->id);
             $maxAttempts = $lockout->maxAttempts();
-            $lockoutHours = $lockout->lockoutDurationHours();
             $remaining = max(0, $maxAttempts - $attempts);
 
-            $message = $attempts >= $maxAttempts
-                ? "The account was locked after {$maxAttempts} failed login attempts. The System Admin can unlock it, or it unlocks after {$lockoutHours} hour(s)."
-                : "Incorrect credentials. Attempt {$attempts} of {$maxAttempts}. Attempts left: {$remaining}.";
-
-            return back()->withErrors(['login' => $message])
-                ->withInput($request->except('password'));
+            return $back($attempts >= $maxAttempts
+                ? "The account was locked after {$maxAttempts} failed attempts. The System Admin can unlock it, or it unlocks after {$lockout->lockoutDurationHours()} hour(s)."
+                : "Incorrect credentials. Attempt {$attempts} of {$maxAttempts}. Attempts left: {$remaining}.");
         }
 
-        return back()->withErrors(['login' => 'Incorrect username or password, or the account is inactive.'])
-            ->withInput($request->except('password'));
+        if ($lockout->isLocked($match['table'], $match['row']->id)) {
+            return $back('This account is locked for ' . $lockout->lockoutDurationHours() . ' hour(s).');
+        }
+        $lockout->resetAttempts($match['table'], $match['row']->id);
+        $request->session()->regenerate();
+
+        $admin = $match['row'];
+        if ($match['table'] === 'barangay_admin_accounts') {
+            session([
+                'admin' => $admin->username,
+                'admin_id' => $admin->id,
+                'account_source' => 'barangay_admin',
+                'role' => 'barangay_admin',
+                'barangay_id' => $admin->barangay_id,
+                'brgy_staff_name' => $admin->brgy_staff_name,
+                'full_name' => $admin->brgy_staff_name,
+            ]);
+        } else {
+            session([
+                'admin' => $admin->username,
+                'admin_id' => $admin->id,
+                'account_source' => 'admins',
+                'role' => $admin->role,
+                'full_name' => $admin->full_name ?? $admin->username,
+                'barangay_id' => null,
+                'brgy_staff_name' => null,
+            ]);
+        }
+
+        return redirect()->route(AdminRoles::home($match['role']));
     }
 
     public function logout(Request $request)

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\StaffController;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -119,44 +118,6 @@ class StaffPensionNoShowReportTest extends TestCase
             ->assertRedirect(route('admin.head.allowances'));
 
         $this->assertSame('Not Yet Claimed', DB::table('allowances')->where('id', $allowanceId)->value('status'));
-    }
-
-    public function test_no_show_report_lists_only_explicit_no_show_social_pension_records(): void
-    {
-        $barangayId = DB::table('barangays')->insertGetId(['name' => 'Poblacion']);
-        $seniorId = DB::table('seniors')->insertGetId([
-            'osca_id_no' => 'OSCA-001',
-            'first_name' => 'Juan',
-            'middle_name' => 'Dela',
-            'last_name' => 'Cruz',
-            'barangay_id' => $barangayId,
-        ]);
-
-        $closedPensionId = $this->createRelease('pension', true, now()->subDay()->toDateString());
-        $this->createAllowance($closedPensionId, 'No Show', $seniorId);
-
-        $legacyPensionId = $this->createRelease('pension', false, now()->subDay()->toDateString());
-        $this->createAllowance($legacyPensionId, 'Not Yet Claimed', $seniorId);
-
-        $ayudaId = $this->createRelease('ayuda', true, now()->subDay()->toDateString());
-        $this->createAllowance($ayudaId, 'No Show', $seniorId);
-
-        $dssId = $this->createRelease('dss', true, now()->subDay()->toDateString());
-        $this->createAllowance($dssId, 'No Show', $seniorId);
-
-        $activePensionId = $this->createRelease('pension', false, today()->toDateString());
-        $this->createAllowance($activePensionId, 'Not Yet Claimed', $seniorId);
-
-        $reportView = app(StaffController::class)->pensionNoShowReport();
-        $report = $reportView->getData();
-
-        $this->assertSame(1, $report['summary']['count']);
-        $this->assertSame(['OSCA-001'], $report['allowances']->pluck('osca_id_no')->all());
-        $this->assertSame(1, $report['allowances']->count());
-        $this->assertStringContainsString(
-            'LIST OF SOCIAL PENSION BENEFICIARIES WHO DID NOT CLAIM',
-            $reportView->with('errors', new ViewErrorBag())->render()
-        );
     }
 
     private function createRelease(string $type, bool $archived = false, ?string $date = null): int

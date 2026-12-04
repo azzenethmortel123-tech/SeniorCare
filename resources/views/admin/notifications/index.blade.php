@@ -6,7 +6,7 @@
     <title>Notifications - SeniorCare</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261205">
+    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261210">
     <style>
         body { background: var(--osca-surface); }
         .notif-page { max-width: 1040px; margin: 0 auto; padding: 24px 18px 40px; }

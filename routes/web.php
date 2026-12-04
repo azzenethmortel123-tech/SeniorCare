@@ -13,16 +13,12 @@ use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\AdminPortalController;
 use App\Http\Controllers\AdminNotificationController;
 use App\Http\Controllers\EncoderController;
-use App\Http\Controllers\StaffController;
 use App\Http\Controllers\BarangayController;
 use App\Http\Controllers\SystemAdminController;
-use App\Http\Controllers\MswdoPresidentController;
 use App\Http\Controllers\FederationPresidentController;
 use App\Http\Controllers\SeniorIdHandoffController;
 use App\Http\Controllers\HeadArchiveRequestController;
 use App\Http\Controllers\PensionNoShowScheduleController;
-use App\Http\Controllers\LguRosterController;
-use App\Http\Controllers\MasterlistSubmissionController;
 
 
 /*
@@ -99,12 +95,12 @@ Route::get('/login', function () {
 */
 
 // Admin messaging is available to every admin role.
-Route::middleware('admin.role:head_admin,encoder,staff,barangay_admin,system_admin,federation_president')->group(function () {
+Route::middleware('admin.role:head_admin,encoder,barangay_admin,system_admin,federation_president')->group(function () {
     Route::get('/admin/messages', [AdminPortalController::class, 'chatInbox'])
         ->name('admin.chat.inbox');
 
     // Legacy senior-chat API remains limited to its supported admin roles.
-    Route::middleware('admin.role:head_admin,encoder,staff,barangay_admin')->group(function () {
+    Route::middleware('admin.role:head_admin,encoder,barangay_admin')->group(function () {
         Route::get('/admin/messages/api/list', [AdminPortalController::class, 'chatApiList'])
             ->name('admin.chat.api.list');
         Route::get('/admin/messages/api/seniors', [AdminPortalController::class, 'chatApiSeniors'])
@@ -136,7 +132,7 @@ Route::middleware('admin.role:head_admin,encoder,staff,barangay_admin,system_adm
 });
 
 // Forms Library: printable forms for the admins (not LGU and Treasurer).
-Route::middleware('admin.role:head_admin,encoder,staff,barangay_admin,system_admin,federation_president,mswdo_president')
+Route::middleware('admin.role:head_admin,encoder,barangay_admin,system_admin,federation_president')
     ->get('/admin/forms', [\App\Http\Controllers\FormsLibraryController::class, 'index'])
     ->name('admin.forms.library');
 // One uploaded form: registration forms are public (seniors print them), others need an admin.
@@ -150,7 +146,7 @@ Route::middleware('admin.role:system_admin')->prefix('admin/system/forms')->name
 });
 
 // Every admin's own photo (profile box at the upper right).
-Route::middleware('admin.role:head_admin,encoder,staff,barangay_admin,system_admin,federation_president,mswdo_president,lgu_admin,treasurer')->group(function () {
+Route::middleware('admin.role:head_admin,encoder,barangay_admin,system_admin,federation_president')->group(function () {
     Route::post('/admin/profile/photo', [\App\Http\Controllers\AdminProfilePhotoController::class, 'store'])->name('admin.profile.photo.store');
     Route::post('/admin/profile/photo/remove', [\App\Http\Controllers\AdminProfilePhotoController::class, 'destroy'])->name('admin.profile.photo.destroy');
     Route::get('/admin/profile/photo/{source}/{id}', [\App\Http\Controllers\AdminProfilePhotoController::class, 'show'])
@@ -158,12 +154,12 @@ Route::middleware('admin.role:head_admin,encoder,staff,barangay_admin,system_adm
 });
 
 // Search suggestions while an admin types (seniors by name or OSCA ID).
-Route::middleware('admin.role:head_admin,encoder,staff,barangay_admin,system_admin,federation_president,mswdo_president,lgu_admin,treasurer')
+Route::middleware('admin.role:head_admin,encoder,barangay_admin,system_admin,federation_president')
     ->get('/admin/search/seniors', [\App\Http\Controllers\SearchSuggestController::class, 'seniors'])
     ->name('admin.search.seniors');
 
 // Notifications are shared by every admin role, including MSWDO and LGU.
-Route::middleware('admin.role:head_admin,encoder,staff,barangay_admin,system_admin,federation_president,mswdo_president,lgu_admin,treasurer')
+Route::middleware('admin.role:head_admin,encoder,barangay_admin,system_admin,federation_president')
     ->prefix('admin/notifications')
     ->name('admin.notifications.')
     ->group(function () {
@@ -199,7 +195,7 @@ Route::middleware('admin.role:head_admin,encoder,federation_president,barangay_a
 
 // Cover page description of a printed report, saved per report page.
 Route::post('/admin/reports/cover', [\App\Http\Controllers\ReportCoverController::class, 'save'])
-    ->middleware('admin.role:head_admin,encoder,staff,barangay_admin,system_admin,federation_president,mswdo_president,lgu_admin,treasurer')
+    ->middleware('admin.role:head_admin,encoder,barangay_admin,system_admin,federation_president')
     ->name('admin.reports.cover');
 
 // Downloadable form of a service (signed-in seniors and admins; the controller checks).
@@ -208,7 +204,7 @@ Route::get('/services/{id}/form', [\App\Http\Controllers\ServiceFormController::
     ->name('services.form');
 
 // Every document in a senior's record (registration IDs too), on printable A4 pages.
-Route::middleware('admin.role:head_admin,encoder,federation_president,barangay_admin,staff')->group(function () {
+Route::middleware('admin.role:head_admin,encoder,federation_president,barangay_admin')->group(function () {
     Route::get('/admin/seniors/{id}/documents', [\App\Http\Controllers\SeniorDocumentController::class, 'show'])
         ->whereNumber('id')
         ->name('admin.seniors.documents');
@@ -444,9 +440,6 @@ Route::post('/head/logout', [AdminAuthController::class, 'logout'])
 Route::post('/encoder/logout', [AdminAuthController::class, 'logout'])
     ->name('encoder.logout');
 
-Route::post('/staff/logout', [AdminAuthController::class, 'logout'])
-    ->name('staff.logout');
-
 Route::post('/barangay/logout', [AdminAuthController::class, 'logout'])
     ->name('barangay.logout');
 
@@ -582,47 +575,6 @@ Route::middleware('admin.role:system_admin')
         ->name('settings.backup.download');
 });
 
-Route::middleware('admin.role:mswdo_president')
-    ->prefix('admin/mswdo')
-    ->name('admin.mswdo.')
-    ->group(function () {
-        Route::get('/programs', [MswdoPresidentController::class, 'programs'])
-            ->name('programs');
-        Route::get('/outcomes', [MswdoPresidentController::class, 'outcomes'])
-            ->name('outcomes');
-        Route::get('/updates', [MswdoPresidentController::class, 'updates'])
-            ->name('updates');
-        Route::get('/announcements', [MswdoPresidentController::class, 'announcements'])
-            ->name('announcements');
-        Route::post('/announcements', [MswdoPresidentController::class, 'storeAnnouncement'])
-            ->name('announcements.store');
-        // Monitoring of the senior records and the masterlists (view only).
-        Route::get('/seniors', [MswdoPresidentController::class, 'seniors'])->name('seniors');
-        Route::get('/seniors/{id}', [MswdoPresidentController::class, 'showSenior'])->whereNumber('id')->name('seniors.show');
-        Route::get('/masterlists', [MswdoPresidentController::class, 'masterlists'])->name('masterlists');
-        Route::get('/masterlists/{id}/download', [MasterlistSubmissionController::class, 'download'])->whereNumber('id')->name('masterlists.download');
-
-        Route::get('/reports', [MswdoPresidentController::class, 'reports'])
-            ->name('reports');
-        Route::get('/reports/{id}', [MswdoPresidentController::class, 'showReport'])
-            ->whereNumber('id')
-            ->name('reports.show');
-        // Payout date of the quarterly pension rosters.
-        Route::get('/pension-payouts', [\App\Http\Controllers\PensionPayoutController::class, 'index'])->name('payouts');
-        Route::post('/pension-payouts/{batchId}', [\App\Http\Controllers\PensionPayoutController::class, 'propose'])->whereNumber('batchId')->name('payouts.propose');
-        Route::post('/pension-payouts/{batchId}/accept', [\App\Http\Controllers\PensionPayoutController::class, 'accept'])->whereNumber('batchId')->name('payouts.accept');
-    });
-
-// Treasurer's Office: payroll and funds of the pension payouts.
-Route::middleware('admin.role:treasurer')
-    ->prefix('admin/treasurer')
-    ->name('admin.treasurer.')
-    ->group(function () {
-        Route::get('/', [\App\Http\Controllers\TreasurerController::class, 'index'])->name('index');
-        Route::get('/payroll/{releaseId}', [\App\Http\Controllers\TreasurerController::class, 'payroll'])->whereNumber('releaseId')->name('payroll');
-        Route::post('/payroll/{releaseId}/funds-released', [\App\Http\Controllers\TreasurerController::class, 'releaseFunds'])->whereNumber('releaseId')->name('release_funds');
-    });
-
 Route::middleware('admin.role:federation_president')
     ->prefix('admin/federation')
     ->name('admin.federation.')
@@ -716,17 +668,6 @@ Route::middleware('admin.role:head_admin')->group(function () {
     Route::get('/head_admin/dashboard', [AdminPortalController::class, 'headDashboard'])
         ->name('admin.head.dashboard');
 
-    // Masterlist submissions to the LGU (monitoring only)
-    Route::get('/head_admin/masterlist-submissions', [MasterlistSubmissionController::class, 'headIndex'])
-        ->name('admin.head.masterlists');
-    Route::get('/head_admin/masterlist-submissions/{id}', [MasterlistSubmissionController::class, 'headShow'])
-        ->whereNumber('id')
-        ->name('admin.head.masterlists.show');
-    Route::get('/head_admin/masterlist-submissions/{id}/download', [MasterlistSubmissionController::class, 'download'])
-        ->whereNumber('id')
-        ->name('admin.head.masterlists.download');
-
-
     // Senior Citizen Management
     Route::get('/head_admin/seniors', [AdminPortalController::class, 'headSeniors'])
         ->name('admin.head.seniors');
@@ -749,21 +690,17 @@ Route::middleware('admin.role:head_admin')->group(function () {
     Route::post('/head_admin/pension-releases/{releaseId}/review', [PensionNoShowScheduleController::class, 'reviewReleaseReport'])
         ->whereNumber('releaseId')
         ->name('admin.head.pension_releases.review');
-    Route::post('/head_admin/pension-releases/{releaseId}/submit-to-lgu', [PensionNoShowScheduleController::class, 'submitReleaseReportToLgu'])
-        ->whereNumber('releaseId')
-        ->name('admin.head.pension_releases.submit_to_lgu');
     Route::post('/head_admin/allowances/{id}/end', [AdminPortalController::class, 'endAllowanceRelease'])
         ->whereNumber('id')
         ->name('admin.head.allowances.end');
     Route::post('/head_admin/pension-roster-imports/{id}/return', [AdminPortalController::class, 'returnSocialPensionRoster'])
         ->whereNumber('id')
         ->name('admin.head.allowances.pension_roster.return');
+    Route::post('/head_admin/pension-no-show-schedules', [PensionNoShowScheduleController::class, 'create'])
+        ->name('admin.head.pension_no_show_schedules.create');
     Route::post('/head_admin/pension-no-show-schedules/{scheduleId}/review', [PensionNoShowScheduleController::class, 'reviewConsolidation'])
         ->whereNumber('scheduleId')
         ->name('admin.head.pension_no_show_schedules.review');
-    Route::post('/head_admin/pension-no-show-schedules/{scheduleId}/submit-to-lgu', [PensionNoShowScheduleController::class, 'submitToLgu'])
-        ->whereNumber('scheduleId')
-        ->name('admin.head.pension_no_show_schedules.submit_to_lgu');
     Route::get('/head_admin/pension-no-show-schedules/{scheduleId}/print-report', [PensionNoShowScheduleController::class, 'printConsolidatedReport'])
         ->whereNumber('scheduleId')
         ->name('admin.head.pension_no_show_schedules.print_report');
@@ -784,9 +721,6 @@ Route::middleware('admin.role:head_admin')->group(function () {
     Route::post('/head_admin/accounts/{id}/reset-password', [AdminPortalController::class, 'resetAccountPassword'])
         ->name('admin.head.accounts.reset_password');
 
-    Route::post('/head_admin/accounts/{id}/staff-access', [AdminPortalController::class, 'updateStaffAccess'])
-        ->whereNumber('id')
-        ->name('admin.head.accounts.staff_access');
 
     // Barangay Admin Management
     Route::get('/head_admin/barangay_admins', [AdminPortalController::class, 'barangayAdmins'])
@@ -998,21 +932,28 @@ Route::middleware('admin.role:encoder')
     ->prefix('admin/encoder')
     ->group(function () {
 
-    // Scheduled reports of the office
-    Route::get('/reports-to-submit', [\App\Http\Controllers\ReportCalendarController::class, 'index'])
-        ->name('admin.encoder.report_calendar');
-    Route::post('/reports-to-submit', [\App\Http\Controllers\ReportCalendarController::class, 'store'])
-        ->name('admin.encoder.report_calendar.store');
-    Route::delete('/reports-to-submit/{id}', [\App\Http\Controllers\ReportCalendarController::class, 'destroy'])
-        ->whereNumber('id')
-        ->name('admin.encoder.report_calendar.destroy');
-    Route::get('/reports-to-submit/{id}/copy', [\App\Http\Controllers\ReportCalendarController::class, 'download'])
-        ->whereNumber('id')
-        ->name('admin.encoder.report_calendar.download');
-    Route::get('/reports-to-submit/incentive-list', [\App\Http\Controllers\AdminIncentiveController::class, 'printList'])
-        ->name('admin.encoder.report_calendar.incentive_list');
+    // Masterlist: data check and CSV download (to print or keep).
+    Route::get('/masterlist-export', [\App\Http\Controllers\MasterlistExportController::class, 'index'])
+        ->name('admin.encoder.masterlist_export');
+    Route::get('/masterlist-export/check', [\App\Http\Controllers\MasterlistExportController::class, 'check'])
+        ->name('admin.encoder.masterlist_export.check');
+    Route::get('/masterlist-export/download', [\App\Http\Controllers\MasterlistExportController::class, 'download'])
+        ->name('admin.encoder.masterlist_export.download');
 
-    // Masterlist submissions to the LGU
+    // Social pension roster: uploaded by the Encoder, reviewed and scheduled by the OSCA Head.
+    Route::get('/pension-roster', [\App\Http\Controllers\PensionRosterController::class, 'index'])
+        ->name('admin.encoder.pension_roster');
+    Route::get('/pension-roster/template', [\App\Http\Controllers\PensionRosterController::class, 'downloadTemplate'])
+        ->name('admin.encoder.pension_roster.template');
+    Route::post('/pension-roster', [\App\Http\Controllers\PensionRosterController::class, 'upload'])
+        ->name('admin.encoder.pension_roster.upload');
+    Route::post('/pension-roster/{batchId}/entries/{entryId}', [\App\Http\Controllers\PensionRosterController::class, 'updateEntry'])
+        ->whereNumber(['batchId', 'entryId'])
+        ->name('admin.encoder.pension_roster.entries.update');
+    Route::post('/pension-roster/{batchId}/submit', [\App\Http\Controllers\PensionRosterController::class, 'submit'])
+        ->whereNumber('batchId')
+        ->name('admin.encoder.pension_roster.submit');
+
     // Contact details changes requested by seniors.
     Route::get('/profile-changes', [\App\Http\Controllers\SeniorSelfServiceController::class, 'index'])
         ->name('admin.encoder.profile_changes');
@@ -1032,18 +973,6 @@ Route::middleware('admin.role:encoder')
     Route::post('/archive-requests/{requestId}/reject', [HeadArchiveRequestController::class, 'reject'])
         ->whereNumber('requestId')
         ->name('admin.encoder.archive_requests.reject');
-    Route::get('/masterlist-submissions', [MasterlistSubmissionController::class, 'encoderIndex'])
-        ->name('admin.encoder.masterlists');
-    Route::get('/masterlist-submissions/check', [MasterlistSubmissionController::class, 'encoderCheck'])
-        ->name('admin.encoder.masterlists.check');
-    Route::post('/masterlist-submissions', [MasterlistSubmissionController::class, 'store'])
-        ->name('admin.encoder.masterlists.store');
-    Route::get('/masterlist-submissions/{id}', [MasterlistSubmissionController::class, 'encoderShow'])
-        ->whereNumber('id')
-        ->name('admin.encoder.masterlists.show');
-    Route::get('/masterlist-submissions/{id}/download', [MasterlistSubmissionController::class, 'download'])
-        ->whereNumber('id')
-        ->name('admin.encoder.masterlists.download');
 
     // Dashboard
     Route::get('/dashboard', [EncoderController::class, 'dashboard'])
@@ -1116,8 +1045,6 @@ Route::middleware('admin.role:encoder')
     Route::get('/reports/senior-list', [EncoderController::class, 'seniorListReport'])
         ->name('admin.encoder.reports.senior.list');
 
-    Route::post('/reports/senior-list/send', [EncoderController::class, 'sendSeniorListReport'])
-        ->name('admin.encoder.reports.senior.list.send');
 
     Route::get('/reports/daily-registration', [EncoderController::class, 'dailyRegistrationReport'])
         ->name('admin.encoder.reports.daily.registration');
@@ -1149,139 +1076,6 @@ Route::middleware('admin.role:encoder')
         ->name('admin.encoder.allowances');
 });
 
-Route::middleware('admin.role:lgu_admin')
-    ->prefix('admin/lgu')
-    ->name('admin.lgu.')
-    ->group(function () {
-        Route::get('/rosters', [LguRosterController::class, 'index'])->name('rosters');
-        Route::get('/osca-reports', [\App\Http\Controllers\ReportCalendarController::class, 'lguIndex'])->name('osca_reports');
-        Route::post('/osca-reports/{id}/receive', [\App\Http\Controllers\ReportCalendarController::class, 'lguReceive'])->whereNumber('id')->name('osca_reports.receive');
-        Route::get('/osca-reports/{id}/download', [\App\Http\Controllers\ReportCalendarController::class, 'lguDownload'])->whereNumber('id')->name('osca_reports.download');
-        Route::get('/masterlists', [MasterlistSubmissionController::class, 'lguIndex'])->name('masterlists');
-        Route::get('/masterlists/{id}', [MasterlistSubmissionController::class, 'lguShow'])->whereNumber('id')->name('masterlists.show');
-        Route::post('/masterlists/{id}/review', [MasterlistSubmissionController::class, 'review'])->whereNumber('id')->name('masterlists.review');
-        Route::get('/masterlists/{id}/download', [MasterlistSubmissionController::class, 'download'])->whereNumber('id')->name('masterlists.download');
-        Route::get('/rosters/template', [LguRosterController::class, 'downloadTemplate'])->name('rosters.template');
-        Route::post('/rosters', [LguRosterController::class, 'upload'])->name('rosters.upload');
-        Route::post('/rosters/{batchId}/entries/{entryId}', [LguRosterController::class, 'updateEntry'])
-            ->whereNumber(['batchId', 'entryId'])
-            ->name('rosters.entries.update');
-        Route::post('/rosters/{batchId}/submit', [LguRosterController::class, 'submit'])
-            ->whereNumber('batchId')
-            ->name('rosters.submit');
-        Route::get('/pension-reports', [LguRosterController::class, 'pensionReports'])
-            ->name('pension_reports');
-        Route::get('/pension-payouts', [\App\Http\Controllers\PensionPayoutController::class, 'index'])->name('payouts');
-        Route::post('/pension-payouts/{batchId}', [\App\Http\Controllers\PensionPayoutController::class, 'propose'])->whereNumber('batchId')->name('payouts.propose');
-        Route::post('/pension-payouts/{batchId}/accept', [\App\Http\Controllers\PensionPayoutController::class, 'accept'])->whereNumber('batchId')->name('payouts.accept');
-        Route::post('/pension-reports/no-show-schedules', [PensionNoShowScheduleController::class, 'create'])
-            ->name('pension_no_show_schedules.create');
-        Route::get('/pension-reports/{releaseId}/pdf', [LguRosterController::class, 'printPensionReport'])
-            ->whereNumber('releaseId')
-            ->name('pension_reports.pdf');
-    });
-
-
-/*
-|--------------------------------------------------------------------------
-| STAFF (session role: staff)
-|--------------------------------------------------------------------------
-*/
-
-Route::middleware('admin.role:staff')
-    ->prefix('staff')
-    ->group(function () {
-
-    Route::get('/dashboard', [StaffController::class, 'dashboard'])
-        ->name('staff.dashboard');
-
-    // Event Management (view only)
-    Route::get('/events', [StaffController::class, 'events'])
-        ->name('staff.events');
-
-    Route::get('/events/{id}/participants', [StaffController::class, 'viewParticipants'])
-        ->name('staff.events.participants');
-
-    Route::post('/events/{id}/end', [StaffController::class, 'endEvent'])
-        ->name('staff.events.end');
-
-    Route::post('/events/{id}/photo', [StaffController::class, 'uploadEventPhoto'])
-        ->name('staff.events.photo');
-
-    Route::get('/announcements', [StaffController::class, 'announcements'])
-        ->name('staff.announcements');
-
-    // Messages / Chat
-    Route::get('/messages', [StaffController::class, 'chatInbox'])
-        ->name('staff.messages');
-
-    Route::get('/messages/compose', [StaffController::class, 'chatCompose'])
-        ->name('staff.messages.compose');
-
-    Route::post('/messages/compose', [StaffController::class, 'chatComposeStore'])
-        ->name('staff.messages.compose.store');
-
-    Route::get('/messages/{id}', [StaffController::class, 'chatShow'])
-        ->name('staff.messages.show');
-
-    Route::post('/messages/{id}/read', [StaffController::class, 'markChatMessagesRead'])
-        ->name('staff.messages.read');
-
-    Route::post('/messages/{id}/reply', [StaffController::class, 'chatReply'])
-        ->name('staff.messages.reply');
-
-    // Attendance Management
-    Route::get('/attendance', [StaffController::class, 'selectEvent'])
-        ->name('staff.attendance');
-
-    Route::get('/attendance/{event}', [StaffController::class, 'markAttendance'])
-        ->name('staff.attendance.mark');
-
-    Route::get('/attendance/{event}/report', [StaffController::class, 'attendanceReport'])
-        ->name('staff.attendance.report');
-
-    // Allowance Release Management
-    Route::get('/allowances', [StaffController::class, 'allowances'])
-        ->name('staff.allowances');
-
-    Route::get('/allowances/{id}/print', [StaffController::class, 'printAllowance'])
-        ->name('staff.allowances.print');
-
-    // Office Logbook
-    Route::get('/logbook', [StaffController::class, 'officeLogbook'])
-        ->name('staff.logbook');
-
-    Route::post('/logbook', [StaffController::class, 'storeOfficeLogbook'])
-        ->name('staff.logbook.store');
-
-    Route::get('/reports/logbook', [StaffController::class, 'officeLogbookReport'])
-        ->name('staff.logbook.report');
-
-    // Reports
-    Route::get('/reports', [StaffController::class, 'reports'])
-        ->name('staff.reports');
-
-    // View-only senior records and application monitoring
-    Route::get('/seniors', [\App\Http\Controllers\StaffSeniorController::class, 'index'])
-        ->name('staff.seniors');
-    Route::get('/seniors/print', [\App\Http\Controllers\StaffSeniorController::class, 'print'])
-        ->name('staff.seniors.print');
-    Route::get('/seniors/{id}', [\App\Http\Controllers\StaffSeniorController::class, 'show'])
-        ->whereNumber('id')
-        ->name('staff.seniors.show');
-    Route::get('/applications', [\App\Http\Controllers\StaffSeniorController::class, 'applications'])
-        ->name('staff.applications');
-
-    Route::get('/reports/seniors', [StaffController::class, 'seniorReport'])
-        ->name('staff.reports.seniors');
-
-    Route::get('/reports/allowance', [StaffController::class, 'allowanceReport'])
-        ->name('staff.reports.allowance');
-
-    Route::get('/reports/pension-no-shows', [StaffController::class, 'pensionNoShowReport'])
-        ->name('staff.reports.pension-no-shows');
-
-});
 
 
 /*

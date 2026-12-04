@@ -134,12 +134,4 @@ class AdminNotificationTest extends TestCase
         $this->assertSame(1, (int) DB::table('notifications')->where('id', 1)->value('is_read'));
         $this->assertSame(0, (int) DB::table('notifications')->where('id', 2)->value('is_read'));
     }
-
-    public function test_lgu_can_open_the_notifications_page(): void
-    {
-        $this->withSession(['admin_id' => 8, 'role' => 'lgu_admin', 'account_source' => 'admins'])
-            ->get('/admin/notifications')
-            ->assertOk()
-            ->assertSee('Notifications');
-    }
 }

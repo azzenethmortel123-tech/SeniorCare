@@ -491,7 +491,7 @@
                         <span class="osca-panel-icon"><i class="bi {{ $archivedView ? 'bi-archive-fill' : 'bi-megaphone-fill' }}"></i></span>
                         <div>
                             <h2>{{ $archivedView ? 'Archived Announcements' : 'Announcements for Review' }}</h2>
-                            <p>{{ $archivedView ? 'Past or archived announcements.' : 'Announcements posted by the OSCA Head, Encoder and MSWDO. They go out right away; no approval.' }}</p>
+                            <p>{{ $archivedView ? 'Past or archived announcements.' : 'Announcements posted by the OSCA Head and the Encoder. They go out right away; no approval.' }}</p>
                         </div>
                     </div>
                     <div class="osca-panel-actions">

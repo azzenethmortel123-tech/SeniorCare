@@ -8,8 +8,8 @@ class SignedInRedirectHttpTest extends TestCase
 {
     public function test_back_to_login_pages_while_signed_in_returns_to_the_dashboard(): void
     {
-        $this->withSession(['role' => 'treasurer', 'admin_id' => 1])->get('/admin/login')
-            ->assertRedirect(route('admin.treasurer.index'))
+        $this->withSession(['role' => 'encoder', 'admin_id' => 1])->get('/admin/login')
+            ->assertRedirect(route('admin.encoder.dashboard'))
             ->assertHeader('Pragma', 'no-cache');
         $this->withSession(['role' => 'head_admin', 'admin_id' => 1])->get('/senior/register')
             ->assertRedirect(route('admin.head.dashboard'));

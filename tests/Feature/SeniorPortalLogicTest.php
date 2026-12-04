@@ -9,7 +9,6 @@ use App\Http\Controllers\EncoderController;
 use App\Http\Controllers\BarangayController;
 use App\Http\Controllers\AdminPortalController;
 use App\Models\Senior;
-use App\Http\Controllers\StaffController;
 use App\Services\AuditLogService;
 use App\Services\AuthLockoutService;
 use App\Services\SeniorHealthUpdateService;
@@ -562,94 +561,6 @@ class SeniorPortalLogicTest extends TestCase
         $this->assertNull($route);
         $this->assertNotNull(app('router')->getRoutes()->getByName('admin.head.allowances.create'));
         $this->assertNotNull(app('router')->getRoutes()->getByName('admin.head.allowances.store'));
-    }
-
-    public function test_allowance_claim_creates_transaction_record_and_notification(): void
-    {
-        session(['admin_id' => 7]);
-        $releaseDate = now()->toDateString();
-
-        DB::table('allowance_releases')->insert([
-            'id' => 10,
-            'title' => 'Approved release',
-            'date_released' => $releaseDate,
-            'approval_status' => 'approved',
-            'archived' => 0,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        DB::table('allowances')->insert([
-            [
-                'id' => 1,
-                'allowance_release_id' => 10,
-                'senior_id' => 1,
-                'amount' => 1500.00,
-                'assistance_type' => 'Cash Assistance',
-                'date_released' => $releaseDate,
-                'remarks' => 'Quarterly allowance',
-                'status' => 'Not Yet Claimed',
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-        ]);
-
-        $request = Request::create('/staff/allowances/1/claim', 'POST', [
-            'date_released' => $releaseDate,
-            'assistance_type' => 'Forged Assistance Type',
-            'amount' => '999999.00',
-            'remarks' => 'Quarterly allowance',
-        ]);
-
-        $controller = new StaffController();
-        $response = $controller->recordRelease($request, 1);
-
-        $this->assertNotNull($response);
-        $this->assertSame('Claimed', DB::table('allowances')->where('id', 1)->value('status'));
-        $this->assertSame('1500', (string) DB::table('allowances')->where('id', 1)->value('amount'));
-        $this->assertSame('Cash Assistance', DB::table('allowances')->where('id', 1)->value('assistance_type'));
-
-        $this->assertNotNull(DB::table('notifications')->where('recipient_type', 'senior')->where('recipient_id', 1)->first());
-
-        $controller->recordRelease($request, 1);
-
-        $this->assertSame('Claimed', DB::table('allowances')->where('id', 1)->value('status'));
-        $this->assertSame(1, DB::table('notifications')->where('recipient_type', 'senior')->where('recipient_id', 1)->count());
-    }
-
-    public function test_unapproved_allowance_release_cannot_be_claimed(): void
-    {
-        session(['admin_id' => 7]);
-        $releaseDate = now()->toDateString();
-
-        DB::table('allowance_releases')->insert([
-            'id' => 11,
-            'title' => 'Unapproved release',
-            'date_released' => $releaseDate,
-            'approval_status' => 'pending_review',
-            'archived' => 0,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-        DB::table('allowances')->insert([
-            'id' => 2,
-            'allowance_release_id' => 11,
-            'senior_id' => 1,
-            'amount' => 500,
-            'assistance_type' => 'Cash Assistance',
-            'date_released' => $releaseDate,
-            'status' => 'Not Yet Claimed',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        $request = Request::create('/staff/allowances/2/claim', 'POST', [
-            'date_released' => $releaseDate,
-        ]);
-        app(StaffController::class)->recordRelease($request, 2);
-
-        $this->assertSame('Not Yet Claimed', DB::table('allowances')->where('id', 2)->value('status'));
-        $this->assertSame(0, DB::table('notifications')->where('recipient_type', 'senior')->where('recipient_id', 1)->count());
     }
 
     public function test_dashboard_summary_no_longer_includes_birthday_widgets(): void

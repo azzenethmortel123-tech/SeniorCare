@@ -45,7 +45,7 @@
         color: rgba(255, 255, 255, .56);
     }
 </style>
-<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261205">
+<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261210">
 <aside class="enc-sidebar theme-encoder" id="sidebarPanel">
     <div class="enc-logo-area">
         <img src="{{ osca_logo() }}" alt="OSCA SeniorCare logo" style="width:42px;height:42px;object-fit:contain;border-radius:50%;">
@@ -66,8 +66,8 @@
             $seniorRecordsActive = request()->routeIs(
                 'admin.encoder.senior_management.*',
                 'admin.senior_account_claims.*',
-                'admin.encoder.masterlists*',
-                'admin.encoder.report_calendar*'
+                'admin.encoder.masterlist_export*',
+                'admin.encoder.pension_roster*'
             );
             $programsActive = request()->routeIs(
                 'admin.encoder.announcements*',
@@ -91,13 +91,13 @@
                    href="{{ route('admin.encoder.senior_management.bulk.import') }}">
                     <i class="bi bi-upload"></i> Bulk Import
                 </a>
-                <a class="enc-link {{ request()->routeIs('admin.encoder.masterlists*') ? 'active' : '' }}"
-                   href="{{ route('admin.encoder.masterlists') }}">
-                    <i class="bi bi-send-check"></i> Submit to LGU
+                <a class="enc-link {{ request()->routeIs('admin.encoder.masterlist_export*') ? 'active' : '' }}"
+                   href="{{ route('admin.encoder.masterlist_export') }}">
+                    <i class="bi bi-file-earmark-spreadsheet"></i> Masterlist Export
                 </a>
-                <a class="enc-link {{ request()->routeIs('admin.encoder.report_calendar*') ? 'active' : '' }}"
-                   href="{{ route('admin.encoder.report_calendar') }}">
-                    <i class="bi bi-calendar2-check"></i> Reports to Submit
+                <a class="enc-link {{ request()->routeIs('admin.encoder.pension_roster*') ? 'active' : '' }}"
+                   href="{{ route('admin.encoder.pension_roster') }}">
+                    <i class="bi bi-people"></i> Pension Roster
                 </a>
                 @if(config('osca_features.manual_account_verification'))
                 <a class="enc-link {{ request()->routeIs('admin.senior_account_claims.*') ? 'active' : '' }}"

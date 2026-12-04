@@ -544,7 +544,7 @@
 
             {{-- Auto-filter applications --}}
             <div class="filter-container">
-                <form method="GET" action="{{ route('admin.head.services') }}" id="filterForm">
+                <form method="GET" action="{{ route('admin.head.services') }}" id="filterForm" data-live-filter>
                     <div class="row g-3 align-items-end">
                         <div class="col-md-3">
                             <label class="filter-label">Search Senior</label>
@@ -630,6 +630,7 @@
                         </a>
                     @endforeach
                 </div>
+                                <div data-live-results>
                                 <div class="table-responsive">
                     <table class="table custom-table align-middle mb-0">
                         <thead>
@@ -712,6 +713,7 @@
                 @if(isset($applications) && method_exists($applications, 'hasPages') && $applications->hasPages())
                     <div class="mt-4 d-flex justify-content-end">{{ $applications->links() }}</div>
                 @endif
+                                </div>
             </div>
         </div>
     </main>
@@ -757,7 +759,7 @@
     // Auto-filter
     document.querySelectorAll('.auto-filter').forEach(function (el) {
         el.addEventListener('change', function () {
-            document.getElementById('filterForm').submit();
+            /* handled by osca-live-filter.js */
         });
     });
 
@@ -765,7 +767,7 @@
     function debounceSubmit() {
         clearTimeout(searchTimer);
         searchTimer = setTimeout(function () {
-            document.getElementById('filterForm').submit();
+            /* handled by osca-live-filter.js */
         }, 500);
     }
     const searchInput = document.getElementById('filterSearch');

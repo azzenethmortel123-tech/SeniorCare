@@ -1,4 +1,4 @@
-{{-- Data check shown before the Encoder submits a masterlist. $dataCheck comes from App\Services\MasterlistDataCheck. --}}
+{{-- Data check shown before the Encoder downloads the masterlist. $dataCheck comes from App\Services\MasterlistDataCheck. --}}
 @php
     $clean = empty($dataCheck['issues']);
     $tone = $dataCheck['errors'] > 0 ? 'is-error' : ($clean ? 'is-clean' : 'is-warning');
@@ -18,7 +18,7 @@
             </strong>
             <small class="text-muted">
                 @if($clean)
-                    No problems found that usually make the LGU return a masterlist.
+                    No problems found in these records.
                 @else
                     <span class="text-danger fw-semibold">{{ $dataCheck['errors'] }} error(s)</span> (must fix) ·
                     <span class="text-warning-emphasis fw-semibold">{{ $dataCheck['warnings'] }} warning(s)</span> (should fix)

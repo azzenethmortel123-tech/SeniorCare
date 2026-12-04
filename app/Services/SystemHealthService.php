@@ -205,8 +205,6 @@ class SystemHealthService
     {
         $has = fn (callable $check) => (bool) rescue($check, false, false);
         $updates = [
-            ['Pension payout schedule and Treasurer', 'infinityfree_payout.sql',
-                $has(fn () => Schema::hasColumn('social_pension_roster_imports', 'payout_date') && Schema::hasColumn('allowance_releases', 'funds_released_at'))],
             ['Services and requirements', 'infinityfree_services_treasurer.sql',
                 $has(fn () => Schema::hasTable('osca_services') && Schema::hasTable('osca_service_requirements'))],
             ['Help desk tickets and archive proof', 'infinityfree_helpdesk.sql',
@@ -223,6 +221,14 @@ class SystemHealthService
                 $has(fn () => Schema::hasTable('printable_forms'))],
             ['Admin contact details (profile box)', 'database/sql/2026_12_07_admin_contact_details.sql',
                 $has(fn () => Schema::hasColumn('admins', 'address') && Schema::hasColumn('barangay_admin_accounts', 'address'))],
+            ['Health referral monitoring', 'database/sql/2026_12_08_health_referrals.sql',
+                $has(fn () => Schema::hasTable('health_referrals') && Schema::hasTable('health_referral_files'))],
+            ['PhilHealth of seniors', 'database/sql/2026_12_09_senior_philhealth.sql',
+                $has(fn () => Schema::hasColumn('seniors', 'has_philhealth'))],
+            ['Admin roles (Staff merged into Encoder)', 'database/sql/2026_12_10_admin_roles.sql',
+                $has(fn () => !DB::table('admins')->where('role', 'staff')->exists())],
+            ['LGU accounts and their tables removed', 'database/sql/2026_12_11_remove_lgu.sql',
+                $has(fn () => !Schema::hasTable('masterlist_submissions') && !DB::table('admins')->whereIn('role', ['mswdo_president', 'lgu_admin', 'treasurer', 'budget'])->exists())],
         ];
         $missing = array_values(array_filter($updates, fn ($update) => !$update[2]));
 

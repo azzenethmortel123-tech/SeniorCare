@@ -418,7 +418,12 @@
         .role-chosen i { color: var(--brand-gold); }
         .role-change { padding: 2px 8px; border: 1px solid rgba(255,255,255,.35); border-radius: 6px; background: transparent; color: #fff; font-size: .72rem; cursor: pointer; }
         .role-change:hover { border-color: var(--brand-gold); color: var(--brand-gold-soft); }
-        #roleStep[hidden], #credentialStep[hidden], #barangaySelect[hidden] { display: none !important; }
+        #roleStep[hidden], #credentialStep[hidden] { display: none !important; }
+        .group-grid { grid-template-columns: 1fr; }
+        .group-grid .role-option { min-height: 68px; padding: 12px 14px; }
+        .group-grid .role-option i { font-size: 1.6rem; }
+        .group-grid .role-option strong { font-size: 1rem; }
+        .group-grid .role-option small { font-size: .75rem; }
         @media (max-width: 400px) { .role-grid { grid-template-columns: 1fr; } }
     </style>
 </head>
@@ -433,7 +438,7 @@
             <h1 class="brand-title">SENIORCARE</h1>
             <p class="brand-subtitle">Information Portal</p>
             <p class="brand-tagline">
-                Secure access for Head Admin, Encoder, Staff, and Barangay Administrators.
+                Secure access for OSCA administrators.
             </p>
         </div>
         <div class="copyright-text">© 2026 SeniorCare System</div>
@@ -450,60 +455,11 @@
             </div>
         @endif
 
-        @php
-            $adminRoles = [
-                'head_admin' => ['Head Admin', 'OSCA Office', 'bi-person-badge-fill'],
-                'encoder' => ['Encoder', 'OSCA Staff', 'bi-pencil-square'],
-                'staff' => ['Staff', 'Attendance / Allowance', 'bi-people-fill'],
-                'barangay_admin' => ['Barangay Admin', 'Barangay Portal', 'bi-house-door-fill'],
-                'federation_president' => ['Federation President', 'Senior Federation', 'bi-diagram-3-fill'],
-                'mswdo_president' => ['MSWDO', 'Social Welfare Office', 'bi-heart-pulse-fill'],
-                'lgu_admin' => ['LGU Roster Officer', 'LGU Bansud', 'bi-bank2'],
-                'treasurer' => ["Treasurer's Office", 'Payroll and funds', 'bi-cash-coin'],
-                'system_admin' => ['System Admin', 'Accounts, settings, help desk', 'bi-gear-fill'],
-            ];
-            // Back from a failed login: go straight to the credentials of the same role.
-            $chosenRole = array_key_exists((string) old('role'), $adminRoles) ? old('role') : null;
-        @endphp
-
+        {{-- Username and password only: the account decides the role and the page it opens. --}}
         <form method="POST" action="{{ route('admin.login.submit', [], false) }}" autocomplete="off" id="adminLoginForm">
             @csrf
-            <input type="hidden" name="role" id="roleInput" value="{{ $chosenRole }}">
 
-            {{-- Step 1: what kind of admin --}}
-            <div id="roleStep" @if($chosenRole) hidden @endif>
-                <p class="role-step-title">What type of admin are you?</p>
-                <div class="role-grid" role="list">
-                    @foreach($adminRoles as $value => [$label, $hint, $icon])
-                        <button type="button" class="role-option" data-role="{{ $value }}" data-label="{{ $label }}" role="listitem">
-                            <i class="bi {{ $icon }}" aria-hidden="true"></i>
-                            <span><strong>{{ $label }}</strong><small>{{ $hint }}</small></span>
-                        </button>
-                    @endforeach
-                </div>
-                <noscript>
-                    <select name="role" class="form-select mt-2" required>
-                        @foreach($adminRoles as $value => [$label])<option value="{{ $value }}">{{ $label }}</option>@endforeach
-                    </select>
-                </noscript>
-            </div>
-
-            {{-- Step 2: username and password --}}
-            <div id="credentialStep" @unless($chosenRole) hidden @endunless>
-                <div class="role-chosen">
-                    <span><i class="bi bi-person-check-fill"></i> Sign in as <strong id="roleChosenLabel">{{ $chosenRole ? $adminRoles[$chosenRole][0] : '' }}</strong></span>
-                    <button type="button" class="role-change" id="roleChange"><i class="bi bi-arrow-repeat"></i> Change</button>
-                </div>
-
-                <div id="barangaySelect" @if($chosenRole !== 'barangay_admin') hidden @endif>
-                    <label class="form-label">Select Barangay</label>
-                    <select name="barangay" class="form-select">
-                        @foreach(['Alcadesma', 'Bato', 'Conrazon', 'Malo', 'Manihala', 'Pag-asa', 'Poblacion', 'Proper Bansud', 'Rosacara', 'Salcedo', 'Sumagui', 'Proper Tiguisan', 'Villa Pag-Asa'] as $barangayName)
-                            <option value="{{ $barangayName }}" @selected(old('barangay') === $barangayName)>{{ $barangayName }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
+            <div id="credentialStep">
                 <div>
                     <label class="form-label" for="usernameInput">Username</label>
                     <div class="input-group">
@@ -541,28 +497,6 @@
 </div>
 
 <script>
-    const roleInput = document.getElementById('roleInput');
-    const roleStep = document.getElementById('roleStep');
-    const credentialStep = document.getElementById('credentialStep');
-    const barangaySelect = document.getElementById('barangaySelect');
-
-    // Step 1 -> step 2: the chosen kind of admin, then the username and password.
-    document.querySelectorAll('.role-option').forEach(function (button) {
-        button.addEventListener('click', function () {
-            roleInput.value = button.dataset.role;
-            document.getElementById('roleChosenLabel').textContent = button.dataset.label;
-            barangaySelect.hidden = button.dataset.role !== 'barangay_admin';
-            roleStep.hidden = true;
-            credentialStep.hidden = false;
-            document.getElementById('usernameInput').focus();
-        });
-    });
-    document.getElementById('roleChange').addEventListener('click', function () {
-        roleStep.hidden = false;
-        credentialStep.hidden = true;
-        roleInput.value = '';
-    });
-
     document.querySelectorAll('.password-toggle').forEach(function (button) {
         button.addEventListener('click', function () {
             const input = button.closest('.input-group').querySelector('input[type="password"], input[type="text"]');

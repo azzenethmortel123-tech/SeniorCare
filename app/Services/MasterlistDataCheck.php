@@ -7,7 +7,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
- * Finds records that would make the LGU return a masterlist, before the Encoder submits it.
+ * Finds missing or wrong data in the masterlist, before the Encoder downloads it.
  * "Error" issues must be fixed (or knowingly accepted) before submitting; "warning" issues are
  * worth fixing but do not block.
  */
@@ -19,7 +19,7 @@ class MasterlistDataCheck
         'birthdate' => ['error', 'No birthday or under 60', 'A correct birthday is needed for age and eligibility.'],
         'no_osca_id' => ['warning', 'Approved but no OSCA ID', 'Issue the OSCA ID before submitting.'],
         'no_sitio' => ['warning', 'No sitio / zone', 'Helps the barangay locate the senior.'],
-        'no_sex' => ['warning', 'No sex recorded', 'Needed for the counts by sex in LGU reports.'],
+        'no_sex' => ['warning', 'No sex recorded', 'Needed for the counts by sex in the reports.'],
         'pension_unanswered' => ['warning', 'Missing IP / pension answers', 'A Yes/No question is unanswered (IP, Social Pension, SSS/GSIS/PVAO).'],
         'bad_email' => ['warning', 'Invalid email format', 'The senior will not receive email notifications.'],
     ];

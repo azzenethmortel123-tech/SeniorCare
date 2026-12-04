@@ -13,7 +13,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Throwable;
 use App\Models\SystemActivityLog;
-use App\Services\AdminPositions;
+use App\Services\AdminRoles;
+use App\Services\BarangayAdminAppointment;
 use App\Services\AuthLockoutService;
 use App\Services\DatabaseBackupService;
 use App\Services\EmailTemplates;
@@ -324,11 +325,33 @@ class SystemAdminController extends Controller
             'full_name' => 'required|string|max:150',
             'username'  => ['required', 'string', 'max:100', 'unique:admins,username', 'unique:barangay_admin_accounts,username'],
             'password'  => 'required|string|min:6|confirmed',
-            'position'  => ['required', Rule::in(AdminPositions::keys())],
-        ] + self::CONTACT_RULES, ['position.required' => 'Choose the position of this person in the municipality.']);
+            'role'      => ['required', Rule::in(AdminRoles::all())],
+            'designation' => 'nullable|string|max:60',
+            'barangay_id' => ['nullable', 'required_if:role,barangay_admin', 'exists:barangays,id'],
+        ] + self::CONTACT_RULES, [
+            'role.required' => 'Choose the role of this account.',
+            'barangay_id.required_if' => 'Choose the barangay of this Barangay Admin.',
+        ]);
+        $role = $request->role;
 
-        // The role comes from the position, never typed in by hand.
-        $role = AdminPositions::roleFor($request->position);
+        // A Barangay Admin lives in its own table; one per barangay.
+        if ($role === 'barangay_admin') {
+            $request->validate(['email' => 'nullable|email|max:255|unique:barangay_admin_accounts,email']);
+            $id = BarangayAdminAppointment::appoint((int) $request->barangay_id, [
+                'name' => $request->full_name,
+                'username' => $request->username,
+                'password' => $request->password,
+                'email' => trim((string) $request->email) ?: null,
+                'phone' => trim((string) $request->contact_number) ?: null,
+                'address' => trim((string) $request->address) ?: null,
+            ]);
+            $barangay = DB::table('barangays')->where('id', $request->barangay_id)->value('name');
+            $this->logActivity('created_account', 'barangay_admin', $id, $request->full_name, 'New account: Barangay Admin of ' . $barangay . '.');
+
+            return redirect()->route('admin.system.accounts')
+                ->with('success', 'New account created: Barangay Admin of ' . $barangay . '. The previous Barangay Admin of this barangay, if any, was archived.');
+        }
+
         $row = [
             'full_name'  => $request->full_name,
             'username'   => $request->username,
@@ -338,24 +361,23 @@ class SystemAdminController extends Controller
             'created_at' => now(),
         ];
         if (Schema::hasColumn('admins', 'position')) {
-            $row['position'] = $request->position;
+            $row['position'] = trim((string) $request->designation) ?: null;
         }
         $row += $this->contactDetails($request);
         $id = DB::table('admins')->insertGetId($row);
 
-        $roleLabel = AdminPositions::ROLE_LABELS[$role];
-        $this->logActivity('created_account', 'admin', $id, $request->full_name,
-            'Bagong account: ' . AdminPositions::label($request->position) . ' (' . $roleLabel . ').');
+        $roleLabel = AdminRoles::label($role);
+        $this->logActivity('created_account', 'admin', $id, $request->full_name, 'New account: ' . $roleLabel . '.');
 
         return redirect()->route('admin.system.accounts')
-            ->with('success', 'New account created: ' . AdminPositions::label($request->position) . ', role ' . $roleLabel . '.');
+            ->with('success', 'New account created: ' . $request->full_name . ' (' . $roleLabel . '). They sign in under ' . AdminRoles::GROUPS[AdminRoles::groupOf($role)][0] . '.');
     }
 
     public function editAccountForm($id)
     {
         $account = DB::table('admins')->find($id);
         abort_if(!$account, 404);
-        $account->position = ($account->position ?? null) ?: AdminPositions::defaultFor($account->role);
+        $account->position = AdminRoles::designation($account->position ?? null);
 
         return view('admin.system.accounts.edit', compact('account'));
     }
@@ -374,9 +396,10 @@ class SystemAdminController extends Controller
                 Rule::unique('admins', 'username')->ignore($id),
                 'unique:barangay_admin_accounts,username',
             ],
-            'position'  => ['required', Rule::in(AdminPositions::keys())],
-        ] + self::CONTACT_RULES, ['position.required' => 'Choose the position of this person in the municipality.']);
-        $role = AdminPositions::roleFor($request->position);
+            'role'      => ['required', Rule::in(AdminRoles::officeRoles())],
+            'designation' => 'nullable|string|max:60',
+        ] + self::CONTACT_RULES, ['role.required' => 'Choose the role of this account.']);
+        $role = $request->role;
 
         if ($account->id == session('admin_id') && $account->role === 'system_admin' && $role !== 'system_admin') {
             return redirect()->back()
@@ -390,13 +413,13 @@ class SystemAdminController extends Controller
             'role'      => $role,
         ];
         if (Schema::hasColumn('admins', 'position')) {
-            $row['position'] = $request->position;
+            $row['position'] = trim((string) $request->designation) ?: null;
         }
         $row += $this->contactDetails($request);
         DB::table('admins')->where('id', $id)->update($row);
 
         $this->logActivity('updated_account', 'admin', $id, $request->full_name,
-            'Details updated: ' . AdminPositions::label($request->position) . " ({$role}).");
+            'Details updated: ' . AdminRoles::label($role) . '.');
 
         return redirect()->route('admin.system.accounts')->with('success', 'Account updated.');
     }
@@ -720,7 +743,6 @@ class SystemAdminController extends Controller
         $automation = [
             'backup_enabled' => SystemSettingsService::get('automation_backup_enabled', '1') === '1',
             'backup_keep' => (int) SystemSettingsService::get('automation_backup_keep', '14'),
-            'masterlist_reminder' => SystemSettingsService::get('automation_masterlist_reminder_enabled', '1') === '1',
             'last_run_at' => SystemSettingsService::get('automation_last_run_at'),
             'last_results' => json_decode((string) SystemSettingsService::get('automation_last_results'), true) ?: [],
         ];
@@ -856,13 +878,9 @@ class SystemAdminController extends Controller
         $data = $request->validate([
             'automation_backup_enabled' => ['required', Rule::in(['0', '1'])],
             'automation_backup_keep' => ['required', 'integer', 'min:3', 'max:90'],
-            'automation_masterlist_reminder_enabled' => ['nullable', Rule::in(['0', '1'])],
         ]);
 
         SystemSettingsService::set('automation_backup_enabled', $data['automation_backup_enabled']);
-        if (isset($data['automation_masterlist_reminder_enabled'])) {
-            SystemSettingsService::set('automation_masterlist_reminder_enabled', $data['automation_masterlist_reminder_enabled']);
-        }
         SystemSettingsService::set('automation_backup_keep', (string) $data['automation_backup_keep']);
         $this->logActivity('updated_automation_settings', null, null, null, 'Automatic backup settings updated.');
 
@@ -984,18 +1002,15 @@ class SystemAdminController extends Controller
 
     private function roleSummary(): array
     {
-        return [
-            'head_admin'     => DB::table('admins')->where('role', 'head_admin')->count() + DB::table('barangay_admin_accounts')->where('role', 'head_admin')->whereNull('archived_at')->count(),
-            'encoder'        => DB::table('admins')->where('role', 'encoder')->count() + DB::table('barangay_admin_accounts')->where('role', 'encoder')->whereNull('archived_at')->count(),
-            'staff'          => DB::table('admins')->where('role', 'staff')->count() + DB::table('barangay_admin_accounts')->where('role', 'staff')->whereNull('archived_at')->count(),
-            'system_admin'   => DB::table('admins')->where('role', 'system_admin')->count() + DB::table('barangay_admin_accounts')->where('role', 'system_admin')->whereNull('archived_at')->count(),
-            'mswdo_president' => DB::table('admins')->where('role', 'mswdo_president')->count(),
-            'federation_president' => DB::table('admins')->where('role', 'federation_president')->count(),
-            'lgu_admin'      => DB::table('admins')->where('role', 'lgu_admin')->count(),
-            'treasurer'      => DB::table('admins')->where('role', 'treasurer')->count(),
-            'barangay_admin' => DB::table('admins')->where('role', 'barangay_admin')->count() + DB::table('barangay_admin_accounts')->where('role', 'barangay_admin')->whereNull('archived_at')->count(),
-            'senior'         => DB::table('seniors')->count(),
-        ];
+        $admins = DB::table('admins')->select('role', DB::raw('COUNT(*) as total'))->groupBy('role')->pluck('total', 'role');
+        $summary = [];
+        foreach (AdminRoles::officeRoles() as $role) {
+            $summary[$role] = (int) ($admins[$role] ?? 0);
+        }
+        $summary['barangay_admin'] = DB::table('barangay_admin_accounts')->where('role', 'barangay_admin')->whereNull('archived_at')->count();
+        $summary['senior'] = DB::table('seniors')->count();
+
+        return $summary;
     }
 
         private function unifiedAccountsQuery()

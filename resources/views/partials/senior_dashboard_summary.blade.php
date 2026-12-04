@@ -482,11 +482,6 @@
                 <a class="quick-action" href="{{ route('barangay.seniors') }}"><i class="bi bi-people"></i>View barangay seniors</a>
                 <a class="quick-action" href="{{ route('barangay.seniors.register') }}"><i class="bi bi-person-plus"></i>Register a senior</a>
                 @break
-            @case('staff')
-                <a class="quick-action" href="{{ route('staff.events') }}"><i class="bi bi-calendar-event"></i>View events</a>
-                <a class="quick-action" href="{{ route('staff.attendance') }}"><i class="bi bi-clipboard-check"></i>View attendance</a>
-                <a class="quick-action" href="{{ route('staff.allowances') }}"><i class="bi bi-cash-coin"></i>View allowances</a>
-                @break
             @case('system_admin')
                 <a class="quick-action" href="{{ route('admin.system.accounts') }}"><i class="bi bi-person-gear"></i>Manage admin accounts</a>
                 <a class="quick-action" href="{{ route('admin.system.activity') }}"><i class="bi bi-clock-history"></i>View system activity</a>

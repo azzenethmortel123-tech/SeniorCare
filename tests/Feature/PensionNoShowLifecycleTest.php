@@ -215,8 +215,7 @@ class PensionNoShowLifecycleTest extends TestCase
         DB::table('admins')->insert([
             ['id' => 1, 'username' => 'head', 'full_name' => 'OSCA Head', 'role' => 'head_admin', 'active' => 1],
             ['id' => 2, 'username' => 'federation', 'full_name' => 'Federation President', 'role' => 'federation_president', 'active' => 1],
-            ['id' => 3, 'username' => 'staff', 'full_name' => 'Staff', 'role' => 'staff', 'active' => 1],
-            ['id' => 4, 'username' => 'lgu', 'full_name' => 'LGU Admin', 'role' => 'lgu_admin', 'active' => 1],
+            ['id' => 3, 'username' => 'encoder', 'full_name' => 'Encoder', 'role' => 'encoder', 'active' => 1],
         ]);
         DB::table('barangays')->insert([
             ['id' => 1, 'name' => 'Bato'],
@@ -250,9 +249,6 @@ class PensionNoShowLifecycleTest extends TestCase
         $this->withSession($this->headSession())
             ->get(route('admin.head.allowances'))
             ->assertOk();
-        $this->withSession(['role' => 'staff', 'admin_id' => 3, 'account_source' => 'admins'])
-            ->get(route('staff.allowances'))
-            ->assertOk();
 
         $this->assertSame(0, DB::table('allowance_releases')->where('id', $releaseId)->value('archived'));
         $this->assertSame('Not Yet Claimed', DB::table('allowances')->where('id', $allowanceId)->value('status'));
@@ -273,11 +269,10 @@ class PensionNoShowLifecycleTest extends TestCase
         $this->withSession($this->headSession())
             ->post(route('admin.head.allowances.end', $releaseId))
             ->assertNotFound();
-        $this->withSession(['role' => 'staff', 'admin_id' => 3, 'account_source' => 'admins'])
+        $this->withSession(['role' => 'encoder', 'admin_id' => 3, 'account_source' => 'admins'])
             ->post(route('admin.head.allowances.end', $releaseId))
             ->assertForbidden();
 
-        $this->assertFalse(Route::has('staff.allowances.end'));
         $this->assertSame('No Show', DB::table('allowances')->where('id', $allowanceId)->value('status'));
     }
 
@@ -353,7 +348,7 @@ class PensionNoShowLifecycleTest extends TestCase
             ->assertStatus(409);
     }
 
-    public function test_barangay_reports_federation_consolidation_and_head_lgu_submission_are_sequenced_and_audited(): void
+    public function test_barangay_reports_federation_consolidation_and_head_review_are_sequenced_and_audited(): void
     {
         $releaseId = $this->createRelease('pension', true);
         $scheduleId = $this->createSchedule($releaseId);
@@ -411,25 +406,6 @@ class PensionNoShowLifecycleTest extends TestCase
         $this->assertSame('No Show', DB::table('allowances')->where('id', $batoAllowanceId)->value('status'));
         $this->assertSame('No Show', DB::table('allowances')->where('id', $poblacionAllowanceId)->value('status'));
 
-        $batoOscaId = DB::table('seniors')
-            ->where('id', DB::table('allowances')->where('id', $batoAllowanceId)->value('senior_id'))
-            ->value('osca_id_no');
-        $poblacionOscaId = DB::table('seniors')
-            ->where('id', DB::table('allowances')->where('id', $poblacionAllowanceId)->value('senior_id'))
-            ->value('osca_id_no');
-        $lguSession = ['role' => 'lgu_admin', 'admin_id' => 4, 'account_source' => 'admins'];
-        $this->withSession($lguSession)
-            ->get(route('admin.lgu.pension_reports', ['release_id' => $releaseId]))
-            ->assertOk()
-            ->assertSee('Final outcome report will appear here')
-            ->assertDontSee('report-beneficiary-row')
-            ->assertDontSee($batoOscaId)
-            ->assertDontSee($poblacionOscaId)
-            ->assertDontSee('OSCA-003');
-        $this->withSession($lguSession)
-            ->get(route('admin.lgu.pension_reports.pdf', $releaseId))
-            ->assertNotFound();
-
         $this->withSession($this->headSession())
             ->get(route('admin.head.pension_no_show_schedules'))
             ->assertOk()
@@ -444,113 +420,23 @@ class PensionNoShowLifecycleTest extends TestCase
         $this->withSession($this->headSession())
             ->post(route('admin.head.pension_no_show_schedules.review', $scheduleId))
             ->assertRedirect();
-        $this->withSession($lguSession)
-            ->get(route('admin.lgu.pension_reports', ['release_id' => $releaseId]))
-            ->assertOk()
-            ->assertDontSee('Cruz, Ana')
-            ->assertDontSee($batoOscaId)
-            ->assertDontSee($poblacionOscaId)
-            ->assertDontSee('OSCA-003');
-        $this->withSession($lguSession)
-            ->get(route('admin.lgu.pension_reports.pdf', $releaseId))
-            ->assertNotFound();
-        $this->withSession($this->headSession())
-            ->post(route('admin.head.pension_no_show_schedules.submit_to_lgu', $scheduleId), [
-                'submission_reference' => 'LGU-REF-42',
-                'submission_notes' => 'Submitted for receiving.',
-            ])
-            ->assertRedirect();
-
-        $this->assertDatabaseHas('pension_no_show_consolidations', [
-            'schedule_id' => $scheduleId,
-            'reviewed_by' => 1,
-            'submitted_to_lgu_by' => 1,
-            'submission_reference' => 'LGU-REF-42',
-        ]);
-        $this->assertDatabaseHas('notifications', ['recipient_role' => 'lgu_admin', 'type' => 'pension_no_show_report_submitted']);
-        $finalHtml = $this->withSession($lguSession)
-            ->get(route('admin.lgu.pension_reports', ['release_id' => $releaseId]))
-            ->assertOk()
-            ->assertSee('LGU-REF-42')
-            ->assertSee('Final Pension Report')
-            ->assertSee('Received')
-            ->assertSee('Unsettled after follow-up')
-            ->assertSee('Claimed in original release')
-            ->assertSee('OSCA-003');
-        $this->assertSame(3, substr_count($finalHtml->getContent(), 'class="report-beneficiary-row"'));
-        $this->assertSame(1, substr_count($finalHtml->getContent(), $batoOscaId));
-        $this->assertSame(1, substr_count($finalHtml->getContent(), $poblacionOscaId));
-        $this->assertSame(1, substr_count($finalHtml->getContent(), 'OSCA-003'));
+        $this->assertDatabaseHas('pension_no_show_consolidations', ['schedule_id' => $scheduleId, 'reviewed_by' => 1]);
         $this->assertSame('Claimed', DB::table('allowances')->where('id', $originalClaimedAllowanceId)->value('status'));
-        $staffSession = ['role' => 'staff', 'admin_id' => 3, 'account_source' => 'admins'];
-        $this->withSession($staffSession)
-            ->get(route('admin.lgu.pension_reports', ['release_id' => $releaseId]))
-            ->assertForbidden();
-        $this->withSession($staffSession)
-            ->get(route('admin.lgu.pension_reports.pdf', $releaseId))
-            ->assertForbidden();
-
-        $pdfViewData = null;
-        $pdfRenderer = app('dompdf.wrapper');
-        Pdf::swap(\Mockery::mock());
-        Pdf::shouldReceive('loadView')
-            ->once()
-            ->with('admin.lgu.pension-report-pdf', \Mockery::on(function (array $data) use (&$pdfViewData) {
-                $pdfViewData = $data;
-                return true;
-            }))
-            ->andReturnUsing(fn (string $viewName, array $data) => $pdfRenderer->loadView($viewName, $data));
-        $pdfResponse = $this->withSession($lguSession)
-            ->get(route('admin.lgu.pension_reports.pdf', $releaseId))
-            ->assertOk()
-            ->assertHeader('content-type', 'application/pdf');
-
-        $this->assertNotEmpty($pdfResponse->getContent());
-        $this->assertNotNull($pdfViewData);
-        $this->assertCount(3, $pdfViewData['reportRows']);
-        $pdfRows = $pdfViewData['reportRows']->keyBy('allowance_id');
-        $this->assertEqualsCanonicalizing(
-            [$batoAllowanceId, $poblacionAllowanceId, $originalClaimedAllowanceId],
-            $pdfRows->keys()->all()
-        );
-        $this->assertSame('No Show', $pdfRows[$batoAllowanceId]->original_status);
-        $this->assertSame('claimed', $pdfRows[$batoAllowanceId]->follow_up_outcome);
-        $this->assertSame('Settled in follow-up', $pdfRows[$batoAllowanceId]->settlement_status);
-        $this->assertSame('No Show', $pdfRows[$poblacionAllowanceId]->original_status);
-        $this->assertSame('not_claimed', $pdfRows[$poblacionAllowanceId]->follow_up_outcome);
-        $this->assertSame('Unsettled after follow-up', $pdfRows[$poblacionAllowanceId]->settlement_status);
-        $this->assertSame('Claimed', $pdfRows[$originalClaimedAllowanceId]->original_status);
-        $this->assertNull($pdfRows[$originalClaimedAllowanceId]->follow_up_outcome);
-
-        $pdfHtml = view('admin.lgu.pension-report-pdf', $pdfViewData)->render();
-        foreach ([$batoOscaId, $poblacionOscaId, 'OSCA-003'] as $expectedOscaId) {
-            $this->assertSame(1, substr_count($pdfHtml, $expectedOscaId));
-        }
-        $this->assertStringContainsString('No Show', $pdfHtml);
-        $this->assertStringContainsString('Claimed', $pdfHtml);
-        $this->assertStringContainsString('Received', $pdfHtml);
-        $this->assertStringContainsString('Not claimed in follow-up', $pdfHtml);
-        $this->assertStringContainsString('Settled in follow-up', $pdfHtml);
-        $this->assertStringContainsString('Unsettled after follow-up', $pdfHtml);
         foreach ([
             'pension_follow_up_claim_recorded',
             'pension_no_show_report_submitted',
             'pension_no_show_reports_consolidated',
             'pension_no_show_report_reviewed',
-            'pension_no_show_report_submitted_to_lgu',
         ] as $action) {
             $this->assertDatabaseHas('system_activity_logs', ['action' => $action]);
         }
 
-        $this->withSession($this->headSession())
-            ->post(route('admin.head.pension_no_show_schedules.submit_to_lgu', $scheduleId))
-            ->assertStatus(409);
-        $this->withSession(['role' => 'staff', 'admin_id' => 3, 'account_source' => 'admins'])
+        $this->withSession(['role' => 'encoder', 'admin_id' => 3, 'account_source' => 'admins'])
             ->post(route('admin.head.pension_no_show_schedules.review', $scheduleId))
             ->assertForbidden();
     }
 
-    public function test_no_show_free_release_can_be_reviewed_and_submitted_without_a_follow_up_schedule(): void
+    public function test_no_show_free_release_can_be_reviewed_without_a_follow_up_schedule(): void
     {
         $releaseId = $this->createRelease('pension', true);
         $allowanceId = $this->createAllowance($releaseId, 1, 'Claimed');
@@ -560,30 +446,18 @@ class PensionNoShowLifecycleTest extends TestCase
                 'claimed_at' => now(),
                 'representative_name' => 'Self',
             ]);
-        $lguSession = ['role' => 'lgu_admin', 'admin_id' => 4, 'account_source' => 'admins'];
 
         $this->withSession($this->headSession())
             ->get(route('admin.head.pension_no_show_schedules'))
             ->assertOk()
             ->assertSee('No separate follow-up required.')
             ->assertSee(route('admin.head.pension_releases.review', $releaseId), false);
-        $this->withSession($lguSession)
-            ->get(route('admin.lgu.pension_reports', ['release_id' => $releaseId]))
-            ->assertOk()
-            ->assertSee('Release summaries are available now.')
-            ->assertDontSee('Cruz, Ana');
-        $this->withSession($lguSession)
-            ->get(route('admin.lgu.pension_reports.pdf', $releaseId))
-            ->assertNotFound();
 
-        $this->withSession(['role' => 'staff', 'admin_id' => 3, 'account_source' => 'admins'])
+        $this->withSession(['role' => 'encoder', 'admin_id' => 3, 'account_source' => 'admins'])
             ->post(route('admin.head.pension_releases.review', $releaseId))
             ->assertForbidden();
         $this->withSession($this->headSession())
             ->post(route('admin.head.pension_releases.review', 999))
-            ->assertNotFound();
-        $this->withSession($this->headSession())
-            ->post(route('admin.head.pension_releases.submit_to_lgu', $releaseId))
             ->assertNotFound();
         $this->withSession($this->headSession())
             ->post(route('admin.head.pension_releases.review', $releaseId))
@@ -591,54 +465,13 @@ class PensionNoShowLifecycleTest extends TestCase
         $this->assertDatabaseHas('pension_release_report_submissions', [
             'allowance_release_id' => $releaseId,
             'reviewed_by' => 1,
-            'submitted_to_lgu_at' => null,
         ]);
-
-        $this->withSession($lguSession)
-            ->get(route('admin.lgu.pension_reports', ['release_id' => $releaseId]))
-            ->assertOk()
-            ->assertDontSee('Cruz, Ana');
-        $this->withSession($lguSession)
-            ->get(route('admin.lgu.pension_reports.pdf', $releaseId))
-            ->assertNotFound();
-
         $this->withSession($this->headSession())
-            ->post(route('admin.head.pension_releases.submit_to_lgu', $releaseId), [
-                'submission_reference' => 'NO-SHOW-FREE-1',
-            ])
-            ->assertRedirect();
-        $this->assertDatabaseHas('notifications', ['recipient_role' => 'lgu_admin', 'type' => 'pension_release_report_submitted']);
+            ->get(route('admin.head.pension_no_show_schedules'))
+            ->assertOk()
+            ->assertSee('Reviewed');
         $this->assertSame(0, DB::table('pension_no_show_schedules')->where('allowance_release_id', $releaseId)->count());
         $this->assertSame('Claimed', DB::table('allowances')->where('id', $allowanceId)->value('status'));
-        $this->withSession($lguSession)
-            ->get(route('admin.lgu.pension_reports', ['release_id' => $releaseId]))
-            ->assertOk()
-            ->assertSee('Cruz, Ana')
-            ->assertSee('Claimed in original release');
-        $pdfViewData = null;
-        $pdfRenderer = app('dompdf.wrapper');
-        Pdf::swap(\Mockery::mock());
-        Pdf::shouldReceive('loadView')
-            ->once()
-            ->with('admin.lgu.pension-report-pdf', \Mockery::on(function (array $data) use (&$pdfViewData) {
-                $pdfViewData = $data;
-                return true;
-            }))
-            ->andReturnUsing(fn (string $viewName, array $data) => $pdfRenderer->loadView($viewName, $data));
-        $pdfResponse = $this->withSession($lguSession)
-            ->get(route('admin.lgu.pension_reports.pdf', $releaseId))
-            ->assertOk()
-            ->assertHeader('content-type', 'application/pdf');
-        $this->assertNotEmpty($pdfResponse->getContent());
-        $this->assertNotNull($pdfViewData);
-        $this->assertCount(1, $pdfViewData['reportRows']);
-        $this->assertSame($allowanceId, $pdfViewData['reportRows']->first()->allowance_id);
-        $this->assertSame('Claimed', $pdfViewData['reportRows']->first()->original_status);
-        $this->assertNull($pdfViewData['reportRows']->first()->follow_up_outcome);
-        $this->assertSame('Claimed in original release', $pdfViewData['reportRows']->first()->settlement_status);
-        $pdfHtml = view('admin.lgu.pension-report-pdf', $pdfViewData)->render();
-        $this->assertSame(1, substr_count($pdfHtml, $pdfViewData['reportRows']->first()->osca_id_no));
-        $this->assertStringContainsString('Claimed in original release', $pdfHtml);
     }
 
     public function test_closing_releases_with_supported_title_lengths_stores_full_audit_target_name(): void

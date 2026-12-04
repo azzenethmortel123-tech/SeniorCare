@@ -35,7 +35,7 @@
             <div class="choice-grid">
                 <a href="{{ url('admin/login') }}" class="choice-card">
                     <span class="choice-icon"><i class="bi bi-building-fill-gear"></i></span>
-                    <span><h3>Admin Portal</h3><p>For System Admin, Head Admin, Encoder, Staff, and Barangay Admin accounts.</p></span>
+                    <span><h3>Admin Portal</h3><p>For OSCA Head, Encoder, System Admin, Federation President and Barangay Admin accounts.</p></span>
                     <i class="bi bi-arrow-right choice-arrow"></i>
                 </a>
                 <a href="{{ url('senior/login') }}" class="choice-card">

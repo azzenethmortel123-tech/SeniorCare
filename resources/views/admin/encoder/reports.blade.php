@@ -565,24 +565,6 @@
                         <i class="bi bi-printer me-1"></i> Print Report
                     </a>
                 </div>
-                @if($reportType === 'senior_list')
-                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-4 py-3 border-bottom d-print-none">
-                        <div>
-                            <div class="fw-semibold">Send the current list to the MSWDO President</div>
-                            <small class="text-muted">Includes the status and filters selected for the report.</small>
-                        </div>
-                        <form method="POST" action="{{ route('admin.encoder.reports.senior.list.send') }}">
-                            @csrf
-                            <input type="hidden" name="status" value="{{ $selectedStatus }}">
-                            <input type="hidden" name="barangay_id" value="{{ request('barangay_id') }}">
-                            <input type="hidden" name="from_date" value="{{ request('from_date') ?? $fromDate ?? '' }}">
-                            <input type="hidden" name="to_date" value="{{ request('to_date') ?? $toDate ?? '' }}">
-                            <button type="submit" class="btn btn-success btn-sm">
-                                <i class="bi bi-send me-1"></i> Send to MSWDO
-                            </button>
-                        </form>
-                    </div>
-                @endif
                 @if(session('success'))
                     <div class="alert alert-success mx-4 mt-3 mb-0 d-print-none">{{ session('success') }}</div>
                 @endif

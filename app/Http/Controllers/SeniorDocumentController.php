@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Services\RequirementDocuments;
 use App\Services\SeniorFiles;
-use App\Services\StaffPermissions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -100,9 +99,6 @@ class SeniorDocumentController extends Controller
             $barangayId = session('barangay_id') ?: DB::table('barangay_admin_accounts')->where('id', session('admin_id'))->value('barangay_id');
             abort_unless((int) $barangayId === (int) $senior->barangay_id, 403);
         }
-        if ($role === 'staff') {
-            abort_unless(StaffPermissions::allows('view_documents'), 403);
-        }
 
         return $senior;
     }
@@ -112,7 +108,6 @@ class SeniorDocumentController extends Controller
         return match ($role) {
             'barangay_admin' => route('barangay.seniors.show', $seniorId),
             'encoder' => route('admin.encoder.senior_management.show', $seniorId),
-            'staff' => route('staff.seniors.show', $seniorId),
             default => route('admin.seniors.show', $seniorId),
         };
     }

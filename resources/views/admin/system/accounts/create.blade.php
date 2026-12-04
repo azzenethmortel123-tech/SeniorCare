@@ -2,7 +2,7 @@
 
 @section('title', 'Create Account')
 @section('page_title', 'Create New Account')
-@section('page_subtitle', 'The position decides the role in the system')
+@section('page_subtitle', 'Choose the role; the person goes straight to its page after signing in')
 
 @section('content')
 
@@ -22,9 +22,8 @@
                     <input type="text" name="username" value="{{ old('username') }}" class="form-control" required>
                 </div>
 
-                <div class="mb-2">
-                    <label for="createPosition" class="small fw-bold text-muted d-block mb-1">Position in the municipality</label>
-                    @include('admin.system.accounts.partials.position_select', ['selectId' => 'createPosition', 'selected' => old('position')])
+                <div class="mb-3">
+                    @include('admin.system.accounts.partials.role_select', ['selectId' => 'createRole', 'selected' => old('role')])
                 </div>
 
                 @include('admin.system.accounts.partials.contact_fields')

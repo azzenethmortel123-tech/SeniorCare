@@ -91,10 +91,6 @@
                 <strong>Encoder</strong> — registers seniors, processes service requests
             </label>
             <label class="role-card">
-                <input type="radio" name="role" value="staff" {{ old('role') == 'staff' ? 'checked' : '' }}>
-                <strong>Staff</strong> — marks attendance, prints forms, view-only reports
-            </label>
-            <label class="role-card">
                 <input type="radio" name="role" value="head_admin" {{ old('role') == 'head_admin' ? 'checked' : '' }}>
                 <strong>Head Admin</strong> — full access, including creating other accounts
             </label>

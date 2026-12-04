@@ -26,8 +26,8 @@ class FormsLibraryController extends Controller
         'other' => 'Other',
     ];
 
-    /** Roles that open the Forms Library (not LGU and Treasurer). */
-    public const ROLES = ['head_admin', 'encoder', 'staff', 'barangay_admin', 'federation_president', 'mswdo_president', 'system_admin'];
+    /** Roles that open the Forms Library. */
+    public const ROLES = ['head_admin', 'encoder', 'barangay_admin', 'federation_president', 'system_admin'];
 
     public static function ready(): bool
     {
@@ -216,10 +216,8 @@ class FormsLibraryController extends Controller
         $name = match (session('role')) {
             'head_admin' => 'admin.head.dashboard',
             'encoder' => 'admin.encoder.dashboard',
-            'staff' => 'staff.dashboard',
             'barangay_admin' => 'barangay.dashboard',
             'federation_president' => 'admin.federation.dashboard',
-            'mswdo_president' => 'admin.mswdo.outcomes',
             'system_admin' => 'admin.system.dashboard',
             default => null,
         };

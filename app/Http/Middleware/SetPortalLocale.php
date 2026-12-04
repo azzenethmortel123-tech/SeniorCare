@@ -18,7 +18,7 @@ class SetPortalLocale
     {
         // Admin pages (signed-in admin, or any /admin, /barangay, /staff… page) always stay English,
         // including dates such as "2 hours ago".
-        $isAdmin = $request->is('admin', 'admin/*', 'barangay', 'barangay/*', 'staff', 'staff/*', 'head_admin', 'head_admin/*', 'encoder/*')
+        $isAdmin = $request->is('admin', 'admin/*', 'barangay', 'barangay/*', 'head_admin', 'head_admin/*', 'encoder/*')
             || ($request->session()->has('role') && !$request->is('senior', 'senior/*'));
         $locale = $isAdmin ? 'en' : $request->session()->get('portal_locale', 'tl');
         app()->setLocale(array_key_exists($locale, self::LOCALES) ? $locale : 'tl');

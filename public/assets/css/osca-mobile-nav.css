@@ -1,0 +1,92 @@
+/* Admin mobile navigation for every portal (script: partials/admin_mobile_nav). Loaded by the partial itself,
+   so it works on pages that do not load osca-theme.css. */
+html body .osca-nav-close, html body .osca-nav-fab, html body .osca-nav-backdrop { display: none; }
+@media (max-width: 991.98px) {
+    html body.osca-admin-nav .osca-nav-sidebar {
+        position: fixed !important; top: 0 !important; left: 0 !important; bottom: 0 !important;
+        z-index: 1450 !important;
+        width: min(286px, 86vw) !important; height: auto !important; max-height: none !important;
+        margin-left: 0 !important;
+        overflow-y: auto !important; overscroll-behavior: contain;
+        transform: translateX(-105%) !important;
+        transition: transform .24s ease, box-shadow .24s ease, visibility 0s linear .24s !important;
+        box-shadow: none;
+        visibility: hidden;
+    }
+    /* Sign out stays in view at the bottom of the menu on every phone browser (top and bottom: 0
+       follow the visible screen; 100vh can reach under the browser bar). */
+    html body.osca-admin-nav .osca-nav-sidebar :is(.sidebar-footer, .enc-footer, .sa-sidebar-footer, .fed-footer),
+    html body.osca-admin-nav .osca-nav-sidebar > form:has(.mswdo-logout) {
+        position: sticky !important; bottom: 0; z-index: 2;
+        margin-top: auto !important;
+        padding-top: 10px !important; padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+        background: var(--osca-green-dark, #17381a) !important;
+    }
+    html body.osca-admin-nav .osca-nav-sidebar.show {
+        transform: translateX(0) !important;
+        box-shadow: 12px 0 32px rgba(13, 36, 15, .35);
+        visibility: visible;
+        transition-delay: 0s !important;
+    }
+    /* Content always takes the full width on phones and tablets. */
+    html body.osca-admin-nav .main-workspace,
+    html body.osca-admin-nav .fed-main,
+    html body.osca-admin-nav .sa-main,
+    html body.osca-admin-nav .mswdo-main { margin-left: 0 !important; width: 100% !important; max-width: 100vw; overflow-x: clip; }
+
+    /* One backdrop for all portals; the older per-portal ones stay hidden. */
+    html body.osca-admin-nav #sidebarBackdrop,
+    html body.osca-admin-nav .sidebar-backdrop,
+    html body.osca-admin-nav .fed-backdrop,
+    html body.osca-admin-nav .mswdo-sidebar-backdrop,
+    html body.osca-admin-nav .staff-sidebar-backdrop { display: none !important; }
+    html body.osca-admin-nav .osca-nav-backdrop {
+        position: fixed; inset: 0; z-index: 1440; display: block;
+        background: rgba(13, 36, 15, .5); backdrop-filter: blur(1px);
+        opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility .2s ease;
+    }
+    html body.osca-admin-nav .osca-nav-backdrop.show { opacity: 1; visibility: visible; }
+    html body.osca-nav-open { overflow: hidden; }
+
+    /* Close button inside the open sidebar. */
+    html body.osca-admin-nav .osca-nav-close {
+        position: absolute; top: 12px; right: 12px; z-index: 2;
+        display: grid; width: 36px; height: 36px; place-items: center; padding: 0;
+        border: 1px solid rgba(255,255,255,.22); border-radius: 10px;
+        background: rgba(255,255,255,.12); color: #fff; font-size: 1rem;
+    }
+    html body.osca-admin-nav .enc-sidebar.theme-staff .osca-nav-close,
+    html body.osca-admin-nav .mswdo-sidebar .osca-nav-close { border-color: var(--osca-border, #dbe5dc); background: var(--osca-green-soft, #e8f3ea); color: var(--osca-green-dark, #17381a); }
+    html body.osca-admin-nav .osca-nav-sidebar :is(.sidebar-logo-area, .enc-logo-area, .sa-brand, .fed-brand) { padding-right: 56px !important; }
+
+    /* Every menu button looks the same. */
+    html body.osca-admin-nav .osca-nav-toggle {
+        display: inline-grid !important; flex: 0 0 auto; width: 42px; height: 42px; place-items: center; padding: 0 !important;
+        border: 1px solid var(--osca-border, #dbe5dc) !important; border-radius: 12px !important;
+        background: var(--osca-green-soft, #e8f3ea) !important; color: var(--osca-green-dark, #17381a) !important; font-size: 1.25rem;
+        box-shadow: none !important;
+    }
+    html body.osca-admin-nav .osca-nav-toggle i { font-size: 1.35rem !important; line-height: 1; }
+    html body.osca-nav-open .osca-nav-toggle, html body.osca-nav-open .osca-nav-fab { visibility: hidden; }
+    html body.osca-admin-nav .osca-nav-toggle:focus-visible { outline: 3px solid var(--osca-gold-bright, #f4d262); outline-offset: 2px; }
+    html body.osca-admin-nav .osca-nav-fab {
+        position: fixed; top: 12px; left: 12px; z-index: 1430;
+        display: grid; width: 46px; height: 46px; place-items: center; padding: 0;
+        border: 0; border-radius: 14px; background: var(--osca-green, #225026); color: #fff; font-size: 1.4rem;
+        box-shadow: var(--osca-shadow-lg, 0 12px 30px rgba(13, 36, 15, .25));
+    }
+
+    /* Page headers: consistent spacing and wrapping. */
+    html body.osca-admin-nav :is(.dashboard-header, .workspace-banner, .fed-topbar, .sa-topbar, .mswdo-topbar, .top-header) {
+        gap: 10px; padding-left: 14px !important; padding-right: 14px !important;
+    }
+    html body.osca-admin-nav :is(.dashboard-container, .page-wrap, .fed-content, .sa-body, .mswdo-content) { padding-left: 14px !important; padding-right: 14px !important; }
+    html body.osca-admin-nav :is(.osca-stat-grid) { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+}
+@media (max-width: 575.98px) {
+    html body.osca-admin-nav :is(.dashboard-header, .workspace-banner, .fed-topbar, .sa-topbar, .mswdo-topbar) h1 { font-size: 1rem; }
+    html body.osca-admin-nav .table-responsive, html body.osca-admin-nav .osca-table-wrap { -webkit-overflow-scrolling: touch; }
+}
+@media (prefers-reduced-motion: reduce) {
+    html body.osca-admin-nav .osca-nav-sidebar, html body.osca-admin-nav .osca-nav-backdrop { transition: none !important; }
+}

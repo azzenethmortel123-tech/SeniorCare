@@ -352,8 +352,8 @@
         }
     }
 </style>
-<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261205">
-<link rel="stylesheet" href="{{ asset('assets/css/senior-ui.css') }}?v=20261204">
+<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261210">
+<link rel="stylesheet" href="{{ asset('assets/css/senior-ui.css') }}?v=20261210">
 @include('senior.partials.nav')
 @include('senior.partials.assistant')
 @include('partials.flash_popup')

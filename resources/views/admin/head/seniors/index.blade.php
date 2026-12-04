@@ -656,7 +656,7 @@
     </div>
 @endif
 <div class="filter-container">
-                    <form method="GET" action="{{ route('admin.head.seniors') }}" id="filterForm">
+                    <form method="GET" action="{{ route('admin.head.seniors') }}" id="filterForm" data-live-filter>
                         <input type="hidden" name="barangay" value="{{ $barangayTab ?? 'all' }}">
                         <label class="filter-label">Filter</label>
                         <div class="filter-field search-field">
@@ -772,6 +772,7 @@
                     </form>
                 </div>
 
+                <div data-live-results>
                 <div class="table-scroll-area">
                     <table class="table custom-table align-middle mb-0">
                         <thead>
@@ -885,6 +886,7 @@
                         {{ $seniors->links() }}
                     </div>
                 @endif
+                </div>
             </div>
 
         </div>
@@ -910,11 +912,12 @@
     const sidebarToggle = document.getElementById('sidebarToggle');
     const sidebarPanel = document.getElementById('sidebarPanel');
 
-    document.querySelectorAll('.senior-view-btn').forEach((button) => {
-        button.addEventListener('click', () => {
-            document.getElementById('seniorPreviewTitle').textContent = button.dataset.previewName || 'Senior Profile';
-            document.getElementById('seniorPreviewFrame').src = button.dataset.previewUrl;
-        });
+    // Delegated, so it still works after the list is refreshed while searching.
+    document.addEventListener('click', (event) => {
+        const button = event.target.closest('.senior-view-btn');
+        if (!button) return;
+        document.getElementById('seniorPreviewTitle').textContent = button.dataset.previewName || 'Senior Profile';
+        document.getElementById('seniorPreviewFrame').src = button.dataset.previewUrl;
     });
     if (sidebarToggle && sidebarPanel) {
         sidebarToggle.addEventListener('click', () => sidebarPanel.classList.toggle('show'));
@@ -923,7 +926,7 @@
     // Auto-filter kapag pinalitan ang select dropdowns
     document.querySelectorAll('.auto-filter').forEach(function (el) {
         el.addEventListener('change', function () {
-            document.getElementById('filterForm').submit();
+            /* handled by osca-live-filter.js */
         });
     });
 
@@ -934,7 +937,7 @@
         searchInput.addEventListener('input', function () {
             clearTimeout(searchTimer);
             searchTimer = setTimeout(function () {
-                document.getElementById('filterForm').submit();
+                /* handled by osca-live-filter.js */
             }, 500);
         });
     }

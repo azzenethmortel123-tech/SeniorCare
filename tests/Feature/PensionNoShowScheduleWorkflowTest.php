@@ -200,7 +200,6 @@ class PensionNoShowScheduleWorkflowTest extends TestCase
             ['id' => 1, 'username' => 'head', 'full_name' => 'OSCA Head', 'password' => Hash::make('password'), 'role' => 'head_admin', 'active' => 1],
             ['id' => 2, 'username' => 'federation', 'full_name' => 'Federation President', 'password' => Hash::make('password'), 'role' => 'federation_president', 'active' => 1],
             ['id' => 3, 'username' => 'encoder', 'full_name' => 'Encoder', 'password' => Hash::make('password'), 'role' => 'encoder', 'active' => 1],
-            ['id' => 4, 'username' => 'lgu', 'full_name' => 'LGU Admin', 'password' => Hash::make('password'), 'role' => 'lgu_admin', 'active' => 1],
         ]);
         DB::table('barangays')->insert([
             ['id' => 1, 'name' => 'Bato'],
@@ -223,32 +222,32 @@ class PensionNoShowScheduleWorkflowTest extends TestCase
         ]);
     }
 
-    public function test_lgu_sets_schedule_then_federation_notifies_only_affected_barangays(): void
+    public function test_head_sets_schedule_then_federation_notifies_only_affected_barangays(): void
     {
         $headSession = ['role' => 'head_admin', 'admin_id' => 1, 'account_source' => 'admins'];
         $federationSession = ['role' => 'federation_president', 'admin_id' => 2, 'account_source' => 'admins'];
-        $lguSession = ['role' => 'lgu_admin', 'admin_id' => 4, 'account_source' => 'admins'];
 
         $this->withSession($headSession)
             ->get('http://localhost/head_admin/pension-no-show-schedules')
             ->assertOk()
-            ->assertSee('Q1 Social Pension');
+            ->assertSee('Q1 Social Pension')
+            ->assertSee('Set the follow-up date and venue');
 
-        $this->withSession($lguSession)
-            ->post(route('admin.lgu.pension_no_show_schedules.create'), [
+        $this->withSession($headSession)
+            ->post(route('admin.head.pension_no_show_schedules.create'), [
                 'allowance_release_id' => 1,
                 'scheduled_date' => now()->addDays(8)->toDateString(),
                 'scheduled_time' => '09:30',
                 'venue' => 'OSCA Hall',
                 'notes' => 'Bring OSCA ID.',
             ])
-            ->assertRedirect(route('admin.lgu.pension_reports', ['release_id' => 1]));
+            ->assertRedirect(route('admin.head.pension_no_show_schedules'));
 
         $this->assertDatabaseHas('pension_no_show_schedules', [
             'allowance_release_id' => 1,
             'scheduled_date' => now()->addDays(8)->toDateString(),
             'venue' => 'OSCA Hall',
-            'created_by' => 4,
+            'created_by' => 1,
             'federation_forwarded_at' => null,
         ]);
         $this->assertDatabaseHas('notifications', [
@@ -301,37 +300,21 @@ class PensionNoShowScheduleWorkflowTest extends TestCase
         $this->assertSame(2, DB::table('notifications')->where('recipient_role', 'barangay_admin')->count());
     }
 
-    public function test_only_lgu_can_create_follow_up_schedule_and_encoder_has_no_notification_action(): void
+    public function test_only_the_head_can_create_a_follow_up_schedule(): void
     {
         $this->assertFalse(Route::has('staff.reports.pension-no-shows.notify-schedule'));
-        $headScheduleRoute = Route::getRoutes()->getByName('admin.head.pension_no_show_schedules');
-        $this->assertSame(['GET', 'HEAD'], $headScheduleRoute->methods());
-        $this->assertContains('admin.role:head_admin', $headScheduleRoute->gatherMiddleware());
-        $this->assertFalse(Route::has('admin.head.pension_no_show_schedules.create'));
+        $this->assertContains('admin.role:head_admin', Route::getRoutes()->getByName('admin.head.pension_no_show_schedules.create')->gatherMiddleware());
 
-        $this->withSession(['role' => 'encoder', 'admin_id' => 3, 'account_source' => 'admins'])
-            ->post('http://localhost/head_admin/pension-no-show-schedules', [
-                'allowance_release_id' => 1,
-                'scheduled_date' => now()->addDays(8)->toDateString(),
-                'venue' => 'OSCA Hall',
-            ])
-            ->assertStatus(405);
-
-        $this->withSession(['role' => 'federation_president', 'admin_id' => 2, 'account_source' => 'admins'])
-            ->post('http://localhost/head_admin/pension-no-show-schedules', [
-                'allowance_release_id' => 1,
-                'scheduled_date' => now()->addDays(8)->toDateString(),
-                'venue' => 'OSCA Hall',
-            ])
-            ->assertStatus(405);
-
-        $this->withSession(['role' => 'head_admin', 'admin_id' => 1, 'account_source' => 'admins'])
-            ->post(route('admin.lgu.pension_no_show_schedules.create'), [
-                'allowance_release_id' => 1,
-                'scheduled_date' => now()->addDays(8)->toDateString(),
-                'venue' => 'OSCA Hall',
-            ])
-            ->assertForbidden();
+        foreach ([['encoder', 3], ['federation_president', 2]] as [$role, $id]) {
+            $this->withSession(['role' => $role, 'admin_id' => $id, 'account_source' => 'admins'])
+                ->post(route('admin.head.pension_no_show_schedules.create'), [
+                    'allowance_release_id' => 1,
+                    'scheduled_date' => now()->addDays(8)->toDateString(),
+                    'venue' => 'OSCA Hall',
+                ])
+                ->assertForbidden();
+        }
+        $this->assertSame(0, DB::table('pension_no_show_schedules')->count());
     }
 
     public function test_non_federation_and_non_head_roles_cannot_manage_cycle_consolidation(): void
@@ -362,27 +345,22 @@ class PensionNoShowScheduleWorkflowTest extends TestCase
         $this->withSession($federationSession)
             ->post(route('admin.head.pension_no_show_schedules.review', $scheduleId))
             ->assertForbidden();
-        $this->withSession($federationSession)
-            ->post(route('admin.head.pension_no_show_schedules.submit_to_lgu', $scheduleId))
-            ->assertForbidden();
 
         $this->assertDatabaseHas('pension_no_show_consolidations', [
             'schedule_id' => $scheduleId,
             'reviewed_at' => null,
-            'submitted_to_lgu_at' => null,
         ]);
     }
 
-    public function test_next_cycle_carries_forward_only_unsettled_members_after_head_submission(): void
+    public function test_next_cycle_carries_forward_only_unsettled_members_after_head_review(): void
     {
-        $lguSession = ['role' => 'lgu_admin', 'admin_id' => 4, 'account_source' => 'admins'];
         $federationSession = ['role' => 'federation_president', 'admin_id' => 2, 'account_source' => 'admins'];
         $headSession = ['role' => 'head_admin', 'admin_id' => 1, 'account_source' => 'admins'];
         $batoSession = ['role' => 'barangay_admin', 'admin_id' => 1, 'account_source' => 'barangay_admin'];
         $poblacionSession = ['role' => 'barangay_admin', 'admin_id' => 2, 'account_source' => 'barangay_admin'];
 
-        $this->withSession($lguSession)
-            ->post(route('admin.lgu.pension_no_show_schedules.create'), [
+        $this->withSession($headSession)
+            ->post(route('admin.head.pension_no_show_schedules.create'), [
                 'allowance_release_id' => 1,
                 'scheduled_date' => today()->addDay()->toDateString(),
                 'venue' => 'OSCA Hall',
@@ -398,8 +376,8 @@ class PensionNoShowScheduleWorkflowTest extends TestCase
         $this->assertCount(2, $firstCycleMembers);
         $this->assertSame([1, 2], $firstCycleMembers->pluck('barangay_id')->map(fn ($id) => (int) $id)->all());
 
-        $this->withSession($lguSession)
-            ->post(route('admin.lgu.pension_no_show_schedules.create'), [
+        $this->withSession($headSession)
+            ->post(route('admin.head.pension_no_show_schedules.create'), [
                 'allowance_release_id' => 1,
                 'scheduled_date' => today()->addDay()->toDateString(),
                 'venue' => 'OSCA Hall',
@@ -429,19 +407,16 @@ class PensionNoShowScheduleWorkflowTest extends TestCase
         $this->withSession($federationSession)
             ->post(route('admin.federation.pension_no_show_schedules.consolidate', $firstScheduleId))
             ->assertRedirect();
+        // Before the Head reviews the cycle, no new cycle can be set.
         $this->withSession($headSession)
-            ->post(route('admin.head.pension_no_show_schedules.review', $firstScheduleId))
-            ->assertRedirect();
-        $this->withSession($lguSession)
-            ->post(route('admin.lgu.pension_no_show_schedules.create'), [
+            ->post(route('admin.head.pension_no_show_schedules.create'), [
                 'allowance_release_id' => 1,
                 'scheduled_date' => today()->addDay()->toDateString(),
                 'venue' => 'OSCA Hall',
             ])
             ->assertStatus(409);
-        $this->assertSame(1, DB::table('pension_no_show_schedules')->where('allowance_release_id', 1)->count());
         $this->withSession($headSession)
-            ->post(route('admin.head.pension_no_show_schedules.submit_to_lgu', $firstScheduleId))
+            ->post(route('admin.head.pension_no_show_schedules.review', $firstScheduleId))
             ->assertRedirect();
 
         $this->assertDatabaseHas('pension_no_show_follow_up_claims', [
@@ -462,10 +437,9 @@ class PensionNoShowScheduleWorkflowTest extends TestCase
             ->where('schedule_id', $firstScheduleId)
             ->first();
         $this->assertNotNull($firstConsolidation->reviewed_at);
-        $this->assertNotNull($firstConsolidation->submitted_to_lgu_at);
 
-        $this->withSession($lguSession)
-            ->post(route('admin.lgu.pension_no_show_schedules.create'), [
+        $this->withSession($headSession)
+            ->post(route('admin.head.pension_no_show_schedules.create'), [
                 'allowance_release_id' => 1,
                 'scheduled_date' => today()->addDay()->toDateString(),
                 'venue' => 'OSCA Hall',
@@ -495,18 +469,6 @@ class PensionNoShowScheduleWorkflowTest extends TestCase
         $this->assertSame(2, DB::table('notifications')->where('recipient_role', 'barangay_admin')->count());
         $this->assertSame('No Show', DB::table('allowances')->where('id', 1)->value('status'));
 
-        $pendingReport = $this->withSession($lguSession)
-            ->get(route('admin.lgu.pension_reports', ['release_id' => 1]))
-            ->assertOk()
-            ->assertSee('Original no-shows: 2')
-            ->assertDontSee('report-beneficiary-row')
-            ->assertDontSee('OSCA-001')
-            ->assertDontSee('OSCA-002');
-        $this->assertStringContainsString('Only release summaries are available before then.', $pendingReport->getContent());
-        $this->withSession($lguSession)
-            ->get(route('admin.lgu.pension_reports.pdf', 1))
-            ->assertNotFound();
-
         $this->withSession($federationSession)
             ->post(route('admin.federation.pension_no_show_schedules.notify_barangays', $secondScheduleId))
             ->assertRedirect();
@@ -528,51 +490,7 @@ class PensionNoShowScheduleWorkflowTest extends TestCase
         $this->withSession($headSession)
             ->post(route('admin.head.pension_no_show_schedules.review', $secondScheduleId))
             ->assertRedirect();
-        $this->withSession($headSession)
-            ->post(route('admin.head.pension_no_show_schedules.submit_to_lgu', $secondScheduleId))
-            ->assertRedirect();
-
-        $finalReport = $this->withSession($lguSession)
-            ->get(route('admin.lgu.pension_reports', ['release_id' => 1]))
-            ->assertOk()
-            ->assertSee('Cycle 1 · Captured Barangay:')
-            ->assertSee('Cycle 2 · Captured Barangay:')
-            ->assertSee('Not claimed in follow-up')
-            ->assertSee('Received')
-            ->assertSee('Settled in follow-up')
-            ->assertSee('Current Barangay')
-            ->assertSee('Captured Barangay: Bato')
-            ->assertSee('Captured Barangay: Poblacion');
-        $this->assertSame(2, substr_count($finalReport->getContent(), 'class="report-beneficiary-row"'));
-        $this->assertSame(1, substr_count($finalReport->getContent(), 'OSCA-001'));
-        $this->assertSame(1, substr_count($finalReport->getContent(), 'OSCA-002'));
-        $this->assertSame('No Show', DB::table('allowances')->where('id', 1)->value('status'));
+        $this->assertNotNull(DB::table('pension_no_show_consolidations')->where('schedule_id', $secondScheduleId)->value('reviewed_at'));
         $this->assertSame('No Show', DB::table('allowances')->where('id', 2)->value('status'));
-        $pdfViewData = null;
-        $pdfRenderer = app('dompdf.wrapper');
-        Pdf::swap(\Mockery::mock());
-        Pdf::shouldReceive('loadView')
-            ->once()
-            ->with('admin.lgu.pension-report-pdf', \Mockery::on(function (array $data) use (&$pdfViewData) {
-                $pdfViewData = $data;
-                return true;
-            }))
-            ->andReturnUsing(fn (string $viewName, array $data) => $pdfRenderer->loadView($viewName, $data));
-        $this->withSession($lguSession)
-            ->get(route('admin.lgu.pension_reports.pdf', 1))
-            ->assertOk()
-            ->assertHeader('content-type', 'application/pdf');
-        $this->assertNotNull($pdfViewData);
-        $pdfHtml = view('admin.lgu.pension-report-pdf', $pdfViewData)->render();
-        foreach (['OSCA-001', 'OSCA-002'] as $expectedOscaId) {
-            $this->assertSame(1, substr_count($pdfHtml, $expectedOscaId));
-        }
-        $this->assertStringContainsString('Cycle 1 · Captured Barangay:', $pdfHtml);
-        $this->assertStringContainsString('Cycle 2 · Captured Barangay:', $pdfHtml);
-        $this->assertStringContainsString('Not claimed in follow-up', $pdfHtml);
-        $this->assertStringContainsString('Received', $pdfHtml);
-        $this->assertStringContainsString('Current Barangay', $pdfHtml);
-        $this->assertStringContainsString('Captured Barangay: Bato', $pdfHtml);
-        $this->assertStringContainsString('Captured Barangay: Poblacion', $pdfHtml);
     }
 }

@@ -48,9 +48,7 @@ class ChatMessage extends Model
         $roleMap = [
             'head_admin'     => 'Head Admin',
             'federation_president' => 'Federation President',
-            'mswdo_president' => 'MSWDO President',
             'encoder'        => 'Encoder',
-            'staff'          => 'Staff',
             'barangay_admin' => 'Barangay Admin',
             'system_admin'   => 'System Admin',
         ];

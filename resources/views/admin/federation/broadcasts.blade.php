@@ -40,42 +40,17 @@
         };
     @endphp
 
-    @if($fromMswdo->isNotEmpty())
-        <section class="card border-0 shadow-sm mb-3 border-start border-4 border-warning">
-            <div class="card-header bg-white py-3">
-                <h2 class="h6 fw-bold mb-1"><i class="bi bi-inbox-fill me-1"></i> From the MSWDO ({{ $fromMswdo->count() }})</h2>
-                <p class="text-muted small mb-0">Forward these to the Barangay Presidents. The form below is filled in for you; check it, then send.</p>
-            </div>
-            <div class="list-group list-group-flush">
-                @foreach($fromMswdo as $item)
-                    <div class="list-group-item d-flex flex-wrap gap-2 justify-content-between align-items-center {{ $prefill && $prefill->id === $item->id ? 'bg-warning-subtle' : '' }}">
-                        <div>
-                            <strong>{{ $item->title }}</strong>
-                            <div class="small text-muted">From {{ $item->sent_by_name ?: 'MSWDO' }} · {{ \Carbon\Carbon::parse($item->created_at)->format('M d, Y') }}@if($item->event_date) · For {{ \Carbon\Carbon::parse($item->event_date)->format('M d, Y') }}@endif</div>
-                        </div>
-                        <a href="{{ route('admin.federation.broadcasts', ['from_mswdo' => $item->id]) }}#broadcastForm" class="btn btn-sm btn-success"><i class="bi bi-forward-fill me-1"></i> Forward to Barangays</a>
-                    </div>
-                @endforeach
-            </div>
-        </section>
-    @endif
-
     <div class="row g-3">
         <div class="col-xl-5">
             <section class="card border-0 shadow-sm">
                 <div class="card-header bg-white py-3">
-                    <h2 class="h6 fw-bold mb-1">{{ $prefill ? 'Forward the MSWDO Announcement' : 'Send a Broadcast' }}</h2>
+                    <h2 class="h6 fw-bold mb-1">Send a Broadcast</h2>
                     <p class="text-muted small mb-0">Selected barangays receive it as a notification. A reminder is sent automatically on the scheduled day.</p>
                 </div>
                 <form method="POST" action="{{ route('admin.federation.broadcasts.store') }}" class="card-body" id="broadcastForm"
                       data-confirm="Send this broadcast to all {{ $barangayCount }} barangays?"
                       data-confirm-title="Send broadcast?" data-confirm-ok="Yes, send" data-confirm-tone="success">
                     @csrf
-                    @if($prefill)
-                        <input type="hidden" name="mswdo_announcement_id" value="{{ $prefill->id }}">
-                    @elseif(old('mswdo_announcement_id'))
-                        <input type="hidden" name="mswdo_announcement_id" value="{{ old('mswdo_announcement_id') }}">
-                    @endif
                     <div class="mb-3">
                         <label class="form-label fw-semibold d-block">Send to <span class="text-danger">*</span></label>
                         <div class="d-flex flex-wrap gap-3">
@@ -110,16 +85,16 @@
                         <div class="col-sm-5">
                             <label for="broadcastPurpose" class="form-label fw-semibold">Purpose <span class="text-danger">*</span></label>
                             <select id="broadcastPurpose" name="purpose" class="form-select @error('purpose') is-invalid @enderror" required>
-                                <option value="" disabled @selected(!old('purpose', $prefill ? 'advisory' : null))>Select</option>
+                                <option value="" disabled @selected(!old('purpose'))>Select</option>
                                 @foreach($purposes as $purposeKey => $purposeLabel)
-                                    <option value="{{ $purposeKey }}" @selected(old('purpose', $prefill ? 'advisory' : null) === $purposeKey)>{{ $purposeLabel }}</option>
+                                    <option value="{{ $purposeKey }}" @selected(old('purpose') === $purposeKey)>{{ $purposeLabel }}</option>
                                 @endforeach
                             </select>
                             @error('purpose') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
                         <div class="col-sm-7">
                             <label for="broadcastTitle" class="form-label fw-semibold">Title <span class="text-danger">*</span></label>
-                            <input id="broadcastTitle" name="title" type="text" class="form-control @error('title') is-invalid @enderror" maxlength="150" value="{{ old('title', $prefill->title ?? '') }}" placeholder="e.g. Monthly meeting" required>
+                            <input id="broadcastTitle" name="title" type="text" class="form-control @error('title') is-invalid @enderror" maxlength="150" value="{{ old('title') }}" placeholder="e.g. Monthly meeting" required>
                             @error('title') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
                     </div>
@@ -129,17 +104,17 @@
                         <div class="row g-2">
                             <div class="col-6">
                                 <label for="broadcastDate" class="form-label small mb-1">Date <span class="text-danger d-none" id="dateRequiredMark">*</span></label>
-                                <input id="broadcastDate" name="event_date" type="date" class="form-control @error('event_date') is-invalid @enderror" min="{{ today()->addDay()->toDateString() }}" value="{{ old('event_date', $prefill->event_date ?? '') }}">
+                                <input id="broadcastDate" name="event_date" type="date" class="form-control @error('event_date') is-invalid @enderror" min="{{ today()->addDay()->toDateString() }}" value="{{ old('event_date') }}">
                                 @error('event_date') <div class="invalid-feedback">{{ $message }}</div> @enderror
                             </div>
                             <div class="col-6">
                                 <label for="broadcastTime" class="form-label small mb-1">Time <span class="text-muted">(optional)</span></label>
-                                <input id="broadcastTime" name="event_time" type="time" class="form-control @error('event_time') is-invalid @enderror" value="{{ old('event_time', $prefill->event_time ?? '') }}">
+                                <input id="broadcastTime" name="event_time" type="time" class="form-control @error('event_time') is-invalid @enderror" value="{{ old('event_time') }}">
                                 @error('event_time') <div class="invalid-feedback">{{ $message }}</div> @enderror
                             </div>
                             <div class="col-12">
                                 <label for="broadcastVenue" class="form-label small mb-1">Venue <span class="text-muted">(optional)</span></label>
-                                <input id="broadcastVenue" name="venue" type="text" class="form-control @error('venue') is-invalid @enderror" maxlength="150" value="{{ old('venue', $prefill->venue ?? '') }}" placeholder="e.g. OSCA Office, Municipal Hall">
+                                <input id="broadcastVenue" name="venue" type="text" class="form-control @error('venue') is-invalid @enderror" maxlength="150" value="{{ old('venue') }}" placeholder="e.g. OSCA Office, Municipal Hall">
                                 @error('venue') <div class="invalid-feedback">{{ $message }}</div> @enderror
                             </div>
                         </div>
@@ -147,7 +122,7 @@
 
                     <div class="mb-3">
                         <label for="broadcastMessage" class="form-label fw-semibold">Message <span class="text-danger">*</span></label>
-                        <textarea id="broadcastMessage" name="message" class="form-control @error('message') is-invalid @enderror" rows="4" maxlength="2000" placeholder="Details, what to bring, or what the barangay should do." required>{{ old('message', $prefill ? 'From MSWDO: ' . $prefill->message : '') }}</textarea>
+                        <textarea id="broadcastMessage" name="message" class="form-control @error('message') is-invalid @enderror" rows="4" maxlength="2000" placeholder="Details, what to bring, or what the barangay should do." required>{{ old('message') }}</textarea>
                         @error('message') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         <div class="form-text text-end"><span id="messageCount">0</span>/2000</div>
                     </div>

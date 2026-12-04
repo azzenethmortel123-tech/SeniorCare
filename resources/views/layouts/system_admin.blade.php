@@ -280,8 +280,8 @@
         }
     </style>
     @yield('extra_style')
-    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261205">
-    <link rel="stylesheet" href="{{ asset('assets/css/sa-uniform.css') }}?v=2">
+    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261210">
+    <link rel="stylesheet" href="{{ asset('assets/css/sa-uniform.css') }}?v=7">
 </head>
 <body>
 

@@ -25,13 +25,14 @@
         <header class="workspace-banner">
             <div class="d-flex align-items-center gap-2">
                 <button class="btn btn-sm btn-light d-lg-none border" id="sidebarToggle" type="button"><i class="bi bi-list fs-5"></i></button>
-                <div><h5 class="fw-bold mb-0">Pension Release Review</h5><small class="text-muted">Review release outcomes and submit final reports to the LGU</small></div>
+                <div><h5 class="fw-bold mb-0">Pension Release Review</h5><small class="text-muted">Review release outcomes and print the final reports</small></div>
             </div>
             <div id="headBellWrap">@include('partials.admin_notification_bell')</div>
         </header>
         <div class="dashboard-container">
             @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
-            <div class="alert alert-info">For releases with no original no-shows, OSCA Head reviews the original claim report and records its submission directly. For releases with no-shows, LGU schedules follow-up, Federation coordinates Barangays, and OSCA Head reviews the consolidated outcomes before LGU submission.</div>
+            <div class="alert alert-info">For releases with no original no-shows, the OSCA Head reviews the original claim report. For releases with no-shows, the OSCA Head sets a follow-up date and venue, the Federation coordinates the Barangays, and the OSCA Head reviews the consolidated outcomes. Print the reviewed report when it is needed.</div>
+            @if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
             <section class="schedule-card">
                 <div class="table-responsive">
                     <table class="schedule-table">
@@ -64,8 +65,30 @@
                                                     @endif
                                                 </div>
                                             @endforeach
+                                            @php($lastConsolidation = $consolidations->get($releaseSchedules->last()->id))
+                                            @if($lastConsolidation && $lastConsolidation->reviewed_at)
+                                            <form method="POST" action="{{ route('admin.head.pension_no_show_schedules.create') }}" class="border rounded p-2 mt-1">
+                                                @csrf
+                                                <input type="hidden" name="allowance_release_id" value="{{ $release->id }}">
+                                                <div class="small fw-semibold mb-1">Schedule another follow-up cycle</div>
+                                                <input type="date" name="scheduled_date" min="{{ today()->addDay()->toDateString() }}" class="form-control form-control-sm mb-1" required aria-label="Follow-up date">
+                                                <input type="time" name="scheduled_time" class="form-control form-control-sm mb-1" aria-label="Follow-up time">
+                                                <input type="text" name="venue" maxlength="255" class="form-control form-control-sm mb-1" placeholder="Venue" required>
+                                                <textarea name="notes" maxlength="1000" class="form-control form-control-sm mb-1" rows="2" placeholder="Notes (optional)"></textarea>
+                                                <button type="submit" class="btn btn-sm btn-success">Send to Federation</button>
+                                            </form>
+                                            @endif
                                         @else
-                                            <span class="text-muted small">Awaiting LGU to set the separate follow-up date and venue.</span>
+                                            <form method="POST" action="{{ route('admin.head.pension_no_show_schedules.create') }}" class="border rounded p-2 mt-1">
+                                                @csrf
+                                                <input type="hidden" name="allowance_release_id" value="{{ $release->id }}">
+                                                <div class="small fw-semibold mb-1">Set the follow-up date and venue</div>
+                                                <input type="date" name="scheduled_date" min="{{ today()->addDay()->toDateString() }}" class="form-control form-control-sm mb-1" required aria-label="Follow-up date">
+                                                <input type="time" name="scheduled_time" class="form-control form-control-sm mb-1" aria-label="Follow-up time">
+                                                <input type="text" name="venue" maxlength="255" class="form-control form-control-sm mb-1" placeholder="Venue" required>
+                                                <textarea name="notes" maxlength="1000" class="form-control form-control-sm mb-1" rows="2" placeholder="Notes (optional)"></textarea>
+                                                <button type="submit" class="btn btn-sm btn-success">Send to Federation</button>
+                                            </form>
                                         @endif
                                     </td>
                                     <td>
@@ -97,18 +120,9 @@
                                                         @csrf
                                                         <button type="submit" class="btn btn-sm btn-outline-primary">Mark reviewed</button>
                                                     </form>
-                                                @elseif(!$releaseSubmission->submitted_to_lgu_at)
-                                                    <span class="badge text-bg-success">Reviewed</span>
-                                                    <form method="POST" action="{{ route('admin.head.pension_releases.submit_to_lgu', $release->id) }}" class="mt-2">
-                                                        @csrf
-                                                        <input type="text" name="submission_reference" maxlength="255" class="form-control form-control-sm mb-1" placeholder="Optional reference">
-                                                        <textarea name="submission_notes" maxlength="1000" class="form-control form-control-sm mb-1" placeholder="Optional notes"></textarea>
-                                                        <button type="submit" class="btn btn-sm btn-primary">Record LGU submission</button>
-                                                    </form>
                                                 @else
-                                                    <span class="badge text-bg-success">Submitted to LGU</span>
-                                                    <small class="d-block text-muted mt-1">{{ \Carbon\Carbon::parse($releaseSubmission->submitted_to_lgu_at)->format('M d, Y g:i A') }}</small>
-                                                    @if($releaseSubmission->submission_reference)<small class="d-block">Ref: {{ $releaseSubmission->submission_reference }}</small>@endif
+                                                    <span class="badge text-bg-success">Reviewed</span>
+                                                    <small class="d-block text-muted mt-1">{{ \Carbon\Carbon::parse($releaseSubmission->reviewed_at)->format('M d, Y g:i A') }}</small>
                                                 @endif
                                             @else
                                                 <span class="text-muted">This release does not have a complete all-claimed outcome for no-show-free review.</span>
@@ -127,19 +141,8 @@
                                                             @csrf
                                                             <button type="submit" class="btn btn-sm btn-outline-primary">Mark reviewed</button>
                                                         </form>
-                                                    @elseif(!$consolidation->submitted_to_lgu_at)
-                                                        <span class="badge text-bg-success">Reviewed</span>
-                                                        @include('admin.head.partials.pension_no_show_consolidated_report', ['snapshot' => $consolidation->report_snapshot, 'scheduleId' => $schedule->id])
-                                                        <form method="POST" action="{{ route('admin.head.pension_no_show_schedules.submit_to_lgu', $schedule->id) }}" class="mt-2">
-                                                            @csrf
-                                                            <input type="text" name="submission_reference" maxlength="255" class="form-control form-control-sm mb-1" placeholder="Optional reference">
-                                                            <textarea name="submission_notes" maxlength="1000" class="form-control form-control-sm mb-1" placeholder="Optional notes"></textarea>
-                                                            <button type="submit" class="btn btn-sm btn-primary">Record LGU submission</button>
-                                                        </form>
                                                     @else
-                                                        <span class="badge text-bg-success">Submitted to LGU</span>
-                                                        <small class="d-block text-muted mt-1">{{ \Carbon\Carbon::parse($consolidation->submitted_to_lgu_at)->format('M d, Y g:i A') }}</small>
-                                                        @if($consolidation->submission_reference)<small class="d-block">Ref: {{ $consolidation->submission_reference }}</small>@endif
+                                                        <span class="badge text-bg-success">Reviewed</span>
                                                         @include('admin.head.partials.pension_no_show_consolidated_report', ['snapshot' => $consolidation->report_snapshot, 'scheduleId' => $schedule->id])
                                                     @endif
                                                 </div>

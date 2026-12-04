@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class SeniorFileController extends Controller
 {
-    private const RECORD_ROLES = ['head_admin', 'encoder', 'staff', 'federation_president'];
+    private const RECORD_ROLES = ['head_admin', 'encoder', 'federation_president'];
 
     public function show(string $path)
     {
@@ -56,10 +56,6 @@ class SeniorFileController extends Controller
         $active = DB::table('admins')->where('id', $adminId)->where('role', $role)
             ->where(fn ($query) => $query->whereNull('active')->orWhere('active', 1))
             ->exists();
-
-        if ($active && $role === 'staff' && !str_starts_with($path, 'documents/photos/')) {
-            return \App\Services\StaffPermissions::allows('view_documents');
-        }
 
         return $active && (in_array($role, self::RECORD_ROLES, true) || str_starts_with($path, 'documents/photos/'));
     }

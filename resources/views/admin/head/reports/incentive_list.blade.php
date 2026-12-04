@@ -38,7 +38,7 @@
     <div class="list-tools">
         <p><i class="bi bi-info-circle me-1"></i>{{ $batch ? 'Bring this list on the payout day. Each senior or representative signs or puts a thumbmark.' : 'Submit this list to the ' . $rules['agency'] . '.' }}</p>
         <div class="d-flex gap-2">
-            <a href="{{ session('role') === 'encoder' ? route('admin.encoder.report_calendar') : route('admin.reports.incentives') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> Back</a>
+            <a href="{{ session('role') === 'encoder' ? route('admin.encoder.dashboard') : route('admin.reports.incentives') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> Back</a>
             <button type="button" class="btn btn-sm btn-success" onclick="window.print()"><i class="bi bi-printer"></i> Print</button>
         </div>
     </div>

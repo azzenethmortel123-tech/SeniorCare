@@ -499,21 +499,12 @@ class PresidentRoleWorkflowTest extends TestCase
     {
         $password = Hash::make('secret-password');
         DB::table('admins')->insert([
-            ['id' => 1, 'username' => 'mswdo', 'full_name' => 'MSWDO President', 'password' => $password, 'role' => 'mswdo_president', 'active' => 1],
             ['id' => 2, 'username' => 'federation', 'full_name' => 'Federation President', 'password' => $password, 'role' => 'federation_president', 'active' => 1],
         ]);
-
-        $response = $this->post('http://localhost/admin/login', [
-            'username' => 'mswdo',
-            'password' => 'secret-password',
-            'role' => 'mswdo_president',
-        ]);
-        $response->assertRedirect(route('admin.mswdo.reports'));
 
         $this->post('http://localhost/admin/login', [
             'username' => 'federation',
             'password' => 'secret-password',
-            'role' => 'federation_president',
         ])->assertRedirect(route('admin.federation.dashboard'));
     }
 
@@ -663,7 +654,7 @@ class PresidentRoleWorkflowTest extends TestCase
         DB::table('admins')->insert([
             ['id' => 1, 'username' => 'head', 'full_name' => 'Head Admin', 'password' => Hash::make('secret'), 'role' => 'head_admin', 'active' => 1],
             ['id' => 2, 'username' => 'sysadmin', 'full_name' => 'System Admin', 'password' => Hash::make('secret'), 'role' => 'system_admin', 'active' => 1],
-            ['id' => 3, 'username' => 'lgu', 'full_name' => 'LGU Admin', 'password' => Hash::make('secret'), 'role' => 'lgu_admin', 'active' => 1],
+            ['id' => 3, 'username' => 'encoder', 'full_name' => 'Encoder', 'password' => Hash::make('secret'), 'role' => 'encoder', 'active' => 1],
             ['id' => 4, 'username' => 'federation', 'full_name' => 'Federation President', 'password' => Hash::make('secret'), 'role' => 'federation_president', 'active' => 1],
         ]);
 
@@ -684,8 +675,8 @@ class PresidentRoleWorkflowTest extends TestCase
         $this->assertNull(DB::table('allowance_releases')->value('barangay_id'));
         $this->assertSame(2, DB::table('allowances')->count());
         $this->assertSame('active', DB::table('social_pension_roster_imports')->where('id', $rosterId)->value('status'));
-        // Federation distributes the lists; the Treasurer's Office prepares the payroll and funds.
-        $this->assertSame(['federation_president', 'treasurer'], DB::table('notifications')->orderBy('id')->pluck('recipient_role')->all());
+        // Federation distributes the lists to the barangays.
+        $this->assertSame(['federation_president'], DB::table('notifications')->orderBy('id')->pluck('recipient_role')->all());
         \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\SeniorInformationMail::class, 2);
 
         $distributionRoute = Route::getRoutes()->getByName('admin.federation.pension_releases.distribute');
@@ -920,146 +911,6 @@ class PresidentRoleWorkflowTest extends TestCase
         $filteredView = app(\App\Http\Controllers\AdminPortalController::class)
             ->reportSeniors(Request::create('/admin/reports/seniors', 'GET', ['barangay' => 'Bago']));
         $this->assertSame(['OSCA-003'], $filteredView->getData()['seniors']->pluck('osca_id_no')->all());
-    }
-
-    public function test_mswdo_can_view_the_program_catalog_but_other_roles_cannot(): void
-    {
-        DB::table('admins')->insert([
-            ['id' => 1, 'username' => 'mswdo', 'full_name' => 'MSWDO President', 'password' => Hash::make('password'), 'role' => 'mswdo_president', 'active' => 1],
-            ['id' => 2, 'username' => 'encoder', 'full_name' => 'Encoder One', 'password' => Hash::make('password'), 'role' => 'encoder', 'active' => 1],
-        ]);
-
-        $this->withSession(['admin_id' => 1, 'role' => 'mswdo_president'])
-            ->get('http://localhost/admin/mswdo/programs')
-            ->assertOk()
-            ->assertSee('OSCA Program Catalog')
-            ->assertSee(config('osca_services.id_replacement.title'));
-
-        $this->withSession(['admin_id' => 2, 'role' => 'encoder'])
-            ->get('http://localhost/admin/mswdo/programs')
-            ->assertForbidden();
-    }
-
-    public function test_mswdo_outcomes_summarize_approved_payouts_and_incentive_claims(): void
-    {
-        DB::table('admins')->insert([
-            'id' => 1,
-            'username' => 'mswdo',
-            'full_name' => 'MSWDO President',
-            'password' => Hash::make('password'),
-            'role' => 'mswdo_president',
-            'active' => 1,
-        ]);
-        DB::table('allowance_releases')->insert([
-            ['id' => 1, 'release_type' => 'aid', 'program_key' => 'medical_assistance', 'title' => 'Medical Aid A', 'total_budget' => 1000, 'approval_status' => 'approved', 'date_released' => '2026-10-01'],
-            ['id' => 2, 'release_type' => 'aid', 'program_key' => 'medical_assistance', 'title' => 'Medical Aid B', 'total_budget' => 1000, 'approval_status' => 'approved', 'date_released' => '2026-10-02'],
-            ['id' => 3, 'release_type' => 'aid', 'program_key' => 'general', 'title' => 'Pending Aid', 'total_budget' => 9000, 'approval_status' => 'pending', 'date_released' => '2026-10-03'],
-        ]);
-        DB::table('allowances')->insert([
-            ['allowance_release_id' => 1, 'status' => 'Claimed', 'amount' => 500],
-            ['allowance_release_id' => 1, 'status' => 'Not Yet Claimed', 'amount' => 500],
-            ['allowance_release_id' => 2, 'status' => 'Claimed', 'amount' => 400],
-        ]);
-        Schema::create('service_applications', function (Blueprint $table) {
-            $table->id();
-            $table->unsignedBigInteger('senior_id');
-            $table->string('service_slug');
-            $table->string('service_name');
-            $table->string('status')->default('Pending');
-            $table->string('step_status')->default('Pending');
-        });
-        DB::table('service_applications')->insert([
-            ['senior_id' => 1, 'service_slug' => 'provincial_incentive_90', 'service_name' => 'Age 90', 'status' => 'Completed', 'step_status' => 'Claimed'],
-            ['senior_id' => 2, 'service_slug' => 'provincial_incentive_85', 'service_name' => 'Age 85', 'status' => 'Pending', 'step_status' => 'Pending'],
-        ]);
-
-        $this->withSession(['admin_id' => 1, 'role' => 'mswdo_president'])
-            ->get('http://localhost/admin/mswdo/outcomes')
-            ->assertOk()
-            ->assertSee('₱2,000.00')
-            ->assertSee('₱900.00')
-            ->assertSee('67% claim rate')
-            ->assertSee('₱3,000.00')
-            ->assertSee('1 in process')
-            ->assertSee('Medical Aid A')
-            ->assertDontSee('Pending Aid');
-    }
-
-    public function test_mswdo_updates_include_only_published_active_events_and_announcements(): void
-    {
-        DB::table('admins')->insert([
-            'id' => 1,
-            'username' => 'mswdo',
-            'full_name' => 'MSWDO President',
-            'password' => Hash::make('password'),
-            'role' => 'mswdo_president',
-            'active' => 1,
-        ]);
-        DB::table('events')->insert([
-            ['id' => 1, 'title' => 'Published Event', 'date' => today()->addDay()->toDateString(), 'approval_status' => 'approved', 'archived' => 0],
-            ['id' => 2, 'title' => 'Pending Event', 'date' => today()->addDays(2)->toDateString(), 'approval_status' => 'pending', 'archived' => 0],
-            ['id' => 3, 'title' => 'Archived Event', 'date' => today()->addDays(3)->toDateString(), 'approval_status' => 'approved', 'archived' => 1],
-        ]);
-        DB::table('announcements')->insert([
-            ['id' => 1, 'title' => 'Published Notice', 'date' => '2026-10-01', 'approval_status' => 'approved', 'archived' => 0],
-            ['id' => 2, 'title' => 'Pending Notice', 'date' => '2026-10-02', 'approval_status' => 'pending', 'archived' => 0],
-            ['id' => 3, 'title' => 'Archived Notice', 'date' => '2026-10-03', 'approval_status' => 'approved', 'archived' => 1],
-        ]);
-
-        $this->withSession(['admin_id' => 1, 'role' => 'mswdo_president'])
-            ->get('http://localhost/admin/mswdo/updates')
-            ->assertOk()
-            ->assertSee('Published Event')
-            ->assertSee('Published Notice')
-            ->assertDontSee('Pending Event')
-            ->assertDontSee('Archived Event')
-            ->assertDontSee('Pending Notice')
-            ->assertDontSee('Archived Notice');
-    }
-
-    public function test_encoder_can_send_a_filtered_senior_list_to_the_mswdo_inbox(): void
-    {
-        DB::table('admins')->insert([
-            ['id' => 1, 'username' => 'encoder', 'full_name' => 'Encoder One', 'password' => Hash::make('password'), 'role' => 'encoder', 'active' => 1],
-            ['id' => 2, 'username' => 'mswdo', 'full_name' => 'MSWDO President', 'password' => Hash::make('password'), 'role' => 'mswdo_president', 'active' => 1],
-        ]);
-        DB::table('barangays')->insert(['id' => 1, 'name' => 'Bato']);
-        DB::table('seniors')->insert([
-            ['id' => 1, 'osca_id_no' => 'OSCA-001', 'first_name' => 'Ana', 'last_name' => 'Santos', 'birthdate' => '1940-01-01', 'barangay_id' => 1, 'status' => 'Pending', 'active' => 1, 'is_deceased' => 0, 'created_at' => now(), 'updated_at' => now()],
-            ['id' => 2, 'osca_id_no' => 'OSCA-002', 'first_name' => 'Ben', 'last_name' => 'Reyes', 'birthdate' => '1941-01-01', 'barangay_id' => 1, 'status' => 'Approved', 'active' => 1, 'is_deceased' => 0, 'created_at' => now(), 'updated_at' => now()],
-        ]);
-
-        $response = $this->withSession([
-            'admin_id' => 1,
-            'admin' => 'encoder',
-            'full_name' => 'Encoder One',
-            'role' => 'encoder',
-        ])->post('http://localhost/admin/encoder/reports/senior-list/send', [
-            'status' => 'Pending',
-            'barangay_id' => 1,
-        ]);
-        $response->assertSessionHas('success');
-
-        $report = DB::table('senior_list_reports')->first();
-        $this->assertSame(1, (int) $report->senior_count);
-        $this->assertSame('Encoder One', $report->submitted_by_name);
-        $this->assertSame('Santos, Ana', json_decode($report->senior_snapshot, true)[0]['name']);
-        $this->assertDatabaseHas('notifications', [
-            'recipient_role' => 'mswdo_president',
-            'type' => 'senior_list_report',
-        ]);
-
-        $this->withSession(['admin_id' => 2, 'role' => 'mswdo_president'])
-            ->get('http://localhost/admin/mswdo/reports')
-            ->assertOk()
-            ->assertSee('Encoder One')
-            ->assertSee('Senior List Report');
-
-        $this->withSession(['admin_id' => 2, 'role' => 'mswdo_president'])
-            ->get('http://localhost/admin/mswdo/reports/' . $report->id)
-            ->assertOk()
-            ->assertSee('OSCA-001')
-            ->assertSee('Santos, Ana');
     }
 
     public function test_federation_president_receives_barangay_archive_reports_but_not_head_admin_access(): void
@@ -2341,13 +2192,13 @@ class PresidentRoleWorkflowTest extends TestCase
         $this->assertTrue(Schema::hasColumn('notifications', 'recipient_barangay_id'));
     }
 
-    public function test_lgu_roster_routes_are_role_protected_and_batches_are_owner_scoped(): void
+    public function test_encoder_roster_routes_are_role_protected_and_batches_are_owner_scoped(): void
     {
-        $lguAdminId = DB::table('admins')->insertGetId([
-            'username' => 'lgu-one',
-            'full_name' => 'LGU One',
+        $encoderId = DB::table('admins')->insertGetId([
+            'username' => 'encoder-one',
+            'full_name' => 'Encoder One',
             'password' => Hash::make('password'),
-            'role' => 'lgu_admin',
+            'role' => 'encoder',
             'active' => 1,
         ]);
         $headAdminId = DB::table('admins')->insertGetId([
@@ -2359,7 +2210,7 @@ class PresidentRoleWorkflowTest extends TestCase
         ]);
         $ownedBatchId = DB::table('social_pension_roster_imports')->insertGetId([
             'file_name' => 'owned.xlsx',
-            'created_by' => $lguAdminId,
+            'created_by' => $encoderId,
             'status' => 'preview',
             'row_count' => 1,
             'matched_count' => 0,
@@ -2377,26 +2228,26 @@ class PresidentRoleWorkflowTest extends TestCase
         ]);
 
         $this->withSession([
-            'admin_id' => $lguAdminId,
+            'admin_id' => $encoderId,
             'account_source' => 'admins',
-            'role' => 'lgu_admin',
-        ])->get(route('admin.lgu.rosters'))
+            'role' => 'encoder',
+        ])->get(route('admin.encoder.pension_roster'))
             ->assertOk()
             ->assertSee('owned.xlsx')
             ->assertDontSee('other.xlsx');
 
         $this->withSession([
-            'admin_id' => $lguAdminId,
+            'admin_id' => $encoderId,
             'account_source' => 'admins',
-            'role' => 'lgu_admin',
-        ])->get(route('admin.lgu.rosters', ['import_id' => $otherBatchId]))
+            'role' => 'encoder',
+        ])->get(route('admin.encoder.pension_roster', ['import_id' => $otherBatchId]))
             ->assertNotFound();
 
         $this->withSession([
             'admin_id' => $headAdminId,
             'account_source' => 'admins',
             'role' => 'head_admin',
-        ])->get(route('admin.lgu.rosters', ['import_id' => $ownedBatchId]))
+        ])->get(route('admin.encoder.pension_roster', ['import_id' => $ownedBatchId]))
             ->assertForbidden();
     }
 
@@ -2409,11 +2260,11 @@ class PresidentRoleWorkflowTest extends TestCase
             'role' => 'federation_president',
             'active' => 1,
         ]);
-        $lguAdminId = DB::table('admins')->insertGetId([
-            'username' => 'lgu-one',
-            'full_name' => 'LGU One',
+        $encoderId = DB::table('admins')->insertGetId([
+            'username' => 'encoder-one',
+            'full_name' => 'Encoder One',
             'password' => Hash::make('password'),
-            'role' => 'lgu_admin',
+            'role' => 'encoder',
             'active' => 1,
         ]);
 
@@ -2426,98 +2277,10 @@ class PresidentRoleWorkflowTest extends TestCase
             ->assertSee('Allowance Releases');
 
         $this->withSession([
-            'admin_id' => $lguAdminId,
+            'admin_id' => $encoderId,
             'account_source' => 'admins',
-            'role' => 'lgu_admin',
+            'role' => 'encoder',
         ])->get(route('admin.federation.pension_releases'))
             ->assertForbidden();
-    }
-
-    public function test_lgu_final_pension_report_hides_beneficiaries_and_pdf_until_head_submission(): void
-    {
-        DB::table('barangays')->insert(['id' => 1, 'name' => 'Alcantara']);
-        $lguAdminId = DB::table('admins')->insertGetId([
-        'username' => 'lgu-one',
-        'full_name' => 'LGU One',
-        'password' => Hash::make('password'),
-        'role' => 'lgu_admin',
-        'active' => 1,
-        ]);
-        DB::table('seniors')->insert([
-        [
-            'id' => 1, 'osca_id_no' => 'OSCA-100', 'first_name' => 'Ana', 'last_name' => 'Able',
-            'barangay_id' => 1, 'status' => 'Approved', 'active' => 1, 'is_deceased' => 0,
-        ],
-        [
-            'id' => 2, 'osca_id_no' => 'OSCA-101', 'first_name' => 'Ben', 'last_name' => 'Baker',
-            'barangay_id' => 1, 'status' => 'Approved', 'active' => 1, 'is_deceased' => 0,
-        ],
-        ]);
-        $closedReleaseId = DB::table('allowance_releases')->insertGetId([
-        'release_type' => 'pension',
-        'title' => 'October Pension Release',
-        'approval_status' => 'approved',
-        'archived' => 1,
-        'date_released' => '2026-10-01',
-        'created_at' => now(),
-        'updated_at' => now(),
-        ]);
-        $openReleaseId = DB::table('allowance_releases')->insertGetId([
-        'release_type' => 'pension',
-        'title' => 'November Pension Release',
-        'approval_status' => 'approved',
-        'archived' => 0,
-        'date_released' => '2026-11-01',
-        'created_at' => now(),
-        'updated_at' => now(),
-        ]);
-        DB::table('allowances')->insert([
-        [
-            'allowance_release_id' => $closedReleaseId, 'senior_id' => 1,
-            'status' => 'No Show', 'amount' => 1000, 'created_at' => now(), 'updated_at' => now(),
-        ],
-        [
-            'allowance_release_id' => $closedReleaseId, 'senior_id' => 2,
-            'status' => 'Claimed', 'amount' => 1000, 'created_at' => now(), 'updated_at' => now(),
-        ],
-        [
-            'allowance_release_id' => $openReleaseId, 'senior_id' => 1,
-            'status' => 'Not Yet Claimed', 'amount' => 1000, 'created_at' => now(), 'updated_at' => now(),
-        ],
-        ]);
-
-        $session = [
-        'admin_id' => $lguAdminId,
-        'account_source' => 'admins',
-        'role' => 'lgu_admin',
-        ];
-        $this->withSession($session)
-        ->get(route('admin.lgu.pension_reports'))
-        ->assertOk()
-        ->assertSee('October Pension Release')
-        ->assertDontSee('November Pension Release')
-        ->assertDontSee('Download PDF');
-
-        $this->withSession($session)
-        ->get(route('admin.lgu.pension_reports', ['release_id' => $closedReleaseId]))
-        ->assertOk()
-        ->assertDontSee('Ana')
-        ->assertDontSee('OSCA-100')
-        ->assertSee('Original no-shows: 1')
-        ->assertDontSee('OSCA-101')
-        ->assertSee('final beneficiary-level report and PDF will be available');
-
-        $this->withSession($session)
-        ->get(route('admin.lgu.pension_reports', ['release_id' => $openReleaseId]))
-        ->assertNotFound();
-
-        $this->withSession($session)
-        ->get(route('admin.lgu.pension_reports.pdf', $closedReleaseId))
-        ->assertNotFound();
-
-        $this->assertSame('No Show', DB::table('allowances')
-        ->where('allowance_release_id', $closedReleaseId)
-        ->where('senior_id', 1)
-        ->value('status'));
     }
 }

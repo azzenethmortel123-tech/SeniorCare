@@ -37,16 +37,18 @@ class InjectPageLoader
         }
 
         // Admin pages speak English, senior and public pages Tagalog.
-        $lang = $request->is('admin', 'admin/*', 'barangay', 'barangay/*', 'staff', 'staff/*') ? 'en' : 'tl';
+        $lang = $request->is('admin', 'admin/*', 'barangay', 'barangay/*') ? 'en' : 'tl';
         // Same-origin paths, so the page also works behind tunnels and other host names.
         $path = fn (string $file) => (string) parse_url(asset($file), PHP_URL_PATH);
         $script = '<script src="'.e($path('assets/js/osca-loader.js')).'?v=1" data-logo="'
             .e($path('assets/img/osca-logo.png').'?'.parse_url(osca_logo(), PHP_URL_QUERY)).'" data-lang="'.$lang.'" defer></script>';
         // Admin pages: search suggestions while typing.
-        if ($request->is('admin', 'admin/*', 'barangay', 'barangay/*', 'staff', 'staff/*', 'head_admin', 'head_admin/*', 'encoder/*')
+        if ($request->is('admin', 'admin/*', 'barangay', 'barangay/*', 'head_admin', 'head_admin/*', 'encoder/*')
             && session()->has('role') && ! $request->is('admin/login')) {
             $script .= '<script src="'.e($path('assets/js/osca-search-suggest.js')).'?v=1" data-endpoint="'
                 .e((string) parse_url(route('admin.search.seniors'), PHP_URL_PATH)).'" defer></script>';
+            // Filter forms refresh only their results while typing (no page reload, no blinking).
+            $script .= '<script src="'.e($path('assets/js/osca-live-filter.js')).'?v=1" defer></script>';
             // The small profile box under the avatar at the upper right.
             $profile = \App\Services\AdminProfileCard::current();
             if ($profile) {

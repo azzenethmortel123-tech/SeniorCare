@@ -666,13 +666,7 @@ class FederationPresidentController extends Controller
         });
 
         $purposes = self::BROADCAST_PURPOSES;
-        // Announcements from the MSWDO waiting to be forwarded; "Forward" fills the form with one of them.
-        $fromMswdo = Schema::hasTable('mswdo_announcements')
-            ? DB::table('mswdo_announcements')->whereNull('forwarded_at')->orderBy('created_at')->get()
-            : collect();
-        $prefill = $fromMswdo->firstWhere('id', (int) request('from_mswdo'));
-
-        return view('admin.federation.broadcasts', compact('broadcasts', 'barangays', 'barangayCount', 'purposes', 'fromMswdo', 'prefill'));
+        return view('admin.federation.broadcasts', compact('broadcasts', 'barangays', 'barangayCount', 'purposes'));
     }
 
     /** Federation's own reports: the coordination work it is responsible for, per period and per Barangay. */
@@ -883,7 +877,6 @@ class FederationPresidentController extends Controller
             'recipient_scope' => 'required|in:all,selected',
             'barangay_ids' => 'required_if:recipient_scope,selected|array',
             'barangay_ids.*' => 'integer|exists:barangays,id',
-            'mswdo_announcement_id' => 'nullable|integer',
         ], [
             'event_date.required' => 'This type of broadcast needs a date.',
             'event_date.after_or_equal' => 'The date cannot be in the past.',
@@ -940,23 +933,6 @@ class FederationPresidentController extends Controller
             DB::table('federation_broadcasts')
                 ->where('id', $broadcastId)
                 ->update(['recipient_count' => $barangayIds->count()]);
-
-            // Forwarding an MSWDO announcement: it is now with the barangays.
-            if (!empty($validated['mswdo_announcement_id']) && Schema::hasTable('mswdo_announcements')) {
-                $forwarded = DB::table('mswdo_announcements')
-                    ->where('id', $validated['mswdo_announcement_id'])
-                    ->whereNull('forwarded_at')
-                    ->update(['broadcast_id' => $broadcastId, 'forwarded_at' => now(), 'updated_at' => now()]);
-                if ($forwarded) {
-                    Notification::notifyAdminsForRole(
-                        'mswdo_president',
-                        'mswdo_announcement',
-                        'Forwarded to the barangays: ' . $validated['title'],
-                        'OSCA sent your announcement to ' . $barangayIds->count() . ' barangay(s).',
-                        route('admin.mswdo.announcements')
-                    );
-                }
-            }
         });
 
         return redirect()

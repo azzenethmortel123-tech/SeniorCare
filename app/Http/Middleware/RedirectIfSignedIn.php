@@ -12,17 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class RedirectIfSignedIn
 {
-    public const ADMIN_HOME = [
-        'head_admin' => 'admin.head.dashboard',
-        'federation_president' => 'admin.federation.dashboard',
-        'encoder' => 'admin.encoder.dashboard',
-        'staff' => 'staff.dashboard',
-        'system_admin' => 'admin.system.dashboard',
-        'mswdo_president' => 'admin.mswdo.reports',
-        'lgu_admin' => 'admin.lgu.rosters',
-        'treasurer' => 'admin.treasurer.index',
-        'barangay_admin' => 'barangay.dashboard',
-    ];
+    public const ADMIN_HOME = \App\Services\AdminRoles::HOME;
 
     public function handle(Request $request, Closure $next): Response
     {
