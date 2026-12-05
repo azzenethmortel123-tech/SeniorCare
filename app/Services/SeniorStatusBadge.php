@@ -21,11 +21,14 @@ class SeniorStatusBadge
         'Endorsed' => ['tone-teal', 'bi-send-check'],
         'Processing' => ['tone-teal', 'bi-arrow-repeat'],
         'In progress' => ['tone-teal', 'bi-arrow-repeat'],
+        'Requirements Completed' => ['tone-teal', 'bi-clipboard-check'],
+        'Requirements Partial' => ['tone-gold', 'bi-clipboard-minus'],
         // ready or done
         'Approved' => ['tone-green', 'bi-check2'],
         'Available' => ['tone-green', 'bi-check2'],
         'Scheduled' => ['tone-green', 'bi-calendar-check'],
         'Ready for Pickup' => ['tone-green', 'bi-bag-check'],
+        'Ready for Claim' => ['tone-green', 'bi-bag-check'],
         'Claimed' => ['tone-green', 'bi-check2-circle'],
         'Collected' => ['tone-green', 'bi-check2-circle'],
         // stopped

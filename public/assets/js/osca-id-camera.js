@@ -212,8 +212,7 @@
             input.form.addEventListener('osca:idcheck', (event) => {
                 if (!input.files || !input.files.length) return;
                 const { ocr, ok } = event.detail;
-                if (ocr === 'matched' || ocr === 'partial') say('Pumasa ang ID check.', 'ok');
-                else if (ok) say('Hindi pa malinaw ang ID, pero puwede nang magpatuloy. Susuriin ito ng OSCA staff.', 'error');
+                if (ok) say('Pumasa ang ID check: tugma ang pangalan at birthday.', 'ok');
                 else say('Hindi pumasa ang ID. Tingnan ang dahilan sa ibaba at kunan ulit.', 'error');
             });
         }

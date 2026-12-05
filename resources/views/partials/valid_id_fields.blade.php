@@ -38,6 +38,9 @@
     <label for="valid_id_document">{{ __('Valid ID (front)') }} <span class="required-mark">*</span></label>
     <input type="file" name="valid_id_document" id="valid_id_document" class="{{ $control }}" accept="{{ $accept }}" @if($camera) data-id-camera="front" @endif required data-valid-id-front>
     <small class="{{ $hint }} d-block mt-1">{{ $camera ? __('Take a picture of the ID with the camera. It is checked right away.') : __('JPG, PNG, or PDF. Max 3 MB.') }}</small>
+    @if($camera)
+        <small class="{{ $hint }} d-block mt-1"><i class="bi bi-shield-check me-1"></i>{{ __('The picture must be the ID you chose (e.g. a National ID if you chose National ID), and the name and birthday on it must match the form. For a PSA or other certificate, only the name and birthday are checked.') }}</small>
+    @endif
     @error('valid_id_document')<div class="field-error rc-error text-danger small">{{ $message }}</div>@enderror
 </div>
 <div class="{{ $field }}" data-valid-id-back-wrap hidden>
@@ -71,5 +74,5 @@
 </div>
 @include('partials.valid_id_sides_script')
 @if($camera)
-    @once<script src="/assets/js/osca-id-camera.js?v=1" defer></script>@endonce
+    @once<script src="/assets/js/osca-id-camera.js?v=2" defer></script>@endonce
 @endif

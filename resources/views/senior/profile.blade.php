@@ -33,7 +33,7 @@
         <div class="flex-grow-1">
             <h2>{{ $full_name }}</h2>
             <div class="sc-profile-meta">
-                @include('senior.partials.status_badge', ['status' => $senior->status ?? 'Pending'])
+                @include('senior.partials.status_badge', ['status' => $senior->status ?? 'Pending', 'label' => null])
                 <span><i class="bi bi-geo-alt"></i> {{ __('Barangay') }} {{ $barangay_name }}</span>
                 <span><i class="bi bi-person-vcard"></i> {{ __('OSCA ID No.') }} {{ ($senior->osca_id_no ?? null) ?: __('None yet') }}</span>
             </div>
@@ -236,7 +236,7 @@
     </dialog>
 
     @include('partials.message_popup')
-    <script src="/assets/js/osca-identity-check.js?v=20261205"></script>
+    <script src="/assets/js/osca-identity-check.js?v=20261206"></script>
     <script src="/assets/js/osca-document-check.js"></script>
     <script>
     (function () {

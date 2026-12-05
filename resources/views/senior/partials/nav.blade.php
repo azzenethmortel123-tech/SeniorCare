@@ -5,8 +5,7 @@
     $limited = (bool) session('senior_limited_access');
     $navItems = $limited ? [] : [
         ['senior.dashboard', 'senior.dashboard', 'bi-house-door-fill', 'Home'],
-        ['senior.services', 'senior.services', 'bi-gift-fill', 'Apply for a Service'],
-        ['senior.my_applications', ['senior.my_applications', 'senior.status_history'], 'bi-list-check', 'My Applications'],
+        ['senior.services', ['senior.services', 'senior.my_applications', 'senior.status_history'], 'bi-gift-fill', 'Services'],
         ['senior.announcements', 'senior.announcements', 'bi-megaphone-fill', 'Announcements'],
     ];
     $healthItems = array_values(array_filter([
@@ -64,8 +63,8 @@
         <a href="{{ route('senior.health_profile') }}" class="{{ $isActive('senior.health_profile*') ? 'active' : '' }}" style="grid-column: span 4;"><i class="bi bi-clipboard2-pulse-fill"></i>{{ __('Health Profile') }}</a>
     @else
         <a href="{{ route('senior.dashboard') }}" class="{{ $isActive('senior.dashboard') ? 'active' : '' }}"><i class="bi bi-house-door-fill"></i>{{ __('Home') }}</a>
-        <a href="{{ route('senior.services') }}" class="{{ $isActive('senior.services') ? 'active' : '' }}"><i class="bi bi-gift-fill"></i>{{ __('Services') }}</a>
-        <a href="{{ route('senior.my_applications') }}" class="{{ $isActive(['senior.my_applications', 'senior.status_history']) ? 'active' : '' }}"><i class="bi bi-list-check"></i>{{ __('Applications') }}</a>
+        <a href="{{ route('senior.services') }}" class="{{ $isActive(['senior.services', 'senior.my_applications', 'senior.status_history']) ? 'active' : '' }}"><i class="bi bi-gift-fill"></i>{{ __('Services') }}</a>
+        <a href="{{ route('senior.announcements') }}" class="{{ $isActive('senior.announcements') ? 'active' : '' }}"><i class="bi bi-megaphone-fill"></i>{{ __('News') }}</a>
         <a href="{{ route('senior.profile') }}" class="{{ $isActive('senior.profile*') ? 'active' : '' }}"><i class="bi bi-person-fill"></i>{{ __('Profile') }}</a>
     @endif
     <button type="button" data-sc-menu aria-controls="seniorSidebar" aria-expanded="false"><i class="bi bi-grid-fill"></i>{{ __('More') }}</button>

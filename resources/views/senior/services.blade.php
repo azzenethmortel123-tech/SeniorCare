@@ -1,8 +1,8 @@
 @extends('layouts.senior')
 
 @section('title', __('Services'))
-@section('page_title', __('Services and Benefits'))
-@section('page_subtitle', __('Check the requirements before you apply'))
+@section('page_title', __('Services'))
+@section('page_subtitle', __('Apply for a service and follow your applications'))
 
 @section('content')
     <style>
@@ -64,7 +64,7 @@
 
     <div class="sc-toolbar">
         <p class="text-muted mb-0"><i class="bi bi-info-circle me-1"></i>{{ __('Choose a category, then tap a service to see its details and requirements.') }}</p>
-        <a href="{{ route('senior.my_applications') }}" class="sc-btn outline small"><i class="bi bi-list-check"></i> {{ __('My Applications') }} ({{ $applicationStats['total'] }})</a>
+        <a href="#my-applications" class="sc-btn outline small"><i class="bi bi-list-check"></i> {{ __('My Applications') }} ({{ $applicationStats['total'] }})</a>
     </div>
 
     @php
@@ -145,7 +145,7 @@
                                                 <tr>
                                                     <td><strong>{{ $tier['age'] }}</strong></td>
                                                     <td>{{ $tier['amount'] }}</td>
-                                                    <td>@include('senior.partials.status_badge', ['status' => $tier['state']])</td>
+                                                    <td>@include('senior.partials.status_badge', ['status' => $tier['state'], 'label' => null])</td>
                                                 </tr>
                                             @endforeach
                                         </tbody>
@@ -170,7 +170,7 @@
                                                 @if(!empty($service['description']))<small>{{ \Illuminate\Support\Str::limit($service['description'], 90) }}</small>@endif
                                             </span>
                                             @if(!empty($service['form_name']))<span class="sc-svc-form" title="{{ __('Has a form to download') }}"><i class="bi bi-file-earmark-arrow-down"></i></span>@endif
-                                            @unless($eligible)@include('senior.partials.status_badge', ['status' => 'Not Eligible'])@endunless
+                                            @unless($eligible)@include('senior.partials.status_badge', ['status' => 'Not Eligible', 'label' => null])@endunless
                                             <i class="bi bi-chevron-right" aria-hidden="true"></i>
                                         </button>
                                     </li>
@@ -225,7 +225,7 @@
                         <div class="sc-notice mb-2" role="note"><i class="bi bi-building" aria-hidden="true"></i><div>{{ __('Bring the original to the office:') }} <strong>{{ implode(', ', $originals) }}</strong></div></div>
                     @endif
                     @unless($eligible)<p class="sc-help text-danger mb-2">{{ $service['ineligible_reason'] ?? __('Not Eligible') }}</p>@endunless
-                    <p class="sc-help mb-0">{{ __('After you apply, bring the documents above to the office. You can follow the status in My Applications.') }}</p>
+                    <p class="sc-help mb-0">{{ __('After you apply, bring the documents above to the office. You can follow the status under My Applications on this page.') }}</p>
                 </div>
                 <div class="sc-dialog-foot">
                     <button type="button" class="sc-btn outline small" data-sc-dismiss>{{ __('Close') }}</button>
@@ -258,10 +258,23 @@
         @endif
     @endforeach
 
+    {{-- My Applications: each application with its steps and requirements. --}}
+    <section id="my-applications" class="sc-my-apps" aria-labelledby="myApplicationsTitle">
+        <div class="sc-section-title">
+            <h2 id="myApplicationsTitle"><i class="bi bi-list-check"></i> {{ __('My Applications') }}</h2>
+            <span class="text-muted small">{{ $applicationStats['active'] }} {{ __('in progress') }} · {{ $applicationStats['claimed'] }} {{ __('claimed') }}</span>
+        </div>
+        @forelse($applications as $app)
+            @include('senior.partials.application_card', ['app' => $app])
+        @empty
+            @include('senior.partials.empty', ['icon' => 'bi-inbox', 'title' => __('You have no applications yet'), 'text' => __('Choose a category above, then a service, and send your application.')])
+        @endforelse
+    </section>
+
     @include('senior.partials.service_history', ['applicationHistory' => $applicationHistory, 'historyTitle' => __('Application history')])
 
     @include('partials.message_popup')
-    <script src="/assets/js/osca-identity-check.js?v=20261205"></script>
+    <script src="/assets/js/osca-identity-check.js?v=20261206"></script>
     <script src="/assets/js/osca-document-check.js"></script>
     @if($errors->any() && old('service_slug'))
         <script>document.getElementById({{ \Illuminate\Support\Js::from('serviceApply-' . old('service_slug')) }})?.showModal();</script>

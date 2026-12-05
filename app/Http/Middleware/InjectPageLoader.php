@@ -61,8 +61,8 @@ class InjectPageLoader
             }
             // Every admin page has the notification bell: a page without one gets it, and the profile
             // script puts it next to the avatar at the upper right (it floats there when there is no avatar).
-            // Not inside a side-panel preview (?preview=1): the page around it already has its own bell.
-            if (! str_contains($content, 'data-osca-bell') && ! $request->boolean('preview') && ! $request->is('admin/notifications*') && view()->exists('partials.admin_notification_bell')) {
+            // Not inside a side-panel preview (?preview=1) or the Messages pop-up (?embed=1): the page around it has its own bell.
+            if (! str_contains($content, 'data-osca-bell') && ! $request->boolean('preview') && ! $request->boolean('embed') && ! $request->is('admin/notifications*') && view()->exists('partials.admin_notification_bell')) {
                 $bell = rescue(fn () => view('partials.admin_notification_bell')->render(), '', false);
                 if ($bell !== '') {
                     $script = '<div class="osca-bell-float" data-bell-float>'.$bell.'</div>'

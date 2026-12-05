@@ -2,18 +2,32 @@
 
 The flowcharts follow the format of `FINAL FLOW_SENIORCARE.drawio`: black and white, process boxes, decisions, input/display shapes, lettered off-page connectors, and X end points. They cover the final roles only.
 
-| File | Page | Connector |
-|---|---|---|
-| `00-main-flow.drawio` | Main flow: landing page, chatbot, login, registration | start |
-| `A-senior.drawio` | Senior portal | A |
-| `B-head-admin.drawio` | OSCA Head | B |
-| `C-barangay-admin.drawio` | Barangay Admin | C |
-| `D-encoder.drawio` | Encoder | D |
-| `E-federation-president.drawio` | Federation President | E |
-| `F-system-admin.drawio` | System Admin | F |
-| `ALL-PAGES.drawio` | Every page above in one file | |
+**Every sheet fits one Letter page (8.5 x 11 in, portrait), and every menu group has its own sheet.** The sheets (pages/tabs in draw.io) are joined by off-page connectors:
 
-Connector **N** is the SeniorCare Assistant (chatbot) flow, shown on the senior page.
+- A letter (A, B, C, ...) starts a user's flow from the Main Flow.
+- A numbered connector (B1, B2, ...) leads from the dashboard to one menu group. The group is on the sheet whose title shows its name, for example "Head Admin - Sheet 2 (Senior Records)".
+
+| File | Sheets | Connector |
+|---|---|---|
+| `00-main-flow.drawio` | 2: start and login, registration (R) | start |
+| `A-senior.drawio` | 5: login and menu, then A1 Main (Home, Services, Announcements), A2 My Health, A3 My Account, A4 Other (Notifications, Assistant) | A |
+| `B-head-admin.drawio` | 5: login and menu, then B1 to B4 | B |
+| `C-barangay-admin.drawio` | 5: login and menu, then C1 to C4 | C |
+| `D-encoder.drawio` | 8: login and menu, then D1 to D7 | D |
+| `E-federation-president.drawio` | 4: login and menu, then E1 to E3 | E |
+| `F-system-admin.drawio` | 4: login and menu, then F1 to F3 | F |
+| `ALL-PAGES.drawio` | All 33 sheets above in one file | |
+
+The senior **Services** item shows the whole service flow on one sheet: apply (requirements checked against the senior's documents), then the statuses the senior sees: **Pending, Requirements Completed / Partial, Ready for Claim, Claimed**. The registration sheet shows the strict ID check: the ID must be the chosen ID type, and the name and birthday must both match. After 3 failed tries the senior is told to register in person.
+
+Connector **N** is the SeniorCare Assistant (chatbot) flow, shown on the senior sheets.
+
+## Print or export on Letter paper
+
+1. Open the file in draw.io (see below). Each sheet is a tab at the bottom.
+2. Choose **File > Print** (or **File > Export as > PDF**).
+3. Set the paper size to **Letter**, orientation to **Portrait**, and choose **Fit: 1 page** (or zoom 100%).
+4. To print every sheet, choose **All pages** (for PDF, select **All pages** under "Include").
 
 ## Open in draw.io
 

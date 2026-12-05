@@ -606,5 +606,17 @@
     "My request status": "Status ng aking request",
     "Service requirements": "Requirements ng service",
     "What else can I help you with?": "Ano pa ang maitutulong ko?",
-    "Hello! Pick a topic below. I can show the requirements of a service or the status of your own request.": "Kumusta po! Pumili sa ibaba. Maipapakita ko ang requirements ng isang service o ang status ng iyong request."
+    "Hello! Pick a topic below. I can show the requirements of a service or the status of your own request.": "Kumusta po! Pumili sa ibaba. Maipapakita ko ang requirements ng isang service o ang status ng iyong request.",
+    "The picture must be the ID you chose (e.g. a National ID if you chose National ID), and the name and birthday on it must match the form. For a PSA or other certificate, only the name and birthday are checked.": "Dapat ang mismong napiling ID ang nasa larawan (hal. National ID kung National ID ang pinili), at tugma ang pangalan at birthday nito sa form. Kung PSA o ibang certificate, pangalan at birthday lang ang sinusuri.",
+    "Requirements Completed": "Kumpleto na ang Requirements",
+    "Requirements Partial": "Kulang pa ang Requirements",
+    "Ready for Claim": "Handa nang Kunin",
+    "Handed in": "Naipasa na",
+    "Bring the originals to": "Dalhin ang mga orihinal sa",
+    "Apply for a service and follow your applications": "Mag-apply ng serbisyo at subaybayan ang iyong mga application",
+    "in progress": "ginagawa pa",
+    "claimed": "na-claim",
+    "News": "Balita",
+    "Choose a category above, then a service, and send your application.": "Pumili ng kategorya sa itaas, saka ng serbisyo, at ipadala ang iyong application.",
+    "After you apply, bring the documents above to the office. You can follow the status under My Applications on this page.": "Pagkatapos mag-apply, dalhin ang mga dokumento sa itaas sa opisina. Masusubaybayan ang status sa My Applications sa page na ito."
 }

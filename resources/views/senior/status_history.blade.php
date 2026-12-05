@@ -12,7 +12,7 @@
     <section class="sc-card">
         <div class="sc-card-head">
             <h2><i class="bi bi-flag"></i> {{ __('Current Status') }}</h2>
-            @include('senior.partials.status_badge', ['status' => $status])
+            @include('senior.partials.status_badge', ['status' => $status, 'label' => null])
         </div>
         @if($status === 'Interview' && !empty($senior->interview_at))
             <div class="sc-app-note"><i class="bi bi-calendar-event me-1"></i>{{ __('Interview schedule') }}: <strong>{{ \Carbon\Carbon::parse($senior->interview_at)->format('F d, Y g:i A') }}</strong></div>

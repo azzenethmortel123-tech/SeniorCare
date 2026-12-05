@@ -1,15 +1,16 @@
 # SeniorCare DFD (Data Flow Diagram)
 
-`DFD.drawio` uses Gane-Sarson notation.
+`DFD.drawio` uses Gane-Sarson notation. **Every sheet fits one Letter page (8.5 x 11 in, portrait).**
 
-| Page | Contents |
+| Sheet | Contents |
 |---|---|
-| Level 0 - Context Diagram | The whole system as one process (0), with the 6 external entities and the data they send and receive |
-| Level 1 | The system broken down into processes 1.0 to 8.0, with their data flows and data stores D1 to D11 |
+| DFD 1 Level 0 - Context Diagram | The whole system as one process (0), with the 7 external entities and the data they send (In) and receive (Out) |
+| DFD 2 to 9 Level 1 | One sheet per process (1.0 to 8.0): its external entities on the left, its data stores on the right |
+| DFD 10 Legend | The shapes, and the database tables in each data store D1 to D11 |
 
 ## Shapes
 
-- **Square box (thick border):** an external entity, meaning a user of the system: Senior, OSCA Head, Encoder, Barangay Admin, Federation President, System Admin.
+- **Square box (thick border):** an external entity: a user of the system (Senior, OSCA Head, Encoder, Barangay Admin, Federation President, System Admin) or the **SMS & Email Gateway** (IPROG SMS and the SMTP mail server) that delivers notices to seniors.
 - **Rounded box with a number:** a process.
 - **Open-ended box with a D number:** a data store.
 - **Arrow:** data flowing in the direction of the arrow.
@@ -18,12 +19,12 @@
 
 | No. | Process |
 |---|---|
-| 1.0 | Manage Registration & Senior Records |
-| 2.0 | Manage Services & Applications (includes the chatbot's requirements and status answers) |
+| 1.0 | Manage Registration & Senior Records (with the strict ID check: chosen ID type, name and birthday must match) |
+| 2.0 | Manage Services & Applications (the senior's Services page: Pending, Requirements Completed / Partial, Ready for Claim, Claimed; includes the chatbot's answers) |
 | 3.0 | Manage Pension, Allowances & Incentives |
 | 4.0 | Monitor Health & Referrals |
 | 5.0 | Assess Beneficiary Priority (DSS) |
-| 6.0 | Manage Announcements, Events & Messages |
+| 6.0 | Manage Announcements, Events & Messages (including SMS & email notices with the site link) |
 | 7.0 | Generate Reports |
 | 8.0 | Manage Accounts, Help Desk & System |
 
@@ -41,8 +42,6 @@
 | D8 | Announcements & Events | announcements, events, event_barangays, event_participants, federation_broadcasts (+ recipients) |
 | D9 | Messages & Notifications | conversations, chat_messages, notifications |
 | D10 | Help Desk Tickets | support_tickets, support_ticket_messages |
-| D11 | System Settings & Logs | system_settings, system_activity_logs, activity_summaries, senior_import_logs |
-
-On Level 1, an entity or data store marked with **\*** is drawn again only to avoid crossing lines. It is the same entity or data store.
+| D11 | System Settings & Logs | system_settings (SMTP & SMS setup, message templates, site link, helpful links), system_activity_logs, activity_summaries, senior_import_logs |
 
 To open or export the file, follow the steps in `../flowcharts/README.md`.

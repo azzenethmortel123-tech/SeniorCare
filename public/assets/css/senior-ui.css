@@ -565,3 +565,19 @@ body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-s
 
 /* Cormorant uses old-style figures by default (1 looks like I, 0 like O); use normal numbers everywhere. */
 html { font-variant-numeric: lining-nums; }
+
+/* Services page: My Applications (simple steps + requirements handed in / still needed) */
+.sc-my-apps { margin-top: 22px; }
+.sc-section-title { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+.sc-section-title h2 { margin: 0; font-size: 1.35rem; }
+.sc-section-title h2 i { color: var(--sc-green); margin-right: 6px; }
+.sc-my-apps .sc-app { margin-bottom: 14px; }
+.sc-appreq { margin-top: 12px; padding: 10px 14px; border-radius: 8px; border-left: 4px solid #7fb88a; background: var(--sc-green-tint); font-size: .95rem; }
+.sc-appreq.is-partial { border-left-color: #c9a24a; background: #fbf3df; }
+.sc-appreq-head { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; }
+.sc-appreq.is-complete .sc-appreq-head i { color: var(--sc-green); }
+.sc-appreq.is-partial .sc-appreq-head i { color: #a8822f; }
+.sc-appreq-list { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.sc-appreq-list > span:first-child { color: var(--sc-muted); font-size: .88rem; margin-right: 2px; }
+.sc-appreq-item { display: inline-flex; gap: 4px; align-items: center; padding: 3px 10px; border: 1px solid #e0d6bd; border-radius: 999px; background: #fff; font-size: .86rem; }
+.sc-appreq-item.done { border-color: #b9d9bf; color: var(--sc-green); }

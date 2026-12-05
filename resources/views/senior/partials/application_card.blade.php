@@ -1,0 +1,79 @@
+{{-- One application on the Services page: simple steps for the senior
+     (Pending → Requirements Completed / Partial → Ready for Claim → Claimed), what was already handed in,
+     and what is still missing. Needs $app (from SeniorPortalController::seniorApplications). --}}
+@php
+    $p = $app->progress;
+    $needsDocument = filled($app->document_request ?? null) && empty($app->document_request_fulfilled_at ?? null) && !in_array($app->step_status, ['Claimed', 'Rejected'], true);
+@endphp
+<article class="sc-card sc-app" id="application-{{ $app->id }}">
+    <div class="sc-app-head">
+        <div>
+            <h3>{{ $app->service_name }}</h3>
+            <small>{{ __('Applied on') }} {{ \Carbon\Carbon::parse($app->applied_at ?? $app->created_at)->format('M d, Y') }}</small>
+        </div>
+        @include('senior.partials.status_badge', ['status' => $p['label'], 'label' => null])
+    </div>
+
+    @if($needsDocument)
+        <div class="sc-notice mt-3 mb-0">
+            <i class="bi bi-file-earmark-arrow-up-fill" aria-hidden="true"></i>
+            <div class="flex-grow-1">
+                <strong class="d-block">{{ __('Federation needs another document') }}</strong>
+                <p class="mb-2">{{ $app->document_request }}</p>
+                <form method="POST" action="{{ route('senior.applications.upload_document', $app->id) }}" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-center sc-inline">
+                    @csrf
+                    <label class="visually-hidden" for="docUpload{{ $app->id }}">{{ __('Choose file') }}</label>
+                    <input type="file" id="docUpload{{ $app->id }}" name="documents[]" class="form-control" accept=".pdf,.jpg,.jpeg,.png" multiple required style="max-width: 340px;">
+                    <button type="submit" class="sc-btn small"><i class="bi bi-upload"></i> {{ __('Send document') }}</button>
+                </form>
+                <div class="sc-help">{{ __('PDF, JPG or PNG, up to 5 MB each. You can take a clear photo with your phone.') }}</div>
+            </div>
+        </div>
+    @endif
+
+    @if($p['rejected'])
+        <div class="sc-app-note" style="background: var(--sc-red-soft);"><i class="bi bi-x-circle me-1"></i>{{ __('Reason') }}: <strong>{{ $app->reject_reason ?? __('Not specified') }}</strong></div>
+    @else
+        <ol class="sc-steps" aria-label="{{ __('Progress') }}">
+            @foreach($p['steps'] as $i => $stepName)
+                <li class="{{ $i < $p['index'] ? 'done' : ($i === $p['index'] ? 'current' : '') }}">{{ __($stepName) }}</li>
+            @endforeach
+        </ol>
+
+        @if($p['index'] < 3)
+            {{-- Requirements: shown even while Pending. --}}
+            <div class="sc-appreq {{ $p['missing'] ? 'is-partial' : 'is-complete' }}">
+                <div class="sc-appreq-head">
+                    <i class="bi {{ $p['missing'] ? 'bi-exclamation-circle' : 'bi-check2-circle' }}" aria-hidden="true"></i>
+                    <strong>{{ __($p['requirements']) }}</strong>
+                </div>
+                @if($p['submitted'])
+                    <div class="sc-appreq-list">
+                        <span>{{ __('Handed in') }}:</span>
+                        @foreach($p['submitted'] as $item)<span class="sc-appreq-item done"><i class="bi bi-check-lg" aria-hidden="true"></i>{{ $item }}</span>@endforeach
+                    </div>
+                @endif
+                @if($p['missing'])
+                    <div class="sc-appreq-list">
+                        <span>{{ __('Still needed') }}:</span>
+                        @foreach($p['missing'] as $item)<span class="sc-appreq-item"><i class="bi bi-dash-lg" aria-hidden="true"></i>{{ $item }}</span>@endforeach
+                    </div>
+                @endif
+                @if($p['index'] === 0 && $app->office)
+                    <div class="sc-help mt-1">{{ __('Bring the originals to') }} <strong>{{ $app->office }}</strong>.</div>
+                @endif
+            </div>
+        @endif
+
+        @if($p['index'] === 2 && $app->step_status === 'Scheduled' && $app->payout)
+            <div class="sc-app-note">
+                <i class="bi bi-calendar-check me-1"></i>{{ __('Payout') }}: <strong>{{ \Carbon\Carbon::parse($app->payout->payout_date)->format('M d, Y') }}@if($app->payout->payout_time), {{ $app->payout->payout_time }}@endif</strong> · {{ $app->payout->venue }}.
+                {{ __('Bring your original OSCA ID. A representative brings an authorization letter, their own ID and a recent photo of you holding today\'s date.') }}
+            </div>
+        @elseif($p['index'] === 2)
+            <div class="sc-app-note"><i class="bi bi-bag-check me-1"></i>{{ __('It is ready for pickup at') }} <strong>{{ $app->office }}</strong>. {{ __('Bring your OSCA ID.') }}</div>
+        @elseif($p['index'] === 3)
+            <div class="sc-app-note"><i class="bi bi-check-circle me-1"></i>{{ __('This application is complete. Thank you for claiming it.') }}</div>
+        @endif
+    @endif
+</article>

@@ -18,12 +18,12 @@
         <section class="sc-card" aria-labelledby="appProgressTitle">
             <div class="sc-card-head">
                 <h2 id="appProgressTitle"><i class="bi bi-list-check"></i> {{ __('My Applications') }}</h2>
-                <a href="{{ route('senior.my_applications') }}" class="sc-btn outline small">{{ __('View all') }} <i class="bi bi-arrow-right"></i></a>
+                <a href="{{ route('senior.services') . '#my-applications' }}" class="sc-btn outline small">{{ __('View all') }} <i class="bi bi-arrow-right"></i></a>
             </div>
             @forelse($progress['applications'] as $application)
                 <div class="d-flex justify-content-between align-items-center gap-2 py-2 {{ !$loop->last ? 'border-bottom' : '' }}">
                     <span class="fw-bold">{{ $application->service_name }}</span>
-                    @include('senior.partials.status_badge', ['status' => $application->step_status])
+                    @include('senior.partials.status_badge', ['status' => \App\Services\SeniorApplicationProgress::for($application, [])['label'], 'label' => null])
                 </div>
             @empty
                 @include('senior.partials.empty', ['card' => false, 'icon' => 'bi-inbox', 'title' => __('You have no active applications.'), 'actionUrl' => route('senior.services'), 'actionLabel' => __('Apply for a Service')])

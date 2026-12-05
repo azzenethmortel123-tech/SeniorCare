@@ -80,7 +80,7 @@
                             <strong>{{ $application->service_name }}</strong>
                             <span>{{ __('Ipinasa noong') }} {{ \Carbon\Carbon::parse($application->applied_at ?? $application->created_at)->format('M d, Y') }}</span>
                         </div>
-                        @include('senior.partials.status_badge', ['status' => $application->step_status])
+                        @include('senior.partials.status_badge', ['status' => \App\Services\SeniorApplicationProgress::for($application, [])['label'], 'label' => null])
                     </div>
                     <ol class="sh-steps" aria-label="{{ __('Progress') }}">
                         @foreach($stages as $index => $label)

@@ -2,23 +2,25 @@
 
 `ERD.drawio` was made from the system's actual database: 67 tables and 73 relationships. Laravel's own tables (cache, jobs, sessions, migrations) are left out.
 
-| Page | Contents |
+**Every sheet fits one Letter page (8.5 x 11 in, portrait).** A module with many tables uses two sheets, and the `seniors` table (85 columns) is split into part 1 and part 2 side by side.
+
+| Sheet | Contents |
 |---|---|
-| Overview | Every table, grouped into 7 modules. Shows the relationships between tables. |
-| 1 People & Accounts | Seniors, barangays, sitio/zones, admin accounts, OSCA members, account claims, archive requests, OSCA ID handoffs |
-| 2 Health | Health profiles, illnesses, health updates, health referrals |
-| 3 Services | Service catalog (classifications, services, requirements, tiers), service applications, office visits, printable forms |
-| 4 Pension & Allowances | Allowance releases, social pension roster, no-show schedules and follow-ups, incentives and payout batches |
-| 5 Decision Support (DSS) | Beneficiary priorities, selection audits, DSS assessments, policy approvals, ranking runs |
-| 6 Community & Communication | Announcements, events, federation broadcasts, messages, notifications, help desk tickets |
-| 7 System | System settings, activity logs |
+| ERD 1 Overview | Every table, grouped into 7 modules. Lines show the links between modules. |
+| ERD 2-3 People & Accounts (1 and 2 of 2) | Seniors, barangays, sitio/zones, admin accounts, OSCA members, account claims, archive requests, OSCA ID handoffs |
+| ERD 4 Health | Health profiles, illnesses, health updates, health referrals |
+| ERD 5 Services | Service catalog (classifications, services, requirements, tiers), service applications, office visits, printable forms |
+| ERD 6-7 Pension & Allowances (1 and 2 of 2) | Allowance releases, social pension roster, no-show schedules and follow-ups, incentives and payout batches |
+| ERD 8 Decision Support (DSS) | Beneficiary priorities, selection audits, DSS assessments, policy approvals, ranking runs |
+| ERD 9 Community & Communication | Announcements, events, federation broadcasts, messages, notifications, help desk tickets |
+| ERD 10 System | System settings (SMTP & SMS setup, message templates, site link, helpful links), activity logs |
 
 ## How to read it
 
 - **PK** is the primary key, **FK** is a foreign key, **UQ** means the value is unique, and **NN** means the value is required (not null).
 - Lines use crow's foot notation. The "many" end touches the table that holds the foreign key. A circle on the "one" end means the link is optional (the column can be empty).
 - A **solid line** is a foreign key in the database. A **dashed line** is a link the system code relies on without a database constraint.
-- **Dashed tables** on a module page belong to another module. See that module's page for their columns.
+- A column with **&rarr; table** (for example `senior_id &rarr; seniors`) links to a table on another sheet, or one too far away on the same sheet to draw a line without crossing other tables.
 - Columns ending in `_by` (created_by, reviewed_by, and so on) store the `admins.id` of the person who did the action. They are not drawn as lines, so the diagram stays readable.
 
 To open or export the file, follow the steps in `../flowcharts/README.md`.

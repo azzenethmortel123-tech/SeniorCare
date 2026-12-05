@@ -54,4 +54,23 @@ class SeniorIdentityVerificationTest extends TestCase
         $this->assertFalse(SeniorIdentityVerification::needsReview('matched', 'matched'));
         $this->assertFalse(SeniorIdentityVerification::needsReview('not_checked', 'not_checked'));
     }
+
+    public function test_the_id_passes_only_when_both_the_name_and_the_birthday_match(): void
+    {
+        $passes = function (array $input): bool {
+            try {
+                SeniorIdentityVerification::assertIdChecked(Request::create('/', 'POST', $input));
+
+                return true;
+            } catch (\Illuminate\Validation\ValidationException) {
+                return false;
+            }
+        };
+
+        $this->assertTrue($passes(['id_ocr_status' => 'matched', 'id_ocr_name_match' => '1', 'id_ocr_birthdate_match' => '1']));
+        $this->assertFalse($passes(['id_ocr_status' => 'matched', 'id_ocr_name_match' => '1', 'id_ocr_birthdate_match' => '0']));
+        $this->assertFalse($passes(['id_ocr_status' => 'partial', 'id_ocr_name_match' => '1', 'id_ocr_birthdate_match' => '0', 'id_check_attempts' => '9']));
+        $this->assertFalse($passes(['id_ocr_status' => 'wrong_type', 'id_ocr_name_match' => '1', 'id_ocr_birthdate_match' => '1', 'id_check_attempts' => '9']));
+        $this->assertFalse($passes(['id_ocr_status' => 'unreadable', 'id_check_attempts' => '9']));
+    }
 }

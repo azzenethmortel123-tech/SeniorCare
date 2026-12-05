@@ -103,8 +103,10 @@ body { --admin-chat-green: #225026; --admin-chat-green-dark: #183c1c; }
         bottom: 72px;
         width: calc(100vw - 16px);
         max-width: none;
-        height: min(580px, calc(100dvh - 88px));
-        max-height: calc(100dvh - 88px);
+        /* Phones: the panel fills the screen above the chat button, so no page shows through around it. */
+        top: 8px;
+        height: auto;
+        max-height: none;
         border-radius: 8px;
     }
 }

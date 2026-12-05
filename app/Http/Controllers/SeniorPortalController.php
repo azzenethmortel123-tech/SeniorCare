@@ -901,8 +901,11 @@ public function seniorChatReply(Request $request, $id)
         // Read once; each Apply form checks its requirements against it.
         $documentItems = \App\Services\RequirementDocuments::libraryItems((int) $senior_id);
 
+        // My Applications are on this page too.
+        $applications = $this->seniorApplications((int) $senior_id, $catalog);
+
         return view('senior.services', compact(
-            'catalog', 'message', 'message_type', 'serviceApplications', 'applicationHistory', 'applicationStats', 'incentiveLadder', 'documentLibrary', 'documentItems', 'senior'
+            'catalog', 'message', 'message_type', 'serviceApplications', 'applicationHistory', 'applicationStats', 'incentiveLadder', 'documentLibrary', 'documentItems', 'senior', 'applications'
         ));
     }
 
@@ -927,15 +930,17 @@ public function seniorChatReply(Request $request, $id)
         }
     }
 
-    // My Applications — status tracker for the seniors' own service applications
+    /** My Applications is now part of Services: one page to apply and to follow each application. */
     public function myApplications()
     {
-        $senior_id = session('senior_id');
-        if (!$senior_id) return redirect()->route('senior.login.form');
+        if (!session('senior_id')) return redirect()->route('senior.login.form');
 
-        $senior = DB::table('seniors')->where('id', $senior_id)->first();
-        $catalog = $this->seniorServiceCatalog($senior);
+        return redirect()->to(route('senior.services') . '#my-applications');
+    }
 
+    /** The senior's applications with their requirements, office and payout schedule, newest first. */
+    private function seniorApplications(int $senior_id, array $catalog)
+    {
         $applications = DB::table('service_applications')
             ->where('senior_id', $senior_id)
             ->orderByDesc('applied_at')
@@ -954,28 +959,18 @@ public function seniorChatReply(Request $request, $id)
                 $app->office = $match['office'] ?? null;
                 $app->service_title = $match['title'] ?? ($app->service_name ?? 'Service');
                 $app->service_slug = $serviceSlug;
+                $app->progress = \App\Services\SeniorApplicationProgress::for($app, $app->requirements);
                 return $app;
             });
 
         // The payout date and place of scheduled incentives.
         $batchIds = $applications->pluck('payout_batch_id')->filter()->unique();
-        $batches = $batchIds->isEmpty() ? collect() : DB::table('incentive_payout_batches')->whereIn('id', $batchIds)->get()->keyBy('id');
+        $batches = $batchIds->isEmpty() || !\Illuminate\Support\Facades\Schema::hasTable('incentive_payout_batches') ? collect() : DB::table('incentive_payout_batches')->whereIn('id', $batchIds)->get()->keyBy('id');
         $applications->each(function ($app) use ($batches) {
             $app->payout = $batches[$app->payout_batch_id ?? 0] ?? null;
         });
 
-        $applicationHistory = DB::table('service_application_status_logs')
-            ->join('service_applications', 'service_application_status_logs.application_id', '=', 'service_applications.id')
-            ->where('service_applications.senior_id', $senior_id)
-            ->select(
-                'service_application_status_logs.*',
-                'service_applications.service_name',
-                'service_applications.applied_at'
-            )
-            ->orderByDesc('service_application_status_logs.created_at')
-            ->get();
-
-        return view('senior.my_applications', compact('applications', 'applicationHistory'));
+        return $applications;
     }
 
     // Quarterly Health Update

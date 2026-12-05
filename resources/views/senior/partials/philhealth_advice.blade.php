@@ -10,7 +10,7 @@
             <h2>{{ __('PhilHealth') }}</h2>
             @if($phApplication)
                 <p>Naka-apply ka na ng PhilHealth (<strong>{{ $phApplication->status }}</strong>). Hinihintay pa ang kumpirmasyon ng OSCA. Kapag maayos na, ia-update ng Barangay ang iyong record.</p>
-                <a href="{{ route('senior.my_applications') }}" class="sc-btn outline small"><i class="bi bi-list-check"></i> {{ __('My Applications') }}</a>
+                <a href="{{ route('senior.services') . '#my-applications' }}" class="sc-btn outline small"><i class="bi bi-list-check"></i> {{ __('My Applications') }}</a>
             @else
                 <p>Wala ka pang PhilHealth. Inirerekomenda ng OSCA na mag-apply ka para may tulong ka sa gastos sa ospital, check-up at gamot.</p>
                 @if($phService)

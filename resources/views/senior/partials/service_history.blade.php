@@ -28,7 +28,7 @@
                         @endphp
                         <tr>
                             <td data-label="{{ __('Service') }}"><strong>{{ $latest->service_name }}</strong><small class="d-block text-muted">{{ $logs->count() }} {{ __('updates') }}</small></td>
-                            <td data-label="{{ __('Latest status') }}">@include('senior.partials.status_badge', ['status' => $latest->to_step_status])</td>
+                            <td data-label="{{ __('Latest status') }}">@include('senior.partials.status_badge', ['status' => $latest->to_step_status, 'label' => null])</td>
                             <td data-label="{{ __('Last update') }}">{{ \Carbon\Carbon::parse($latest->created_at)->format('M d, Y') }}</td>
                             <td class="text-end"><button type="button" class="sc-btn outline small" data-sc-open="historyDialog-{{ $applicationId }}"><i class="bi bi-eye"></i> {{ __('View') }}</button></td>
                         </tr>

@@ -16,7 +16,7 @@ class SeniorIdentityVerification
 
     public const OCR_STATUSES = ['matched', 'partial', 'mismatch', 'unreadable', 'underage', 'wrong_type', 'not_checked'];
 
-    /** Tries a senior gets before an ID that did not pass is sent on for OSCA staff to check. */
+    /** After this many tries that did not pass, the senior is told to register in person. */
     public const MAX_ID_TRIES = 3;
 
     /** live: passed the camera aliveness check; uploaded: a picked file, no aliveness check. matched/mismatch are from older records. */
@@ -59,21 +59,23 @@ class SeniorIdentityVerification
     }
 
     /**
-     * A senior registering on their own must photograph the valid ID and let it be checked: it passes
-     * (name or birthday matches, and it is the chosen kind of ID), or three tries were made and OSCA staff
-     * check it. Stops the registration otherwise.
+     * A senior registering on their own must photograph the valid ID and it must pass the check:
+     * BOTH the name and the birthday match the form, and an ID card is the chosen kind of ID
+     * (paper documents like a PSA certificate only need the name and birthday). There is no
+     * "after three tries" way around it; a senior whose ID does not pass registers in person.
      */
     public static function assertIdChecked(Request $request): void
     {
-        $status = (string) $request->input('id_ocr_status');
-        $tries = (int) $request->input('id_check_attempts');
-        if (in_array($status, ['matched', 'partial'], true) || ($tries >= self::MAX_ID_TRIES && $status !== 'underage')) {
+        if ($request->input('id_ocr_status') === 'matched'
+            && $request->boolean('id_ocr_name_match') && $request->boolean('id_ocr_birthdate_match')) {
             return;
         }
         throw \Illuminate\Validation\ValidationException::withMessages([
-            'valid_id_document' => $status === 'wrong_type'
-                ? 'Hindi ito mukhang ang napiling ID. Kunan ang mismong ID card gamit ang camera.'
-                : 'Kunan ng larawan ang iyong valid ID gamit ang camera at hintaying pumasa ang pagsusuri.',
+            'valid_id_document' => match ($request->input('id_ocr_status')) {
+                'wrong_type' => 'Hindi ito ang napiling ID. Kunan ang mismong ID na pinili (hal. National ID kung National ID ang pinili).',
+                'partial', 'mismatch' => 'Dapat tugma ang pangalan at birthday sa valid ID at sa form. Kunan ulit ang ID nang malinaw, o mag-register nang personal sa Barangay o OSCA office.',
+                default => 'Kunan ng larawan ang iyong valid ID gamit ang camera at hintaying pumasa ang pagsusuri.',
+            },
         ]);
     }
 

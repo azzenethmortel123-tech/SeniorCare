@@ -1,8 +1,8 @@
 /**
  * OSCA identity checks (runs in the browser; no images leave the device for these checks).
  *
- *  - Reads the uploaded valid ID with OCR, compares the name and birthday with the form, and reads the
- *    birthday on the ID itself. An ID birthday under 60 stops the registration.
+ *  - Reads the uploaded valid ID with OCR. It passes only when the name AND the birthday match the form,
+ *    and an ID card must be the chosen kind of ID. An ID birthday under 60 stops the registration.
  *  - Aliveness check on the camera selfie: the person turns their head to one side, then the other,
  *    so a printed photo or a picture on a screen does not pass. The selfie is not compared with the ID.
  */
@@ -261,6 +261,18 @@
         'NCMF Certification': ['NCMF', 'MUSLIM'],
     };
 
+    /**
+     * Paper documents (PSA, certificates, clearances): only the name and birthday have to match.
+     * Every other kind is an ID card: the picture must also be that very ID (its own words are read).
+     */
+    const DOCUMENT_TYPES = [
+        'Certificate of Late Registration of Birth (PSA)', 'Birth Certificate ng panganay na anak', 'Marriage Certificate',
+        'Baptismal Certificate', 'NCIP Certification', 'NCMF Certification', "Voter's Certification", 'PhilHealth MDR',
+        'NBI Clearance', 'Police Clearance', 'Joint Affidavit ng 2 disinterested persons', 'School o employment records',
+        'Certificate of Membership (retirement / pension)',
+    ];
+    const isDocument = (idType) => DOCUMENT_TYPES.includes(idType);
+
     /** true: the ID's own words were read; false: none of them; null: no list for this kind of ID. */
     function idTypeMatches(text, idType) {
         const words = ID_KEYWORDS[idType];
@@ -285,11 +297,11 @@
     const STATUS_TEXT = {
         ocr: {
             matched: ['success', 'Tugma ang pangalan at birthday sa valid ID.'],
-            partial: ['warning', 'Bahagyang tugma lang ang valid ID sa form — susuriin ito ng OSCA staff.'],
-            mismatch: ['danger', 'Hindi tugma ang pangalan at birthday sa valid ID — susuriin ito ng OSCA staff.'],
-            unreadable: ['warning', 'Hindi malinaw na mabasa ang valid ID — susuriin ito ng OSCA staff.'],
+            partial: ['danger', 'Isa lang ang tugma sa pangalan at birthday. Dapat tugma ang PAREHONG pangalan at birthday sa ID at sa form.'],
+            mismatch: ['danger', 'Hindi tugma ang pangalan at birthday sa valid ID.'],
+            unreadable: ['warning', 'Hindi malinaw na mabasa ang valid ID.'],
             underage: ['danger', 'Ayon sa birthday sa valid ID, wala pang 60 taong gulang. 60 pataas lang ang puwedeng mag-register. Kung mali ang pagbasa, kunan ulit nang mas malinaw ang ID.'],
-            wrong_type: ['danger', 'Hindi ito mukhang ang napiling ID. Kunan ang mismong ID card (hindi form o ibang papel), nasa loob ng kahon at maliwanag.'],
+            wrong_type: ['danger', 'Hindi ito ang napiling ID. Kung National ID ang pinili, National ID ang dapat kunan; kung UMID, UMID, at iba pa. Kunan ang mismong ID card, buo at maliwanag.'],
             not_checked: ['secondary', 'Wala pang larawan ng valid ID. Kunan ang ID para masuri agad.'],
         },
         face: {
@@ -364,7 +376,8 @@
             state.id = compareIdText(state.idText, personWithType());
             if (state.id.idAge !== null && state.id.idAge < MINIMUM_AGE) {
                 state.ocr = 'underage';
-            } else if (state.id.typeMatch === false) {
+            } else if (!isDocument(personWithType().idType) && state.id.typeMatch !== true) {
+                // An ID card must really be the chosen ID (a National ID for "National ID", and so on).
                 state.ocr = 'wrong_type';
             } else {
                 state.ocr = state.id.nameMatch && state.id.birthdateMatch ? 'matched' : (state.id.nameMatch || state.id.birthdateMatch ? 'partial' : 'mismatch');
@@ -425,19 +438,20 @@
         }
 
         /**
-         * The ID passed: its name or birthday matches and it is the chosen kind of ID. After three tries that
-         * did not pass, the senior may go on and OSCA staff check it (never when the ID shows under 60).
+         * The ID passed only when BOTH the name and the birthday match, and (for an ID card) the picture is the
+         * chosen ID. There is no way around it: after several tries the senior is asked to register in person.
          */
         function idFailMessage() {
             if (state.ocr === 'not_checked' || !state.attempts) return 'Kunan muna ng larawan ang iyong valid ID gamit ang camera.';
-            const tries = MAX_ID_TRIES - state.attempts;
-            return (STATUS_TEXT.ocr[state.ocr] ? STATUS_TEXT.ocr[state.ocr][1] : 'Hindi pa pumasa ang valid ID.')
-                + ` Kunan ulit ang ID nang malinaw (${tries} subok pa bago ipasa sa OSCA staff para suriin).`;
+            const reason = STATUS_TEXT.ocr[state.ocr] ? STATUS_TEXT.ocr[state.ocr][1] : 'Hindi pa pumasa ang valid ID.';
+            if (state.attempts >= MAX_ID_TRIES) {
+                return reason + ' Kung hindi pa rin pumapasa, pumunta sa inyong Barangay o sa OSCA office dala ang orihinal na ID para ma-register nang personal.';
+            }
+            return reason + ' Kunan ulit ang ID nang malinaw, buo at maliwanag.';
         }
 
         function idOk() {
-            if (state.ocr === 'underage') return false;
-            return ['matched', 'partial'].includes(state.ocr) || state.attempts >= MAX_ID_TRIES;
+            return state.ocr === 'matched';
         }
 
         function recheck() {
