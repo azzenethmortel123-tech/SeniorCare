@@ -3,30 +3,24 @@
 namespace App\Http\Controllers;
 
 use App\Services\AllowanceBudgetAllocator;
+use App\Services\PensionReleaseScheduler;
 use App\Services\SocialPensionRosterService;
 use Illuminate\Http\Request;
-use App\Models\Notification;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * The Encoder uploads the social pension roster (the official list of beneficiaries), corrects the rows
- * that do not match an OSCA record, and submits it to the OSCA Head, who sets the payout date.
+ * The OSCA Head uploads the social pension roster (the official list of beneficiaries). The system counts the
+ * seniors right away and matches each row to an OSCA record; the Head fixes the rows that do not match, sets
+ * the amounts (the total must balance) and the payout date. The list then goes straight to the Federation,
+ * sorted per Barangay, and to each Barangay Admin.
  */
 class PensionRosterController extends Controller
 {
-    public function index(Request $request, SocialPensionRosterService $roster)
+    /** The roster lives on the Head's "Roster & Release Setup" page. */
+    public function index(Request $request)
     {
-        $imports = $roster->importsForOwner((int) session('admin_id'));
-        $selectedBatch = null;
-
-        if ($request->filled('import_id')) {
-            $batchId = (int) $request->input('import_id');
-            abort_unless($imports->contains('id', $batchId), 404);
-            $selectedBatch = $roster->previewBatch($batchId);
-        }
-
-        return view('admin.encoder.pension_roster', compact('imports', 'selectedBatch'));
+        return redirect()->route('admin.head.allowances.create', array_filter(['roster_import_id' => $request->input('import_id')]));
     }
 
     public function upload(Request $request, SocialPensionRosterService $roster)
@@ -41,8 +35,12 @@ class PensionRosterController extends Controller
             return back()->withErrors(['roster_file' => $exception->getMessage()]);
         }
 
-        return redirect()->route('admin.encoder.pension_roster', ['import_id' => $batchId])
-            ->with('success', 'The roster was processed. Review and correct the rows before submitting it to OSCA.');
+        $batch = $roster->previewBatch($batchId);
+        $toFix = (int) $batch->row_count - (int) $batch->matched_count;
+
+        return redirect()->route('admin.head.allowances.create', ['roster_import_id' => $batchId])
+            ->with('success', sprintf('Roster uploaded: %d senior(s) on the list, %d matched to OSCA records%s.',
+                $batch->row_count, $batch->matched_count, $toFix > 0 ? ", {$toFix} to fix" : ''));
     }
 
     public function updateEntry(Request $request, int $batchId, int $entryId, SocialPensionRosterService $roster)
@@ -57,28 +55,28 @@ class PensionRosterController extends Controller
 
         abort_unless($roster->editEntry($batchId, $entryId, $validated, (int) session('admin_id')), 404);
 
-        return redirect()->route('admin.encoder.pension_roster', ['import_id' => $batchId])
-            ->with('success', 'The row was updated and re-matched against OSCA records.');
+        return redirect()->route('admin.head.allowances.create', ['roster_import_id' => $batchId])
+            ->with('success', 'The row was updated and matched again against OSCA records.');
     }
 
-    public function submit(Request $request, int $batchId, SocialPensionRosterService $roster, AllowanceBudgetAllocator $allocator)
+    /** Amounts and payout date in one step: the release is created and sent to the Federation and the Barangays. */
+    public function release(Request $request, int $batchId, SocialPensionRosterService $roster, AllowanceBudgetAllocator $allocator)
     {
         $validated = $request->validate([
             'release_title' => 'required|string|max:255',
             'funding_level' => 'required|in:' . implode(',', array_keys(config('portal_content.allowance_funding_levels'))),
             'funding_agency' => 'required_if:funding_level,government_agency|nullable|string|max:150',
+            'social_pension_coverage_months' => 'required|integer|in:1,3,6,12',
+            'social_pension_monthly_amount' => ['required', 'numeric', 'min:' . config('social_pension.minimum_monthly_stipend'), 'max:999999.99'],
             'total_budget' => 'required|numeric|min:0.01|max:9999999999.99',
-            'social_pension_monthly_amount' => [
-                'required',
-                'numeric',
-                'min:' . config('social_pension.minimum_monthly_stipend'),
-                'max:999999.99',
-            ],
-            'social_pension_coverage_months' => 'required|integer|min:1|max:12',
-        ]);
+            'date_released' => 'required|date|after:today',
+        ], ['date_released.after' => 'The payout date must be tomorrow or later.']);
 
         $batch = $roster->previewBatch($batchId);
-        abort_unless($batch && (int) $batch->created_by === (int) session('admin_id'), 404);
+        abort_unless($batch && (int) $batch->created_by === (int) session('admin_id') && in_array($batch->status, ['preview', 'returned'], true), 404);
+        if ((int) $batch->row_count === 0 || (int) $batch->matched_count !== (int) $batch->row_count) {
+            return back()->withErrors(['roster' => 'Fix every row that does not match an OSCA record first.'])->withInput();
+        }
 
         try {
             $allocator->fixedMonthlyStipend(
@@ -87,22 +85,16 @@ class PensionRosterController extends Controller
                 (int) $validated['social_pension_coverage_months'],
                 (int) $batch->matched_count
             );
+            $releaseId = DB::transaction(function () use ($roster, $batchId, $validated) {
+                abort_unless($roster->submitBatch($batchId, (int) session('admin_id'), $validated), 409);
+
+                return app(PensionReleaseScheduler::class)->schedule($batchId, $validated['date_released'], (int) session('admin_id'));
+            });
         } catch (\InvalidArgumentException $exception) {
             return back()->withErrors(['total_budget' => $exception->getMessage()])->withInput();
         }
 
-        abort_unless($roster->submitBatch($batchId, (int) session('admin_id'), $validated), 409);
-
-        Notification::notifyAdminsForRole(
-            'head_admin',
-            'pension_roster_submitted',
-            'Pension roster to review',
-            "The Encoder submitted the roster \"{$validated['release_title']}\" ({$batch->matched_count} matched seniors). Review it, set the payout date, or return it with a note.",
-            route('admin.head.allowances.create', ['roster_import_id' => $batchId])
-        );
-
-        return redirect()->route('admin.encoder.pension_roster', ['import_id' => $batchId])
-            ->with('success', 'The roster was submitted to the OSCA Head for review.');
+        return app(AdminPortalController::class)->afterPensionScheduled($releaseId);
     }
 
     public function downloadTemplate()

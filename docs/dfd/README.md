@@ -21,7 +21,7 @@
 |---|---|
 | 1.0 | Manage Registration & Senior Records (with the strict ID check: chosen ID type, name and birthday must match) |
 | 2.0 | Manage Services & Applications (the senior's Services page: Pending, Requirements Completed / Partial, Ready for Claim, Claimed; includes the chatbot's answers) |
-| 3.0 | Manage Pension, Allowances & Incentives |
+| 3.0 | Manage Pension, Allowances & Incentives (the OSCA Head uploads the roster; the total must balance; lists go straight to the Federation and the Barangays) |
 | 4.0 | Monitor Health & Referrals |
 | 5.0 | Assess Beneficiary Priority (DSS) |
 | 6.0 | Manage Announcements, Events & Messages (including SMS & email notices with the site link) |

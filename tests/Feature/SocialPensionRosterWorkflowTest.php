@@ -181,11 +181,11 @@ class SocialPensionRosterWorkflowTest extends TestCase
         $this->assertSame('matched', $preview->entries->first()->status);
     }
 
-    public function test_roster_template_download_has_importable_headers_and_encoder_role_protection(): void
+    public function test_roster_template_download_has_importable_headers_and_head_role_protection(): void
     {
-        $route = Route::getRoutes()->getByName('admin.encoder.pension_roster.template');
+        $route = Route::getRoutes()->getByName('admin.head.pension_roster.template');
         $this->assertNotNull($route);
-        $this->assertContains('admin.role:encoder', $route->gatherMiddleware());
+        $this->assertContains('admin.role:head_admin', $route->gatherMiddleware());
 
         $response = app(\App\Http\Controllers\PensionRosterController::class)->downloadTemplate();
         $this->assertStringContainsString(
@@ -288,7 +288,7 @@ class SocialPensionRosterWorkflowTest extends TestCase
         $this->assertSame('active', $service->previewBatch($batchId)->status);
     }
 
-    public function test_head_and_encoder_are_told_when_a_roster_is_submitted_or_returned(): void
+    public function test_the_heads_unfinished_roster_is_on_its_to_do_list_and_an_older_encoder_roster_can_be_set_aside(): void
     {
         Schema::dropIfExists('notifications');
         Schema::create('notifications', function (Blueprint $table) {
@@ -316,28 +316,26 @@ class SocialPensionRosterWorkflowTest extends TestCase
             $table->text('description')->nullable();
             $table->timestamp('created_at')->nullable();
         });
-        $batchId = $this->rosterService()->preview($this->upload([
+        // The Head's own upload waits on the Head's to-do list until the payout is sent.
+        $this->rosterService()->preview($this->upload([
             ['OSCA-001', 'Amelia', 'Santos', 'Reyes', '1940-04-20'],
-        ]), 7);
-
-        $this->withSession(['admin_id' => 7, 'role' => 'encoder'])
-            ->post(route('admin.encoder.pension_roster.submit', $batchId), $this->releaseDetails())
-            ->assertRedirect();
-        $this->assertDatabaseHas('notifications', ['recipient_role' => 'head_admin', 'type' => 'pension_roster_submitted']);
+        ]), 8);
         session(['admin_id' => 8, 'role' => 'head_admin']);
         $this->assertSame(1, app(\App\Services\AdminTodoList::class)->forCurrentAdmin()->firstWhere('key', 'head_pension_rosters')['count'] ?? null);
 
+        // An older roster sent by the Encoder can still be set aside; nothing is sent to the Encoder anymore.
+        $encoderBatch = $this->rosterService()->preview($this->upload([
+            ['OSCA-001', 'Amelia', 'Santos', 'Reyes', '1940-04-20'],
+        ]), 7);
+        $this->assertTrue($this->rosterService()->submitBatch($encoderBatch, 7, $this->releaseDetails()));
         $this->withSession(['admin_id' => 8, 'role' => 'head_admin'])
-            ->post(route('admin.head.allowances.pension_roster.return', $batchId), ['review_note' => 'Check the birthdates.'])
+            ->post(route('admin.head.allowances.pension_roster.return', $encoderBatch), ['review_note' => 'Wrong quarter.'])
             ->assertRedirect();
-        $returned = DB::table('notifications')->where('recipient_role', 'encoder')->where('type', 'pension_roster_returned')->first();
-        $this->assertNotNull($returned);
-        $this->assertStringContainsString('Check the birthdates.', $returned->message);
-        session(['admin_id' => 7, 'role' => 'encoder']);
-        $this->assertSame(1, app(\App\Services\AdminTodoList::class)->forCurrentAdmin()->firstWhere('key', 'encoder_returned_rosters')['count'] ?? null);
+        $this->assertSame('returned', DB::table('social_pension_roster_imports')->where('id', $encoderBatch)->value('status'));
+        $this->assertSame(0, DB::table('notifications')->where('recipient_role', 'encoder')->count());
     }
 
-    public function test_only_submitted_batches_from_an_active_encoder_account_can_be_activated_once(): void
+    public function test_only_submitted_batches_from_an_active_head_or_encoder_account_can_be_activated_once(): void
     {
         $service = $this->rosterService();
         $batchId = $service->preview($this->upload([
@@ -346,7 +344,7 @@ class SocialPensionRosterWorkflowTest extends TestCase
         $this->assertFalse($service->activate($batchId));
 
         $this->assertTrue($service->submitBatch($batchId, 7, $this->releaseDetails()));
-        DB::table('admins')->where('id', 7)->update(['role' => 'head_admin']);
+        DB::table('admins')->where('id', 7)->update(['role' => 'system_admin']);
         $this->assertFalse($service->activate($batchId));
         DB::table('admins')->where('id', 7)->update(['role' => 'encoder']);
 

@@ -17,11 +17,6 @@
         <strong>Bulk import</strong>
         <small>Upload many records at once from the template.</small>
     </a>
-    <a href="{{ route('admin.encoder.pension_roster') }}" class="dh-action">
-        <span class="dh-action-icon"><i class="bi bi-cash-coin"></i></span>
-        <strong>Pension roster</strong>
-        <small>Upload and check the social pension list.</small>
-    </a>
 </div>
 
 @include('partials.admin_todo')

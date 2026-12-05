@@ -3080,129 +3080,17 @@ class AdminPortalController extends Controller
         ], ['date_released.after' => 'The payout date must be tomorrow or later.']);
 
         try {
-            $releaseId = DB::transaction(function () use ($id, $validated, $pensionRoster, $allocator) {
-                $batch = DB::table('social_pension_roster_imports')
-                    ->where('id', $id)
-                    ->where('status', 'submitted')
-                    ->lockForUpdate()
-                    ->first();
-                abort_if(!$batch, 404, 'Only a submitted roster can be scheduled.');
-                abort_if(DB::table('allowance_releases')
-                    ->where('social_pension_roster_import_id', $id)
-                    ->exists(), 409, 'This roster already has a pension release.');
-
-                $recipients = DB::table('social_pension_roster_entries')
-                    ->join('seniors', 'seniors.id', '=', 'social_pension_roster_entries.senior_id')
-                    ->where('social_pension_roster_entries.import_id', $id)
-                    ->where('social_pension_roster_entries.status', 'matched')
-                    ->where('seniors.status', 'Approved')
-                    ->where('seniors.active', 1)
-                    ->where('seniors.is_deceased', 0)
-                    ->orderBy('seniors.last_name')
-                    ->orderBy('seniors.first_name')
-                    ->select('seniors.id', 'seniors.first_name', 'seniors.last_name', 'seniors.email')
-                    ->lockForUpdate()
-                    ->get();
-                $entryCount = DB::table('social_pension_roster_entries')
-                    ->where('import_id', $id)
-                    ->where('status', 'matched')
-                    ->count();
-                abort_if(
-                    $entryCount === 0
-                        || $entryCount !== (int) $batch->row_count
-                        || $recipients->count() !== $entryCount
-                        || !$batch->release_title
-                        || !$batch->funding_level
-                        || !$batch->total_budget
-                        || !$batch->social_pension_monthly_amount
-                        || !$batch->social_pension_coverage_months,
-                    409,
-                    'The submitted roster or its release details are incomplete or no longer eligible.'
-                );
-
-                $allocation = $allocator->fixedMonthlyStipend(
-                    $batch->total_budget,
-                    $batch->social_pension_monthly_amount,
-                    (int) $batch->social_pension_coverage_months,
-                    $entryCount
-                );
-                abort_unless($pensionRoster->activate($id), 409, 'The submitted roster could not be activated.');
-
-                $releaseId = DB::table('allowance_releases')->insertGetId([
-                    'social_pension_roster_import_id' => $id,
-                    'title' => $batch->release_title,
-                    'remarks' => null,
-                    'date_released' => $validated['date_released'],
-                    'barangay_id' => null,
-                    'created_by' => session('admin_id'),
-                    'archived' => 0,
-                    'release_type' => 'pension',
-                    'funding_level' => $batch->funding_level,
-                    'funding_agency' => $batch->funding_agency,
-                    'program_key' => null,
-                    'total_budget' => $batch->total_budget,
-                    'beneficiary_slots' => $entryCount,
-                    'equal_amount' => $allocation['amount'],
-                    'social_pension_monthly_amount' => $batch->social_pension_monthly_amount,
-                    'social_pension_coverage_months' => $batch->social_pension_coverage_months,
-                    'approval_status' => 'approved',
-                    'approved_by' => session('admin_id'),
-                    'approved_at' => now(),
-                    'selection_override_reason' => null,
-                    'ruleset_version' => 'official-lgu-roster-v1',
-                    'ruleset_hash' => hash('sha256', json_encode(
-                        $recipients->pluck('id')->map(fn ($seniorId) => (int) $seniorId)->sort()->values()->all(),
-                        JSON_THROW_ON_ERROR
-                    )),
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-
-                foreach ($recipients as $recipient) {
-                    DB::table('allowances')->insert([
-                        'allowance_release_id' => $releaseId,
-                        'senior_id' => $recipient->id,
-                        'date_released' => $validated['date_released'],
-                        'assistance_type' => 'Social Pension',
-                        'amount' => $allocation['amount'],
-                        'status' => 'Not Yet Claimed',
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-                }
-
-                DB::table('beneficiary_selection_audits')->insert([
-                    'allowance_release_id' => $releaseId,
-                    'actor_id' => session('admin_id'),
-                    'action' => 'pension_release_approved',
-                    'reason' => 'OSCA Head scheduled a release from the submitted roster.',
-                    'selection_snapshot' => json_encode([
-                        'roster_import_id' => $id,
-                        'social_pension_monthly_amount' => (float) $batch->social_pension_monthly_amount,
-                        'social_pension_coverage_months' => (int) $batch->social_pension_coverage_months,
-                        'selected' => $recipients->map(fn ($recipient) => ['senior_id' => (int) $recipient->id])->values()->all(),
-                    ], JSON_THROW_ON_ERROR),
-                    'ruleset_version' => 'official-lgu-roster-v1',
-                    'ruleset_hash' => hash('sha256', json_encode(
-                        $recipients->pluck('id')->map(fn ($seniorId) => (int) $seniorId)->sort()->values()->all(),
-                        JSON_THROW_ON_ERROR
-                    )),
-                    'created_at' => now(),
-                ]);
-
-                return $releaseId;
-            });
+            $releaseId = app(\App\Services\PensionReleaseScheduler::class)->schedule($id, $validated['date_released'], session('admin_id'));
         } catch (\InvalidArgumentException $exception) {
             return back()->withErrors(['roster' => $exception->getMessage()]);
         }
 
-        \App\Models\Notification::notifyAdminsForRole(
-            'federation_president',
-            'pension_release_ready',
-            'Social Pension release ready for distribution',
-            'The OSCA Head scheduled a pension release from the submitted roster. Review and distribute the barangay lists.',
-            route('admin.federation.pension_releases')
-        );
+        return $this->afterPensionScheduled($releaseId);
+    }
+
+    /** Emails the seniors on a newly scheduled pension release and opens it. */
+    public function afterPensionScheduled(int $releaseId)
+    {
         $release = DB::table('allowance_releases')->where('id', $releaseId)->first();
         $recipients = DB::table('allowances')
             ->join('seniors', 'allowances.senior_id', '=', 'seniors.id')
@@ -3227,7 +3115,7 @@ class AdminPortalController extends Controller
             ->route('admin.head.allowances.view', $releaseId)
             ->with(
                 'success',
-                'The pension roster was scheduled. Federation can now distribute the Barangay lists. '
+                'The payout was scheduled and the list was sent to the Federation and the Barangays. '
                 . sprintf('Email sent to %d of %d senior(s).', $emailReport['email_sent'], $emailReport['recipients'])
             );
     }
@@ -3251,21 +3139,13 @@ class AdminPortalController extends Controller
                 'social_pension_roster_import',
                 $id,
                 $batch->file_name,
-                'OSCA Head returned the submitted roster to the Encoder for correction.'
+                'OSCA Head set aside an older roster sent by the Encoder. Note: ' . $validated['review_note']
             );
         });
 
-        \App\Models\Notification::notifyAdminsForRole(
-            'encoder',
-            'pension_roster_returned',
-            'Pension roster returned for correction',
-            "OSCA Head returned the roster \"{$batch->file_name}\". Note: {$validated['review_note']}",
-            route('admin.encoder.pension_roster', ['import_id' => $id])
-        );
-
         return redirect()
-            ->route('admin.head.allowances.create', ['roster_import_id' => $id])
-            ->with('success', 'Roster returned to the Encoder for correction.');
+            ->route('admin.head.allowances.create')
+            ->with('success', 'The roster was set aside. Upload the corrected list to make the payout.');
     }
 
     public function createAllowance(Request $request, SocialPensionRosterService $pensionRoster)
@@ -3273,10 +3153,8 @@ class AdminPortalController extends Controller
         $eligibleSeniors = app(BeneficiaryPrioritizationService::class)->aidCandidates();
         $eligibleCount = $eligibleSeniors->count();
         $roster = $pensionRoster->activeRoster();
-        $pendingRosterImports = DB::table('social_pension_roster_imports')
-            ->where('status', 'submitted')
-            ->orderBy('submitted_at')
-            ->get();
+        // The Head's own rosters still being checked, plus older ones sent by the Encoder.
+        $pendingRosterImports = $pensionRoster->importsForHead((int) session('admin_id'));
         $socialPensionCandidates = $roster['seniors'];
         $socialPensionEligibleCount = $socialPensionCandidates->count();
         $socialPensionBarangayCounts = $roster['barangayCounts'];
@@ -3284,7 +3162,7 @@ class AdminPortalController extends Controller
         $rosterPreview = $request->filled('roster_import_id')
             ? $pensionRoster->previewBatch((int) $request->input('roster_import_id'))
             : null;
-        if ($rosterPreview && $rosterPreview->status !== 'submitted') {
+        if ($rosterPreview && !$pendingRosterImports->contains('id', $rosterPreview->id)) {
             abort(404);
         }
 

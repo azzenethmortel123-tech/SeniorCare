@@ -18,7 +18,7 @@ The flowcharts follow the format of `FINAL FLOW_SENIORCARE.drawio`: black and wh
 | `F-system-admin.drawio` | 4: login and menu, then F1 to F3 | F |
 | `ALL-PAGES.drawio` | All 33 sheets above in one file | |
 
-The senior **Services** item shows the whole service flow on one sheet: apply (requirements checked against the senior's documents), then the statuses the senior sees: **Pending, Requirements Completed / Partial, Ready for Claim, Claimed**. The registration sheet shows the strict ID check: the ID must be the chosen ID type, and the name and birthday must both match. After 3 failed tries the senior is told to register in person.
+The senior **Services** item shows the whole service flow on one sheet: apply (requirements checked against the senior's documents), then the statuses the senior sees: **Pending, Requirements Completed / Partial, Ready for Claim, Claimed**. The Social Pension roster is uploaded by the **OSCA Head** (Head Admin, Roster & Release Setup): the system counts the seniors and matches them per Barangay, the total must balance (seniors x amount, for example P3,000 each per quarter), and the payout goes straight to the Federation and the Barangays. Bulk-imported records come from the OSCA database and are saved as Approved; seniors already in the system are skipped, never doubled. The registration sheet shows the strict ID check: the ID must be the chosen ID type, and the name and birthday must both match. After 3 failed tries the senior is told to register in person.
 
 Connector **N** is the SeniorCare Assistant (chatbot) flow, shown on the senior sheets.
 

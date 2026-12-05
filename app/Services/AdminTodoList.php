@@ -55,8 +55,9 @@ class AdminTodoList
             $this->item('head_ready_ids', 'IDs to mark "Ready for pickup"', 'Issued but the barangay has not been told yet.', 'bi-box-seam-fill', 'teal', 'Open',
                 fn () => DB::table('senior_id_handoffs')->whereNull('id_ready_at')->count(),
                 'admin.head.senior_id_issuance', [], ['senior_id_handoffs']),
-            $this->item('head_pension_rosters', 'Pension rosters to review', 'Set the payout date, or return the roster to the Encoder with a note.', 'bi-cash-stack', 'gold', 'Review',
-                fn () => DB::table('social_pension_roster_imports')->where('status', 'submitted')->count(),
+            $this->item('head_pension_rosters', 'Pension rosters to finish', 'Fix the rows that do not match, set the amounts and the payout date.', 'bi-cash-stack', 'gold', 'Open',
+                fn () => DB::table('social_pension_roster_imports')->where(fn ($q) => $q->where('status', 'submitted')
+                    ->orWhere(fn ($own) => $own->where('created_by', session('admin_id'))->whereIn('status', ['preview', 'returned'])))->count(),
                 'admin.head.allowances.create', [], ['social_pension_roster_imports']),
             $this->birthdaysToday('head_birthdays', 'admin.head.seniors'),
             $this->item('head_incentives_verify', 'Incentive applications to verify', 'Check the uploaded requirements, then verify or reject.', 'bi-gift-fill', 'gold', 'Verify',
@@ -73,9 +74,6 @@ class AdminTodoList
     private function encoder(): array
     {
         return [
-            $this->item('encoder_returned_rosters', 'Pension rosters returned by the Head', 'Correct the roster using the note, then submit it again.', 'bi-arrow-counterclockwise', 'red', 'Fix',
-                fn () => DB::table('social_pension_roster_imports')->where('status', 'returned')->where('created_by', session('admin_id'))->count(),
-                'admin.encoder.pension_roster', [], ['social_pension_roster_imports']),
             $this->item('encoder_transfer_duplicates', 'Transfers with an OSCA ID already in the system', 'Check if they are the same person as the existing record before approval.', 'bi-exclamation-octagon-fill', 'red', 'Check',
                 fn () => DB::table('seniors')->where('active', 1)->whereIn('status', ['Pending', 'Interview'])->whereNotNull('osca_id_duplicate_of')->count(),
                 'admin.encoder.senior_management.search.records', ['status' => 'Pending'], ['seniors'], ['seniors' => 'osca_id_duplicate_of']),

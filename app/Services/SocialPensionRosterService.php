@@ -213,7 +213,7 @@ class SocialPensionRosterService
                 || !$batch->created_by
                 || !DB::table('admins')
                     ->where('id', $batch->created_by)
-                    ->where('role', 'encoder')
+                    ->whereIn('role', ['head_admin', 'encoder'])   // the Head uploads it now; older ones came from the Encoder
                     ->where('active', 1)
                     ->exists()) {
                 return false;
@@ -354,6 +354,16 @@ class SocialPensionRosterService
             ->sortKeys();
 
         return $batch;
+    }
+
+    /** Rosters for the OSCA Head page: the Head's own uploads still being checked, plus older ones sent by the Encoder. */
+    public function importsForHead(int $headId): Collection
+    {
+        return DB::table('social_pension_roster_imports')
+            ->where(fn ($query) => $query->where('status', 'submitted')
+                ->orWhere(fn ($own) => $own->where('created_by', $headId)->whereIn('status', ['preview', 'returned'])))
+            ->orderByDesc('created_at')
+            ->get();
     }
 
     public function importsForOwner(int $ownerId): Collection

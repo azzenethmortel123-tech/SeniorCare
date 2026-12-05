@@ -421,83 +421,169 @@
                 </div>
 
                 <section class="table-card p-3 mb-4" id="activePensionRoster" aria-labelledby="pensionRosterHeading">
-                    @if($pendingRosterImports->isNotEmpty())
-                        <div class="alert alert-info">
-                            <strong>Pension rosters from the Encoder awaiting review and payout scheduling</strong>
-                            <div class="table-responsive mt-2">
-                                <table class="table table-sm table-bordered align-middle mb-0">
-                                    <thead><tr><th>Release</th><th>Source file</th><th>Matched</th><th>Budget</th><th>Submitted</th><th>Review</th></tr></thead>
-                                    <tbody>
-                                    @foreach($pendingRosterImports as $pendingImport)
-                                        <tr>
-                                            <td>{{ $pendingImport->release_title }}</td>
-                                            <td>{{ $pendingImport->file_name }}</td>
-                                            <td>{{ $pendingImport->matched_count }} / {{ $pendingImport->row_count }}</td>
-                                            <td>₱{{ number_format((float) $pendingImport->total_budget, 2) }}</td>
-                                            <td>{{ \Illuminate\Support\Carbon::parse($pendingImport->submitted_at)->format('M j, Y g:i A') }}</td>
-                                            <td><a class="btn btn-sm btn-outline-primary" href="{{ route('admin.head.allowances.create', ['roster_import_id' => $pendingImport->id]) }}">Review batch</a></td>
-                                        </tr>
-                                    @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                        <div>
+                            <h6 class="fw-bold mb-1" id="pensionRosterHeading"><i class="bi bi-people-fill text-success me-1"></i> Social Pension Roster</h6>
+                            <p class="small text-muted mb-0">Upload the official list. The system counts the seniors right away and matches each one to an OSCA record. Set the amounts and the payout date: the list goes straight to the Federation (sorted per Barangay) and to each Barangay Admin.</p>
                         </div>
-                    @else
-                        <div class="alert alert-secondary">No Social Pension roster from the Encoder is awaiting review.</div>
+                        <a class="btn btn-sm btn-outline-success" href="{{ route('admin.head.pension_roster.template') }}"><i class="bi bi-download me-1"></i> Excel template</a>
+                    </div>
+
+                    <form method="POST" action="{{ route('admin.head.pension_roster.upload') }}" enctype="multipart/form-data" class="row g-2 align-items-end mb-3">
+                        @csrf
+                        <div class="col-12 col-md-8">
+                            <label class="form-label small fw-semibold mb-1" for="rosterFile">Official pension list (.xlsx: OSCA ID No, First Name, Middle Name, Last Name, Birthdate)</label>
+                            <input class="form-control form-control-sm" type="file" id="rosterFile" name="roster_file" accept=".xlsx" required>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <button class="btn btn-success btn-sm w-100" type="submit"><i class="bi bi-upload me-1"></i> Upload and count</button>
+                        </div>
+                    </form>
+
+                    @if($pendingRosterImports->isNotEmpty())
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered align-middle mb-0">
+                                <thead><tr><th>List</th><th>Seniors on the list</th><th>Matched</th><th>Status</th><th></th></tr></thead>
+                                <tbody>
+                                @foreach($pendingRosterImports as $pendingImport)
+                                    <tr @class(['table-success' => $rosterPreview && $rosterPreview->id === $pendingImport->id])>
+                                        <td>{{ $pendingImport->release_title ?: $pendingImport->file_name }}<div class="small text-muted">{{ \Illuminate\Support\Carbon::parse($pendingImport->created_at)->format('M j, Y g:i A') }}</div></td>
+                                        <td>{{ number_format($pendingImport->row_count) }}</td>
+                                        <td>{{ number_format($pendingImport->matched_count) }}@if($pendingImport->row_count > $pendingImport->matched_count) <span class="text-danger small">({{ $pendingImport->row_count - $pendingImport->matched_count }} to fix)</span>@endif</td>
+                                        <td>{{ $pendingImport->status === 'submitted' ? 'Sent by the Encoder' : 'Being checked' }}</td>
+                                        <td><a class="btn btn-sm btn-outline-primary" href="{{ route('admin.head.allowances.create', ['roster_import_id' => $pendingImport->id]) }}#activePensionRoster">Open</a></td>
+                                    </tr>
+                                @endforeach
+                                </tbody>
+                            </table>
+                        </div>
                     @endif
 
                     @if($rosterPreview)
+                        @php
+                            $toFix = (int) $rosterPreview->row_count - (int) $rosterPreview->matched_count;
+                            $ownRoster = in_array($rosterPreview->status, ['preview', 'returned'], true);
+                        @endphp
                         <div class="border-top mt-3 pt-3">
-                            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
-                                <div>
-                                    <div class="fw-bold">{{ $rosterPreview->release_title }}</div>
-                                    <div class="small text-muted">{{ $rosterPreview->file_name }} · {{ number_format($rosterPreview->matched_count) }} of {{ number_format($rosterPreview->row_count) }} recipients matched and submitted by the Encoder.</div>
-                                    <div class="small mt-1">
-                                        Budget ₱{{ number_format((float) $rosterPreview->total_budget, 2) }}
-                                        · Standard amount ₱{{ number_format((float) $rosterPreview->social_pension_monthly_amount, 2) }} / month
-                                        · {{ $rosterPreview->social_pension_coverage_months }} month(s)
-                                        · {{ config('portal_content.allowance_funding_levels.' . $rosterPreview->funding_level) }}
-                                        {{ $rosterPreview->funding_agency ? '— ' . $rosterPreview->funding_agency : '' }}
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="d-flex flex-wrap gap-2 mt-2">
-                                <form method="POST" action="{{ route('admin.head.allowances.pension_roster.release', $rosterPreview->id) }}" class="d-flex flex-wrap align-items-end gap-2">
-                                    @csrf
-                                    <div>
-                                        <label class="form-label small mb-1" for="pensionReleaseDate">Payout date</label>
-                                        <input class="form-control form-control-sm" type="date" id="pensionReleaseDate" name="date_released" min="{{ today()->addDay()->toDateString() }}" value="{{ old('date_released') }}" required>
-                                    </div>
-                                    <label class="form-check small pb-1">
-                                        <input class="form-check-input" type="checkbox" name="head_reviewed" value="1" required>
-                                        I reviewed the submitted beneficiary list and amount details.
-                                    </label>
-                                    <button type="submit" class="btn btn-success btn-sm" >Approve and schedule payout</button>
-                                </form>
-                                <form method="POST" action="{{ route('admin.head.allowances.pension_roster.return', $rosterPreview->id) }}" class="d-flex gap-2">
-                                    @csrf
-                                    <input name="review_note" class="form-control form-control-sm" maxlength="1000" placeholder="Reason for returning to the Encoder" required>
-                                    <button class="btn btn-sm btn-outline-danger text-nowrap" type="submit">Return to Encoder</button>
-                                </form>
+                            <div class="fw-bold mb-2">{{ $rosterPreview->release_title ?: $rosterPreview->file_name }}</div>
+                            <div class="d-flex flex-wrap gap-2 mb-2">
+                                <span class="badge text-bg-light border fs-6 fw-semibold">{{ number_format($rosterPreview->row_count) }} senior(s) on the list</span>
+                                <span class="badge text-bg-success fs-6 fw-semibold">{{ number_format($rosterPreview->matched_count) }} matched</span>
+                                @if($toFix > 0)<span class="badge text-bg-danger fs-6 fw-semibold">{{ $toFix }} to fix</span>@endif
                             </div>
                             @if($rosterPreview->barangayCounts->isNotEmpty())
-                                <div class="small mt-2">
-                                    <strong>Matched recipients by Barangay:</strong>
+                                <div class="small mb-2"><strong>Per Barangay:</strong>
                                     {{ $rosterPreview->barangayCounts->map(fn ($count, $name) => "{$name}: {$count}")->implode(' · ') }}
                                 </div>
                             @endif
-                            <div class="table-responsive mt-2" style="max-height: 420px;">
+
+                            @if($ownRoster)
+                                @if($toFix > 0)
+                                    <div class="alert alert-warning py-2 small mb-2">Fix the rows marked in red below (OSCA ID, name or birthday) so every senior matches an OSCA record. Then set the amounts and the payout date.</div>
+                                @endif
+                                <form method="POST" action="{{ route('admin.head.pension_roster.release', $rosterPreview->id) }}" class="border rounded p-3 mb-3 bg-light" id="rosterReleaseForm" data-seniors="{{ (int) $rosterPreview->matched_count }}">
+                                    @csrf
+                                    <div class="row g-2">
+                                        <div class="col-12 col-md-6">
+                                            <label class="form-label small mb-1" for="rosterTitle">Release title</label>
+                                            <input class="form-control form-control-sm" id="rosterTitle" name="release_title" maxlength="255" required
+                                                   value="{{ old('release_title', $rosterPreview->release_title ?: 'Social Pension — ' . pathinfo($rosterPreview->file_name, PATHINFO_FILENAME)) }}">
+                                        </div>
+                                        <div class="col-6 col-md-3">
+                                            <label class="form-label small mb-1" for="rosterFunding">Funding source</label>
+                                            <select class="form-select form-select-sm" id="rosterFunding" name="funding_level" required>
+                                                @foreach(config('portal_content.allowance_funding_levels') as $key => $label)
+                                                    <option value="{{ $key }}" @selected(old('funding_level', $rosterPreview->funding_level ?: 'government_agency') === $key)>{{ $label }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div class="col-6 col-md-3">
+                                            <label class="form-label small mb-1" for="rosterAgency">Agency</label>
+                                            <input class="form-control form-control-sm" id="rosterAgency" name="funding_agency" maxlength="150" value="{{ old('funding_agency', $rosterPreview->funding_agency ?: 'DSWD') }}">
+                                        </div>
+                                        <div class="col-6 col-md-3">
+                                            <label class="form-label small mb-1" for="rosterMonths">Payout every</label>
+                                            <select class="form-select form-select-sm" id="rosterMonths" name="social_pension_coverage_months" required>
+                                                @foreach([1 => 'Month', 3 => 'Quarter (3 months)', 6 => '6 months', 12 => 'Year (12 months)'] as $months => $label)
+                                                    <option value="{{ $months }}" @selected((int) old('social_pension_coverage_months', $rosterPreview->social_pension_coverage_months ?: 3) === $months)>{{ $label }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div class="col-6 col-md-3">
+                                            <label class="form-label small mb-1" for="rosterMonthly">Amount per month (₱)</label>
+                                            <input class="form-control form-control-sm" type="number" id="rosterMonthly" name="social_pension_monthly_amount" step="0.01" max="999999.99"
+                                                   min="{{ config('social_pension.minimum_monthly_stipend') }}" required
+                                                   value="{{ old('social_pension_monthly_amount', $rosterPreview->social_pension_monthly_amount ?: config('social_pension.minimum_monthly_stipend')) }}">
+                                        </div>
+                                        <div class="col-6 col-md-3">
+                                            <label class="form-label small mb-1" for="rosterBudget">Total amount received (₱)</label>
+                                            <input class="form-control form-control-sm" type="number" id="rosterBudget" name="total_budget" step="0.01" min="0.01" max="9999999999.99" required
+                                                   value="{{ old('total_budget', $rosterPreview->total_budget) }}">
+                                        </div>
+                                        <div class="col-6 col-md-3">
+                                            <label class="form-label small mb-1" for="rosterDate">Payout date</label>
+                                            <input class="form-control form-control-sm" type="date" id="rosterDate" name="date_released" min="{{ today()->addDay()->toDateString() }}" value="{{ old('date_released') }}" required>
+                                        </div>
+                                    </div>
+                                    <div class="small mt-2" id="rosterBalance" aria-live="polite"></div>
+                                    <div class="d-flex flex-wrap gap-2 mt-2">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" id="rosterUseNeeded">Use the needed total</button>
+                                        <button type="submit" class="btn btn-success btn-sm" @disabled($toFix > 0)><i class="bi bi-send-check me-1"></i> Approve and send to Federation &amp; Barangays</button>
+                                    </div>
+                                </form>
+                            @else
+                                <div class="small mb-2">
+                                    Sent by the Encoder · Total ₱{{ number_format((float) $rosterPreview->total_budget, 2) }}
+                                    · ₱{{ number_format((float) $rosterPreview->social_pension_monthly_amount, 2) }} a month for {{ $rosterPreview->social_pension_coverage_months }} month(s)
+                                    = ₱{{ number_format((float) $rosterPreview->social_pension_monthly_amount * (int) $rosterPreview->social_pension_coverage_months, 2) }} each
+                                </div>
+                                <div class="d-flex flex-wrap gap-2 mb-3">
+                                    <form method="POST" action="{{ route('admin.head.allowances.pension_roster.release', $rosterPreview->id) }}" class="d-flex flex-wrap align-items-end gap-2">
+                                        @csrf
+                                        <div>
+                                            <label class="form-label small mb-1" for="pensionReleaseDate">Payout date</label>
+                                            <input class="form-control form-control-sm" type="date" id="pensionReleaseDate" name="date_released" min="{{ today()->addDay()->toDateString() }}" value="{{ old('date_released') }}" required>
+                                        </div>
+                                        <label class="form-check small pb-1">
+                                            <input class="form-check-input" type="checkbox" name="head_reviewed" value="1" required>
+                                            I checked the list and the amounts.
+                                        </label>
+                                        <button type="submit" class="btn btn-success btn-sm">Approve and send to Federation &amp; Barangays</button>
+                                    </form>
+                                    <form method="POST" action="{{ route('admin.head.allowances.pension_roster.return', $rosterPreview->id) }}" class="d-flex gap-2">
+                                        @csrf
+                                        <input name="review_note" class="form-control form-control-sm" maxlength="1000" placeholder="Why it is set aside" required>
+                                        <button class="btn btn-sm btn-outline-danger text-nowrap" type="submit">Set aside</button>
+                                    </form>
+                                </div>
+                            @endif
+
+                            <div class="table-responsive" style="max-height: 460px;">
                                 <table class="table table-sm custom-table mb-0">
-                                    <thead><tr><th>Excel row</th><th>Uploaded recipient</th><th>OSCA ID</th><th>Barangay</th><th>Match result</th></tr></thead>
+                                    <thead><tr><th>Row</th><th>Senior on the list</th><th>Barangay</th><th>Result</th></tr></thead>
                                     <tbody>
                                         @foreach($rosterPreview->entries as $entry)
-                                            <tr>
+                                            <tr @class(['table-danger' => $entry->status !== 'matched'])>
                                                 <td>{{ $entry->row_number }}</td>
-                                                <td>{{ trim("{$entry->last_name}, {$entry->first_name} {$entry->middle_name}") }}</td>
-                                                <td>{{ $entry->provided_osca_id ?: '—' }}</td>
+                                                <td>
+                                                    @if($ownRoster && $entry->status !== 'matched')
+                                                        <form method="POST" action="{{ route('admin.head.pension_roster.entries.update', [$rosterPreview->id, $entry->id]) }}" class="d-flex flex-wrap gap-1 align-items-center">
+                                                            @csrf
+                                                            <input class="form-control form-control-sm" name="provided_osca_id" value="{{ $entry->provided_osca_id }}" placeholder="OSCA ID" aria-label="OSCA ID" style="width:120px">
+                                                            <input class="form-control form-control-sm" name="first_name" value="{{ $entry->first_name }}" placeholder="First name" aria-label="First name" required style="width:120px">
+                                                            <input class="form-control form-control-sm" name="middle_name" value="{{ $entry->middle_name }}" placeholder="Middle" aria-label="Middle name" style="width:100px">
+                                                            <input class="form-control form-control-sm" name="last_name" value="{{ $entry->last_name }}" placeholder="Last name" aria-label="Last name" required style="width:120px">
+                                                            <input class="form-control form-control-sm" type="date" name="birthdate" value="{{ $entry->birthdate }}" aria-label="Birthdate" required style="width:140px">
+                                                            <button class="btn btn-outline-primary btn-sm" type="submit">Save</button>
+                                                        </form>
+                                                    @else
+                                                        {{ trim("{$entry->last_name}, {$entry->first_name} {$entry->middle_name}") }}
+                                                        <div class="small text-muted">{{ $entry->matched_osca_id ?: ($entry->provided_osca_id ?: 'No OSCA ID') }} · {{ $entry->birthdate }}</div>
+                                                    @endif
+                                                </td>
                                                 <td>{{ $entry->barangay_name ?? '—' }}</td>
                                                 <td>
-                                                    <span class="badge {{ $entry->status === 'matched' ? 'bg-success' : 'bg-danger' }}">{{ ucfirst($entry->status) }}</span>
+                                                    <span class="badge {{ $entry->status === 'matched' ? 'bg-success' : 'bg-danger' }}">{{ ucfirst(str_replace('_', ' ', $entry->status)) }}</span>
                                                     @if($entry->reason)<div class="small text-danger">{{ $entry->reason }}</div>@endif
                                                 </td>
                                             </tr>
@@ -506,6 +592,36 @@
                                 </table>
                             </div>
                         </div>
+                        <script>
+                            // Live check that the total balances: seniors x amount per month x months.
+                            (() => {
+                                const form = document.getElementById('rosterReleaseForm');
+                                if (!form) return;
+                                const seniors = Number(form.dataset.seniors || 0);
+                                const months = form.querySelector('#rosterMonths');
+                                const monthly = form.querySelector('#rosterMonthly');
+                                const budget = form.querySelector('#rosterBudget');
+                                const out = document.getElementById('rosterBalance');
+                                const peso = (n) => '₱' + n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                                const needed = () => Math.round(seniors * Number(monthly.value || 0) * Number(months.value || 0) * 100) / 100;
+                                const update = () => {
+                                    const each = Number(monthly.value || 0) * Number(months.value || 0);
+                                    const total = needed();
+                                    const entered = Math.round(Number(budget.value || 0) * 100) / 100;
+                                    let status = '<span class="text-muted">Enter the total amount received.</span>';
+                                    if (budget.value !== '') {
+                                        const gap = Math.round((entered - total) * 100) / 100;
+                                        status = gap === 0
+                                            ? '<span class="text-success fw-semibold"><i class="bi bi-check-circle-fill"></i> Balanced</span>'
+                                            : '<span class="text-danger fw-semibold"><i class="bi bi-x-circle-fill"></i> Not balanced: ' + (gap < 0 ? 'short' : 'over') + ' by ' + peso(Math.abs(gap)) + '</span>';
+                                    }
+                                    out.innerHTML = '<strong>' + seniors + '</strong> senior(s) × ' + peso(each) + ' each = <strong>' + peso(total) + '</strong> needed. ' + status;
+                                };
+                                document.getElementById('rosterUseNeeded').addEventListener('click', () => { budget.value = needed().toFixed(2); update(); });
+                                [months, monthly, budget].forEach((el) => el.addEventListener('input', update));
+                                update();
+                            })();
+                        </script>
                     @endif
                 </section>
 

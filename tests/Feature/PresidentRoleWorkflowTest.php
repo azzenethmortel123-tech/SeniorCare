@@ -675,26 +675,67 @@ class PresidentRoleWorkflowTest extends TestCase
         $this->assertNull(DB::table('allowance_releases')->value('barangay_id'));
         $this->assertSame(2, DB::table('allowances')->count());
         $this->assertSame('active', DB::table('social_pension_roster_imports')->where('id', $rosterId)->value('status'));
-        // Federation distributes the lists to the barangays.
-        $this->assertSame(['federation_president'], DB::table('notifications')->orderBy('id')->pluck('recipient_role')->all());
+        // Sent straight to the Federation (sorted per Barangay) and to each Barangay Admin: no separate step.
+        $this->assertNotNull(DB::table('allowance_releases')->where('id', $releaseId)->value('federation_distributed_at'));
+        $this->assertSame(1, DB::table('notifications')->where('recipient_role', 'federation_president')->count());
+        $this->assertSame(2, DB::table('notifications')->where('recipient_role', 'barangay_admin')->count());
         \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\SeniorInformationMail::class, 2);
 
-        $distributionRoute = Route::getRoutes()->getByName('admin.federation.pension_releases.distribute');
-        $this->assertNotNull($distributionRoute);
-        $this->assertContains('admin.role:federation_president', $distributionRoute->gatherMiddleware());
-        $this->withSession(['admin_id' => 1, 'role' => 'head_admin', 'account_source' => 'admins'])
-            ->post(route('admin.federation.pension_releases.distribute', $releaseId))
-            ->assertForbidden();
-        $this->assertNull(DB::table('allowance_releases')->where('id', $releaseId)->value('federation_distributed_at'));
-
-        $this->withSession(['admin_id' => 4, 'role' => 'federation_president', 'account_source' => 'admins'])
-            ->post(route('admin.federation.pension_releases.distribute', $releaseId))
-            ->assertRedirect(route('admin.federation.pension_releases'));
-        $this->assertNotNull(DB::table('allowance_releases')->where('id', $releaseId)->value('federation_distributed_at'));
-        $this->assertSame(2, DB::table('notifications')->where('recipient_role', 'barangay_admin')->count());
+        // The old Federation button refuses a list that was already sent.
         $this->withSession(['admin_id' => 4, 'role' => 'federation_president', 'account_source' => 'admins'])
             ->post(route('admin.federation.pension_releases.distribute', $releaseId))
             ->assertStatus(409);
+    }
+
+    public function test_head_uploads_the_roster_and_the_total_must_balance_before_the_payout_is_sent(): void
+    {
+        Mail::fake();
+        DB::table('barangays')->insert([['id' => 1, 'name' => 'Alcantara'], ['id' => 2, 'name' => 'Bago']]);
+        DB::table('seniors')->insert([
+            ['id' => 1, 'osca_id_no' => 'OSCA-001', 'first_name' => 'Ana', 'last_name' => 'Able', 'email' => 'ana@example.test',
+                'birthdate' => '1940-01-01', 'barangay_id' => 1, 'status' => 'Approved', 'active' => 1, 'is_deceased' => 0],
+            ['id' => 2, 'osca_id_no' => 'OSCA-002', 'first_name' => 'Mia', 'last_name' => 'Brown', 'email' => 'mia@example.test',
+                'birthdate' => '1941-01-01', 'barangay_id' => 2, 'status' => 'Approved', 'active' => 1, 'is_deceased' => 0],
+        ]);
+        DB::table('admins')->insert([
+            ['id' => 1, 'username' => 'head', 'full_name' => 'Head Admin', 'password' => Hash::make('secret'), 'role' => 'head_admin', 'active' => 1],
+            ['id' => 4, 'username' => 'federation', 'full_name' => 'Federation President', 'password' => Hash::make('secret'), 'role' => 'federation_president', 'active' => 1],
+        ]);
+        // What the upload leaves behind: the Head's own list, counted and matched.
+        $rosterId = DB::table('social_pension_roster_imports')->insertGetId([
+            'file_name' => 'q1-social-pension.xlsx', 'created_by' => 1, 'status' => 'preview',
+            'row_count' => 2, 'matched_count' => 2, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('social_pension_roster_entries')->insert([
+            ['import_id' => $rosterId, 'row_number' => 2, 'senior_id' => 1, 'status' => 'matched', 'created_at' => now(), 'updated_at' => now()],
+            ['import_id' => $rosterId, 'row_number' => 3, 'senior_id' => 2, 'status' => 'matched', 'created_at' => now(), 'updated_at' => now()],
+        ]);
+        $details = [
+            'release_title' => 'Q1 Social Pension',
+            'funding_level' => 'government_agency',
+            'funding_agency' => 'DSWD',
+            'social_pension_coverage_months' => 3,
+            'social_pension_monthly_amount' => 1000,
+            'date_released' => today()->addDays(7)->toDateString(),
+        ];
+        $head = fn () => $this->withSession(['admin_id' => 1, 'role' => 'head_admin', 'account_source' => 'admins']);
+
+        // Quarterly: 2 seniors x ₱3,000 = ₱6,000. Any other total is refused and nothing is sent.
+        $head()->post(route('admin.head.pension_roster.release', $rosterId), $details + ['total_budget' => 7000])
+            ->assertSessionHasErrors('total_budget');
+        $this->assertSame(0, DB::table('allowance_releases')->count());
+        $this->assertSame('preview', DB::table('social_pension_roster_imports')->where('id', $rosterId)->value('status'));
+
+        $releaseId = null;
+        $head()->post(route('admin.head.pension_roster.release', $rosterId), $details + ['total_budget' => 6000])
+            ->assertRedirect();
+        $releaseId = DB::table('allowance_releases')->value('id');
+        $this->assertNotNull($releaseId);
+        $this->assertSame([3000.0, 3000.0], DB::table('allowances')->pluck('amount')->map(fn ($amount) => (float) $amount)->all());
+        $this->assertNotNull(DB::table('allowance_releases')->value('federation_distributed_at'));
+        $this->assertSame('active', DB::table('social_pension_roster_imports')->where('id', $rosterId)->value('status'));
+        $this->assertSame(1, DB::table('notifications')->where('recipient_role', 'federation_president')->count());
+        $this->assertSame(2, DB::table('notifications')->where('recipient_role', 'barangay_admin')->count());
     }
 
     public function test_head_cannot_upload_or_create_a_pension_release_without_an_lgu_submission(): void
@@ -2192,62 +2233,19 @@ class PresidentRoleWorkflowTest extends TestCase
         $this->assertTrue(Schema::hasColumn('notifications', 'recipient_barangay_id'));
     }
 
-    public function test_encoder_roster_routes_are_role_protected_and_batches_are_owner_scoped(): void
+    public function test_roster_routes_belong_to_the_head(): void
     {
+        $this->assertFalse(Route::has('admin.encoder.pension_roster'));
+        $this->assertFalse(Route::has('admin.encoder.pension_roster.submit'));
+        foreach (['admin.head.pension_roster.upload', 'admin.head.pension_roster.template', 'admin.head.pension_roster.entries.update', 'admin.head.pension_roster.release'] as $name) {
+            $this->assertContains('admin.role:head_admin', Route::getRoutes()->getByName($name)->gatherMiddleware(), $name);
+        }
+
         $encoderId = DB::table('admins')->insertGetId([
-            'username' => 'encoder-one',
-            'full_name' => 'Encoder One',
-            'password' => Hash::make('password'),
-            'role' => 'encoder',
-            'active' => 1,
+            'username' => 'encoder-one', 'full_name' => 'Encoder One', 'password' => Hash::make('password'), 'role' => 'encoder', 'active' => 1,
         ]);
-        $headAdminId = DB::table('admins')->insertGetId([
-            'username' => 'head-one',
-            'full_name' => 'Head One',
-            'password' => Hash::make('password'),
-            'role' => 'head_admin',
-            'active' => 1,
-        ]);
-        $ownedBatchId = DB::table('social_pension_roster_imports')->insertGetId([
-            'file_name' => 'owned.xlsx',
-            'created_by' => $encoderId,
-            'status' => 'preview',
-            'row_count' => 1,
-            'matched_count' => 0,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-        $otherBatchId = DB::table('social_pension_roster_imports')->insertGetId([
-            'file_name' => 'other.xlsx',
-            'created_by' => $headAdminId,
-            'status' => 'preview',
-            'row_count' => 1,
-            'matched_count' => 0,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        $this->withSession([
-            'admin_id' => $encoderId,
-            'account_source' => 'admins',
-            'role' => 'encoder',
-        ])->get(route('admin.encoder.pension_roster'))
-            ->assertOk()
-            ->assertSee('owned.xlsx')
-            ->assertDontSee('other.xlsx');
-
-        $this->withSession([
-            'admin_id' => $encoderId,
-            'account_source' => 'admins',
-            'role' => 'encoder',
-        ])->get(route('admin.encoder.pension_roster', ['import_id' => $otherBatchId]))
-            ->assertNotFound();
-
-        $this->withSession([
-            'admin_id' => $headAdminId,
-            'account_source' => 'admins',
-            'role' => 'head_admin',
-        ])->get(route('admin.encoder.pension_roster', ['import_id' => $ownedBatchId]))
+        $this->withSession(['admin_id' => $encoderId, 'account_source' => 'admins', 'role' => 'encoder'])
+            ->post(route('admin.head.pension_roster.release', 1), [])
             ->assertForbidden();
     }
 

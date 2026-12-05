@@ -21,6 +21,8 @@ class SeniorReferenceImportService
     private ?array $knownIdentities = null;
     private ?array $knownIdentityHashes = null;
     private array $knownNameBuckets = [];
+    /** Existing seniors by birthday (any address), to catch someone who already signed up online. */
+    private array $knownByBirthdate = [];
 
     public function import(UploadedFile $file, ?int $actorId, string $actorRole): array
     {
@@ -107,16 +109,22 @@ class SeniorReferenceImportService
             // A transfer may carry an OSCA ID that another record already has: import it flagged instead of skipping.
             $candidate['is_transfer'] = in_array(strtolower((string) ($candidate['transfer'] ?? '')), ['1', 'yes', 'oo', 'true'], true);
             $idTaken = $oscaId !== '' && (isset($seenIds[$oscaId]) || $this->oscaIdExists($oscaId));
-            $duplicate = ($idTaken && !$candidate['is_transfer'])
+            // Already in the system (imported before, or the senior signed up online): skipped, never doubled.
+            $alreadyExists = match (true) {
+                $idTaken && !$candidate['is_transfer'] && !isset($seenIds[$oscaId]) => 'The senior already exists: the same OSCA ID is already in the system.',
+                isset($this->knownIdentityHashes[$identityHash]),
+                $this->identityExists($candidate),
+                $this->hasSimilarNameInBucket($candidate, $this->knownNameBuckets[$nameBucket] ?? []),
+                !$candidate['is_transfer'] && $this->hasSimilarNameInBucket($candidate, $this->knownByBirthdate[$candidate['birthdate']] ?? []) => 'The senior already exists: a record with the same name and birthday is already in the system.',
+                default => null,
+            };
+            $repeatedInFile = ($idTaken && !$candidate['is_transfer'])
                 || isset($seenIdentity[$identityKey])
                 || isset($seenIdentityHashes[$identityHash])
-                || isset($this->knownIdentityHashes[$identityHash])
-                || $this->identityExists($candidate)
-                || $this->hasSimilarNameInBucket($candidate, $this->knownNameBuckets[$nameBucket] ?? [])
                 || $this->hasSimilarNameInBucket($candidate, $seenNameBuckets[$nameBucket] ?? []);
 
-            if ($duplicate) {
-                $results[] = ['row' => $line, 'result' => 'duplicate', 'reason' => 'An OSCA ID or matching identity record already exists.'];
+            if ($alreadyExists || $repeatedInFile) {
+                $results[] = ['row' => $line, 'result' => 'duplicate', 'reason' => $alreadyExists ?? 'Repeated in this file: the same senior is on an earlier row.'];
                 continue;
             }
 
@@ -195,12 +203,14 @@ class SeniorReferenceImportService
                     'username' => null,
                     'password' => null,
                     'account_claim_status' => 'unclaimed',
-                    'is_validated' => 0,
+                    // Rows come from the OSCA database, so they are already verified members: the senior only
+                    // creates the online account. Transfers from another town still go through the Barangay interview.
+                    'is_validated' => $row['is_transfer'] ? 0 : 1,
                     'is_deceased' => null,
                     'info_certified' => 0,
                     'registered_by_type' => 'encoder',
                     'registered_by_id' => $actorId,
-                    'status' => 'Pending',
+                    'status' => $row['is_transfer'] ? 'Pending' : 'Approved',
                     'active' => 1,
                 ]);
                 $ids[$record['line']] = $senior->id;
@@ -515,6 +525,7 @@ class SeniorReferenceImportService
         $this->knownIdentities = [];
         $this->knownIdentityHashes = [];
         $this->knownNameBuckets = [];
+        $this->knownByBirthdate = [];
         Senior::query()
             ->get(['osca_id_no', 'osca_id_normalized', 'reference_identity_hash', 'first_name', 'middle_name', 'last_name', 'birthdate', 'barangay_id', 'address_line'])
             ->each(function (Senior $senior) {
@@ -528,6 +539,9 @@ class SeniorReferenceImportService
                     $this->knownIdentityHashes[$row['reference_identity_hash']] = true;
                 }
                 $this->knownNameBuckets[$this->nameBucketKey($row)][] = $row;
+                if (!empty($row['birthdate'])) {
+                    $this->knownByBirthdate[substr((string) $row['birthdate'], 0, 10)][] = $row;
+                }
             });
     }
 
@@ -589,7 +603,8 @@ class SeniorReferenceImportService
 
     private function normalizeText(?string $value): string
     {
-        return Str::lower(preg_replace('/[^a-z0-9]/', '', Str::ascii(trim((string) $value))));
+        // Lower-case first, so names written in capitals (common in official lists) still match.
+        return preg_replace('/[^a-z0-9]/', '', Str::lower(Str::ascii(trim((string) $value))));
     }
 
     private function columnNumber(string $letters): int

@@ -27,11 +27,24 @@ class AllowanceBudgetAllocatorTest extends TestCase
     public function test_fixed_monthly_stipend_is_not_divided_across_recipients(): void
     {
         $allocation = app(AllowanceBudgetAllocator::class)
-            ->fixedMonthlyStipend('7000.00', '1000.00', 2, 3);
+            ->fixedMonthlyStipend('6000.00', '1000.00', 2, 3);
 
         $this->assertSame('2000.00', $allocation['amount']);
         $this->assertSame('6000.00', $allocation['allocated_total']);
-        $this->assertSame('1000.00', $allocation['unallocated_remainder']);
+        $this->assertSame('0.00', $allocation['unallocated_remainder']);
+    }
+
+    public function test_fixed_monthly_stipend_must_balance_exactly(): void
+    {
+        // Quarterly: 3 months x ₱1,000 = ₱3,000 each; 3 seniors need exactly ₱9,000.
+        $this->assertSame('3000.00', app(AllowanceBudgetAllocator::class)->fixedMonthlyStipend('9000.00', '1000.00', 3, 3)['amount']);
+
+        try {
+            app(AllowanceBudgetAllocator::class)->fixedMonthlyStipend('10000.00', '1000.00', 3, 3);
+            $this->fail('A total with money left over must be refused.');
+        } catch (InvalidArgumentException $exception) {
+            $this->assertStringContainsString('over by ₱1,000.00', $exception->getMessage());
+        }
     }
 
     public function test_fixed_monthly_stipend_rejects_insufficient_funding(): void

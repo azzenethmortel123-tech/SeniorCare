@@ -1293,12 +1293,41 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
             });
 
         $senior = DB::table('seniors')->first();
-        $this->assertSame('Pending', $senior->status);
+        // From the OSCA database: verified right away, only the online account is missing.
+        $this->assertSame('Approved', $senior->status);
+        $this->assertSame(1, (int) $senior->is_validated);
         $this->assertSame('unclaimed', $senior->account_claim_status);
         $this->assertNull($senior->username);
         $this->assertNull($senior->password);
         $this->assertNull($senior->email);
         $this->assertSame(1, DB::table('senior_import_logs')->count());
+    }
+
+    public function test_a_senior_who_signed_up_online_is_not_doubled_by_the_next_import(): void
+    {
+        // Signed up online before being imported (own wording of the address, different barangay text).
+        $existingId = $this->createVerifiedReference('OSCA-00777');
+        $csv = implode("\n", [
+            'osca_id_no,first_name,middle_name,last_name,birthdate,address_line,barangay',
+            'OSCA-00777,Maria,A,Dela Cruz,1940-01-15,Purok 3,Alcadesma',
+            ',MARIA,,dela cruz,1940-01-15,Sitio Ilaya,Alcadesma',
+            ',Pedro,,Santos,1944-02-02,5 Mabini Street,Alcadesma',
+        ]);
+
+        $this->withSession(['admin_id' => 2, 'role' => 'encoder'])
+            ->post('http://localhost/admin/encoder/senior_management/bulk-import', [
+                'import_file' => UploadedFile::fake()->createWithContent('next-import.csv', $csv),
+            ])
+            ->assertSessionHas('import_summary', function ($summary) {
+                $reasons = collect($summary['results'] ?? $summary['rows'] ?? [])->where('result', 'duplicate')->pluck('reason');
+
+                return $summary['counts']['imported'] === 1
+                    && $summary['counts']['duplicates'] === 2
+                    && $reasons->every(fn ($reason) => str_contains($reason, 'already exists'));
+            });
+
+        $this->assertSame(1, DB::table('seniors')->where('birthdate', '1940-01-15')->count());
+        $this->assertTrue(DB::table('seniors')->where('id', $existingId)->exists());
     }
 
     public function test_bulk_import_flags_a_transfer_whose_osca_id_already_exists_instead_of_skipping_it(): void
@@ -1320,6 +1349,9 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
 
         $pedro = DB::table('seniors')->where('first_name', 'Pedro')->first();
         $this->assertSame('transfer', $pedro->registration_type);
+        // A transfer from another town still waits for the Barangay interview.
+        $this->assertSame('Pending', $pedro->status);
+        $this->assertSame(0, (int) $pedro->is_validated);
         $this->assertNull($pedro->osca_id_no);
         $this->assertSame('OSCA-00123', $pedro->transfer_osca_id_no);
         $this->assertSame('Bongabong, Oriental Mindoro', $pedro->transferred_from);

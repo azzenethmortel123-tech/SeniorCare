@@ -53,7 +53,7 @@
                     </div>
                     @if($type === 'pension')
                         @if($release->federation_distributed_at)
-                            <span class="badge text-bg-success">Distributed to Barangays</span>
+                            <span class="badge text-bg-success">Sent to the Barangays</span>
                         @else
                             <form method="POST" action="{{ route('admin.federation.pension_releases.distribute', $release->id) }}"
                                   data-confirm="Send this official recipient list to all affected Barangay Admins?">

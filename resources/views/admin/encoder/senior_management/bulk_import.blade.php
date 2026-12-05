@@ -77,7 +77,7 @@
                     <div class="import-icon"><i class="bi bi-file-earmark-spreadsheet"></i></div>
                     <div>
                         <h5 class="fw-bold mb-1">Import Existing Senior Reference Records</h5>
-                        <p class="text-muted mb-0">CSV at XLSX files are supported. Imported records have no login account and remain <strong>Pending</strong> until OSCA review.</p>
+                        <p class="text-muted mb-0">CSV at XLSX files are supported. Imported records come from the OSCA database, so they are saved as <strong>Approved</strong> (verified). They have no login account yet: the senior creates it with "Already have an OSCA Record". Rows marked as <strong>transfer</strong> stay <strong>Pending</strong> for the Barangay interview.</p>
                     </div>
                 </div>
 

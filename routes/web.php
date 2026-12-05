@@ -714,6 +714,19 @@ Route::middleware('admin.role:head_admin')->group(function () {
     Route::post('/head_admin/pension-roster-imports/{id}/return', [AdminPortalController::class, 'returnSocialPensionRoster'])
         ->whereNumber('id')
         ->name('admin.head.allowances.pension_roster.return');
+    // Social pension roster: uploaded by the OSCA Head, counted and matched right away, then scheduled.
+    Route::get('/head_admin/pension-roster', [\App\Http\Controllers\PensionRosterController::class, 'index'])
+        ->name('admin.head.pension_roster');
+    Route::get('/head_admin/pension-roster/template', [\App\Http\Controllers\PensionRosterController::class, 'downloadTemplate'])
+        ->name('admin.head.pension_roster.template');
+    Route::post('/head_admin/pension-roster', [\App\Http\Controllers\PensionRosterController::class, 'upload'])
+        ->name('admin.head.pension_roster.upload');
+    Route::post('/head_admin/pension-roster/{batchId}/entries/{entryId}', [\App\Http\Controllers\PensionRosterController::class, 'updateEntry'])
+        ->whereNumber(['batchId', 'entryId'])
+        ->name('admin.head.pension_roster.entries.update');
+    Route::post('/head_admin/pension-roster/{batchId}/release', [\App\Http\Controllers\PensionRosterController::class, 'release'])
+        ->whereNumber('batchId')
+        ->name('admin.head.pension_roster.release');
     Route::post('/head_admin/pension-no-show-schedules', [PensionNoShowScheduleController::class, 'create'])
         ->name('admin.head.pension_no_show_schedules.create');
     Route::post('/head_admin/pension-no-show-schedules/{scheduleId}/review', [PensionNoShowScheduleController::class, 'reviewConsolidation'])
@@ -957,20 +970,6 @@ Route::middleware('admin.role:encoder')
         ->name('admin.encoder.masterlist_export.check');
     Route::get('/masterlist-export/download', [\App\Http\Controllers\MasterlistExportController::class, 'download'])
         ->name('admin.encoder.masterlist_export.download');
-
-    // Social pension roster: uploaded by the Encoder, reviewed and scheduled by the OSCA Head.
-    Route::get('/pension-roster', [\App\Http\Controllers\PensionRosterController::class, 'index'])
-        ->name('admin.encoder.pension_roster');
-    Route::get('/pension-roster/template', [\App\Http\Controllers\PensionRosterController::class, 'downloadTemplate'])
-        ->name('admin.encoder.pension_roster.template');
-    Route::post('/pension-roster', [\App\Http\Controllers\PensionRosterController::class, 'upload'])
-        ->name('admin.encoder.pension_roster.upload');
-    Route::post('/pension-roster/{batchId}/entries/{entryId}', [\App\Http\Controllers\PensionRosterController::class, 'updateEntry'])
-        ->whereNumber(['batchId', 'entryId'])
-        ->name('admin.encoder.pension_roster.entries.update');
-    Route::post('/pension-roster/{batchId}/submit', [\App\Http\Controllers\PensionRosterController::class, 'submit'])
-        ->whereNumber('batchId')
-        ->name('admin.encoder.pension_roster.submit');
 
     // Contact details changes requested by seniors.
     Route::get('/profile-changes', [\App\Http\Controllers\SeniorSelfServiceController::class, 'index'])

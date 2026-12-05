@@ -66,8 +66,7 @@
             $seniorRecordsActive = request()->routeIs(
                 'admin.encoder.senior_management.*',
                 'admin.senior_account_claims.*',
-                'admin.encoder.masterlist_export*',
-                'admin.encoder.pension_roster*'
+                'admin.encoder.masterlist_export*'
             );
             $programsActive = request()->routeIs(
                 'admin.encoder.announcements*',
@@ -94,10 +93,6 @@
                 <a class="enc-link {{ request()->routeIs('admin.encoder.masterlist_export*') ? 'active' : '' }}"
                    href="{{ route('admin.encoder.masterlist_export') }}">
                     <i class="bi bi-file-earmark-spreadsheet"></i> Masterlist Export
-                </a>
-                <a class="enc-link {{ request()->routeIs('admin.encoder.pension_roster*') ? 'active' : '' }}"
-                   href="{{ route('admin.encoder.pension_roster') }}">
-                    <i class="bi bi-people"></i> Pension Roster
                 </a>
                 @if(config('osca_features.manual_account_verification'))
                 <a class="enc-link {{ request()->routeIs('admin.senior_account_claims.*') ? 'active' : '' }}"
