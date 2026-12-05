@@ -701,10 +701,19 @@ class SystemAdminController extends Controller
     // ==========================================================
     public function settingsIndex(Request $request)
     {
-        $allowedSections = ['smtp', 'sms', 'emails', 'notifications', 'security', 'backup', 'general'];
-        $section = in_array($request->query('section', 'general'), $allowedSections, true)
-            ? $request->query('section', 'general')
-            : 'general';
+        $allowedSections = ['smtp', 'sms', 'messages', 'links', 'notifications', 'security', 'backup', 'general'];
+        // Old link: Email Templates now sit in Messages together with the SMS wording and the site link.
+        $requested = $request->query('section', 'general') === 'emails' ? 'messages' : $request->query('section', 'general');
+        $section = in_array($requested, $allowedSections, true) ? $requested : 'general';
+
+        // A button link saved earlier in the email layout becomes the one site link (once).
+        $oldEmailLink = trim((string) SystemSettingsService::get('email_tpl.footer.link'));
+        if ($oldEmailLink !== '') {
+            if (trim((string) SystemSettingsService::get('public_site_url')) === '') {
+                SystemSettingsService::set('public_site_url', $oldEmailLink);
+            }
+            SystemSettingsService::set('email_tpl.footer.link', null);
+        }
 
         $settings = [
             'site_name'           => SystemSettingsService::get('site_name'),
@@ -973,7 +982,7 @@ class SystemAdminController extends Controller
         }
         $this->logActivity('updated_sms_templates', null, null, null, $message);
 
-        return redirect()->route('admin.system.settings', ['section' => 'sms'])->with('success', $message);
+        return redirect()->route('admin.system.settings', ['section' => 'messages'])->with('success', $message);
     }
 
     public function updateEmailTemplate(Request $request, string $key)
@@ -998,7 +1007,49 @@ class SystemAdminController extends Controller
         $label = EmailTemplates::DEFAULTS[$key]['label'];
         $this->logActivity('updated_email_template', 'email_template', null, $key, "Updated email template: {$label}.");
 
-        return redirect()->route('admin.system.settings', ['section' => 'emails'])->with('success', $message);
+        return redirect()->route('admin.system.settings', ['section' => 'messages'])->with('success', $message);
+    }
+
+    /** "Helpful Links" on the home page (DSWD, PhilHealth, …). */
+    public function updatePublicLinks(Request $request)
+    {
+        if ($request->input('action') === 'reset') {
+            \App\Services\PublicLinks::reset();
+            $this->logActivity('updated_settings', null, null, null, 'Reset the Helpful Links on the home page.');
+
+            return redirect()->route('admin.system.settings', ['section' => 'links'])->with('success', 'Helpful links reset to the default list.');
+        }
+
+        $request->validate([
+            'links' => ['nullable', 'array', 'max:' . \App\Services\PublicLinks::MAX],
+            'links.*.title' => ['nullable', 'string', 'max:80', 'required_with:links.*.url'],
+            'links.*.url' => ['nullable', 'string', 'max:300', 'required_with:links.*.title', \App\Services\PublicLinks::URL_RULE],
+            'links.*.description' => ['nullable', 'string', 'max:200'],
+        ], [
+            'links.*.title.required_with' => 'Type a name for this link.',
+            'links.*.url.required_with' => 'Type the link (web address).',
+            'links.*.url.regex' => 'Enter a valid web link, for example www.dswd.gov.ph.',
+            'links.max' => 'Up to ' . \App\Services\PublicLinks::MAX . ' links only.',
+        ]);
+        $count = \App\Services\PublicLinks::save((array) $request->input('links', []));
+        $this->logActivity('updated_settings', null, null, null, "Saved {$count} helpful link(s) on the home page.");
+
+        return redirect()->route('admin.system.settings', ['section' => 'links'])
+            ->with('success', $count ? "Helpful links saved ({$count}). They are shown on the home page." : 'All links removed. The Helpful Links section is hidden on the home page.');
+    }
+
+    /** The one site link used by every email button and by {link} in the SMS messages. */
+    public function updateSiteLink(Request $request)
+    {
+        $request->validate(
+            ['public_site_url' => ['nullable', 'string', 'max:150', 'regex:/^(https?:\/\/)?[a-z0-9.-]+\.[a-z]{2,}(:\d+)?(\/\S*)?$/i']],
+            ['public_site_url.regex' => 'Enter a valid web link, for example ' . preg_replace('#^https?://#', '', url('/')) . '.']
+        );
+        $link = trim((string) $request->input('public_site_url'));
+        SystemSettingsService::set('public_site_url', $link === '' ? null : EmailTemplates::normalizeLink($link));
+        $this->logActivity('updated_settings', null, null, null, 'Changed the site link in emails and SMS to ' . SystemSettingsService::siteUrl() . '.');
+
+        return redirect()->route('admin.system.settings', ['section' => 'messages'])->with('success', 'Site link saved. Emails and SMS now use ' . SystemSettingsService::siteUrl() . '.');
     }
 
     /** Sample of one email with the current wording, shown in the settings preview pop-up. */

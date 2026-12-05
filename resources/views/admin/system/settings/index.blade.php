@@ -153,10 +153,96 @@
             </div>
         </div>
 
+        <div class="sa-card">
+            <div class="sa-card-header"><i class="bi bi-clock-history me-1"></i> Recent SMS</div>
+            <div class="p-0">
+                @if(empty($sms['recent']))
+                    <p class="small text-muted p-4 mb-0">No SMS has been sent yet.</p>
+                @else
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead><tr><th>Time</th><th>Message</th><th>To</th><th>Result</th></tr></thead>
+                            <tbody>
+                                @foreach($sms['recent'] as $row)
+                                    <tr>
+                                        <td class="small text-nowrap">{{ \Carbon\Carbon::parse($row['at'])->format('M d, Y g:i A') }}</td>
+                                        <td class="small">{{ $ST::DEFAULTS[$row['key']]['label'] ?? ($row['key'] === 'test' ? 'Test SMS' : $row['key']) }}</td>
+                                        <td class="small">{{ $row['to'] }}</td>
+                                        <td class="small">
+                                            @if($row['ok'])<span class="badge text-bg-success">Sent</span>@else<span class="badge text-bg-danger">Failed</span>@endif
+                                            <span class="text-muted ms-1">{{ $row['note'] }}</span>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </div>
+        </div>
+        <style>
+            .sms-credits { font-family: var(--osca-serif, Georgia, serif); font-size: 2.4rem; font-weight: 600; line-height: 1; color: var(--osca-green-dark, #183324); font-variant-numeric: lining-nums; }
+        </style>
+        <p class="small text-muted mt-3 mb-0"><i class="bi bi-info-circle me-1"></i> The wording of each SMS and the site link are in <a href="{{ route('admin.system.settings', ['section' => 'messages']) }}">Messages</a>.</p>
+    @elseif($section === 'messages')
+        @php $T = \App\Services\EmailTemplates::class; $ST = \App\Services\SmsTemplates::class; $siteUrl = \App\Services\SystemSettingsService::siteUrl(); @endphp
+        <div class="sa-card mb-3">
+            <div class="sa-card-header"><i class="bi bi-globe2 me-1"></i> Site Link</div>
+            <div class="p-4">
+                <p class="small text-muted mb-3">One link for all messages: it opens from the button of every email and fills in <code>{link}</code> in the SMS messages. Change it here once and both emails and SMS use the new link.</p>
+                <form action="{{ route('admin.system.settings.site_link.update') }}" method="POST" class="row g-2 align-items-start">
+                    @csrf
+                    <div class="col-md-8">
+                        <label class="small fw-bold text-muted d-block mb-1" for="publicSiteUrl">Site link</label>
+                        <input type="text" id="publicSiteUrl" name="public_site_url" value="{{ old('public_site_url', $settings['public_site_url']) }}" class="form-control @error('public_site_url') is-invalid @enderror" maxlength="150" inputmode="url" placeholder="{{ preg_replace('#^https?://#', '', url('/')) }}">
+                        @error('public_site_url')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        <div class="form-text">Now used: <strong>{{ $siteUrl }}</strong>. Leave empty to use this site's own address.</div>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-md-end" style="padding-top: 22px;">
+                        <button type="submit" class="btn-sa-primary"><i class="bi bi-check-lg me-1"></i> Save Site Link</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <div class="sa-card mb-3">
+            <div class="sa-card-header"><i class="bi bi-envelope-paper me-1"></i> Email Templates</div>
+            <div class="p-4">
+                <p class="small text-muted mb-3">Change the wording of the emails sent to seniors. Words in curly brackets, like <code>{name}</code>, are filled in automatically. A blank line starts a new paragraph. Lists, codes and reasons are still added by the system.</p>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead><tr><th>Email</th><th>When it is sent</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+                        <tbody>
+                            @foreach($T::DEFAULTS as $key => $template)
+                                <tr>
+                                    <td class="fw-semibold">{{ $template['label'] }}</td>
+                                    <td class="small text-muted">{{ $template['when'] }}</td>
+                                    <td>
+                                        @if($T::isCustomized($key))
+                                            <span class="badge text-bg-warning">Customized</span>
+                                        @else
+                                            <span class="badge text-bg-light border">Default</span>
+                                        @endif
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        <div class="d-inline-flex gap-2 email-tpl-actions">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#emailTplEdit-{{ $key }}"><i class="bi bi-pencil"></i> Edit</button>
+                                        @if($T::hasPreview($key))
+                                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#emailTplPreview" data-preview-url="{{ route('admin.system.settings.email_templates.preview', $key) }}" data-preview-title="{{ $template['label'] }}"><i class="bi bi-eye"></i> Preview</button>
+                                        @endif
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
         <div class="sa-card mb-3">
             <div class="sa-card-header"><i class="bi bi-chat-left-text me-1"></i> SMS Messages</div>
             <div class="p-4">
-                <p class="small text-muted mb-3">Turn each message on or off and change its wording. Words in curly brackets, like <code>{name}</code>, are filled in automatically. One SMS holds 160 characters; a longer message is sent in parts and uses more credits.</p>
+                <p class="small text-muted mb-3">Turn each SMS on or off and change its wording. Words in curly brackets, like <code>{name}</code>, are filled in automatically. One SMS holds 160 characters; a longer message is sent in parts and uses more credits.</p>
                 <form action="{{ route('admin.system.settings.sms.templates') }}" method="POST">
                     @csrf
                     <div class="sms-tpl-list">
@@ -195,92 +281,6 @@
             </div>
         </div>
 
-        <div class="sa-card">
-            <div class="sa-card-header"><i class="bi bi-clock-history me-1"></i> Recent SMS</div>
-            <div class="p-0">
-                @if(empty($sms['recent']))
-                    <p class="small text-muted p-4 mb-0">No SMS has been sent yet.</p>
-                @else
-                    <div class="table-responsive">
-                        <table class="table align-middle mb-0">
-                            <thead><tr><th>Time</th><th>Message</th><th>To</th><th>Result</th></tr></thead>
-                            <tbody>
-                                @foreach($sms['recent'] as $row)
-                                    <tr>
-                                        <td class="small text-nowrap">{{ \Carbon\Carbon::parse($row['at'])->format('M d, Y g:i A') }}</td>
-                                        <td class="small">{{ $ST::DEFAULTS[$row['key']]['label'] ?? ($row['key'] === 'test' ? 'Test SMS' : $row['key']) }}</td>
-                                        <td class="small">{{ $row['to'] }}</td>
-                                        <td class="small">
-                                            @if($row['ok'])<span class="badge text-bg-success">Sent</span>@else<span class="badge text-bg-danger">Failed</span>@endif
-                                            <span class="text-muted ms-1">{{ $row['note'] }}</span>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                @endif
-            </div>
-        </div>
-        <style>
-            .sms-credits { font-family: var(--osca-serif, Georgia, serif); font-size: 2.4rem; font-weight: 600; line-height: 1; color: var(--osca-green-dark, #183324); font-variant-numeric: lining-nums; }
-            .sms-tpl-list { display: grid; gap: 12px; }
-            .sms-tpl { padding: 14px 16px; border: 1px solid var(--osca-border, #e8dec4); border-radius: var(--osca-radius-sm, 10px); background: var(--osca-panel, #fffdf7); }
-            .sms-tpl-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
-            .sms-tpl-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; flex-wrap: wrap; }
-            .sms-count.is-long { color: var(--osca-gold, #a8822f) !important; font-weight: 600; }
-        </style>
-        <script>
-            document.querySelectorAll('.sms-tpl').forEach((card) => {
-                const text = card.querySelector('.sms-tpl-text');
-                const count = card.querySelector('.sms-count');
-                const update = () => {
-                    const length = text.value.length;
-                    const parts = length <= 160 ? 1 : Math.ceil(length / 153);
-                    count.textContent = length + ' characters · ' + parts + (parts === 1 ? ' SMS' : ' SMS parts') + ' (before filling in the words in brackets)';
-                    count.classList.toggle('is-long', parts > 1);
-                };
-                text.addEventListener('input', update);
-                update();
-            });
-        </script>
-    @elseif($section === 'emails')
-        @php $T = \App\Services\EmailTemplates::class; @endphp
-        <div class="sa-card">
-            <div class="sa-card-header"><i class="bi bi-envelope-paper me-1"></i> Email Templates</div>
-            <div class="p-4">
-                <p class="small text-muted mb-3">Change the wording of the emails sent to seniors. Words in curly brackets, like <code>{name}</code>, are filled in automatically. A blank line starts a new paragraph. Lists, codes and reasons are still added by the system.</p>
-                <div class="table-responsive">
-                    <table class="table align-middle mb-0">
-                        <thead><tr><th>Email</th><th>When it is sent</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
-                        <tbody>
-                            @foreach($T::DEFAULTS as $key => $template)
-                                <tr>
-                                    <td class="fw-semibold">{{ $template['label'] }}</td>
-                                    <td class="small text-muted">{{ $template['when'] }}</td>
-                                    <td>
-                                        @if($T::isCustomized($key))
-                                            <span class="badge text-bg-warning">Customized</span>
-                                        @else
-                                            <span class="badge text-bg-light border">Default</span>
-                                        @endif
-                                    </td>
-                                    <td class="text-end text-nowrap">
-                                        <div class="d-inline-flex gap-2 email-tpl-actions">
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#emailTplEdit-{{ $key }}"><i class="bi bi-pencil"></i> Edit</button>
-                                        @if($T::hasPreview($key))
-                                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#emailTplPreview" data-preview-url="{{ route('admin.system.settings.email_templates.preview', $key) }}" data-preview-title="{{ $template['label'] }}"><i class="bi bi-eye"></i> Preview</button>
-                                        @endif
-                                        </div>
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
         @foreach($T::DEFAULTS as $key => $template)
             <div class="modal fade" id="emailTplEdit-{{ $key }}" tabindex="-1" aria-labelledby="emailTplEditTitle-{{ $key }}" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
@@ -306,9 +306,7 @@
                                         $isLink = in_array($field, $T::LINK_FIELDS, true);
                                         $hint = match (true) {
                                             $key !== $T::FOOTER_KEY && $field === 'button' => 'Empty: uses the button text in "Layout (all emails)".',
-                                            $key !== $T::FOOTER_KEY && $field === 'link' => 'Empty: uses the link in "Layout (all emails)".',
-                                            $key === $T::FOOTER_KEY && $field === 'link' => 'Empty: uses the site link in General Settings (' . \App\Services\SystemSettingsService::siteUrl() . ').',
-                                            $key === $T::FOOTER_KEY && $field === 'link_text' => 'Empty: shows the link itself.',
+                                            $key === $T::FOOTER_KEY && $field === 'link_text' => 'Empty: shows the site link itself (' . preg_replace('#^https?://#', '', $siteUrl) . '). The link is changed in "Site Link" above.',
                                             default => null,
                                         };
                                         $value = $T::raw($key, $field);
@@ -365,6 +363,140 @@
                 modal.querySelector('.modal-title').innerHTML = '<i class="bi bi-eye me-1"></i> ' + button.dataset.previewTitle.replace(/[<>&]/g, '');
                 modal.querySelector('iframe').src = button.dataset.previewUrl;
             });
+        </script>
+        <style>
+            .sms-credits { font-family: var(--osca-serif, Georgia, serif); font-size: 2.4rem; font-weight: 600; line-height: 1; color: var(--osca-green-dark, #183324); font-variant-numeric: lining-nums; }
+            .sms-tpl-list { display: grid; gap: 12px; }
+            .sms-tpl { padding: 14px 16px; border: 1px solid var(--osca-border, #e8dec4); border-radius: var(--osca-radius-sm, 10px); background: var(--osca-panel, #fffdf7); }
+            .sms-tpl-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+            .sms-tpl-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; flex-wrap: wrap; }
+            .sms-count.is-long { color: var(--osca-gold, #a8822f) !important; font-weight: 600; }
+        </style>
+        <script>
+            document.querySelectorAll('.sms-tpl').forEach((card) => {
+                const text = card.querySelector('.sms-tpl-text');
+                const count = card.querySelector('.sms-count');
+                const update = () => {
+                    const length = text.value.length;
+                    const parts = length <= 160 ? 1 : Math.ceil(length / 153);
+                    count.textContent = length + ' characters · ' + parts + (parts === 1 ? ' SMS' : ' SMS parts') + ' (before filling in the words in brackets)';
+                    count.classList.toggle('is-long', parts > 1);
+                };
+                text.addEventListener('input', update);
+                update();
+            });
+        </script>
+    @elseif($section === 'links')
+        @php
+            $PL = \App\Services\PublicLinks::class;
+            $linkRows = old('links', $PL::all());
+        @endphp
+        <div class="sa-card">
+            <div class="sa-card-header"><i class="bi bi-link-45deg me-1"></i> Helpful Links</div>
+            <div class="p-4">
+                <p class="small text-muted mb-3">Links seniors and their families may want to read, like DSWD or PhilHealth. They are shown on the home page under "Helpful Links" and open in a new tab. Write the description in Tagalog so seniors can read it easily. Remove every link to hide the section.</p>
+                @if($errors->has('links') || $errors->has('links.*'))
+                    <div class="alert alert-danger small py-2">Please check the links marked in red.</div>
+                @endif
+                <form action="{{ route('admin.system.settings.links.update') }}" method="POST" id="publicLinksForm">
+                    @csrf
+                    <div class="pl-list" id="publicLinkList">
+                        @foreach($linkRows as $i => $row)
+                            <div class="pl-row">
+                                <div class="pl-fields">
+                                    <div>
+                                        <label class="small fw-bold text-muted d-block mb-1">Name</label>
+                                        <input type="text" name="links[{{ $i }}][title]" value="{{ $row['title'] ?? '' }}" class="form-control @error('links.'.$i.'.title') is-invalid @enderror" maxlength="80" placeholder="e.g. PhilHealth">
+                                        @error('links.'.$i.'.title')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                    </div>
+                                    <div>
+                                        <label class="small fw-bold text-muted d-block mb-1">Link</label>
+                                        <input type="text" name="links[{{ $i }}][url]" value="{{ $row['url'] ?? '' }}" class="form-control @error('links.'.$i.'.url') is-invalid @enderror" maxlength="300" inputmode="url" placeholder="www.philhealth.gov.ph">
+                                        @error('links.'.$i.'.url')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                    </div>
+                                    <div class="pl-wide">
+                                        <label class="small fw-bold text-muted d-block mb-1">Short description (Tagalog)</label>
+                                        <input type="text" name="links[{{ $i }}][description]" value="{{ $row['description'] ?? '' }}" class="form-control @error('links.'.$i.'.description') is-invalid @enderror" maxlength="200" placeholder="Ano ang mababasa dito?">
+                                        @error('links.'.$i.'.description')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                    </div>
+                                </div>
+                                <div class="pl-tools">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" data-pl-move="-1" title="Move up" aria-label="Move up"><i class="bi bi-arrow-up"></i></button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" data-pl-move="1" title="Move down" aria-label="Move down"><i class="bi bi-arrow-down"></i></button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" data-pl-remove title="Remove" aria-label="Remove"><i class="bi bi-trash"></i></button>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                    <p class="small text-muted mb-0 mt-2 {{ count($linkRows) ? 'd-none' : '' }}" id="publicLinkEmpty">No links. The section is hidden on the home page.</p>
+                    <button type="button" class="btn btn-outline-success btn-sm mt-3" id="publicLinkAdd"><i class="bi bi-plus-lg me-1"></i> Add link</button>
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                        <button type="submit" name="action" value="reset" class="btn btn-outline-danger me-auto" formnovalidate data-confirm="Go back to the default links (DSWD, PhilHealth, NCSC)? Your list will be replaced." data-confirm-tone="danger" data-confirm-ok="Reset"><i class="bi bi-arrow-counterclockwise"></i> Reset to default</button>
+                        <a href="{{ url('/') }}#links" target="_blank" rel="noopener" class="btn btn-outline-secondary"><i class="bi bi-box-arrow-up-right me-1"></i> View on home page</a>
+                        <button type="submit" name="action" value="save" class="btn-sa-primary"><i class="bi bi-check-lg me-1"></i> Save Links</button>
+                    </div>
+                </form>
+                <template id="publicLinkTemplate">
+                    <div class="pl-row">
+                        <div class="pl-fields">
+                            <div><label class="small fw-bold text-muted d-block mb-1">Name</label><input type="text" data-name="title" class="form-control" maxlength="80" placeholder="e.g. PhilHealth"></div>
+                            <div><label class="small fw-bold text-muted d-block mb-1">Link</label><input type="text" data-name="url" class="form-control" maxlength="300" inputmode="url" placeholder="www.philhealth.gov.ph"></div>
+                            <div class="pl-wide"><label class="small fw-bold text-muted d-block mb-1">Short description (Tagalog)</label><input type="text" data-name="description" class="form-control" maxlength="200" placeholder="Ano ang mababasa dito?"></div>
+                        </div>
+                        <div class="pl-tools">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-pl-move="-1" title="Move up" aria-label="Move up"><i class="bi bi-arrow-up"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-pl-move="1" title="Move down" aria-label="Move down"><i class="bi bi-arrow-down"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-danger" data-pl-remove title="Remove" aria-label="Remove"><i class="bi bi-trash"></i></button>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+        <style>
+            .pl-list { display: grid; gap: 12px; }
+            .pl-row { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--osca-border, #e8dec4); border-radius: var(--osca-radius-sm, 10px); background: var(--osca-panel, #fffdf7); }
+            .pl-fields { flex: 1; display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; min-width: 0; }
+            .pl-wide { grid-column: 1 / -1; }
+            .pl-tools { display: flex; flex-direction: column; gap: 6px; padding-top: 22px; }
+            .pl-tools .btn { width: 34px !important; min-width: 0; padding: 4px 0; }
+            @media (max-width: 767.98px) { .pl-fields { grid-template-columns: 1fr; } .pl-row { flex-direction: column; } .pl-tools { flex-direction: row; padding-top: 0; } }
+        </style>
+        <script>
+            (() => {
+                const list = document.getElementById('publicLinkList');
+                const empty = document.getElementById('publicLinkEmpty');
+                const max = {{ \App\Services\PublicLinks::MAX }};
+                const addButton = document.getElementById('publicLinkAdd');
+                // Inputs are renamed in order before saving, so the saved list follows what is on screen.
+                const renumber = () => {
+                    list.querySelectorAll('.pl-row').forEach((row, index) => {
+                        row.querySelectorAll('input').forEach((input) => {
+                            const field = input.dataset.name || input.name.replace(/^links\[\d+\]\[(\w+)\]$/, '$1');
+                            input.dataset.name = field;
+                            input.name = 'links[' + index + '][' + field + ']';
+                        });
+                    });
+                    const count = list.querySelectorAll('.pl-row').length;
+                    empty.classList.toggle('d-none', count > 0);
+                    addButton.disabled = count >= max;
+                };
+                addButton.addEventListener('click', () => {
+                    list.appendChild(document.getElementById('publicLinkTemplate').content.cloneNode(true));
+                    renumber();
+                    list.lastElementChild.querySelector('input').focus();
+                });
+                list.addEventListener('click', (event) => {
+                    const row = event.target.closest('.pl-row');
+                    if (!row) return;
+                    if (event.target.closest('[data-pl-remove]')) { row.remove(); renumber(); return; }
+                    const move = event.target.closest('[data-pl-move]');
+                    if (!move) return;
+                    if (move.dataset.plMove === '-1' && row.previousElementSibling) list.insertBefore(row, row.previousElementSibling);
+                    if (move.dataset.plMove === '1' && row.nextElementSibling) list.insertBefore(row.nextElementSibling, row);
+                    renumber();
+                });
+                renumber();
+            })();
         </script>
     @elseif($section === 'notifications')
         <div class="sa-card">
@@ -508,12 +640,6 @@
                             <div class="mb-3">
                                 <label class="small fw-bold text-muted d-block mb-1">System Name</label>
                                 <input type="text" name="site_name" value="{{ old('site_name', $settings['site_name']) }}" class="form-control" required>
-                            </div>
-                            <div class="mb-3">
-                                <label class="small fw-bold text-muted d-block mb-1" for="publicSiteUrl">Site link in messages</label>
-                                <input type="text" id="publicSiteUrl" name="public_site_url" value="{{ old('public_site_url', $settings['public_site_url']) }}" class="form-control @error('public_site_url') is-invalid @enderror" placeholder="{{ preg_replace('#^https?://#', '', url('/')) }}">
-                                @error('public_site_url')<div class="invalid-feedback">Enter a valid link, e.g. {{ preg_replace('#^https?://#', '', url('/')) }}</div>@enderror
-                                <small class="text-muted">Opened by the button in every email and added to SMS messages. Leave empty to use this site's own address ({{ url('/') }}).</small>
                             </div>
                             <hr class="my-4">
                             <h6 class="fw-bold mb-2"><i class="bi bi-building me-1"></i> OSCA Office Details</h6>

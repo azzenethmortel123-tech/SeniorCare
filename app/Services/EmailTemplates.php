@@ -8,7 +8,7 @@ use Illuminate\Support\HtmlString;
  * Editable wording of everything the system writes to seniors: the emails, the step messages of
  * service and incentive applications, and the printed health letter.
  *
- * The System Admin changes them in System Settings → Email Templates. Saved text is kept in
+ * The System Admin changes them in System Settings → Messages. Saved text is kept in
  * system_settings as "email_tpl.{key}.{field}"; anything not saved falls back to the defaults below.
  * The fields of a template are the text keys in its DEFAULTS entry (label, when, placeholders and
  * preview are not fields). Only lists, codes and tables of values are still added by the email views.
@@ -64,16 +64,15 @@ class EmailTemplates
         'inc_rejected' => 'Rejected',
         'brand' => 'Top line',
         'button' => 'Button text',
-        'link' => 'Button link',
         'link_text' => 'Link text under the button',
         'footer' => 'Footer text',
     ];
 
     /** Fields edited in a one-line box; the rest get a text area. */
-    private const SHORT_FIELDS = ['subject', 'heading', 'greeting', 'code_label', 'reason_label', 'service_label', 'status_label', 'brand', 'button', 'link', 'link_text', 'inc_how_pickup', 'inc_how_house', 'inc_how_digital'];
+    private const SHORT_FIELDS = ['subject', 'heading', 'greeting', 'code_label', 'reason_label', 'service_label', 'status_label', 'brand', 'button', 'link_text', 'inc_how_pickup', 'inc_how_house', 'inc_how_digital'];
 
-    /** Fields that hold a web link. */
-    public const LINK_FIELDS = ['link'];
+    /** Fields that hold a web link. None: the one site link (System Settings → Messages) is used by emails and SMS alike. */
+    public const LINK_FIELDS = [];
 
     public const DEFAULTS = [
         'registration_welcome' => [
@@ -84,7 +83,6 @@ class EmailTemplates
             'heading' => 'Natanggap ang iyong registration',
             'body' => "Magandang araw, {name}. Natanggap ng OSCA ang iyong registration. Susuriin ito ng iyong Barangay, at aabisuhan ka kung kailan ang interview. Huwag munang pumunta hangga't wala pang schedule.\n\nSa interview, dalhin ang isang orihinal na valid ID na may petsa ng kapanganakan, hal. National ID, Passport, Driver's License, UMID/SSS/GSIS, Voter's ID, Postal ID, PRC ID, o NBI/Police Clearance.",
             'button' => '',
-            'link' => '',
         ],
         'status_interview' => [
             'label' => 'Registration: for interview',
@@ -94,7 +92,6 @@ class EmailTemplates
             'heading' => 'Handa na ang iyong interview',
             'body' => "Magandang araw, {name}. Na-review na ang iyong registration. Pumunta sa iyong Barangay o sa OSCA office para sa interview.\n\nDalhin: orihinal at kopya ng valid ID, birth certificate (o katumbas), Barangay certificate of residency, at OSCA ID kung mayroon na.",
             'button' => '',
-            'link' => '',
         ],
         'status_approved' => [
             'label' => 'Registration: approved',
@@ -104,7 +101,6 @@ class EmailTemplates
             'heading' => 'Naaprubahan ang iyong registration',
             'body' => 'Magandang araw, {name}. Binabati ka namin! Naaprubahan na ang iyong registration. Ihahanda na ng OSCA ang iyong ID.',
             'button' => '',
-            'link' => '',
         ],
         'status_returned' => [
             'label' => 'Registration: returned for correction',
@@ -115,7 +111,6 @@ class EmailTemplates
             'body' => "Magandang araw, {name}. Ibinalik ng iyong Barangay ang iyong registration dahil may kulang o mali.\n\nAyusin ito at bumalik sa iyong Barangay dala ang tamang dokumento para maipasa muli.",
             'reason_label' => 'Dahilan:',
             'button' => '',
-            'link' => '',
         ],
         'status_rejected' => [
             'label' => 'Registration: rejected',
@@ -126,7 +121,6 @@ class EmailTemplates
             'body' => "Magandang araw, {name}. Hindi naaprubahan ang iyong registration matapos ang interview.\n\nKung may tanong o nais mong humiling na mag-apply muli, makipag-ugnayan sa iyong Barangay o sa OSCA office.",
             'reason_label' => 'Dahilan:',
             'button' => '',
-            'link' => '',
         ],
         'service_update' => [
             'label' => 'Service application update',
@@ -144,7 +138,6 @@ class EmailTemplates
             'close_rejected' => 'May tanong? Makipag-ugnayan sa OSCA office.',
             'close_other' => 'Aabisuhan ka namin sa susunod na update.',
             'button' => '',
-            'link' => '',
         ],
         'service_steps' => [
             'label' => 'Application step messages',
@@ -186,7 +179,6 @@ class EmailTemplates
             'code_label' => 'Temporary password:',
             'after' => "Gamitin ito sa pag-login. Pagkatapos makapasok, pumunta sa Account Settings at palitan ito agad para sa seguridad ng iyong account.\n\nKung hindi ikaw ang nag-request nito, makipag-ugnayan sa OSCA office.",
             'button' => '',
-            'link' => '',
         ],
         'claim_code' => [
             'label' => 'Account verification code',
@@ -198,7 +190,6 @@ class EmailTemplates
             'code_label' => 'Ang iyong verification code:',
             'after' => "Ilagay ang code na ito sa registration form. May bisa ito nang 10 minuto. Huwag itong ibigay kaninuman.\n\nKung hindi ikaw ang humiling nito, balewalain ang email na ito o makipag-ugnayan sa OSCA office.",
             'button' => '',
-            'link' => '',
         ],
         'information' => [
             'label' => 'Notices to seniors',
@@ -206,7 +197,6 @@ class EmailTemplates
             'placeholders' => ['name'],
             'greeting' => 'Magandang araw, {name}.',
             'button' => '',
-            'link' => '',
         ],
         self::HEALTH_LETTER_KEY => [
             'label' => 'Letter: health check-up recommendation',
@@ -224,7 +214,6 @@ class EmailTemplates
             'preview' => false,
             'brand' => 'OSCA SeniorCare · Bansud',
             'button' => 'Buksan ang SeniorCare',
-            'link' => '',
             'link_text' => '',
             'body' => 'Tingnan ang detalye sa OSCA SeniorCare portal, o makipag-ugnayan sa OSCA office. Huwag sagutin ang email na ito.',
         ],
@@ -325,13 +314,10 @@ class EmailTemplates
         return $own !== '' ? $own : self::raw(self::FOOTER_KEY, 'button');
     }
 
-    /** The button link of an email: its own, the shared one, or the site link. */
-    public static function link(?string $key): string
+    /** The button link of every email: the same site link the SMS messages use. */
+    public static function link(?string $key = null): string
     {
-        $own = $key && in_array('link', self::fieldsOf($key), true) ? self::raw($key, 'link') : '';
-        $link = $own !== '' ? $own : self::raw(self::FOOTER_KEY, 'link');
-
-        return $link !== '' ? self::normalizeLink($link) : SystemSettingsService::siteUrl();
+        return SystemSettingsService::siteUrl();
     }
 
     /** The text shown under the button: the shared link text, or the link without "https://". */

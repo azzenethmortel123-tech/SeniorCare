@@ -6,7 +6,7 @@ namespace App\Services;
  * Editable wording of the SMS sent to seniors, and whether each one is sent at all.
  *
  * Saved in system_settings as "sms_tpl.{key}.text" and "sms_tpl.{key}.on"; anything not saved uses the
- * defaults below. {link} is the site link from General Settings. One SMS holds 160 characters; a longer
+ * defaults below. {link} is the site link from System Settings → Messages. One SMS holds 160 characters; a longer
  * text is sent as several parts and uses more credits.
  */
 class SmsTemplates

@@ -140,7 +140,13 @@ class SmsSettingsTest extends TestCase
             ->get(route('admin.system.settings', ['section' => 'sms']))
             ->assertOk()
             ->assertSee('SMS (IPROG SMS)')
-            ->assertSee('42')
+            ->assertSee('42');
+
+        // The wording of each SMS is in Messages, next to the email templates and the site link.
+        $this->withSession(self::SYSTEM_ADMIN)
+            ->get(route('admin.system.settings', ['section' => 'messages']))
+            ->assertOk()
+            ->assertSee('SMS Messages')
             ->assertSee('Registration received');
 
         $this->withSession(self::SYSTEM_ADMIN)

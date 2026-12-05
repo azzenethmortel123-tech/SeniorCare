@@ -441,7 +441,7 @@ class BarangayController extends Controller
     }
 
     /**
-     * Emails the senior about a registration decision, using the wording in System Settings → Email Templates.
+     * Emails the senior about a registration decision, using the wording in System Settings → Messages.
      * A mail problem never undoes the decision; it is only logged.
      */
     private function emailRegistrationStatus(Senior $senior, string $status, ?string $reason = null): void

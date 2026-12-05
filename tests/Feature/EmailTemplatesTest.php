@@ -114,7 +114,7 @@ class EmailTemplatesTest extends TestCase
                 'heading' => 'Congrats {name}',
                 'body' => "Hello {name}, approved ka na.\n\nKunin ang ID sa <b>Barangay</b>.",
             ])
-            ->assertRedirect(route('admin.system.settings', ['section' => 'emails']))
+            ->assertRedirect(route('admin.system.settings', ['section' => 'messages']))
             ->assertSessionHas('success');
 
         $mail = new SeniorStatusChangedMail($this->senior(), 'Approved');
@@ -137,7 +137,7 @@ class EmailTemplatesTest extends TestCase
 
         $this->withSession(self::SYSTEM_ADMIN)
             ->post(route('admin.system.settings.email_templates.update', 'service_update'), ['action' => 'reset'])
-            ->assertRedirect(route('admin.system.settings', ['section' => 'emails']));
+            ->assertRedirect(route('admin.system.settings', ['section' => 'messages']));
 
         $this->assertFalse(EmailTemplates::isCustomized('service_update'));
         $mail = new ServiceApplicationUpdateMail('Maria', 'ID Replacement', 'OSCA Office', [], 'Pending', 'Natanggap.');
@@ -149,7 +149,7 @@ class EmailTemplatesTest extends TestCase
         EmailTemplates::save('footer', ['body' => 'Custom na footer ng OSCA.']);
 
         $this->withSession(self::SYSTEM_ADMIN)
-            ->get(route('admin.system.settings', ['section' => 'emails']))
+            ->get(route('admin.system.settings', ['section' => 'messages']))
             ->assertOk()
             ->assertSee('Email Templates')
             ->assertSee('Registration received')
@@ -176,20 +176,16 @@ class EmailTemplatesTest extends TestCase
         $this->assertFalse(EmailTemplates::isCustomized('footer'));
     }
 
-    public function test_the_button_link_top_line_and_labels_can_all_be_changed(): void
+    public function test_the_button_top_line_and_labels_can_all_be_changed(): void
     {
-        EmailTemplates::save('footer', ['brand' => 'OSCA Bansud Office', 'button' => 'Mag-login', 'link' => 'osca.example.ph/login', 'link_text' => 'Pumunta sa portal']);
-        EmailTemplates::save('status_rejected', ['reason_label' => 'Paliwanag:', 'link' => 'https://osca.example.ph/help']);
+        EmailTemplates::save('footer', ['brand' => 'OSCA Bansud Office', 'button' => 'Mag-login', 'link_text' => 'Pumunta sa portal']);
+        EmailTemplates::save('status_rejected', ['reason_label' => 'Paliwanag:']);
 
         $html = (new SeniorStatusChangedMail($this->senior(), 'Rejected', 'Hindi tugma ang ID.'))->render();
         $this->assertStringContainsString('OSCA Bansud Office', $html);
         $this->assertStringContainsString('Mag-login', $html);
         $this->assertStringContainsString('Paliwanag:', $html);
         $this->assertStringContainsString('Pumunta sa portal', $html);
-        // The email's own link wins over the shared one; the shared one is used by the others.
-        $this->assertStringContainsString('href="https://osca.example.ph/help"', $html);
-        $approved = (new SeniorStatusChangedMail($this->senior(), 'Approved'))->render();
-        $this->assertStringContainsString('href="https://osca.example.ph/login"', $approved);
     }
 
     public function test_without_a_saved_link_the_button_opens_this_site(): void
@@ -199,11 +195,41 @@ class EmailTemplatesTest extends TestCase
         $this->assertStringNotContainsString('freepage', $html);
     }
 
-    public function test_a_wrong_link_is_refused(): void
+    public function test_one_site_link_changes_both_the_emails_and_the_sms(): void
     {
         $this->withSession(self::SYSTEM_ADMIN)
-            ->post(route('admin.system.settings.email_templates.update', 'footer'), ['action' => 'save', 'link' => 'not a link'])
-            ->assertSessionHasErrors('link');
+            ->post(route('admin.system.settings.site_link.update'), ['public_site_url' => 'osca.example.ph/portal'])
+            ->assertRedirect(route('admin.system.settings', ['section' => 'messages']))
+            ->assertSessionHas('success');
+
+        $html = (new SeniorStatusChangedMail($this->senior(), 'Approved'))->render();
+        $this->assertStringContainsString('href="https://osca.example.ph/portal"', $html);
+        \App\Services\SmsTemplates::save('status_approved', 'Approved ka na, {name}. Mag-login sa {link}', true);
+        $this->assertSame('Approved ka na, Maria. Mag-login sa https://osca.example.ph/portal', \App\Services\SmsTemplates::text('status_approved', ['name' => 'Maria']));
+
+        $this->withSession(self::SYSTEM_ADMIN)
+            ->get(route('admin.system.settings', ['section' => 'messages']))
+            ->assertOk()
+            ->assertSee('Site Link')
+            ->assertSee('Email Templates')
+            ->assertSee('SMS Messages');
+    }
+
+    public function test_a_wrong_site_link_is_refused(): void
+    {
+        $this->withSession(self::SYSTEM_ADMIN)
+            ->post(route('admin.system.settings.site_link.update'), ['public_site_url' => 'not a link'])
+            ->assertSessionHasErrors('public_site_url');
+    }
+
+    public function test_an_old_email_link_becomes_the_site_link(): void
+    {
+        \App\Services\SystemSettingsService::set('email_tpl.footer.link', 'https://old.example.ph');
+
+        $this->withSession(self::SYSTEM_ADMIN)->get(route('admin.system.settings', ['section' => 'emails']))->assertOk()->assertSee('Site Link');
+
+        $this->assertSame('https://old.example.ph', \App\Services\SystemSettingsService::siteUrl());
+        $this->assertNull(\App\Services\SystemSettingsService::get('email_tpl.footer.link'));
     }
 
     public function test_step_messages_are_editable_and_keep_the_reason(): void

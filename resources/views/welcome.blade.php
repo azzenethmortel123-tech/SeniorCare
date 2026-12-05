@@ -19,6 +19,8 @@
         ['2', 'Request', 'Apply for assistance or services and upload the needed documents.'],
         ['3', 'Receive', 'Get updates on your request and claim your assistance on schedule.'],
     ];
+    // Helpful Links: set by the System Admin in System Settings → Helpful Links.
+    $helpfulLinks = rescue(fn () => \App\Services\PublicLinks::all(), [], false);
 @endphp
 
 <style>
@@ -63,6 +65,16 @@
     .lp-card-num { color: var(--pub-gold-text); font-family: var(--pub-serif); font-size: 34px; line-height: 1; }
     .lp-card h3 { margin: 0; color: var(--pub-green); font-size: 26px; }
     .lp-card p { margin: 0; color: var(--pub-muted); font-size: 15px; line-height: 1.6; }
+
+    /* Helpful links */
+    #links { scroll-margin-top: 96px; }
+    .lp-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px; }
+    .lp-linkcard { display: flex; gap: 18px; align-items: flex-start; padding: 24px 26px; border: 1px solid var(--pub-line); border-radius: 18px; background: var(--pub-card); color: inherit; text-decoration: none; transition: border-color .15s ease, transform .15s ease; }
+    .lp-linkcard:hover, .lp-linkcard:focus-visible { border-color: var(--pub-gold); color: inherit; transform: translateY(-2px); }
+    .lp-linkcard .lp-class-icon { width: 52px; height: 52px; }
+    .lp-linkcard strong { display: block; color: var(--pub-green); font-family: var(--pub-serif); font-size: 24px; font-weight: 600; line-height: 1.15; }
+    .lp-linkcard p { margin: 6px 0 10px; color: var(--pub-muted); font-size: 16px; line-height: 1.55; }
+    .lp-linkcard small { display: inline-flex; gap: 6px; align-items: center; color: var(--pub-gold-text); font-size: 15px; font-weight: 600; word-break: break-all; }
 
     /* Real services */
     .lp-services { margin-top: 56px; }
@@ -250,6 +262,30 @@
             </div>
         </div>
     </section>
+
+    @if(!empty($helpfulLinks))
+        <section id="links" class="lp-wrap lp-section" aria-labelledby="helpfulLinksTitle">
+            <div class="lp-section-head">
+                <div>
+                    <span class="lp-kicker">Helpful Links</span>
+                    <h2 class="lp-h2" id="helpfulLinksTitle">Mga babasahin para sa senior</h2>
+                </div>
+                <p>Mga opisyal na website ng gobyerno at iba pang ahensya. Magbubukas ang bawat link sa bagong tab.</p>
+            </div>
+            <div class="lp-links">
+                @foreach($helpfulLinks as $helpfulLink)
+                    <a class="lp-linkcard" href="{{ $helpfulLink['url'] }}" target="_blank" rel="noopener noreferrer">
+                        <span class="lp-class-icon" aria-hidden="true"><i class="bi bi-book"></i></span>
+                        <span>
+                            <strong>{{ $helpfulLink['title'] }}</strong>
+                            @if(filled($helpfulLink['description'] ?? null))<p>{{ $helpfulLink['description'] }}</p>@endif
+                            <small>{{ \App\Services\PublicLinks::host($helpfulLink['url']) }} <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i><span class="visually-hidden"> (bubukas sa bagong tab)</span></small>
+                        </span>
+                    </a>
+                @endforeach
+            </div>
+        </section>
+    @endif
 
     <section class="lp-closing">
         <span class="lp-line"></span>

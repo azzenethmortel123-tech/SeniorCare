@@ -568,6 +568,10 @@ Route::middleware('admin.role:system_admin')
         ->name('settings.sms.test');
     Route::post('/settings/sms/messages', [SystemAdminController::class, 'updateSmsTemplates'])
         ->name('settings.sms.templates');
+    Route::post('/settings/links', [SystemAdminController::class, 'updatePublicLinks'])
+        ->name('settings.links.update');
+    Route::post('/settings/site-link', [SystemAdminController::class, 'updateSiteLink'])
+        ->name('settings.site_link.update');
     Route::post('/settings/email-templates/{key}', [SystemAdminController::class, 'updateEmailTemplate'])
         ->where('key', '[a-z_]+')
         ->name('settings.email_templates.update');

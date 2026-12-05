@@ -328,7 +328,7 @@ class FederationPresidentController extends Controller
         return Storage::disk($disk)->download($file['path'], $file['name']);
     }
 
-    /** The senior's message for a step, as set in System Settings → Email Templates → Application step messages. */
+    /** The senior's message for a step, as set in System Settings → Messages → Application step messages. */
     public static function stepMessage(string $stage, ?string $reason = null): string
     {
         $field = [
