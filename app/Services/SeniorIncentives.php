@@ -628,6 +628,7 @@ class SeniorIncentives
         Notification::notifySenior($application->senior_id, 'status_update', "Update sa Aplikasyon: {$application->service_name}", $message, route('senior.my_applications'), email: false);
 
         $senior = DB::table('seniors')->where('id', $application->senior_id)->first();
+        SmsService::toSenior($senior, 'service_update', ['service' => $application->service_name, 'status' => $status, 'message' => $message]);
         if (!empty($senior?->email)) {
             try {
                 $service = self::service($application->service_slug);
@@ -644,7 +645,7 @@ class SeniorIncentives
         $application = self::move($applicationId, [self::PENDING], self::VERIFIED, 'Requirements checked by OSCA');
         if ($application) {
             $agency = self::rules(self::programOf($application->service_slug))['agency'];
-            self::tellSenior($application, self::VERIFIED, "Na-verify na ng OSCA ang iyong mga requirements. Isasama ito sa listahang ipapasa sa {$agency}.");
+            self::tellSenior($application, self::VERIFIED, EmailTemplates::text('incentive_steps', 'inc_verified', ['agency' => $agency]));
         }
 
         return (bool) $application;
@@ -654,7 +655,7 @@ class SeniorIncentives
     {
         $application = self::move($applicationId, [self::PENDING, self::VERIFIED, self::ENDORSED], self::REJECTED, 'Dahilan: ' . $reason, ['reject_reason' => $reason]);
         if ($application) {
-            self::tellSenior($application, self::REJECTED, "Hindi naaprubahan ang iyong aplikasyon. Dahilan: {$reason} Puwede kang mag-apply ulit kapag naayos na.");
+            self::tellSenior($application, self::REJECTED, EmailTemplates::text('incentive_steps', 'inc_rejected', ['reason' => $reason]));
         }
 
         return (bool) $application;
@@ -677,7 +678,7 @@ class SeniorIncentives
                 'endorsement_period' => $period,
             ]);
             if ($application) {
-                self::tellSenior($application, self::ENDORSED, "Naipasa na ng OSCA ang iyong aplikasyon sa {$agency}. Aabisuhan ka kapag may schedule na ang payout.");
+                self::tellSenior($application, self::ENDORSED, EmailTemplates::text('incentive_steps', 'inc_endorsed', ['agency' => $agency]));
                 $done++;
             }
         }
@@ -715,15 +716,15 @@ class SeniorIncentives
 
         $when = Carbon::parse($data['payout_date'])->format('F d, Y') . (!empty($data['payout_time']) ? ', ' . $data['payout_time'] : '');
         $how = match ($data['mode']) {
-            'house_to_house' => 'Ihahatid ito sa inyong bahay',
-            'digital' => 'Ipapadala ito sa inyong bank o e-wallet account',
-            default => 'Kunin ito sa ' . $data['venue'],
+            'house_to_house' => EmailTemplates::text('incentive_steps', 'inc_how_house'),
+            'digital' => EmailTemplates::text('incentive_steps', 'inc_how_digital'),
+            default => EmailTemplates::text('incentive_steps', 'inc_how_pickup', ['venue' => $data['venue']]),
         };
         $scheduled = collect();
         foreach ($ids as $id) {
             $application = self::move((int) $id, [self::ENDORSED], self::SCHEDULED, "Payout: {$data['title']}", ['payout_batch_id' => $batchId]);
             if ($application) {
-                self::tellSenior($application, self::SCHEDULED, "May schedule na ang payout: {$when}. {$how}. Dalhin ang orihinal na OSCA ID. Kung representative ang kukuha, dalhin ang authorization letter, ID ng representative, at recent photo mo na may petsa ngayon.");
+                self::tellSenior($application, self::SCHEDULED, EmailTemplates::text('incentive_steps', 'inc_scheduled', ['when' => $when, 'how' => $how]));
                 $scheduled->push($application);
             }
         }
@@ -755,7 +756,7 @@ class SeniorIncentives
         ] : [];
         $application = self::move($applicationId, [self::SCHEDULED, 'Ready for Pickup'], self::CLAIMED, "Received by {$by}. Recorded by {$validatedBy}", $extra, $barangayId);
         if ($application) {
-            self::tellSenior($application, self::CLAIMED, 'Naitala na ang pagtanggap ng iyong incentive. Salamat!');
+            self::tellSenior($application, self::CLAIMED, EmailTemplates::text('incentive_steps', 'inc_claimed'));
         }
 
         return (bool) $application;

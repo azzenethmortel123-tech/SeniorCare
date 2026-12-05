@@ -369,6 +369,9 @@ trait RegistersSeniors
         } catch (\Throwable $e) {
             Log::warning('Hindi naipadala ang registration welcome email sa senior #' . $senior->id . ': ' . $e->getMessage());
         }
+        if ($listedOscaId === '') {
+            \App\Services\SmsService::toSenior($senior, 'registration_welcome');
+        }
 
         // Who encoded it, and whether the senior agreed to an online account (Data Privacy record).
         if ($registeredByType !== 'senior') {

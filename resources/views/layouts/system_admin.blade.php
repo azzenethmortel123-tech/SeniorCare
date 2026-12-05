@@ -346,6 +346,7 @@
         <div class="sa-nav-section-label">Settings</div>
         <a href="{{ route('admin.system.settings', ['section' => 'general']) }}" class="{{ $saSetting('general') }}"><i class="bi bi-gear"></i> General Settings</a>
         <a href="{{ route('admin.system.settings', ['section' => 'smtp']) }}" class="{{ $saSetting('smtp') }}"><i class="bi bi-envelope"></i> Email (SMTP)</a>
+        <a href="{{ route('admin.system.settings', ['section' => 'sms']) }}" class="{{ $saSetting('sms') }}"><i class="bi bi-phone"></i> SMS (IPROG)</a>
         <a href="{{ route('admin.system.settings', ['section' => 'emails']) }}" class="{{ $saSetting('emails') }}"><i class="bi bi-envelope-paper"></i> Email Templates</a>
         <a href="{{ route('admin.system.settings', ['section' => 'notifications']) }}" class="{{ $saSetting('notifications') }}"><i class="bi bi-bell"></i> Notification Settings</a>
         <a href="{{ route('admin.system.settings', ['section' => 'security']) }}" class="{{ $saSetting('security') }}"><i class="bi bi-shield-lock"></i> Security</a>

@@ -40,6 +40,7 @@ class SeniorLoginController extends Controller
             $senior->password = Hash::make($temporaryPassword);
             $senior->save();
 
+            \App\Services\SmsService::toSenior($senior, 'temporary_password', ['password' => $temporaryPassword]);
             try {
                 Mail::to($senior->email)->send(new SeniorTemporaryPasswordMail($senior, $temporaryPassword));
             } catch (\Throwable $exception) {

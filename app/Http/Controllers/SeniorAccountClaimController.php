@@ -647,6 +647,9 @@ class SeniorAccountClaimController extends Controller
     /** Sends the code to the email already on the OSCA record, never to one typed in the form. */
     private function sendClaimOtpEmail(Senior $senior, string $code): bool
     {
+        // The same code also goes by SMS to the number already on the record, when SMS is on.
+        \App\Services\SmsService::toSenior($senior, 'claim_code', ['code' => $code]);
+
         try {
             Mail::to(trim((string) $senior->email))->send(new SeniorClaimVerificationCodeMail($senior, $code));
 

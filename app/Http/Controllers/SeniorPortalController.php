@@ -863,14 +863,14 @@ public function seniorChatReply(Request $request, $id)
                     );
                     // Requirements the OSCA Head marked "original": the senior brings the paper to the office.
                     $originals = \App\Services\ServiceCatalog::originalsOf($service['requirement_rows'] ?? []);
-                    $bringOriginals = $originals ? ' Dalhin sa opisina ang ORIHINAL ng: ' . implode(', ', $originals) . '.' : '';
+                    $bringOriginals = $originals ? ' ' . \App\Services\EmailTemplates::text('service_steps', 'msg_originals', ['documents' => implode(', ', $originals)]) : '';
                     $this->sendServiceApplicationEmail(
                         $senior,
                         $service['title'],
                         $service['office'],
                         $service['requirements'] ?? [],
                         'Pending',
-                        ($isIncentive ? 'Natanggap na ang iyong aplikasyon. Susuriin ng OSCA ang iyong mga requirements.' : 'Matagumpay na natanggap ang iyong service application. Ire-review ito ng Federation President.') . $bringOriginals
+                        \App\Services\EmailTemplates::text('service_steps', $isIncentive ? 'msg_submitted_incentive' : 'msg_submitted') . $bringOriginals
                     );
                     $message = "Matagumpay na naipadala ang iyong aplikasyon! Pumunta sa tanggapan ({$service['office']}) dala ang mga kinakailangang requirements." . $bringOriginals;
                     $message_type = "success";
@@ -908,6 +908,7 @@ public function seniorChatReply(Request $request, $id)
 
     private function sendServiceApplicationEmail($senior, string $serviceName, string $office, array $requirements, string $status, string $message): void
     {
+        \App\Services\SmsService::toSenior($senior, 'service_update', ['service' => $serviceName, 'status' => $status, 'message' => $message]);
         if (empty($senior->email)) {
             return;
         }

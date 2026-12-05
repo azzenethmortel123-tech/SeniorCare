@@ -15,8 +15,8 @@ class SystemSettingsService
      */
     public const DEFAULTS = [
         'site_name' => 'OSCA SeniorCare',
-        // Link at the end of every message to seniors; System Admin can change it.
-        'public_site_url' => 'https://seniorcare.freepage.cc',
+        // Link at the end of every message to seniors; System Admin can change it. Empty = this site's own address.
+        'public_site_url' => '',
         'maintenance_mode' => '0',
         // OSCA office details shown on the public pages (landing footer, help).
         'office_address' => 'OSCA Office, Municipal Hall, Poblacion, Bansud, Oriental Mindoro',
@@ -43,7 +43,10 @@ class SystemSettingsService
     public static function siteUrl(): string
     {
         $url = trim((string) self::get('public_site_url'));
-        $url = $url !== '' ? $url : self::DEFAULTS['public_site_url'];
+        // The old free host is no longer used; a link still saved to it means "not set".
+        if ($url === '' || preg_match('#^(https?://)?seniorcare\.freepage\.cc/?$#i', $url)) {
+            $url = url('/');
+        }
 
         return preg_match('#^https?://#i', $url) ? rtrim($url, '/') : 'https://' . rtrim($url, '/');
     }

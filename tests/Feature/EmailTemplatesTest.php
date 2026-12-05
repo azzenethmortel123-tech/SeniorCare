@@ -175,4 +175,43 @@ class EmailTemplatesTest extends TestCase
 
         $this->assertFalse(EmailTemplates::isCustomized('footer'));
     }
+
+    public function test_the_button_link_top_line_and_labels_can_all_be_changed(): void
+    {
+        EmailTemplates::save('footer', ['brand' => 'OSCA Bansud Office', 'button' => 'Mag-login', 'link' => 'osca.example.ph/login', 'link_text' => 'Pumunta sa portal']);
+        EmailTemplates::save('status_rejected', ['reason_label' => 'Paliwanag:', 'link' => 'https://osca.example.ph/help']);
+
+        $html = (new SeniorStatusChangedMail($this->senior(), 'Rejected', 'Hindi tugma ang ID.'))->render();
+        $this->assertStringContainsString('OSCA Bansud Office', $html);
+        $this->assertStringContainsString('Mag-login', $html);
+        $this->assertStringContainsString('Paliwanag:', $html);
+        $this->assertStringContainsString('Pumunta sa portal', $html);
+        // The email's own link wins over the shared one; the shared one is used by the others.
+        $this->assertStringContainsString('href="https://osca.example.ph/help"', $html);
+        $approved = (new SeniorStatusChangedMail($this->senior(), 'Approved'))->render();
+        $this->assertStringContainsString('href="https://osca.example.ph/login"', $approved);
+    }
+
+    public function test_without_a_saved_link_the_button_opens_this_site(): void
+    {
+        $html = (new SeniorStatusChangedMail($this->senior(), 'Approved'))->render();
+        $this->assertStringContainsString('href="' . rtrim(url('/'), '/') . '"', $html);
+        $this->assertStringNotContainsString('freepage', $html);
+    }
+
+    public function test_a_wrong_link_is_refused(): void
+    {
+        $this->withSession(self::SYSTEM_ADMIN)
+            ->post(route('admin.system.settings.email_templates.update', 'footer'), ['action' => 'save', 'link' => 'not a link'])
+            ->assertSessionHasErrors('link');
+    }
+
+    public function test_step_messages_are_editable_and_keep_the_reason(): void
+    {
+        EmailTemplates::save('service_steps', ['msg_rejected' => 'Hindi natuloy ang aplikasyon.', 'reason_label' => 'Bakit:']);
+
+        $this->assertSame('Hindi natuloy ang aplikasyon. Bakit: Kulang ang ID.', \App\Http\Controllers\FederationPresidentController::stepMessage('Rejected', 'Kulang ang ID.'));
+        $this->assertSame('Hindi natuloy ang aplikasyon.', \App\Http\Controllers\FederationPresidentController::stepMessage('Rejected'));
+        $this->assertStringContainsString('Mayor', \App\Http\Controllers\FederationPresidentController::stepMessage('Forwarded'));
+    }
 }

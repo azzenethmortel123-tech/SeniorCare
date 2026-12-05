@@ -446,6 +446,10 @@ class BarangayController extends Controller
      */
     private function emailRegistrationStatus(Senior $senior, string $status, ?string $reason = null): void
     {
+        \App\Services\SmsService::toSenior($senior, match ($status) {
+            'Interview' => 'status_interview', 'Approved' => 'status_approved', 'Returned' => 'status_returned', default => 'status_rejected',
+        }, ['reason' => (string) $reason]);
+
         if (empty($senior->email)) {
             return;
         }

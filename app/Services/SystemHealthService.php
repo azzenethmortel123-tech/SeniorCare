@@ -358,7 +358,9 @@ class SystemHealthService
         ];
         // Shown for information only; not counted in the score.
         $info = [
-            ['key' => 'sms', 'label' => 'SMS', 'icon' => 'bi-phone', 'value' => 'Off', 'detail' => 'Replies go by email for now'],
+            ['key' => 'sms', 'label' => 'SMS', 'icon' => 'bi-phone', 'value' => SmsService::enabled() ? 'On' : 'Off',
+                'detail' => SmsService::enabled() ? 'Through IPROG SMS' : 'Turn on in System Settings → SMS',
+                'url' => route('admin.system.settings', ['section' => 'sms'])],
         ];
         $attention = array_values(array_filter($tiles, fn ($tile) => !$tile['ok']));
         if ($snapshot['app']['debug'] && $snapshot['app']['environment'] === 'production') {

@@ -328,6 +328,21 @@ class FederationPresidentController extends Controller
         return Storage::disk($disk)->download($file['path'], $file['name']);
     }
 
+    /** The senior's message for a step, as set in System Settings → Email Templates → Application step messages. */
+    public static function stepMessage(string $stage, ?string $reason = null): string
+    {
+        $field = [
+            'Received' => 'msg_received',
+            'Forwarded' => 'msg_forwarded',
+            "At Mayor's Office" => 'msg_at_mayor',
+            'Ready for Pickup' => 'msg_ready',
+            'Claimed' => 'msg_claimed',
+            'Rejected' => 'msg_rejected',
+        ][$stage];
+
+        return \App\Services\EmailTemplates::withReason('service_steps', $field, $stage === 'Rejected' ? $reason : null);
+    }
+
     public function markApplicationReceived(int $id)
     {
         $application = DB::table('service_applications')->where('id', $id)->first();
@@ -340,7 +355,7 @@ class FederationPresidentController extends Controller
         $this->notifySeniorOfApplicationUpdate(
             $id,
             'Received',
-            'Natanggap na ng OSCA ang iyong mga ipinasang requirements para sa aplikasyon mong ito.'
+            self::stepMessage('Received')
         );
 
         return back()->with('success', 'Requirements marked as received.');
@@ -355,7 +370,7 @@ class FederationPresidentController extends Controller
         }
 
         $this->updateApplicationStage($id, 'Rejected', ['reject_reason' => $reason], 'Dahilan: ' . $reason);
-        $this->notifySeniorOfApplicationUpdate($id, 'Rejected', 'Na-reject ang iyong aplikasyon. Dahilan: ' . $reason);
+        $this->notifySeniorOfApplicationUpdate($id, 'Rejected', self::stepMessage('Rejected', $reason));
 
         return redirect()->route('admin.federation.service_applications.index', ['stage' => 'Pending'])
             ->with('success', 'Application rejected.');
@@ -373,7 +388,7 @@ class FederationPresidentController extends Controller
         $this->notifySeniorOfApplicationUpdate(
             $id,
             'Forwarded',
-            "Ipinasa na ang iyong aplikasyon sa Mayor's Office para sa karagdagang proseso."
+            self::stepMessage('Forwarded')
         );
 
         return back()->with('success', "Forwarded to the Mayor's Office.");
@@ -385,7 +400,7 @@ class FederationPresidentController extends Controller
         $this->notifySeniorOfApplicationUpdate(
             $id,
             "At Mayor's Office",
-            "Natanggap na ng Mayor's Office ang iyong aplikasyon. Inaasahan na lang ang susunod na update."
+            self::stepMessage("At Mayor's Office")
         );
 
         return back()->with('success', "Marked as received by the Mayor's Office.");
@@ -405,7 +420,7 @@ class FederationPresidentController extends Controller
         $this->notifySeniorOfApplicationUpdate(
             $id,
             'Ready for Pickup',
-            "Handa na para kunin ang iyong aplikasyon. Pumunta sa Mayor's Office dala ang iyong OSCA ID."
+            self::stepMessage('Ready for Pickup')
         );
 
         return back()->with('success', 'Marked as ready for pickup.');
@@ -423,7 +438,7 @@ class FederationPresidentController extends Controller
         $this->notifySeniorOfApplicationUpdate(
             $id,
             'Claimed',
-            'Nakumpleto na ang iyong aplikasyon. Salamat sa pag-claim nito sa OSCA Office.'
+            self::stepMessage('Claimed')
         );
 
         return back()->with('success', 'Application marked as claimed.');
@@ -441,9 +456,9 @@ class FederationPresidentController extends Controller
         ]);
 
         $messages = [
-            'Received' => 'Natanggap na ng OSCA ang iyong mga ipinasang requirements para sa aplikasyon mong ito.',
-            'Ready for Pickup' => "Handa na para kunin ang iyong aplikasyon. Pumunta sa Mayor's Office dala ang iyong OSCA ID.",
-            'Claimed' => 'Nakumpleto na ang iyong aplikasyon. Salamat sa pag-claim nito sa OSCA Office.',
+            'Received' => self::stepMessage('Received'),
+            'Ready for Pickup' => self::stepMessage('Ready for Pickup'),
+            'Claimed' => self::stepMessage('Claimed'),
         ];
         $stage = $data['stage'];
         $done = 0;
@@ -482,12 +497,12 @@ class FederationPresidentController extends Controller
         $application = DB::table('service_applications')->where('id', $id)->first();
         abort_if(!$application, 404);
         $messages = [
-            'Received' => 'Natanggap na ng OSCA ang iyong mga ipinasang requirements para sa aplikasyon mong ito.',
-            'Forwarded' => "Ipinasa na ang iyong aplikasyon sa Mayor's Office para sa karagdagang proseso.",
-            "At Mayor's Office" => "Natanggap na ng Mayor's Office ang iyong aplikasyon. Inaasahan na lang ang susunod na update.",
-            'Ready for Pickup' => 'Handa na para kunin ang iyong aplikasyon. Pumunta sa tamang tanggapan dala ang mga kinakailangang requirements.',
-            'Claimed' => 'Nakumpleto na ang iyong aplikasyon. Salamat sa pag-claim nito sa OSCA Office.',
-            'Rejected' => 'Na-reject ang iyong aplikasyon.' . ($application->reject_reason ? ' Dahilan: ' . $application->reject_reason : ''),
+            'Received' => self::stepMessage('Received'),
+            'Forwarded' => self::stepMessage('Forwarded'),
+            "At Mayor's Office" => self::stepMessage("At Mayor's Office"),
+            'Ready for Pickup' => self::stepMessage('Ready for Pickup'),
+            'Claimed' => self::stepMessage('Claimed'),
+            'Rejected' => self::stepMessage('Rejected', $application->reject_reason),
         ];
 
         if (!isset($messages[$application->step_status])) {
@@ -559,6 +574,7 @@ class FederationPresidentController extends Controller
         );
 
         $senior = DB::table('seniors')->where('id', $application->senior_id)->first();
+        \App\Services\SmsService::toSenior($senior, 'service_update', ['service' => $application->service_name, 'status' => $newStepStatus, 'message' => $message]);
         if (!$senior || empty($senior->email)) {
             return;
         }

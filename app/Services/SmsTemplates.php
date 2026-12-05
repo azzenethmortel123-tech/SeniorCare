@@ -1,0 +1,141 @@
+<?php
+
+namespace App\Services;
+
+/**
+ * Editable wording of the SMS sent to seniors, and whether each one is sent at all.
+ *
+ * Saved in system_settings as "sms_tpl.{key}.text" and "sms_tpl.{key}.on"; anything not saved uses the
+ * defaults below. {link} is the site link from General Settings. One SMS holds 160 characters; a longer
+ * text is sent as several parts and uses more credits.
+ */
+class SmsTemplates
+{
+    public const DEFAULTS = [
+        'registration_welcome' => [
+            'label' => 'Registration received',
+            'when' => 'Right after a senior registers.',
+            'placeholders' => ['name', 'link'],
+            'on' => true,
+            'text' => 'OSCA SeniorCare: Natanggap ang iyong registration, {name}. Aabisuhan ka ng iyong Barangay kung kailan ang interview.',
+        ],
+        'status_interview' => [
+            'label' => 'Registration: for interview',
+            'when' => 'When the Barangay moves a registration to Interview.',
+            'placeholders' => ['name', 'link'],
+            'on' => true,
+            'text' => 'OSCA SeniorCare: {name}, handa na ang iyong interview. Pumunta sa iyong Barangay o sa OSCA office dala ang orihinal na valid ID.',
+        ],
+        'status_approved' => [
+            'label' => 'Registration: approved',
+            'when' => 'When a registration is approved.',
+            'placeholders' => ['name', 'link'],
+            'on' => true,
+            'text' => 'OSCA SeniorCare: Binabati ka, {name}! Naaprubahan na ang iyong registration. Ihahanda na ng OSCA ang iyong ID.',
+        ],
+        'status_returned' => [
+            'label' => 'Registration: returned for correction',
+            'when' => 'When the Barangay returns a registration.',
+            'placeholders' => ['name', 'reason', 'link'],
+            'on' => true,
+            'text' => 'OSCA SeniorCare: {name}, ibinalik ang iyong registration. Dahilan: {reason}. Bumalik sa iyong Barangay dala ang tamang dokumento.',
+        ],
+        'status_rejected' => [
+            'label' => 'Registration: rejected',
+            'when' => 'When a registration is not approved.',
+            'placeholders' => ['name', 'reason', 'link'],
+            'on' => true,
+            'text' => 'OSCA SeniorCare: {name}, hindi naaprubahan ang iyong registration. Dahilan: {reason}. Magtanong sa iyong Barangay o sa OSCA office.',
+        ],
+        'service_update' => [
+            'label' => 'Service or incentive application update',
+            'when' => 'When an application is sent or moves to another step. {message} is the step message from Email Templates.',
+            'placeholders' => ['name', 'service', 'status', 'message', 'link'],
+            'on' => true,
+            'text' => 'OSCA SeniorCare: {service} - {status}. {message}',
+        ],
+        'temporary_password' => [
+            'label' => 'Temporary password',
+            'when' => 'When a senior uses "Forgot password" or the System Admin resets the password.',
+            'placeholders' => ['name', 'password', 'link'],
+            'on' => true,
+            'text' => 'OSCA SeniorCare: Ang temporary password mo ay {password}. Palitan ito agad pagka-login. Kung hindi ikaw ang humiling, tumawag sa OSCA office.',
+        ],
+        'claim_code' => [
+            'label' => 'Account verification code',
+            'when' => 'When a senior with an OSCA ID record creates an online account. Sent to the number on the record.',
+            'placeholders' => ['name', 'code'],
+            'on' => true,
+            'text' => 'OSCA SeniorCare: Ang verification code mo ay {code}. May bisa ito nang 10 minuto. Huwag itong ibigay kaninuman.',
+        ],
+        'notice' => [
+            'label' => 'Other notices (announcements, reminders)',
+            'when' => 'Every other portal notice that is also emailed. Off by default because it can use many credits.',
+            'placeholders' => ['name', 'title', 'message', 'link'],
+            'on' => false,
+            'text' => 'OSCA SeniorCare: {title}. {message}',
+        ],
+    ];
+
+    public const PLACEHOLDER_HELP = [
+        'name' => "Senior's first name",
+        'reason' => 'Reason given',
+        'service' => 'Service name',
+        'status' => 'New status',
+        'message' => 'Step message',
+        'password' => 'Temporary password',
+        'code' => 'Verification code',
+        'title' => 'Notice title',
+        'link' => 'Site link',
+    ];
+
+    public static function raw(string $key): string
+    {
+        $saved = SystemSettingsService::get("sms_tpl.{$key}.text");
+
+        return filled($saved) ? $saved : (string) (self::DEFAULTS[$key]['text'] ?? '');
+    }
+
+    public static function isOn(string $key): bool
+    {
+        if (!isset(self::DEFAULTS[$key])) {
+            return false;
+        }
+        $saved = SystemSettingsService::get("sms_tpl.{$key}.on");
+
+        return $saved === null || $saved === '' ? self::DEFAULTS[$key]['on'] : $saved === '1';
+    }
+
+    public static function isCustomized(string $key): bool
+    {
+        return filled(SystemSettingsService::get("sms_tpl.{$key}.text"));
+    }
+
+    /** The finished message: placeholders filled in, spaces tidied. */
+    public static function text(string $key, array $values = []): string
+    {
+        $values += ['link' => SystemSettingsService::siteUrl()];
+        $text = self::raw($key);
+        foreach ($values as $name => $value) {
+            $text = str_replace('{' . $name . '}', trim((string) $value), $text);
+        }
+
+        return trim(preg_replace('/[ \t]+/', ' ', preg_replace('/\.\s*\./', '.', $text)));
+    }
+
+    public static function save(string $key, ?string $text, bool $on): void
+    {
+        $text = trim((string) $text);
+        $default = self::DEFAULTS[$key]['text'];
+        SystemSettingsService::set("sms_tpl.{$key}.text", $text === '' || $text === $default ? null : $text);
+        SystemSettingsService::set("sms_tpl.{$key}.on", $on === self::DEFAULTS[$key]['on'] ? null : ($on ? '1' : '0'));
+    }
+
+    public static function resetAll(): void
+    {
+        foreach (array_keys(self::DEFAULTS) as $key) {
+            SystemSettingsService::set("sms_tpl.{$key}.text", null);
+            SystemSettingsService::set("sms_tpl.{$key}.on", null);
+        }
+    }
+}

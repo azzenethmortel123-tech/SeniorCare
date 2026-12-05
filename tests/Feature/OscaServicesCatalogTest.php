@@ -388,7 +388,7 @@ class OscaServicesCatalogTest extends TestCase
 
     public function test_messages_carry_the_site_link_and_are_not_repeated_the_same_day(): void
     {
-        $this->assertSame('https://seniorcare.freepage.cc', SystemSettingsService::siteUrl());
+        $this->assertSame(rtrim(url('/'), '/'), SystemSettingsService::siteUrl());
         SystemSettingsService::set('public_site_url', 'osca.example.ph/');
         $this->assertSame('https://osca.example.ph', SystemSettingsService::siteUrl());
 

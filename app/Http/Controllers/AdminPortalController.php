@@ -1731,6 +1731,7 @@ class AdminPortalController extends Controller
             "Status: {$oldStatus} -> Approved."
         );
 
+        \App\Services\SmsService::toSenior($senior, 'status_approved');
         if (!empty($senior->email)) {
             try {
                 Mail::to($senior->email)->send(new SeniorStatusChangedMail(Senior::findOrFail($id), 'Approved'));
@@ -1768,6 +1769,7 @@ class AdminPortalController extends Controller
                 'updated_at'    => now(),
             ]);
 
+        \App\Services\SmsService::toSenior($senior, 'status_rejected', ['reason' => (string) $request->reject_reason]);
         if (!empty($senior->email)) {
             try {
                 Mail::to($senior->email)->send(new SeniorStatusChangedMail(Senior::findOrFail($id), 'Rejected', $request->reject_reason));

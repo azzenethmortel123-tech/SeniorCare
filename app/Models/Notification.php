@@ -118,8 +118,11 @@ class Notification extends Model
         }
 
         DB::afterCommit(function () use ($ids, $title, $message) {
-            $seniors = DB::table('seniors')->whereIn('id', $ids)->whereNotNull('email')->where('email', '!=', '')->get(['id', 'first_name', 'email']);
-            app(SeniorEmailNotificationService::class)->sendToSeniors($seniors, $title, $message);
+            $columns = Schema::hasColumn('seniors', 'phone') ? ['id', 'first_name', 'email', 'phone'] : ['id', 'first_name', 'email'];
+            $seniors = DB::table('seniors')->whereIn('id', $ids)->get($columns);
+            app(SeniorEmailNotificationService::class)->sendToSeniors($seniors->filter(fn ($senior) => filled($senior->email ?? null))->values(), $title, $message);
+            // The same notice by SMS, when the "Other notices" SMS is turned on.
+            \App\Services\SmsService::toSeniors($seniors, 'notice', ['title' => $title, 'message' => $message]);
         });
     }
 

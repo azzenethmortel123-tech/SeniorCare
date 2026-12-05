@@ -701,7 +701,7 @@ class SystemAdminController extends Controller
     // ==========================================================
     public function settingsIndex(Request $request)
     {
-        $allowedSections = ['smtp', 'emails', 'notifications', 'security', 'backup', 'general'];
+        $allowedSections = ['smtp', 'sms', 'emails', 'notifications', 'security', 'backup', 'general'];
         $section = in_array($request->query('section', 'general'), $allowedSections, true)
             ? $request->query('section', 'general')
             : 'general';
@@ -751,7 +751,16 @@ class SystemAdminController extends Controller
             'last_results' => json_decode((string) SystemSettingsService::get('automation_last_results'), true) ?: [],
         ];
 
+        $sms = $section === 'sms' ? [
+            'enabled' => SystemSettingsService::get('sms_enabled', '0') === '1',
+            'token_set' => \App\Services\SmsService::token() !== '',
+            'provider' => \App\Services\SmsService::provider(),
+            'credits' => \App\Services\SmsService::credits(),
+            'recent' => \App\Services\SmsService::recent(),
+        ] : null;
+
         return view('admin.system.settings.index', compact(
+            'sms',
             'settings',
             'notifications',
             'security',
@@ -901,15 +910,83 @@ class SystemAdminController extends Controller
             ->with('success', 'Automation settings saved.');
     }
 
+    public function updateSmsSettings(Request $request)
+    {
+        $data = $request->validate([
+            'sms_enabled' => ['required', Rule::in(['0', '1'])],
+            'sms_api_token' => ['nullable', 'string', 'max:255'],
+            'clear_sms_api_token' => ['nullable', 'boolean'],
+            'sms_provider' => ['required', Rule::in(['0', '1', '2'])],
+        ]);
+
+        if ($request->boolean('clear_sms_api_token')) {
+            SystemSettingsService::set('sms_api_token', null);
+        } elseif (filled($data['sms_api_token'] ?? null)) {
+            SystemSettingsService::set('sms_api_token', Crypt::encryptString(trim($data['sms_api_token'])));
+        }
+        if ($data['sms_enabled'] === '1' && \App\Services\SmsService::token() === '') {
+            return redirect()->route('admin.system.settings', ['section' => 'sms'])
+                ->withInput()->with('error', 'Enter the IPROG API token before turning SMS on.');
+        }
+        SystemSettingsService::set('sms_enabled', $data['sms_enabled']);
+        SystemSettingsService::set('sms_provider', $data['sms_provider']);
+        $this->logActivity('updated_sms_settings', null, null, null, 'SMS settings updated (' . ($data['sms_enabled'] === '1' ? 'on' : 'off') . ').');
+
+        return redirect()->route('admin.system.settings', ['section' => 'sms'])->with('success', 'SMS settings saved.');
+    }
+
+    public function testSmsSettings(Request $request)
+    {
+        $data = $request->validate(['test_phone' => ['required', 'string', 'max:20']]);
+        $phone = \App\Services\SmsService::normalize($data['test_phone']);
+        if (!$phone) {
+            return redirect()->route('admin.system.settings', ['section' => 'sms'])->withInput()
+                ->with('error', 'Enter a Philippine mobile number, for example 09171234567.');
+        }
+        if (\App\Services\SmsService::token() === '') {
+            return redirect()->route('admin.system.settings', ['section' => 'sms'])->with('error', 'Save the IPROG API token first.');
+        }
+
+        $ok = \App\Services\SmsService::send($phone, 'OSCA SeniorCare: Test SMS mula sa System Admin. Gumagana ang SMS.', 'test');
+        $this->logActivity('tested_sms_settings', null, null, null, 'Sent a test SMS.');
+
+        return redirect()->route('admin.system.settings', ['section' => 'sms'])
+            ->with($ok ? 'success' : 'error', $ok ? 'Test SMS sent. It may take a minute to arrive.' : 'The test SMS was not sent. See "Recent SMS" below for the reason.');
+    }
+
+    public function updateSmsTemplates(Request $request)
+    {
+        $keys = array_keys(\App\Services\SmsTemplates::DEFAULTS);
+        if ($request->input('action') === 'reset') {
+            \App\Services\SmsTemplates::resetAll();
+            $message = 'SMS messages reset to the default text.';
+        } else {
+            $rules = [];
+            foreach ($keys as $key) {
+                $rules["text.{$key}"] = ['nullable', 'string', 'max:480'];
+            }
+            $data = $request->validate($rules);
+            foreach ($keys as $key) {
+                \App\Services\SmsTemplates::save($key, $data['text'][$key] ?? null, $request->boolean("on.{$key}"));
+            }
+            $message = 'SMS messages saved.';
+        }
+        $this->logActivity('updated_sms_templates', null, null, null, $message);
+
+        return redirect()->route('admin.system.settings', ['section' => 'sms'])->with('success', $message);
+    }
+
     public function updateEmailTemplate(Request $request, string $key)
     {
         abort_unless(array_key_exists($key, EmailTemplates::DEFAULTS), 404);
 
         $rules = [];
         foreach (EmailTemplates::fieldsOf($key) as $field) {
-            $rules[$field] = ['nullable', 'string', $field === 'subject' || $field === 'heading' ? 'max:200' : 'max:3000'];
+            $rules[$field] = in_array($field, EmailTemplates::LINK_FIELDS, true)
+                ? ['nullable', 'string', 'max:300', 'regex:/^(https?:\/\/)?[a-z0-9.-]+\.[a-z]{2,}(:\d+)?(\/\S*)?$/i']
+                : ['nullable', 'string', EmailTemplates::isShort($field) ? 'max:200' : 'max:3000'];
         }
-        $data = $request->validate($rules);
+        $data = $request->validate($rules, ['link.regex' => 'Enter a valid web link, for example https://example.com/page.']);
 
         if ($request->input('action') === 'reset') {
             EmailTemplates::reset($key);
@@ -940,6 +1017,11 @@ class SystemAdminController extends Controller
             'status_rejected' => new \App\Mail\SeniorStatusChangedMail($sample, 'Rejected', 'Hindi tugma ang petsa ng kapanganakan sa valid ID.'),
             'temporary_password' => new \App\Mail\SeniorTemporaryPasswordMail($sample, 'Temp-4821'),
             'claim_code' => new \App\Mail\SeniorClaimVerificationCodeMail($sample, '482913'),
+            'information' => new \App\Mail\SeniorInformationMail(
+                EmailTemplates::SAMPLE['name'], 'Pulong ng mga Senior Citizen',
+                'May pulong sa Barangay Hall sa Lunes. Inaanyayahan ang lahat ng senior citizen.',
+                ['Petsa' => 'Lunes, 9:00 AM', 'Lugar' => 'Barangay Hall']
+            ),
             default => new \App\Mail\ServiceApplicationUpdateMail(
                 EmailTemplates::SAMPLE['name'], EmailTemplates::SAMPLE['service'], 'OSCA Office',
                 ['Affidavit of Loss', 'Barangay Certificate'], 'Pending', 'Natanggap ang iyong application.'

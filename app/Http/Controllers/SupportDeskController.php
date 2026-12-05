@@ -134,6 +134,7 @@ class SupportDeskController extends Controller
         $previous = $senior->password;
         $senior->password = Hash::make($temporary);
         $senior->save();
+        \App\Services\SmsService::toSenior($senior, 'temporary_password', ['password' => $temporary]);
         try {
             Mail::to($senior->email)->send(new SeniorTemporaryPasswordMail($senior, $temporary));
         } catch (\Throwable $exception) {

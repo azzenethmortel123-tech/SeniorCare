@@ -76,6 +76,174 @@
                 </form>
             </div>
         </div>
+    @elseif($section === 'sms')
+        @php $ST = \App\Services\SmsTemplates::class; @endphp
+        <div class="row g-3 mb-3">
+            <div class="col-lg-8">
+                <div class="sa-card h-100">
+                    <div class="sa-card-header"><i class="bi bi-phone me-1"></i> SMS (IPROG SMS)</div>
+                    <div class="p-4">
+                        <p class="small text-muted mb-4">Text messages to seniors are sent through your IPROG SMS account. Copy the API token from the IPROG dashboard. Seniors receive an SMS only when their record has a mobile number.</p>
+                        <form action="{{ route('admin.system.settings.sms.update') }}" method="POST">
+                            @csrf
+                            <input type="hidden" name="sms_enabled" value="0">
+                            <div class="form-check form-switch mb-4">
+                                <input class="form-check-input" type="checkbox" role="switch" id="smsEnabled" name="sms_enabled" value="1" @checked(old('sms_enabled', $sms['enabled'] ? '1' : '0') === '1')>
+                                <label class="form-check-label fw-semibold" for="smsEnabled">Send SMS to seniors</label>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-md-8">
+                                    <label class="small fw-bold text-muted d-block mb-1" for="smsToken">API token</label>
+                                    <input type="password" id="smsToken" name="sms_api_token" class="form-control" autocomplete="new-password" placeholder="{{ $sms['token_set'] ? 'Saved; leave blank to keep it' : 'Paste the IPROG API token' }}">
+                                    <div class="form-text">The token is encrypted when saved and is never shown again.</div>
+                                    @if($sms['token_set'])
+                                        <div class="form-check mt-2">
+                                            <input class="form-check-input" type="checkbox" id="clearSmsToken" name="clear_sms_api_token" value="1">
+                                            <label class="form-check-label small" for="clearSmsToken">Remove the saved token</label>
+                                        </div>
+                                    @endif
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="small fw-bold text-muted d-block mb-1" for="smsProvider">SMS provider</label>
+                                    <select id="smsProvider" name="sms_provider" class="form-select">
+                                        @foreach(['0' => '0 (default)', '1' => '1', '2' => '2'] as $value => $label)
+                                            <option value="{{ $value }}" @selected((string) old('sms_provider', $sms['provider']) === $value)>{{ $label }}</option>
+                                        @endforeach
+                                    </select>
+                                    <div class="form-text">Keep 0 unless IPROG tells you to use another.</div>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn-sa-primary mt-4"><i class="bi bi-check-lg me-1"></i> Save SMS Settings</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="sa-card mb-3">
+                    <div class="sa-card-header"><i class="bi bi-wallet2 me-1"></i> Credits</div>
+                    <div class="p-4">
+                        @if(!$sms['token_set'])
+                            <p class="small text-muted mb-0">Save the API token to see the credits left.</p>
+                        @elseif($sms['credits'] === null)
+                            <p class="small text-muted mb-0">The credits could not be checked right now. Check the token, or open the IPROG dashboard.</p>
+                        @else
+                            <div class="sms-credits">{{ rtrim(rtrim(number_format($sms['credits'], 2), '0'), '.') }}</div>
+                            <p class="small text-muted mb-0">credits left in the IPROG account</p>
+                        @endif
+                        <p class="small mt-3 mb-0">Status:
+                            @if($sms['enabled'] && $sms['token_set'])
+                                <span class="badge text-bg-success">On</span>
+                            @else
+                                <span class="badge text-bg-light border">Off</span>
+                            @endif
+                        </p>
+                    </div>
+                </div>
+                <div class="sa-card">
+                    <div class="sa-card-header"><i class="bi bi-send me-1"></i> Test SMS</div>
+                    <div class="p-4">
+                        <form action="{{ route('admin.system.settings.sms.test') }}" method="POST">
+                            @csrf
+                            <label class="small fw-bold text-muted d-block mb-1" for="smsTestPhone">Mobile number</label>
+                            <input type="tel" id="smsTestPhone" name="test_phone" class="form-control mb-2" inputmode="tel" maxlength="20" placeholder="09171234567" value="{{ old('test_phone') }}" required>
+                            <button type="submit" class="btn-sa-outline w-100"><i class="bi bi-send me-1"></i> Send Test</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sa-card mb-3">
+            <div class="sa-card-header"><i class="bi bi-chat-left-text me-1"></i> SMS Messages</div>
+            <div class="p-4">
+                <p class="small text-muted mb-3">Turn each message on or off and change its wording. Words in curly brackets, like <code>{name}</code>, are filled in automatically. One SMS holds 160 characters; a longer message is sent in parts and uses more credits.</p>
+                <form action="{{ route('admin.system.settings.sms.templates') }}" method="POST">
+                    @csrf
+                    <div class="sms-tpl-list">
+                        @foreach($ST::DEFAULTS as $key => $template)
+                            <div class="sms-tpl">
+                                <div class="sms-tpl-head">
+                                    <div>
+                                        <div class="fw-semibold">{{ $template['label'] }}
+                                            @if($ST::isCustomized($key))<span class="badge text-bg-warning ms-1">Customized</span>@endif
+                                        </div>
+                                        <div class="small text-muted">{{ $template['when'] }}</div>
+                                    </div>
+                                    <div class="form-check form-switch m-0">
+                                        <input type="hidden" name="on[{{ $key }}]" value="0">
+                                        <input class="form-check-input" type="checkbox" role="switch" id="smsOn-{{ $key }}" name="on[{{ $key }}]" value="1" @checked($ST::isOn($key))>
+                                        <label class="form-check-label small" for="smsOn-{{ $key }}">Send</label>
+                                    </div>
+                                </div>
+                                <textarea name="text[{{ $key }}]" class="form-control sms-tpl-text" rows="2" maxlength="480" aria-label="{{ $template['label'] }} message">{{ $ST::raw($key) }}</textarea>
+                                <div class="sms-tpl-foot">
+                                    <span class="small text-muted">
+                                        @foreach($template['placeholders'] as $placeholder)
+                                            <code class="me-1" title="{{ $ST::PLACEHOLDER_HELP[$placeholder] }}">{{ '{' . $placeholder . '}' }}</code>
+                                        @endforeach
+                                    </span>
+                                    <span class="small text-muted sms-count"></span>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mt-3">
+                        <button type="submit" name="action" value="reset" class="btn btn-outline-danger me-auto" formnovalidate data-confirm="Reset every SMS message to the default text and on/off setting?" data-confirm-tone="danger" data-confirm-ok="Reset"><i class="bi bi-arrow-counterclockwise"></i> Reset to default</button>
+                        <button type="submit" name="action" value="save" class="btn-sa-primary"><i class="bi bi-check-lg me-1"></i> Save SMS Messages</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="sa-card">
+            <div class="sa-card-header"><i class="bi bi-clock-history me-1"></i> Recent SMS</div>
+            <div class="p-0">
+                @if(empty($sms['recent']))
+                    <p class="small text-muted p-4 mb-0">No SMS has been sent yet.</p>
+                @else
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead><tr><th>Time</th><th>Message</th><th>To</th><th>Result</th></tr></thead>
+                            <tbody>
+                                @foreach($sms['recent'] as $row)
+                                    <tr>
+                                        <td class="small text-nowrap">{{ \Carbon\Carbon::parse($row['at'])->format('M d, Y g:i A') }}</td>
+                                        <td class="small">{{ $ST::DEFAULTS[$row['key']]['label'] ?? ($row['key'] === 'test' ? 'Test SMS' : $row['key']) }}</td>
+                                        <td class="small">{{ $row['to'] }}</td>
+                                        <td class="small">
+                                            @if($row['ok'])<span class="badge text-bg-success">Sent</span>@else<span class="badge text-bg-danger">Failed</span>@endif
+                                            <span class="text-muted ms-1">{{ $row['note'] }}</span>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </div>
+        </div>
+        <style>
+            .sms-credits { font-family: var(--osca-serif, Georgia, serif); font-size: 2.4rem; font-weight: 600; line-height: 1; color: var(--osca-green-dark, #183324); font-variant-numeric: lining-nums; }
+            .sms-tpl-list { display: grid; gap: 12px; }
+            .sms-tpl { padding: 14px 16px; border: 1px solid var(--osca-border, #e8dec4); border-radius: var(--osca-radius-sm, 10px); background: var(--osca-panel, #fffdf7); }
+            .sms-tpl-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+            .sms-tpl-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; flex-wrap: wrap; }
+            .sms-count.is-long { color: var(--osca-gold, #a8822f) !important; font-weight: 600; }
+        </style>
+        <script>
+            document.querySelectorAll('.sms-tpl').forEach((card) => {
+                const text = card.querySelector('.sms-tpl-text');
+                const count = card.querySelector('.sms-count');
+                const update = () => {
+                    const length = text.value.length;
+                    const parts = length <= 160 ? 1 : Math.ceil(length / 153);
+                    count.textContent = length + ' characters · ' + parts + (parts === 1 ? ' SMS' : ' SMS parts') + ' (before filling in the words in brackets)';
+                    count.classList.toggle('is-long', parts > 1);
+                };
+                text.addEventListener('input', update);
+                update();
+            });
+        </script>
     @elseif($section === 'emails')
         @php $T = \App\Services\EmailTemplates::class; @endphp
         <div class="sa-card">
@@ -100,7 +268,7 @@
                                     <td class="text-end text-nowrap">
                                         <div class="d-inline-flex gap-2 email-tpl-actions">
                                         <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#emailTplEdit-{{ $key }}"><i class="bi bi-pencil"></i> Edit</button>
-                                        @if(!in_array($key, [$T::FOOTER_KEY, $T::HEALTH_LETTER_KEY], true))
+                                        @if($T::hasPreview($key))
                                             <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#emailTplPreview" data-preview-url="{{ route('admin.system.settings.email_templates.preview', $key) }}" data-preview-title="{{ $template['label'] }}"><i class="bi bi-eye"></i> Preview</button>
                                         @endif
                                         </div>
@@ -133,14 +301,28 @@
                                     </p>
                                 @endif
                                 @foreach($T::fieldsOf($key) as $field)
-                                    @php $fieldLabel = ['subject' => 'Subject', 'heading' => 'Heading', 'body' => $key === $T::FOOTER_KEY ? 'Footer text' : 'Message', 'after' => $key === $T::HEALTH_LETTER_KEY ? 'Priority paragraph' : 'Message after the code'][$field]; @endphp
+                                    @php
+                                        $fieldId = 'emailTpl-' . $key . '-' . $field;
+                                        $isLink = in_array($field, $T::LINK_FIELDS, true);
+                                        $hint = match (true) {
+                                            $key !== $T::FOOTER_KEY && $field === 'button' => 'Empty: uses the button text in "Layout (all emails)".',
+                                            $key !== $T::FOOTER_KEY && $field === 'link' => 'Empty: uses the link in "Layout (all emails)".',
+                                            $key === $T::FOOTER_KEY && $field === 'link' => 'Empty: uses the site link in General Settings (' . \App\Services\SystemSettingsService::siteUrl() . ').',
+                                            $key === $T::FOOTER_KEY && $field === 'link_text' => 'Empty: shows the link itself.',
+                                            default => null,
+                                        };
+                                        $value = $T::raw($key, $field);
+                                    @endphp
                                     <div class="mb-3">
-                                        <label class="small fw-bold text-muted d-block mb-1" for="emailTpl-{{ $key }}-{{ $field }}">{{ $fieldLabel }}</label>
-                                        @if(in_array($field, ['subject', 'heading'], true))
-                                            <input type="text" id="emailTpl-{{ $key }}-{{ $field }}" name="{{ $field }}" class="form-control" maxlength="200" value="{{ $T::raw($key, $field) }}">
+                                        <label class="small fw-bold text-muted d-block mb-1" for="{{ $fieldId }}">{{ $T::fieldLabel($key, $field) }}</label>
+                                        @if($isLink)
+                                            <input type="text" id="{{ $fieldId }}" name="{{ $field }}" class="form-control @error($field) is-invalid @enderror" maxlength="300" inputmode="url" value="{{ $value }}" placeholder="https://">
+                                        @elseif($T::isShort($field))
+                                            <input type="text" id="{{ $fieldId }}" name="{{ $field }}" class="form-control" maxlength="200" value="{{ $value }}">
                                         @else
-                                            <textarea id="emailTpl-{{ $key }}-{{ $field }}" name="{{ $field }}" class="form-control" rows="{{ $key === $T::FOOTER_KEY ? 2 : 5 }}" maxlength="3000">{{ $T::raw($key, $field) }}</textarea>
+                                            <textarea id="{{ $fieldId }}" name="{{ $field }}" class="form-control" rows="{{ $key === $T::FOOTER_KEY || str_starts_with($field, 'msg_') || str_starts_with($field, 'inc_') || str_starts_with($field, 'close_') ? 2 : 5 }}" maxlength="3000">{{ $value }}</textarea>
                                         @endif
+                                        @if($hint)<div class="form-text">{{ $hint }}</div>@endif
                                     </div>
                                 @endforeach
                                 <p class="small text-muted mb-0">Leave a field empty to use the default text.</p>
@@ -329,9 +511,9 @@
                             </div>
                             <div class="mb-3">
                                 <label class="small fw-bold text-muted d-block mb-1" for="publicSiteUrl">Site link in messages</label>
-                                <input type="text" id="publicSiteUrl" name="public_site_url" value="{{ old('public_site_url', $settings['public_site_url'] ?? 'https://seniorcare.freepage.cc') }}" class="form-control @error('public_site_url') is-invalid @enderror" placeholder="seniorcare.freepage.cc">
-                                @error('public_site_url')<div class="invalid-feedback">Enter a valid link, e.g. seniorcare.freepage.cc</div>@enderror
-                                <small class="text-muted">Added at the end of every email/message to seniors so they can open SeniorCare.</small>
+                                <input type="text" id="publicSiteUrl" name="public_site_url" value="{{ old('public_site_url', $settings['public_site_url']) }}" class="form-control @error('public_site_url') is-invalid @enderror" placeholder="{{ preg_replace('#^https?://#', '', url('/')) }}">
+                                @error('public_site_url')<div class="invalid-feedback">Enter a valid link, e.g. {{ preg_replace('#^https?://#', '', url('/')) }}</div>@enderror
+                                <small class="text-muted">Opened by the button in every email and added to SMS messages. Leave empty to use this site's own address ({{ url('/') }}).</small>
                             </div>
                             <hr class="my-4">
                             <h6 class="fw-bold mb-2"><i class="bi bi-building me-1"></i> OSCA Office Details</h6>

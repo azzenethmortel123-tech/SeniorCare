@@ -562,6 +562,12 @@ Route::middleware('admin.role:system_admin')
         ->name('settings.smtp.update');
     Route::post('/settings/smtp/test', [SystemAdminController::class, 'testMailSettings'])
         ->name('settings.smtp.test');
+    Route::post('/settings/sms', [SystemAdminController::class, 'updateSmsSettings'])
+        ->name('settings.sms.update');
+    Route::post('/settings/sms/test', [SystemAdminController::class, 'testSmsSettings'])
+        ->name('settings.sms.test');
+    Route::post('/settings/sms/messages', [SystemAdminController::class, 'updateSmsTemplates'])
+        ->name('settings.sms.templates');
     Route::post('/settings/email-templates/{key}', [SystemAdminController::class, 'updateEmailTemplate'])
         ->where('key', '[a-z_]+')
         ->name('settings.email_templates.update');

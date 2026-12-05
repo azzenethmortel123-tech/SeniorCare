@@ -22,6 +22,12 @@
             --info-soft: #eff6ff;
         }
 
+        /* Leave room for the fixed sidebar on desktop (phones: the sidebar slides over instead). */
+        .main-workspace { margin-left: 260px; min-height: 100vh; }
+        @media (max-width: 991.98px) { .main-workspace { margin-left: 0; } }
+        .workspace-banner { display: flex; justify-content: space-between; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 1020; padding: 14px 28px; }
+        @media (max-width: 575.98px) { .workspace-banner { padding: 12px 15px; } }
+
         body {
             background: var(--light-bg);
             font-family: Arial, Helvetica, sans-serif;
@@ -420,7 +426,16 @@
                     <p>Review the senior record and activity history.</p>
                 </div>
             </div>
-            <div id="headBellWrap">@include('partials.admin_notification_bell')</div>
+            <div class="d-flex align-items-center gap-3">
+                <div id="headBellWrap">@include('partials.admin_notification_bell')</div>
+                <div class="text-end d-none d-sm-block">
+                    <span class="d-block fw-bold text-dark" style="font-size: 0.85rem;">Head Administrator</span>
+                    <small class="text-secondary"><i class="bi bi-circle-fill text-success me-1" style="font-size: 0.45rem;"></i> Online</small>
+                </div>
+                <div class="bg-secondary text-white rounded-1 d-none d-sm-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
+                    <i class="bi bi-person-fill fs-5"></i>
+                </div>
+            </div>
         </header>
         @endunless
         <div class="dashboard-container">
