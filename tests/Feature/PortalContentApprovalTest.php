@@ -121,7 +121,7 @@ class PortalContentApprovalTest extends TestCase
         $this->assertSame('approved', DB::table('announcements')->where('id', $announcementId)->value('approval_status'));
         $this->assertFalse(DB::table('notifications')->where('type', 'announcement_pending_review')->exists());
         $this->assertSame(1, DB::table('notifications')->where('recipient_type', 'senior')->where('type', 'announcement')->count());
-        Mail::assertSent(SeniorInformationMail::class, fn ($mail) => $mail->hasTo('senior@example.test'));
+        Mail::assertQueued(SeniorInformationMail::class, fn ($mail) => $mail->hasTo('senior@example.test'));
         // Notifications are email-only; nothing is sent to an SMS provider.
         Http::assertNothingSent();
 
@@ -165,12 +165,12 @@ class PortalContentApprovalTest extends TestCase
         $eventId = DB::table('events')->where('title', 'Community event')->value('id');
         $this->assertSame('pending', DB::table('events')->where('id', $eventId)->value('approval_status'));
         $this->assertSame('head_admin', DB::table('notifications')->where('type', 'event_pending_review')->value('recipient_role'));
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
 
         session(['role' => 'head_admin']);
         app(AdminPortalController::class)->approveEvent($eventId);
         $this->assertSame('approved', DB::table('events')->where('id', $eventId)->value('approval_status'));
-        Mail::assertSent(SeniorInformationMail::class);
+        Mail::assertQueued(SeniorInformationMail::class);
         $this->assertSame(1, DB::table('notifications')->where('recipient_type', 'senior')->where('type', 'new_event')->count());
         // Federation is told the approved event is ready to forward to the Barangays.
         $this->assertSame('federation_president', DB::table('notifications')->where('type', 'event_ready_to_forward')->value('recipient_role'));
@@ -196,7 +196,7 @@ class PortalContentApprovalTest extends TestCase
         $this->assertSame('encoder', $rejectedNotice->recipient_role);
         $this->assertStringContainsString('Wrong date, please fix.', $rejectedNotice->message);
         $this->assertTrue(DB::table('notifications')->where('type', 'event_reviewed')->where('title', 'like', 'Event approved%')->exists());
-        Mail::assertSent(SeniorInformationMail::class, 1);
+        Mail::assertQueued(SeniorInformationMail::class, 1);
     }
 
     public function test_rejecting_without_a_reason_is_refused(): void
@@ -254,7 +254,7 @@ class PortalContentApprovalTest extends TestCase
 
         $this->assertStringContainsString('Email was skipped for 1 senior(s) without an email address', (string) $response->getSession()->get('warning'));
         $this->assertSame('approved', DB::table('announcements')->where('id', $announcementId)->value('approval_status'));
-        Mail::assertSent(SeniorInformationMail::class);
+        Mail::assertQueued(SeniorInformationMail::class);
 
         // Both seniors get the bell notice, including Nilo who has no email.
         $notices = DB::table('notifications')->where('recipient_type', 'senior')->where('type', 'new_announcement')->get();

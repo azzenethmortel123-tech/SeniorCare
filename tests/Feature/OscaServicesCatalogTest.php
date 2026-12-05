@@ -401,6 +401,6 @@ class OscaServicesCatalogTest extends TestCase
         $this->assertSame(1, $service->sendToSeniors([$senior], 'Paalala', 'May pulong bukas.'));
         $this->assertSame(0, $service->sendToSeniors([$senior], 'Paalala', 'May pulong bukas.'), 'Same notice, same day: not sent again.');
         $this->assertSame(1, $service->sendToSeniors([$senior], 'Paalala', 'Iba nang mensahe.'));
-        Mail::assertSent(\App\Mail\SeniorInformationMail::class, 2);
+        Mail::assertQueued(\App\Mail\SeniorInformationMail::class, 2);
     }
 }

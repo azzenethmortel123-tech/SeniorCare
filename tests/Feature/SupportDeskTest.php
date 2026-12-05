@@ -154,7 +154,7 @@ class SupportDeskTest extends TestCase
         $this->assertSame($seniorId, (int) $ticket->senior_id);
         $this->assertSame('ana@example.test', $ticket->email, 'Answers go to the email on the record.');
         $this->assertTrue(DB::table('notifications')->where('recipient_role', 'system_admin')->where('type', 'support_ticket')->exists(), 'New tickets go to the System Admin.');
-        Mail::assertSent(\App\Mail\SeniorInformationMail::class, fn ($mail) => $mail->hasTo('ana@example.test'));
+        Mail::assertQueued(\App\Mail\SeniorInformationMail::class, fn ($mail) => $mail->hasTo('ana@example.test'));
         $this->assertNotSame($ticketNo, SupportDesk::newTicketNo());
     }
 

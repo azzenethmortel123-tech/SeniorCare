@@ -1479,14 +1479,14 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
             ->assertStatus(422)->assertJsonValidationErrors('email');
 
         $this->postJson('http://localhost/senior/register/verify-reference', $request + ['email' => 'maria.request@example.test'])->assertOk();
-        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\SeniorInformationMail::class, 1);
+        \Illuminate\Support\Facades\Mail::assertQueued(\App\Mail\SeniorInformationMail::class, 1);
 
         $claimId = DB::table('senior_account_claims')->value('id');
         $this->withSession(['admin_id' => 11, 'role' => 'barangay_admin'])
             ->post('http://localhost/barangay/account-verifications/' . $claimId, ['decision' => 'follow_up', 'review_notes' => 'Please bring your OSCA ID.'])
             ->assertRedirect(route('barangay.account_verifications'));
-        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\SeniorInformationMail::class, 2);
-        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\SeniorInformationMail::class, fn ($mail) => $mail->hasTo('maria.request@example.test'));
+        \Illuminate\Support\Facades\Mail::assertQueued(\App\Mail\SeniorInformationMail::class, 2);
+        \Illuminate\Support\Facades\Mail::assertQueued(\App\Mail\SeniorInformationMail::class, fn ($mail) => $mail->hasTo('maria.request@example.test'));
     }
 
     public function test_head_and_encoder_see_the_requests_without_review_buttons(): void

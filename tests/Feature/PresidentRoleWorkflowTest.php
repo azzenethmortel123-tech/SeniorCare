@@ -679,7 +679,7 @@ class PresidentRoleWorkflowTest extends TestCase
         $this->assertNotNull(DB::table('allowance_releases')->where('id', $releaseId)->value('federation_distributed_at'));
         $this->assertSame(1, DB::table('notifications')->where('recipient_role', 'federation_president')->count());
         $this->assertSame(2, DB::table('notifications')->where('recipient_role', 'barangay_admin')->count());
-        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\SeniorInformationMail::class, 2);
+        \Illuminate\Support\Facades\Mail::assertQueued(\App\Mail\SeniorInformationMail::class, 2);
 
         // The old Federation button refuses a list that was already sent.
         $this->withSession(['admin_id' => 4, 'role' => 'federation_president', 'account_source' => 'admins'])

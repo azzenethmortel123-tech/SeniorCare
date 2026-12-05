@@ -3116,7 +3116,7 @@ class AdminPortalController extends Controller
             ->with(
                 'success',
                 'The payout was scheduled and the list was sent to the Federation and the Barangays. '
-                . sprintf('Email sent to %d of %d senior(s).', $emailReport['email_sent'], $emailReport['recipients'])
+                . sprintf('Email queued for %d of %d senior(s); it goes out within a few minutes.', $emailReport['email_sent'], $emailReport['recipients'])
             );
     }
 
@@ -3464,7 +3464,7 @@ class AdminPortalController extends Controller
             $successMessage .= ' Not distributed and kept in the budget: ₱' . number_format($remainder, 2) . '.';
         }
         $successMessage .= sprintf(
-            ' Email sent to %d of %d senior(s).',
+            ' Email queued for %d of %d senior(s); it goes out within a few minutes.',
             $emailReport['email_sent'],
             $emailReport['recipients']
         );

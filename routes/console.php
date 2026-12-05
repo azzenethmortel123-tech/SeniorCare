@@ -49,3 +49,9 @@ Schedule::command('osca:daily-automation')
 Schedule::command('portal-content:archive-expired')
     ->dailyAt('00:00')
     ->timezone(config('app.timezone'));
+
+// Sends queued emails (notices to many seniors) in the background. Runs from the same
+// "php artisan schedule:run" cron as the jobs above; it stops when the queue is empty.
+Schedule::command('queue:work --stop-when-empty --tries=3 --max-time=50')
+    ->everyMinute()
+    ->withoutOverlapping();

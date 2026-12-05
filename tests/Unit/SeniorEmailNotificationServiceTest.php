@@ -22,7 +22,7 @@ class SeniorEmailNotificationServiceTest extends TestCase
         $this->assertSame(1, $report['email_sent']);
         $this->assertSame(1, $report['notified']);
         $this->assertArrayNotHasKey('sms_sent', $report);
-        Mail::assertSent(SeniorInformationMail::class, fn ($mail) => $mail->hasTo('lina@example.test'));
+        Mail::assertQueued(SeniorInformationMail::class, fn ($mail) => $mail->hasTo('lina@example.test'));
         Http::assertNothingSent();
     }
 
@@ -39,7 +39,7 @@ class SeniorEmailNotificationServiceTest extends TestCase
         $this->assertSame(1, $report['email_skipped']);
         $this->assertSame(1, $report['email_sent']);
         $this->assertSame(1, $report['notified']);
-        Mail::assertSentCount(1);
+        Mail::assertQueuedCount(1);
     }
 
     public function test_send_to_seniors_returns_number_notified(): void

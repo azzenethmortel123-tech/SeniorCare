@@ -49,7 +49,7 @@ class SeniorNotificationEmailTest extends TestCase
         Notification::notifySenior(1, 'id_ready', 'Handa na ang iyong OSCA ID', 'Kunin sa Barangay.');
 
         $this->assertSame(1, DB::table('notifications')->count());
-        Mail::assertSent(SeniorInformationMail::class, fn ($mail) => $mail->hasTo('ana@example.com') && $mail->title === 'Handa na ang iyong OSCA ID');
+        Mail::assertQueued(SeniorInformationMail::class, fn ($mail) => $mail->hasTo('ana@example.com') && $mail->title === 'Handa na ang iyong OSCA ID');
     }
 
     public function test_no_email_when_the_caller_sends_its_own_or_there_is_no_address(): void
@@ -58,25 +58,25 @@ class SeniorNotificationEmailTest extends TestCase
         Notification::notifySenior(2, 'id_ready', 'Ready', 'No address.');
 
         $this->assertSame(2, DB::table('notifications')->count());
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
     }
 
     public function test_email_waits_until_the_transaction_is_saved(): void
     {
         DB::transaction(function () {
             Notification::notifySenior(1, 'id_ready', 'Ready', 'Saved first.');
-            Mail::assertNothingSent();
+            Mail::assertNothingOutgoing();
         });
 
-        Mail::assertSent(SeniorInformationMail::class);
+        Mail::assertQueued(SeniorInformationMail::class);
     }
 
     public function test_bulk_notices_email_only_when_asked(): void
     {
         Notification::notifySeniors([1], 'announcement', 'Bulk', 'Has its own email.');
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
 
         Notification::notifySeniors([1, 2], 'status_update', 'Incentive', 'Apply now.', null, email: true);
-        Mail::assertSent(SeniorInformationMail::class, 1);
+        Mail::assertQueued(SeniorInformationMail::class, 1);
     }
 }
