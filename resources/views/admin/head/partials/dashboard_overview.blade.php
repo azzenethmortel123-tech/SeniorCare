@@ -4,26 +4,69 @@
 
 <div class="dh-stats">
     <a href="{{ route('admin.head.seniors') }}" class="dh-stat is-dark">
-        <span>Registered seniors</span>
-        <strong>{{ number_format($stats['registered']) }}</strong>
-        <small>All barangays</small>
+        <span>All seniors</span>
+        <strong>{{ number_format($stats['all']) }}</strong>
+        <small>Every status, all barangays</small>
     </a>
     <a href="{{ route('admin.head.seniors', ['status' => 'Pending']) }}" class="dh-stat">
-        <span>Pending registrations</span>
+        <span>Pending</span>
         <strong>{{ number_format($stats['pending']) }}</strong>
-        <small>Waiting for a decision</small>
+        <small>Pending or for interview</small>
     </a>
-    <a href="{{ route('admin.head.services') }}" class="dh-stat">
-        <span>Open assistance requests</span>
-        <strong>{{ number_format($stats['open_requests']) }}</strong>
-        <small>This month</small>
+    <a href="{{ route('admin.head.seniors', ['status' => 'Approved']) }}" class="dh-stat">
+        <span>Approved</span>
+        <strong>{{ number_format($stats['approved']) }}</strong>
+        <small>Registered members</small>
     </a>
-    <a href="{{ route('admin.reports.health') }}" class="dh-stat">
-        <span>Health checks due</span>
-        <strong>{{ number_format($stats['health_due']) }}</strong>
-        <small>This quarter</small>
+    <a href="{{ route('admin.head.seniors', ['status' => 'Rejected']) }}" class="dh-stat">
+        <span>Rejected</span>
+        <strong>{{ number_format($stats['rejected']) }}</strong>
+        <small>Returned or not approved</small>
     </a>
 </div>
+
+<div class="dh-grid is-even">
+    <section class="dh-card">
+        <div class="dh-card-head">
+            <h2>Incoming events</h2>
+            <a href="{{ route('admin.head.events') }}" class="dh-link">View all →</a>
+        </div>
+        @forelse($head['events'] as $event)
+            <div class="dh-row">
+                <span><strong>{{ $event->title }}</strong><small>{{ $event->category ?: 'Event' }}</small></span>
+                <span class="dh-pill is-green">{{ \Carbon\Carbon::parse($event->date)->format('M d, Y') }}</span>
+            </div>
+        @empty
+            <p class="dh-empty mb-0">No upcoming events.</p>
+        @endforelse
+    </section>
+
+    <section class="dh-card">
+        <div class="dh-card-head">
+            <h2>Incoming pension releases</h2>
+            <a href="{{ route('admin.head.allowances') }}" class="dh-link">View all →</a>
+        </div>
+        @forelse($head['releases'] as $release)
+            <div class="dh-row">
+                <span>
+                    <strong>{{ $release->title }}</strong>
+                    <small>{{ $release->release_type === 'pension' ? 'Social Pension' : 'Allowance' }} · {{ number_format((int) $release->beneficiary_slots) }} senior(s)</small>
+                </span>
+                <span class="dh-actions">
+                    <span class="dh-pill is-green">{{ \Carbon\Carbon::parse($release->date_released)->format('M d, Y') }}</span>
+                    <a href="{{ route('admin.head.allowances.view', $release->id) }}" class="dh-btn is-light">Details</a>
+                </span>
+            </div>
+        @empty
+            <p class="dh-empty mb-0">No upcoming pension releases.</p>
+        @endforelse
+    </section>
+</div>
+
+@include('partials.urgent_health_card', [
+    'urgentHealth' => $head['urgent_health'],
+    'urgentHealthUrl' => route('admin.reports.health', ['level' => 'urgent']) . '#flagged',
+])
 
 @include('partials.admin_todo')
 
@@ -108,7 +151,7 @@
     </section>
 </div>
 
-<div class="dh-grid">
+<div class="dh-grid is-single">
     <section class="dh-card">
         <div class="dh-card-head">
             <h2>Recent Registration Activities</h2>
@@ -135,13 +178,5 @@
         @else
             <p class="dh-empty mb-0">No registration decisions recorded yet.</p>
         @endif
-    </section>
-
-    <section class="dh-card">
-        <div class="dh-card-head"><h2>User accounts</h2></div>
-        @foreach($head['accounts'] as $label => $count)
-            <div class="dh-row"><span>{{ $label }}</span><strong>{{ number_format($count) }}</strong></div>
-        @endforeach
-        <a href="{{ route('admin.head.accounts') }}" class="dh-link d-inline-block mt-2">Manage users →</a>
     </section>
 </div>

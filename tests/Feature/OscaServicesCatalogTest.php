@@ -370,20 +370,12 @@ class OscaServicesCatalogTest extends TestCase
         $this->assertTrue(DB::table('service_subclasses')->where('id', $sub)->exists());
     }
 
-    public function test_head_cannot_reset_or_deactivate_accounts_it_does_not_manage(): void
+    public function test_admin_accounts_are_managed_by_the_system_admin_only(): void
     {
-        DB::table('admins')->insert([
-            ['id' => 5, 'username' => 'sys', 'role' => 'system_admin', 'password' => 'x', 'active' => 1],
-            ['id' => 6, 'username' => 'enc', 'role' => 'encoder', 'password' => 'x', 'active' => 1],
-        ]);
-
-        $this->asHead()->post(route('admin.head.accounts.reset_password', 5), ['password' => 'takeover1'])->assertNotFound();
-        $this->asHead()->post(route('admin.head.accounts.toggle', 5))->assertRedirect();
-        $this->assertSame('x', DB::table('admins')->where('id', 5)->value('password'));
-        $this->assertSame(1, (int) DB::table('admins')->where('id', 5)->value('active'));
-
-        $this->asHead()->post(route('admin.head.accounts.reset_password', 6), ['password' => 'newpass1'])->assertRedirect();
-        $this->assertNotSame('x', DB::table('admins')->where('id', 6)->value('password'));
+        foreach (['admin.head.accounts', 'admin.head.accounts.create', 'admin.head.accounts.store', 'admin.head.accounts.toggle', 'admin.head.accounts.reset_password'] as $name) {
+            $this->assertFalse(\Illuminate\Support\Facades\Route::has($name), $name);
+        }
+        $this->asHead()->get('/head_admin/accounts')->assertNotFound();
     }
 
     public function test_messages_carry_the_site_link_and_are_not_repeated_the_same_day(): void

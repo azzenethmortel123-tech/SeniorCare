@@ -35,16 +35,29 @@
             @if(session('error')) <div class="alert alert-danger">{{ session('error') }}</div> @endif
             <section class="workflow-card">
                 <div class="p-3 border-bottom">
-                    <h2 class="h6 fw-bold mb-1">Validated Seniors</h2>
-                    <p class="text-muted small mb-0">Approved seniors enter this queue automatically. ID issuance notifies Federation; marking an ID ready notifies the Barangay and senior.</p>
+                    <h2 class="h6 fw-bold mb-1">Waiting for an OSCA ID</h2>
+                    <p class="text-muted small mb-0">New and transfer registrations enter this list automatically once the Barangay approves them (members from the OSCA records already have their ID). Tick several seniors to generate their IDs at once; the Federation is notified.</p>
+                </div>
+                <div class="px-3 pt-3">
+                    @include('partials.bulk_actions', [
+                        'formId' => 'issueIdsForm',
+                        'action' => route('admin.head.seniors.issue_ids'),
+                        'noun' => 'senior(s)',
+                        'actions' => [[
+                            'name' => 'bulk', 'value' => 'issue', 'label' => 'Generate OSCA IDs', 'icon' => 'bi-person-vcard-fill',
+                            'confirm' => 'Generate the next numeric OSCA ID for each selected senior and notify the Federation?',
+                        ]],
+                    ])
                 </div>
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
-                        <thead><tr><th>Senior</th><th>Barangay</th><th>Interview</th><th class="text-end">Action</th></tr></thead>
+                        <thead><tr><th style="width:42px"><input type="checkbox" class="form-check-input" data-bulk-all="issueIdsForm" aria-label="Select all"></th><th>Senior</th><th>Type</th><th>Barangay</th><th>Interview</th><th class="text-end">Action</th></tr></thead>
                         <tbody>
                             @forelse($seniors as $senior)
                                 <tr>
+                                    <td><input type="checkbox" class="form-check-input osca-bulk-check" name="senior_ids[]" value="{{ $senior->id }}" form="issueIdsForm" aria-label="Select {{ $senior->first_name }} {{ $senior->last_name }}"></td>
                                     <td class="fw-semibold">{{ $senior->last_name }}, {{ $senior->first_name }} {{ $senior->middle_name }}</td>
+                                    <td><span class="badge {{ $senior->registration_type === 'transfer' ? 'text-bg-info' : 'text-bg-light border' }}">{{ $senior->registration_type === 'transfer' ? 'Transfer' : 'New' }}</span></td>
                                     <td>{{ $senior->barangay_name ?? '—' }}</td>
                                     <td>{{ $senior->interview_at ? \Carbon\Carbon::parse($senior->interview_at)->format('M d, Y') : '—' }}</td>
                                     <td class="text-end">
@@ -55,7 +68,7 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="4" class="text-center text-muted py-5">No Barangay-validated seniors are waiting for an OSCA ID.</td></tr>
+                                <tr><td colspan="6" class="text-center text-muted py-5">No new or transfer senior is waiting for an OSCA ID.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -64,14 +77,27 @@
             </section>
             <section class="workflow-card mt-4">
                 <div class="p-3 border-bottom">
-                    <h2 class="h6 fw-bold mb-0">Generated IDs Awaiting Pickup Readiness</h2>
+                    <h2 class="h6 fw-bold mb-1">Generated IDs: mark ready for pickup</h2>
+                    <p class="text-muted small mb-0">When the printed cards are ready, tick them (several at once if they are released together). Each senior is notified right away, together with their Barangay Admin and the Federation.</p>
+                </div>
+                <div class="px-3 pt-3">
+                    @include('partials.bulk_actions', [
+                        'formId' => 'readyIdsForm',
+                        'action' => route('admin.head.seniors.ids_ready'),
+                        'noun' => 'ID(s)',
+                        'actions' => [[
+                            'name' => 'bulk', 'value' => 'ready', 'label' => 'Mark ready for pickup', 'icon' => 'bi-bell-fill',
+                            'confirm' => 'Mark the selected IDs ready for pickup and notify each senior and their Barangay Admin?',
+                        ]],
+                    ])
                 </div>
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
-                        <thead><tr><th>Senior</th><th>OSCA ID</th><th>Barangay</th><th>Generated</th><th class="text-end">Action</th></tr></thead>
+                        <thead><tr><th style="width:42px"><input type="checkbox" class="form-check-input" data-bulk-all="readyIdsForm" aria-label="Select all"></th><th>Senior</th><th>OSCA ID</th><th>Barangay</th><th>Generated</th><th class="text-end">Action</th></tr></thead>
                         <tbody>
                             @forelse($issuedIds as $issued)
                                 <tr>
+                                    <td><input type="checkbox" class="form-check-input osca-bulk-check" name="senior_ids[]" value="{{ $issued->senior_id }}" form="readyIdsForm" aria-label="Select {{ $issued->first_name }} {{ $issued->last_name }}"></td>
                                     <td class="fw-semibold">{{ $issued->last_name }}, {{ $issued->first_name }} {{ $issued->middle_name }}</td>
                                     <td class="fw-bold">{{ $issued->osca_id_no }}</td>
                                     <td>{{ $issued->barangay_name ?? '—' }}</td>
@@ -84,7 +110,7 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="5" class="text-center text-muted py-4">No generated IDs are awaiting pickup readiness.</td></tr>
+                                <tr><td colspan="6" class="text-center text-muted py-4">No generated ID is waiting to be marked ready.</td></tr>
                             @endforelse
                         </tbody>
                     </table>

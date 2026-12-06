@@ -17,7 +17,7 @@
             <i class="bi bi-grid-1x2-fill"></i> Dashboard
         </a>
         @php
-            $peopleNavActive = request()->routeIs('barangay.health_referrals.*', 'barangay.account_verifications*', 'barangay.members*', 'barangay.seniors*', 'barangay.id_notifications');
+            $peopleNavActive = request()->routeIs('barangay.health_referrals.*', 'barangay.health_flags', 'barangay.account_verifications*', 'barangay.members*', 'barangay.seniors*', 'barangay.id_notifications');
             $programNavActive = request()->routeIs('barangay.allowances*', 'barangay.applications*', 'barangay.pension_no_show_schedules');
             $communityNavActive = request()->routeIs('barangay.events*', 'barangay.announcements*', 'barangay.broadcasts*');
             $reportsNavActive = request()->routeIs('barangay.reports*');
@@ -30,6 +30,9 @@
                 </a>
                 <a class="enc-link {{ request()->routeIs('barangay.id_notifications') ? 'active' : '' }}" href="{{ route('barangay.id_notifications') }}">
                     <i class="bi bi-person-vcard-fill"></i> OSCA ID Notifications
+                </a>
+                <a class="enc-link {{ request()->routeIs('barangay.health_flags') ? 'active' : '' }}" href="{{ route('barangay.health_flags') }}">
+                    <i class="bi bi-heart-pulse-fill"></i> Health Follow-up
                 </a>
                 <a class="enc-link {{ request()->routeIs('barangay.health_referrals.*') ? 'active' : '' }}" href="{{ route('barangay.health_referrals.index') }}">
                     <i class="bi bi-clipboard2-pulse-fill"></i> Health Referrals

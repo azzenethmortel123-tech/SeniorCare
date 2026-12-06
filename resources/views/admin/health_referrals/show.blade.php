@@ -1,9 +1,9 @@
-@extends('admin.health_referrals.shell')
+@extends('layouts.admin_sidebar')
 @section('title', 'Health Referral ' . $referral->reference_no)
-@section('heading', 'Health Referral')
-@section('subheading', $referral->reference_no)
-@section('bar_actions')
-    <a href="{{ route('admin.health_referrals.index') }}" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-left"></i> All referrals</a>
+@section('page_title', 'Health Referral')
+@section('page_subtitle', $referral->reference_no)
+@section('topbar_actions')
+    <a href="{{ route('admin.health_referrals.index') }}" class="btn btn-sm btn-outline-success"><i class="bi bi-arrow-left"></i> All referrals</a>
 @endsection
 
 @section('content')

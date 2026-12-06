@@ -412,7 +412,6 @@
 
             <!-- Registration Status Summary (same breakdown as the head dashboard) -->
             @php
-                $mainStatusTotal = collect(['Pending', 'Interview', 'Approved', 'Rejected'])->sum(fn ($status) => $statusCounts[$status] ?? 0);
                 $statusTotal = $statusCounts->sum();
                 $bannerBase = request()->except(['status']);
                 $statusBanners = [
@@ -421,12 +420,11 @@
                     ['label' => 'For Interview', 'value' => $statusCounts['Interview'] ?? 0, 'status' => 'Interview', 'tone' => 'interview'],
                     ['label' => 'Approved', 'value' => $statusCounts['Approved'] ?? 0, 'status' => 'Approved', 'tone' => 'approved'],
                     ['label' => 'Rejected', 'value' => $statusCounts['Rejected'] ?? 0, 'status' => 'Rejected', 'tone' => 'rejected'],
-                    ['label' => 'Other Statuses', 'value' => $statusTotal - $mainStatusTotal, 'status' => 'Other', 'tone' => 'other'],
                 ];
             @endphp
             <div class="row g-3 mb-3">
                 @foreach($statusBanners as $banner)
-                    <div class="col-6 col-md-4 col-xl-2">
+                    <div class="col-6 col-md-4 col-xl">
                         <a href="{{ route('admin.encoder.senior_management.search.records', array_merge($bannerBase, ['barangay' => $barangayTab, 'status' => $banner['status']])) }}" class="stat-mini-card status-link {{ $banner['tone'] }}">
                             <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.7rem; letter-spacing:0.5px;">{{ $banner['label'] }}</div>
                             <div class="fs-3 fw-bold text-dark mt-1">{{ number_format($banner['value']) }}</div>

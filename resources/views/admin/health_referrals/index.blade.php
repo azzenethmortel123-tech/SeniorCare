@@ -1,9 +1,9 @@
-@extends('admin.health_referrals.shell')
+@extends('layouts.admin_sidebar')
 @section('title', 'Health Referrals')
-@section('heading', 'Health Referrals')
-@section('subheading', 'Seniors referred for a check-up and what happened after')
-@section('bar_actions')
-    <a href="{{ route('admin.reports.health') }}" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-left"></i> Health Monitoring</a>
+@section('page_title', 'Health Referrals')
+@section('page_subtitle', 'Seniors referred for a check-up and what happened after')
+@section('topbar_actions')
+    <a href="{{ route('admin.reports.health') }}" class="btn btn-sm btn-outline-success"><i class="bi bi-arrow-left"></i> Health Monitoring</a>
 @endsection
 
 @section('content')

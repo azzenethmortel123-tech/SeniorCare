@@ -691,6 +691,10 @@ Route::middleware('admin.role:head_admin')->group(function () {
         ->name('admin.head.seniors');
     Route::get('/head_admin/senior-id-issuance', [SeniorIdHandoffController::class, 'pendingIssuance'])
         ->name('admin.head.senior_id_issuance');
+    Route::post('/head_admin/senior-id-issuance/issue', [SeniorIdHandoffController::class, 'issueIds'])
+        ->name('admin.head.seniors.issue_ids');
+    Route::post('/head_admin/senior-id-issuance/ready', [SeniorIdHandoffController::class, 'markManyReadyForPickup'])
+        ->name('admin.head.seniors.ids_ready');
     Route::post('/head_admin/seniors/{seniorId}/issue-id', [SeniorIdHandoffController::class, 'issueId'])
         ->whereNumber('seniorId')
         ->name('admin.head.seniors.issue_id');
@@ -735,22 +739,6 @@ Route::middleware('admin.role:head_admin')->group(function () {
     Route::get('/head_admin/pension-no-show-schedules/{scheduleId}/print-report', [PensionNoShowScheduleController::class, 'printConsolidatedReport'])
         ->whereNumber('scheduleId')
         ->name('admin.head.pension_no_show_schedules.print_report');
-
-    // Admin Accounts
-    Route::get('/head_admin/accounts', [AdminPortalController::class, 'accountsIndex'])
-        ->name('admin.head.accounts');
-
-    Route::get('/head_admin/accounts/create', [AdminPortalController::class, 'createAccountForm'])
-        ->name('admin.head.accounts.create');
-
-    Route::post('/head_admin/accounts/store', [AdminPortalController::class, 'storeAccount'])
-        ->name('admin.head.accounts.store');
-
-    Route::post('/head_admin/accounts/{id}/toggle', [AdminPortalController::class, 'toggleAccountStatus'])
-        ->name('admin.head.accounts.toggle');
-
-    Route::post('/head_admin/accounts/{id}/reset-password', [AdminPortalController::class, 'resetAccountPassword'])
-        ->name('admin.head.accounts.reset_password');
 
 
     // Barangay Admin Management
@@ -1112,6 +1100,8 @@ Route::middleware('admin.role:barangay_admin')
     Route::get('/seniors', [BarangayController::class, 'seniors'])
         ->name('seniors');
 
+    Route::get('/health-flags', [BarangayController::class, 'healthFlags'])
+        ->name('health_flags');
     Route::get('/health-referrals', [\App\Http\Controllers\HealthReferralController::class, 'barangayIndex'])
         ->name('health_referrals.index');
     Route::get('/health-referrals/{id}', [\App\Http\Controllers\HealthReferralController::class, 'barangayShow'])

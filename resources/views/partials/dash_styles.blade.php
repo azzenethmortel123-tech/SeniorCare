@@ -15,6 +15,7 @@
     .dh-stat.is-dark strong { color: #c9a24a; }
     .dh-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 20px; align-items: start; margin-bottom: 20px; }
     .dh-grid.is-even { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+    .dh-grid.is-single { grid-template-columns: minmax(0, 1fr); }
     .dh-card { padding: 26px 28px; border: 1px solid #e8dec4; border-radius: 24px; background: #fffdf7; }
     .dh-card + .dh-card { margin-top: 20px; }
     .dh-grid > .dh-card, .dh-grid > .dh-dark { margin-top: 0; }

@@ -28,6 +28,20 @@ class FormsLibraryTest extends TestCase
             $table->text('description')->nullable();
             $table->timestamp('created_at')->nullable();
         });
+        // The library opens inside each admin's own layout, which has the notification bell.
+        Schema::create('notifications', function ($t) {
+            $t->id();
+            $t->string('recipient_type');
+            $t->string('recipient_role')->nullable();
+            $t->unsignedBigInteger('recipient_id')->nullable();
+            $t->unsignedBigInteger('recipient_barangay_id')->nullable();
+            $t->string('type')->nullable();
+            $t->string('title')->nullable();
+            $t->text('message')->nullable();
+            $t->text('link')->nullable();
+            $t->boolean('is_read')->default(false);
+            $t->timestamp('created_at')->nullable();
+        });
         (require database_path('migrations/2026_12_06_000001_create_printable_forms_table.php'))->up();
         $this->seedServiceSetup();
     }

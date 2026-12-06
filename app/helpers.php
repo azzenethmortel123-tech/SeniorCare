@@ -12,3 +12,19 @@ if (! function_exists('osca_logo')) {
         return $url ??= asset('assets/img/osca-logo.png').'?v='.(@filemtime(public_path('assets/img/osca-logo.png')) ?: 1);
     }
 }
+
+if (! function_exists('admin_layout')) {
+    /**
+     * The layout with the signed-in admin's own sidebar, for pages that several roles open
+     * (Forms Library, for example). Each layout yields title, page_title, page_subtitle and content.
+     */
+    function admin_layout(): string
+    {
+        return match (session('role')) {
+            'barangay_admin' => 'layouts.barangay',
+            'system_admin' => 'layouts.system_admin',
+            'federation_president' => 'admin.federation.layout',
+            default => 'layouts.admin_sidebar',
+        };
+    }
+}

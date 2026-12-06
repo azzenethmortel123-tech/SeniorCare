@@ -1918,7 +1918,7 @@ class PresidentRoleWorkflowTest extends TestCase
         $this->withSession($headSession)
             ->get('http://localhost/head_admin/senior-id-issuance')
             ->assertOk()
-            ->assertSee('Generated IDs Awaiting Pickup Readiness')
+            ->assertSee('Generated IDs: mark ready for pickup')
             ->assertSee('Mark Ready for Pickup');
 
         $federationSession = ['admin_id' => 2, 'account_source' => 'admins', 'role' => 'federation_president'];
@@ -1981,6 +1981,40 @@ class PresidentRoleWorkflowTest extends TestCase
         ]);
         $this->assertNotNull(DB::table('senior_id_handoffs')->where('senior_id', 1)->value('id_ready_at'));
         $this->assertNotNull(DB::table('senior_id_handoffs')->where('senior_id', 1)->value('collected_at'));
+    }
+
+    public function test_only_new_and_transfer_seniors_wait_for_an_id_and_the_head_can_issue_and_release_many_at_once(): void
+    {
+        if (!Schema::hasColumn('seniors', 'registration_type')) {
+            Schema::table('seniors', fn (Blueprint $table) => $table->string('registration_type')->nullable());
+        }
+        DB::table('admins')->insert(['id' => 1, 'username' => 'head', 'full_name' => 'Head Admin', 'password' => 'x', 'role' => 'head_admin', 'active' => 1]);
+        $senior = fn (int $id, string $first, ?string $type) => [
+            'id' => $id, 'first_name' => $first, 'last_name' => 'Cruz', 'birthdate' => '1950-01-01', 'barangay_id' => 1,
+            'status' => 'Approved', 'is_validated' => 1, 'has_osca_id' => 0, 'active' => 1, 'is_deceased' => 0,
+            'registration_type' => $type, 'created_at' => now(), 'updated_at' => now(),
+        ];
+        DB::table('seniors')->insert([
+            $senior(11, 'Nena', 'new'),
+            $senior(12, 'Toni', 'transfer'),
+            $senior(13, 'Imelda', 'import'),
+        ]);
+        $head = ['admin_id' => 1, 'account_source' => 'admins', 'role' => 'head_admin'];
+
+        $this->withSession($head)->get('http://localhost/head_admin/senior-id-issuance')
+            ->assertOk()->assertSee('Nena')->assertSee('Toni')->assertSee('Transfer')->assertDontSee('Imelda');
+
+        $this->withSession($head)->post(route('admin.head.seniors.issue_ids'), ['senior_ids' => [11, 12, 13]])
+            ->assertSessionHas('success', fn ($message) => str_contains($message, '2 OSCA ID(s) generated') && str_contains($message, '1 senior(s) were skipped'));
+        $this->assertNotEmpty(DB::table('seniors')->where('id', 11)->value('osca_id_no'));
+        $this->assertNotEmpty(DB::table('seniors')->where('id', 12)->value('osca_id_no'));
+        $this->assertDatabaseMissing('senior_id_handoffs', ['senior_id' => 13]);
+        $this->assertSame(1, DB::table('notifications')->where('type', 'senior_id_issued')->count());
+
+        $this->withSession($head)->post(route('admin.head.seniors.ids_ready'), ['senior_ids' => [11, 12]])
+            ->assertSessionHas('success', fn ($message) => str_contains($message, '2 OSCA ID(s) marked ready'));
+        $this->assertSame(2, DB::table('notifications')->where('recipient_type', 'senior')->where('type', 'osca_id_ready')->count());
+        $this->assertSame(0, DB::table('senior_id_handoffs')->whereNull('id_ready_at')->count());
     }
 
     public function test_barangay_rejection_requires_remarks_and_appears_in_head_and_federation_activity(): void

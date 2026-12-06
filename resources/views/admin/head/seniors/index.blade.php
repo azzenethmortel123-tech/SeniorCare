@@ -197,7 +197,7 @@
 
         .stat-banner-grid {
             display: grid;
-            grid-template-columns: repeat(6, minmax(0, 1fr));
+            grid-template-columns: repeat(5, minmax(0, 1fr));
             gap: 12px;
             margin-bottom: 16px;
         }
@@ -606,7 +606,6 @@
                     ['label' => 'For Interview', 'key' => 'interview', 'status' => 'Interview', 'tone' => 'info', 'icon' => 'bi-person-video2'],
                     ['label' => 'Approved', 'key' => 'approved', 'status' => 'Approved', 'tone' => 'success', 'icon' => 'bi-check-circle-fill'],
                     ['label' => 'Rejected', 'key' => 'rejected', 'status' => 'Rejected', 'tone' => 'danger', 'icon' => 'bi-x-circle-fill'],
-                    ['label' => 'Other Statuses', 'key' => 'other', 'status' => 'Other', 'tone' => 'neutral', 'icon' => 'bi-three-dots'],
                 ];
             @endphp
             <div class="stat-banner-grid">

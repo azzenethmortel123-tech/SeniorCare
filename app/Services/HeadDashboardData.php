@@ -7,10 +7,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Everything the OSCA Head dashboard shows at a glance: the four numbers, registrations waiting for a
- * decision, the DSS priority list, open assistance requests, quarterly health check completion by
- * barangay, and how many admin accounts there are. Each part fails quietly so one missing table never
- * breaks the dashboard.
+ * Everything the OSCA Head dashboard shows at a glance: the senior count per status, upcoming events and
+ * pension releases, seniors whose health needs action now, registrations waiting for a decision, the DSS
+ * priority list, open assistance requests and quarterly health check completion by barangay. Each part
+ * fails quietly so one missing table never breaks the dashboard.
  */
 class HeadDashboardData
 {
@@ -22,12 +22,14 @@ class HeadDashboardData
         $year = now()->year;
 
         return [
-            'stats' => self::safe(fn () => self::stats($quarter, $year), ['registered' => 0, 'pending' => 0, 'open_requests' => 0, 'health_due' => 0]),
+            'stats' => self::safe(fn () => self::stats($quarter, $year), ['all' => 0, 'pending' => 0, 'approved' => 0, 'rejected' => 0, 'registered' => 0, 'open_requests' => 0, 'health_due' => 0]),
+            'events' => self::safe(fn () => self::upcomingEvents(), collect()),
+            'releases' => self::safe(fn () => self::upcomingReleases(), collect()),
+            'urgent_health' => self::safe(fn () => self::urgentHealth(null), ['count' => 0, 'items' => collect()]),
             'pending' => self::safe(fn () => self::pendingRegistrations(), collect()),
             'priority' => self::safe(fn () => self::priority(), collect()),
             'requests' => self::safe(fn () => self::openRequests(), collect()),
             'health' => self::safe(fn () => self::healthCompletion($quarter, $year), collect()),
-            'accounts' => self::safe(fn () => self::accounts(), []),
             'quarter' => $quarter,
             'year' => $year,
         ];
@@ -50,7 +52,12 @@ class HeadDashboardData
             ? DB::table('senior_health_updates')->where('quarter', $quarter)->where('year', $year)->distinct()->pluck('senior_id')
             : collect();
 
+        $byStatus = DB::table('seniors')->select('status', DB::raw('COUNT(*) as total'))->groupBy('status')->pluck('total', 'status');
+
         return [
+            'all' => (int) $byStatus->sum(),
+            'approved' => (int) ($byStatus['Approved'] ?? 0),
+            'rejected' => (int) ($byStatus['Rejected'] ?? 0),
             'registered' => self::activeSeniors()->count(),
             'pending' => DB::table('seniors')->where('active', 1)->whereIn('status', ['Pending', 'Interview'])->count(),
             'open_requests' => Schema::hasTable('service_applications')
@@ -147,16 +154,40 @@ class HeadDashboardData
             ->sortByDesc('percent')->take(6)->values();
     }
 
-    private static function accounts(): array
+    /** Approved events from today on, soonest first. */
+    private static function upcomingEvents(): Collection
     {
-        $roles = DB::table('admins')->where(fn ($q) => $q->whereNull('active')->orWhere('active', 1))
-            ->select('role', DB::raw('COUNT(*) as total'))->groupBy('role')->pluck('total', 'role');
+        return DB::table('events')
+            ->where('archived', 0)
+            ->where('approval_status', 'approved')
+            ->whereDate('date', '>=', today())
+            ->orderBy('date')
+            ->limit(4)
+            ->get(['id', 'title', 'date', 'category']);
+    }
 
-        return [
-            'Encoders' => (int) ($roles['encoder'] ?? 0),
-            'Barangay Admins' => DB::table('barangay_admin_accounts')->where('role', 'barangay_admin')->where('status', 'Active')->whereNull('archived_at')->count(),
-            'Federation President' => (int) ($roles['federation_president'] ?? 0),
-            'System Admins' => (int) ($roles['system_admin'] ?? 0),
-        ];
+    /** Pension and allowance payouts from today on, with how many seniors each covers. */
+    private static function upcomingReleases(): Collection
+    {
+        return DB::table('allowance_releases')
+            ->where('archived', 0)
+            ->whereDate('date_released', '>=', today())
+            ->orderBy('date_released')
+            ->limit(4)
+            ->get(['id', 'title', 'date_released', 'release_type', 'beneficiary_slots']);
+    }
+
+    /**
+     * Seniors with an untreated illness that may be contagious or still needs assessment (SeniorHealthFlags
+     * "urgent"), optionally only those of one Barangay. Used by the Head and the Barangay dashboards.
+     *
+     * @return array{count: int, items: Collection}
+     */
+    public static function urgentHealth(?int $barangayId): array
+    {
+        $urgent = app(SeniorHealthFlags::class)
+            ->flagged(array_filter(['barangay_id' => $barangayId, 'level' => SeniorHealthFlags::URGENT]));
+
+        return ['count' => $urgent->count(), 'items' => $urgent->take(5)->values()];
     }
 }

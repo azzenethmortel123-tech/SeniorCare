@@ -8,6 +8,26 @@ use Illuminate\Support\Facades\Schema;
 
 class SeniorIdHandoffController extends Controller
 {
+    /**
+     * Seniors waiting for a new OSCA ID: new and transfer registrations approved by the Barangay. Members
+     * imported from the OSCA records (or listed by OSCA ID) already have their ID, so they never enter.
+     */
+    public static function issuanceQueue()
+    {
+        return DB::table('seniors')
+            ->where('seniors.status', 'Approved')
+            ->when(Schema::hasColumn('seniors', 'is_validated'), fn ($query) => $query->where('seniors.is_validated', 1))
+            ->when(Schema::hasColumn('seniors', 'active'), fn ($query) => $query->where('seniors.active', 1))
+            ->when(Schema::hasColumn('seniors', 'is_deceased'), fn ($query) => $query->where(
+                fn ($alive) => $alive->whereNull('seniors.is_deceased')->orWhere('seniors.is_deceased', 0)
+            ))
+            ->where(fn ($query) => $query->whereNull('seniors.osca_id_no')->orWhere('seniors.osca_id_no', ''))
+            ->when(Schema::hasColumn('seniors', 'registration_type'), fn ($query) => $query->where(
+                fn ($type) => $type->whereNull('seniors.registration_type')
+                    ->orWhereNotIn('seniors.registration_type', ['import', 'not_in_list'])
+            ));
+    }
+
     public function pendingIssuance()
     {
         abort_unless(session('role') === 'head_admin', 403);
@@ -25,21 +45,12 @@ class SeniorIdHandoffController extends Controller
                 'seniors.last_name',
                 'barangays.name as barangay_name'
             )
-            ->orderBy('senior_id_handoffs.created_at')
-            ->paginate(20, ['*'], 'issued_page');
+            ->orderBy('barangays.name')
+            ->orderBy('seniors.last_name')
+            ->paginate(50, ['*'], 'issued_page');
 
-        $seniors = DB::table('seniors')
+        $seniors = self::issuanceQueue()
             ->leftJoin('barangays', 'seniors.barangay_id', '=', 'barangays.id')
-            ->where('seniors.status', 'Approved')
-            ->where('seniors.is_validated', 1)
-            ->where(function ($query) {
-                $query->whereNull('seniors.has_osca_id')
-                    ->orWhere('seniors.has_osca_id', 0);
-            })
-            ->where(function ($query) {
-                $query->whereNull('seniors.osca_id_no')
-                    ->orWhere('seniors.osca_id_no', '');
-            })
             ->select(
                 'seniors.id',
                 'seniors.first_name',
@@ -47,11 +58,12 @@ class SeniorIdHandoffController extends Controller
                 'seniors.last_name',
                 'seniors.barangay_id',
                 'barangays.name as barangay_name',
-                'seniors.interview_at'
+                'seniors.interview_at',
+                Schema::hasColumn('seniors', 'registration_type') ? 'seniors.registration_type' : DB::raw('NULL as registration_type')
             )
             ->orderBy('barangays.name')
             ->orderBy('seniors.last_name')
-            ->paginate(20);
+            ->paginate(50);
 
         return view('admin.head.senior_id_issuance', compact('seniors', 'issuedIds'));
     }
@@ -60,113 +72,202 @@ class SeniorIdHandoffController extends Controller
     {
         abort_unless(session('role') === 'head_admin', 403);
 
-        $idNumber = DB::transaction(function () use ($seniorId) {
-            $senior = DB::table('seniors')->where('id', $seniorId)->lockForUpdate()->first();
-            abort_if(!$senior, 404);
-            abort_unless($senior->status === 'Approved', 422, 'Only Barangay-approved seniors can receive an OSCA ID.');
-            abort_unless((bool) $senior->is_validated, 422, 'The Barangay must validate this senior before an OSCA ID can be issued.');
-            abort_if((bool) $senior->has_osca_id || !empty($senior->osca_id_no), 409, 'This senior already has an OSCA ID.');
-
-            $handoffId = DB::table('senior_id_handoffs')->insertGetId([
-                'senior_id' => $seniorId,
-                'federation_notified_at' => now(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-            $idNumber = (string) $handoffId;
-            $normalizedId = strtoupper(preg_replace('/[^a-z0-9]/i', '', $idNumber));
-            abort_if(
-                DB::table('seniors')->where('osca_id_no', $idNumber)
-                    ->orWhere('osca_id_normalized', $normalizedId)
-                    ->exists(),
-                409,
-                'The next numeric OSCA ID is already in use. Contact the system administrator.'
-            );
-
-            $seniorUpdate = [
-                'has_osca_id' => 1,
-                'osca_id_no' => $idNumber,
-                'updated_at' => now(),
-            ];
-            if (Schema::hasColumn('seniors', 'osca_id_normalized')) {
-                $seniorUpdate['osca_id_normalized'] = $idNumber;
-            }
-
-            DB::table('seniors')->where('id', $seniorId)->update($seniorUpdate);
-
-            Notification::notifyAdminsForRole(
-                'federation_president',
-                'senior_id_issued',
-                'OSCA ID Generated',
-                "{$senior->last_name}, {$senior->first_name} has been assigned OSCA ID {$idNumber}. It is awaiting Head Admin confirmation that the physical ID is ready.",
-                route('admin.federation.id_handoffs')
-            );
-
-            return $idNumber;
-        });
+        $idNumber = DB::transaction(fn () => $this->issueOne($seniorId, true));
 
         return redirect()
             ->route('admin.head.senior_id_issuance')
             ->with('success', "OSCA ID {$idNumber} generated. Federation has been notified; mark the ID ready when the physical card is prepared.");
     }
 
+    /** Generates IDs for every selected senior at once (one Federation notice for the batch). */
+    public function issueIds(\Illuminate\Http\Request $request)
+    {
+        abort_unless(session('role') === 'head_admin', 403);
+        $ids = $this->selectedIds($request);
+
+        $issued = DB::transaction(function () use ($ids) {
+            $numbers = [];
+            foreach ($ids as $seniorId) {
+                $number = $this->issueOne($seniorId, false);
+                if ($number !== null) {
+                    $numbers[] = $number;
+                }
+            }
+            if ($numbers) {
+                Notification::notifyAdminsForRole(
+                    'federation_president',
+                    'senior_id_issued',
+                    'OSCA IDs Generated',
+                    count($numbers) . ' OSCA ID(s) were generated (' . implode(', ', $numbers) . '). They are awaiting OSCA Head confirmation that the physical IDs are ready.',
+                    route('admin.federation.id_handoffs')
+                );
+            }
+
+            return $numbers;
+        });
+
+        $skipped = count($ids) - count($issued);
+
+        return redirect()
+            ->route('admin.head.senior_id_issuance')
+            ->with('success', count($issued) . ' OSCA ID(s) generated. Federation has been notified.'
+                . ($skipped ? " {$skipped} senior(s) were skipped because they already have an ID or are no longer approved." : ''));
+    }
+
+    /**
+     * Gives one senior the next numeric OSCA ID. In a batch ($strict false) a senior who no longer
+     * qualifies is skipped (null) instead of stopping the whole batch.
+     */
+    private function issueOne(int $seniorId, bool $strict): ?string
+    {
+        $senior = DB::table('seniors')->where('id', $seniorId)->lockForUpdate()->first();
+        // Same rule as the list: only new and transfer seniors approved by the Barangay, without an ID.
+        $problem = match (true) {
+            !$senior => 404,
+            !empty($senior->osca_id_no) => 409,
+            !self::issuanceQueue()->where('seniors.id', $seniorId)->exists() => 422,
+            default => null,
+        };
+        if ($problem !== null) {
+            abort_if($strict, $problem, match ($problem) {
+                404 => 'Senior not found.',
+                422 => 'Only new and transfer seniors approved by the Barangay receive a new OSCA ID here.',
+                default => 'This senior already has an OSCA ID.',
+            });
+
+            return null;
+        }
+
+        $handoffId = DB::table('senior_id_handoffs')->insertGetId([
+            'senior_id' => $seniorId,
+            'federation_notified_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $idNumber = (string) $handoffId;
+        abort_if(
+            DB::table('seniors')->where('osca_id_no', $idNumber)
+                ->orWhere('osca_id_normalized', strtoupper($idNumber))
+                ->exists(),
+            409,
+            'The next numeric OSCA ID is already in use. Contact the system administrator.'
+        );
+
+        $seniorUpdate = ['has_osca_id' => 1, 'osca_id_no' => $idNumber, 'updated_at' => now()];
+        if (Schema::hasColumn('seniors', 'osca_id_normalized')) {
+            $seniorUpdate['osca_id_normalized'] = $idNumber;
+        }
+        DB::table('seniors')->where('id', $seniorId)->update($seniorUpdate);
+
+        if ($strict) {
+            Notification::notifyAdminsForRole(
+                'federation_president',
+                'senior_id_issued',
+                'OSCA ID Generated',
+                "{$senior->last_name}, {$senior->first_name} has been assigned OSCA ID {$idNumber}. It is awaiting OSCA Head confirmation that the physical ID is ready.",
+                route('admin.federation.id_handoffs')
+            );
+        }
+
+        return $idNumber;
+    }
+
     public function markReadyForPickup(int $seniorId)
     {
         abort_unless(session('role') === 'head_admin', 403);
 
-        DB::transaction(function () use ($seniorId) {
-            $handoff = DB::table('senior_id_handoffs')
-                ->join('seniors', 'senior_id_handoffs.senior_id', '=', 'seniors.id')
-                ->where('senior_id_handoffs.senior_id', $seniorId)
-                ->lockForUpdate()
-                ->select(
-                    'senior_id_handoffs.id',
-                    'senior_id_handoffs.id_ready_at',
-                    'senior_id_handoffs.collected_at',
-                    'seniors.barangay_id',
-                    'seniors.first_name',
-                    'seniors.last_name'
-                )
-                ->first();
-
-            abort_if(!$handoff, 404);
-            abort_if($handoff->id_ready_at, 409, 'This OSCA ID is already marked ready for pickup.');
-            abort_if($handoff->collected_at, 409, 'This OSCA ID has already been collected.');
-            abort_if(!$handoff->barangay_id, 422, 'This senior has no assigned Barangay.');
-
-            DB::table('senior_id_handoffs')->where('id', $handoff->id)->update([
-                'id_ready_at' => now(),
-                'barangay_notified_at' => now(),
-                'senior_notified_at' => now(),
-                'updated_at' => now(),
-            ]);
-
-            $message = "OSCA ID {$handoff->id} for {$handoff->last_name}, {$handoff->first_name} is ready for pickup.";
-            Notification::notifyAdminsForRole(
-                'federation_president',
-                'senior_id_ready_for_pickup',
-                'OSCA ID Ready for Pickup',
-                $message,
-                route('admin.federation.id_handoffs')
-            );
-            Notification::notifyBarangayAdmins(
-                (int) $handoff->barangay_id,
-                'senior_id_ready',
-                'OSCA ID Ready for Pickup',
-                $message,
-                route('barangay.id_notifications')
-            );
-            Notification::notifySenior(
-                $seniorId,
-                'osca_id_ready',
-                'Your OSCA ID Is Ready for Pickup',
-                "Your OSCA ID number {$handoff->id} is ready. Please coordinate with your Barangay Admin to collect it."
-            );
-        });
+        DB::transaction(fn () => $this->readyOne($seniorId, true));
 
         return redirect()
             ->route('admin.head.senior_id_issuance')
-            ->with('success', 'The Barangay Admin and senior have been notified that the OSCA ID is ready for pickup.');
+            ->with('success', 'The senior, the Barangay Admin and the Federation have been notified that the OSCA ID is ready for pickup.');
+    }
+
+    /** Marks every selected ID ready at once, for IDs released together; each senior is notified. */
+    public function markManyReadyForPickup(\Illuminate\Http\Request $request)
+    {
+        abort_unless(session('role') === 'head_admin', 403);
+        $ids = $this->selectedIds($request);
+
+        $ready = DB::transaction(fn () => collect($ids)->filter(fn ($seniorId) => $this->readyOne($seniorId, false))->count());
+        $skipped = count($ids) - $ready;
+
+        return redirect()
+            ->route('admin.head.senior_id_issuance')
+            ->with('success', "{$ready} OSCA ID(s) marked ready for pickup. Each senior and their Barangay Admin were notified."
+                . ($skipped ? " {$skipped} were skipped (already marked ready or collected, or no Barangay)." : ''));
+    }
+
+    private function readyOne(int $seniorId, bool $strict): bool
+    {
+        $handoff = DB::table('senior_id_handoffs')
+            ->join('seniors', 'senior_id_handoffs.senior_id', '=', 'seniors.id')
+            ->where('senior_id_handoffs.senior_id', $seniorId)
+            ->lockForUpdate()
+            ->select(
+                'senior_id_handoffs.id',
+                'senior_id_handoffs.id_ready_at',
+                'senior_id_handoffs.collected_at',
+                'seniors.barangay_id',
+                'seniors.first_name',
+                'seniors.last_name'
+            )
+            ->first();
+
+        $problem = match (true) {
+            !$handoff => [404, 'OSCA ID not found.'],
+            (bool) $handoff->id_ready_at => [409, 'This OSCA ID is already marked ready for pickup.'],
+            (bool) $handoff->collected_at => [409, 'This OSCA ID has already been collected.'],
+            !$handoff->barangay_id => [422, 'This senior has no assigned Barangay.'],
+            default => null,
+        };
+        if ($problem !== null) {
+            abort_if($strict, $problem[0], $problem[1]);
+
+            return false;
+        }
+
+        DB::table('senior_id_handoffs')->where('id', $handoff->id)->update([
+            'id_ready_at' => now(),
+            'barangay_notified_at' => now(),
+            'senior_notified_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $message = "OSCA ID {$handoff->id} for {$handoff->last_name}, {$handoff->first_name} is ready for pickup.";
+        Notification::notifyAdminsForRole(
+            'federation_president',
+            'senior_id_ready_for_pickup',
+            'OSCA ID Ready for Pickup',
+            $message,
+            route('admin.federation.id_handoffs')
+        );
+        Notification::notifyBarangayAdmins(
+            (int) $handoff->barangay_id,
+            'senior_id_ready',
+            'OSCA ID Ready for Pickup',
+            $message,
+            route('barangay.id_notifications')
+        );
+        Notification::notifySenior(
+            $seniorId,
+            'osca_id_ready',
+            'Your OSCA ID Is Ready for Pickup',
+            "Your OSCA ID number {$handoff->id} is ready. Please coordinate with your Barangay Admin to collect it."
+        );
+
+        return true;
+    }
+
+    /** @return int[] the ticked senior IDs */
+    private function selectedIds(\Illuminate\Http\Request $request): array
+    {
+        $validated = $request->validate([
+            'senior_ids' => 'required|array|min:1|max:500',
+            'senior_ids.*' => 'integer',
+        ], ['senior_ids.required' => 'Select at least one senior.']);
+
+        return array_values(array_unique(array_map('intval', $validated['senior_ids'])));
     }
 
     public function federationHandoffs()

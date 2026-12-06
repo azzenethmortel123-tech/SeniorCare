@@ -32,9 +32,6 @@ Artisan::command('federation:broadcast-reminders', function () {
     $this->info("Sent reminders for {$count} broadcast(s) scheduled today.");
 })->purpose('Remind Barangays on the day of a scheduled Federation broadcast');
 
-Schedule::command('federation:broadcast-reminders')
-    ->dailyAt('06:00')
-    ->timezone(config('app.timezone'));
 
 Artisan::command('osca:daily-automation', function () {
     foreach (app(\App\Services\DailyAutomation::class)->run() as $task => $result) {
@@ -42,16 +39,27 @@ Artisan::command('osca:daily-automation', function () {
     }
 })->purpose('Nightly backup, broadcast reminders, masterlist reminder, monthly report notice and incentive list');
 
-Schedule::command('osca:daily-automation')
-    ->dailyAt('01:00')
-    ->timezone(config('app.timezone'));
+// The scheduled jobs run inside the "php artisan schedule:run" cron itself (Artisan::call), not as
+// separate processes: the live host disables proc_open, which Schedule::command() needs.
+$inProcess = fn (string $command, array $options = []) => fn () => Artisan::call($command, $options);
 
-Schedule::command('portal-content:archive-expired')
+Schedule::call($inProcess('portal-content:archive-expired'))
+    ->name('portal-content:archive-expired')
     ->dailyAt('00:00')
     ->timezone(config('app.timezone'));
 
-// Sends queued emails (notices to many seniors) in the background. Runs from the same
-// "php artisan schedule:run" cron as the jobs above; it stops when the queue is empty.
-Schedule::command('queue:work --stop-when-empty --tries=3 --max-time=50')
+Schedule::call($inProcess('osca:daily-automation'))
+    ->name('osca:daily-automation')
+    ->dailyAt('01:00')
+    ->timezone(config('app.timezone'));
+
+Schedule::call($inProcess('federation:broadcast-reminders'))
+    ->name('federation:broadcast-reminders')
+    ->dailyAt('06:00')
+    ->timezone(config('app.timezone'));
+
+// Sends queued emails (notices to many seniors) every minute; stops when the queue is empty.
+Schedule::call($inProcess('queue:work', ['--stop-when-empty' => true, '--tries' => 3, '--max-time' => 50]))
+    ->name('queue:work')
     ->everyMinute()
     ->withoutOverlapping();

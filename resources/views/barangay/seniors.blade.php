@@ -18,7 +18,7 @@
     .masterlist-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 16px; }
     .masterlist-header h1 { font-size: 1.35rem; margin: 0 0 3px; }.masterlist-header p { margin: 0; color: var(--text-muted); font-size: .8rem; }
     .masterlist-actions { display: flex; gap: 8px; flex-wrap: wrap; }.masterlist-actions .btn { white-space: nowrap; }
-    .masterlist-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .masterlist-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
     .masterlist-stat { background:#fff; border:1px solid var(--card-border); border-left:4px solid var(--primary); border-radius:4px; padding:14px 16px; min-height:78px; }.masterlist-stat.interview { border-left-color:#1683d8; }.masterlist-stat.rejected { border-left-color:#dc2626; }.masterlist-stat.approved { border-left-color:#16a34a; }.masterlist-stat .label { color:var(--text-muted); font-size:.7rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; }.masterlist-stat .value { color:var(--text-dark); font-size:1.55rem; font-weight:700; line-height:1; margin-top:7px; }
     .masterlist-card { background:#fff; border:1px solid var(--card-border); border-radius:4px; overflow:hidden; }.masterlist-card-head { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 16px; border-bottom:1px solid var(--card-border); }.masterlist-card-head h6 { margin:0; font-weight:700; }.masterlist-card-head p { margin:3px 0 0; color:var(--text-muted); font-size:.78rem; }.masterlist-total { color:var(--text-muted); font-size:.8rem; white-space:nowrap; }.masterlist-legend { display:flex; flex-wrap:wrap; gap:14px; padding:10px 16px; border-bottom:1px solid var(--card-border); color:var(--text-muted); font-size:.75rem; }.masterlist-legend span { display:inline-flex; align-items:center; gap:5px; }.legend-dot { width:9px; height:9px; border-radius:50%; display:inline-block; }.legend-dot.red { background:#ef4444; }.legend-dot.yellow { background:#f4c430; }.legend-dot.green { background:#225026; }.legend-dot.gray { background:#94a3b8; }
     .selection-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 16px; border-bottom:1px solid var(--card-border); background:#fbfcfb; }
@@ -48,7 +48,7 @@
 </div>
 
 <div class="masterlist-stats">
-    @foreach([['Total', 'Total Seniors', ''], ['Pending', 'Pending', 'pending'], ['Interview', 'For Interview', 'interview'], ['Approved', 'Approved', 'approved'], ['Rejected', 'Rejected', 'rejected'], ['Other', 'Other Statuses', 'other']] as [$status, $label, $tone])
+    @foreach([['Total', 'Total Seniors', ''], ['Pending', 'Pending', 'pending'], ['Interview', 'For Interview', 'interview'], ['Approved', 'Approved', 'approved'], ['Rejected', 'Rejected', 'rejected']] as [$status, $label, $tone])
         <a href="{{ route('barangay.seniors', array_merge(request()->except(['status', 'page']), ['status' => $status === 'Total' ? 'all' : $status])) }}" class="masterlist-stat {{ $tone }} text-decoration-none text-dark"><div class="label">{{ $label }}</div><div class="value">{{ number_format($statusCounts[$status] ?? 0) }}</div></a>
     @endforeach
 </div>

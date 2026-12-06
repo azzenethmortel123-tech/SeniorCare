@@ -46,11 +46,8 @@ class AdminTodoList
             $this->item('head_events', 'Events to review', 'Events not yet approved.', 'bi-calendar-event-fill', 'gold', 'Review',
                 fn () => DB::table('events')->where('archived', 0)->where('approval_status', 'pending')->count(),
                 'admin.head.events', ['status' => 'pending'], ['events']),
-            $this->item('head_issue_ids', 'OSCA IDs to issue', 'Approved and validated, no OSCA ID yet.', 'bi-person-vcard-fill', 'green', 'Issue',
-                fn () => DB::table('seniors')->where('status', 'Approved')->where('is_validated', 1)
-                    ->where(fn ($q) => $q->whereNull('has_osca_id')->orWhere('has_osca_id', 0))
-                    ->where(fn ($q) => $q->whereNull('osca_id_no')->orWhere('osca_id_no', ''))
-                    ->count(),
+            $this->item('head_issue_ids', 'OSCA IDs to issue', 'New and transfer seniors approved by the Barangay, no OSCA ID yet.', 'bi-person-vcard-fill', 'green', 'Issue',
+                fn () => \App\Http\Controllers\SeniorIdHandoffController::issuanceQueue()->count(),
                 'admin.head.senior_id_issuance', [], ['seniors']),
             $this->item('head_ready_ids', 'IDs to mark "Ready for pickup"', 'Issued but the barangay has not been told yet.', 'bi-box-seam-fill', 'teal', 'Open',
                 fn () => DB::table('senior_id_handoffs')->whereNull('id_ready_at')->count(),

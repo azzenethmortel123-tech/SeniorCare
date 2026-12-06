@@ -168,7 +168,23 @@ class BarangayController extends Controller
             true
         );
 
-        return view('barangay.barangay_dashboard', compact('dashboardSummary', 'barangayName'));
+        $urgentHealth = \App\Services\HeadDashboardData::urgentHealth((int) $barangayId);
+
+        return view('barangay.barangay_dashboard', compact('dashboardSummary', 'barangayName', 'urgentHealth'));
+    }
+
+    /** Seniors of this Barangay with an untreated illness: those who need action now first. */
+    public function healthFlags(\App\Services\SeniorHealthFlags $healthFlags)
+    {
+        [$barangayId, $barangayName] = $this->barangayContext();
+        abort_if(!$barangayId, 403, 'This account is not linked to a Barangay.');
+
+        $level = in_array(request('level'), [\App\Services\SeniorHealthFlags::URGENT, \App\Services\SeniorHealthFlags::CHECK_UP], true)
+            ? request('level') : null;
+        $all = $healthFlags->flagged(['barangay_id' => (int) $barangayId]);
+        $flagged = $level ? $all->where('level', $level)->values() : $all;
+
+        return view('barangay.health_flags', compact('barangayName', 'all', 'flagged', 'level'));
     }
     public function showSenior(int $id)
     {

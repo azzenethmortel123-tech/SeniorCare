@@ -355,10 +355,9 @@
         ['label' => 'For Interview', 'value' => $dashboardSummary['interview'], 'style' => 'interview', 'icon' => 'bi-chat-square-text', 'status' => 'Interview'],
         ['label' => 'Approved', 'value' => $dashboardSummary['approved'], 'style' => 'approved', 'icon' => 'bi-patch-check-fill', 'status' => 'Approved'],
         ['label' => 'Rejected', 'value' => $dashboardSummary['rejected'], 'style' => 'rejected', 'icon' => 'bi-x-octagon', 'status' => 'Rejected'],
-        ['label' => 'Other Statuses', 'value' => $dashboardSummary['other'], 'style' => 'other', 'icon' => 'bi-three-dots', 'status' => 'Other'],
     ] as $metric)
         @php $metricUrl = $summaryListUrl($metric['status']); @endphp
-        <div class="col-6 col-md-4 col-xl-2">
+        <div class="col-6 col-md-4 col-xl">
             <{{ $metricUrl ? 'a' : 'div' }} @if($metricUrl) href="{{ $metricUrl }}" aria-label="View {{ $metric['label'] }} ({{ $metric['value'] }})" @endif class="card h-100 senior-summary-banner senior-summary-banner--{{ $metric['style'] }} {{ $metricUrl ? 'is-link' : '' }}">
                 <div class="card-body">
                     <div class="metric-head">
