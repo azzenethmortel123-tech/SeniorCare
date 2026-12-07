@@ -136,6 +136,8 @@ class SeniorRecordClaimController extends Controller
 
         // The valid ID is photographed with the camera and has to pass the check.
         \App\Services\SeniorIdentityVerification::assertIdChecked($request);
+        // The mobile number (or email) given here is confirmed with a code.
+        $contactCode = RegistrationContactController::check($request, $data['phone'] ?? null, $data['email']);
 
         $changes = [];
         DB::transaction(function () use ($senior, $data, $request, &$changes) {
@@ -183,6 +185,9 @@ class SeniorRecordClaimController extends Controller
             }
         });
 
+        if ($contactCode) {
+            \App\Services\Otp::consume($contactCode);
+        }
         $senior->refresh();
         // Into My Documents (no duplicates), so the senior does not upload them again when applying.
         foreach (['id_photo' => 'ID Photo'] + RequirementDocuments::validIdUploads($request) as $field => $docType) {

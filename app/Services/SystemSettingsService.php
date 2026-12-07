@@ -37,6 +37,11 @@ class SystemSettingsService
         'notifications_in_app_enabled' => '1',
         'security_lockout_attempts' => '3',
         'security_lockout_hours' => '24',
+        'security_form_lock_attempts' => '1',
+        'security_form_lock_seconds' => '300',
+        'security_otp_admin_login' => '1',
+        'security_otp_contact_change' => '1',
+        'security_otp_registration' => '1',
     ];
 
     /** The site link for messages, always with https:// in front. */

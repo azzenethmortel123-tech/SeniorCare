@@ -24,8 +24,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Event::listen(MessageSending::class, static function (): bool {
-            return SystemSettingsService::get('notifications_email_enabled', '1') === '1';
+        // Security codes (OTP) are always sent, even when email notices are turned off.
+        Event::listen(MessageSending::class, static function (MessageSending $event): bool {
+            return $event->message->getHeaders()->has(\App\Mail\OtpCodeMail::HEADER)
+                || SystemSettingsService::get('notifications_email_enabled', '1') === '1';
         });
 
         try {

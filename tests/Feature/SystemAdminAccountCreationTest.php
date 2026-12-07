@@ -235,11 +235,25 @@ class SystemAdminAccountCreationTest extends TestCase
         ])->post(route('admin.system.settings.security.update'), [
             'security_lockout_attempts' => '5',
             'security_lockout_hours' => '12',
+            'security_form_lock_attempts' => '2',
+            'form_lock_amount' => '45',
+            'form_lock_unit' => 'seconds',
         ])->assertRedirect(route('admin.system.settings', ['section' => 'security']));
 
         $lockout = app(AuthLockoutService::class);
         $this->assertSame(5, $lockout->maxAttempts());
         $this->assertSame(12, $lockout->lockoutDurationHours());
+        $this->assertSame(2, \App\Services\LoginFormLock::tries());
+        $this->assertSame(45, \App\Services\LoginFormLock::seconds());
+        $this->assertSame('45 seconds', \App\Services\LoginFormLock::describe(45));
+        $this->assertSame('1 minute 30 seconds', \App\Services\LoginFormLock::describe(90));
+
+        $this->withSession(['admin_id' => 1, 'account_source' => 'admins', 'role' => 'system_admin', 'full_name' => 'System Admin'])
+            ->post(route('admin.system.settings.security.update'), [
+                'security_lockout_attempts' => '5', 'security_lockout_hours' => '12',
+                'security_form_lock_attempts' => '2', 'form_lock_amount' => '2', 'form_lock_unit' => 'minutes',
+            ])->assertRedirect();
+        $this->assertSame(120, \App\Services\LoginFormLock::seconds());
 
         SystemSettingsService::set('notifications_email_enabled', '0');
         $this->assertFalse(Event::until(new MessageSending(new Email(), [])));

@@ -533,6 +533,53 @@
                         <label class="small fw-bold text-muted d-block mb-1">Lockout duration (hours)</label>
                         <input type="number" name="security_lockout_hours" class="form-control" min="1" max="168" value="{{ old('security_lockout_hours', $security['lockout_hours']) }}" required>
                     </div>
+                    <div class="col-12">
+                        <h3 class="h6 fw-bold mb-1 mt-2"><i class="bi bi-hourglass-split me-1"></i> Login form lock</h3>
+                        <p class="small text-muted mb-0">After wrong credentials, the username, password and login button of that device cannot be used until the time is up. A countdown is shown on the login page. Set the duration to 0 to turn it off.</p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="small fw-bold text-muted d-block mb-1">Wrong tries before the form locks</label>
+                        <input type="number" name="security_form_lock_attempts" class="form-control" min="1" max="10" value="{{ old('security_form_lock_attempts', $security['form_lock_attempts']) }}" required>
+                    </div>
+                    @php
+                        $lockSeconds = (int) $security['form_lock_seconds'];
+                        $lockUnit = old('form_lock_unit', $lockSeconds >= 60 && $lockSeconds % 60 === 0 ? 'minutes' : 'seconds');
+                        $lockAmount = old('form_lock_amount', $lockUnit === 'minutes' ? intdiv($lockSeconds, 60) : $lockSeconds);
+                    @endphp
+                    <div class="col-md-6">
+                        <label class="small fw-bold text-muted d-block mb-1" for="formLockAmount">Form lock duration</label>
+                        <div class="input-group">
+                            <input type="number" id="formLockAmount" name="form_lock_amount" class="form-control @error('form_lock_amount') is-invalid @enderror" min="0" max="3600" value="{{ $lockAmount }}" required>
+                            <select name="form_lock_unit" class="form-select" style="max-width: 9rem" aria-label="Unit">
+                                <option value="seconds" @selected($lockUnit === 'seconds')>Seconds</option>
+                                <option value="minutes" @selected($lockUnit === 'minutes')>Minutes</option>
+                            </select>
+                        </div>
+                        @error('form_lock_amount')<div class="small text-danger mt-1">{{ $message }}</div>@enderror
+                        <div class="small text-muted mt-1">Now: {{ $lockSeconds ? \App\Services\LoginFormLock::describe($lockSeconds) : 'off' }}. Up to 60 minutes; 0 turns it off.</div>
+                    </div>
+                    <div class="col-12">
+                        <h3 class="h6 fw-bold mb-1 mt-2"><i class="bi bi-shield-check me-1"></i> One-time codes (OTP)</h3>
+                        <p class="small text-muted mb-2">A 6-digit code sent by email or SMS, valid for 10 minutes. Forgot password always uses a code.</p>
+                        @if(!$security['otp_ready'])
+                            <div class="alert alert-warning small mb-2">Run <code>php artisan migrate --force</code> on the server to turn on the codes.</div>
+                        @endif
+                        <p class="small mb-2">
+                            Email: <strong class="{{ $security['otp_email'] ? 'text-success' : 'text-danger' }}">{{ $security['otp_email'] ? 'ready' : 'not set up (SMTP)' }}</strong>
+                            · SMS: <strong class="{{ $security['otp_sms'] ? 'text-success' : 'text-danger' }}">{{ $security['otp_sms'] ? 'ready' : 'off' }}</strong>
+                        </p>
+                        @foreach([
+                            'security_otp_admin_login' => ['admin_login', 'Admin sign-in (System Admin and OSCA Head)', 'Code sent to the email of the account. "Remember this device" skips it for 30 days on that browser. Accounts without an email sign in without a code; this is logged.'],
+                            'security_otp_contact_change' => ['contact_change', 'New phone or email on the senior profile', 'Code sent to the new number (SMS) and the new email before the change goes to the Encoder.'],
+                            'security_otp_registration' => ['registration', 'Registration (new members and "May record na ako")', 'Code sent to the mobile number on the form, or to the email when SMS is off.'],
+                        ] as $field => [$key, $label, $help])
+                            <input type="hidden" name="{{ $field }}" value="0">
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" role="switch" id="{{ $field }}" name="{{ $field }}" value="1" @checked(old($field, $security['otp'][$key] ? '1' : '0') === '1')>
+                                <label class="form-check-label" for="{{ $field }}"><strong>{{ $label }}</strong><span class="d-block small text-muted">{{ $help }}</span></label>
+                            </div>
+                        @endforeach
+                    </div>
                     <div class="col-12"><button type="submit" class="btn-sa-primary"><i class="bi bi-check-lg me-1"></i> Save Security Settings</button></div>
                 </form>
             </div>

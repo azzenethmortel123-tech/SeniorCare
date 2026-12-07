@@ -191,6 +191,17 @@ class EmailTemplates
             'after' => "Ilagay ang code na ito sa registration form. May bisa ito nang 10 minuto. Huwag itong ibigay kaninuman.\n\nKung hindi ikaw ang humiling nito, balewalain ang email na ito o makipag-ugnayan sa OSCA office.",
             'button' => '',
         ],
+        'otp_code' => [
+            'label' => 'One-time code (OTP)',
+            'when' => 'Sent for admin sign-in (System Admin and OSCA Head), forgot password, a new phone or email on the profile, and registration. Always sent, even when email notices are off. {purpose} says what the code is for.',
+            'placeholders' => ['name', 'purpose'],
+            'subject' => 'OSCA SeniorCare - Verification Code',
+            'heading' => 'Verification Code',
+            'body' => "Magandang araw, {name}.\n\nNarito ang code para sa {purpose}.",
+            'code_label' => 'Ang iyong code:',
+            'after' => "May bisa ito nang 10 minuto. Huwag itong ibigay kaninuman, kahit sa nagpapakilalang taga-OSCA.\n\nKung hindi ikaw ang humiling nito, balewalain ang email na ito at palitan ang iyong password.",
+            'button' => '',
+        ],
         'information' => [
             'label' => 'Notices to seniors',
             'when' => 'Sent with announcements, reminders and other portal notices. The title and the message come from the notice itself.',
@@ -234,6 +245,7 @@ class EmailTemplates
         'reason' => 'Reason for the rejection',
         'venue' => 'Payout venue',
         'documents' => 'Documents to bring as originals',
+        'purpose' => 'What the code is for (e.g. pagpalit ng password)',
     ];
 
     /** Sample values for the preview. */

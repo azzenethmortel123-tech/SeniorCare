@@ -715,33 +715,158 @@ public function seniorChatReply(Request $request, $id)
             'new_password'     => array_merge(['nullable'], array_values(array_diff(\App\Services\SeniorPassword::rules(), ['required']))),
         ], \App\Services\SeniorPassword::messages('new_password'));
 
-        // Email, phone, barangay and sitio change only after the Encoder approves them.
-        $queued = SeniorSelfServiceController::queueContactChanges((int) $senior_id, $request->only(array_keys(SeniorSelfServiceController::CONTACT_FIELDS)));
+        $data = $request->only(array_merge(array_keys(SeniorSelfServiceController::CONTACT_FIELDS), [
+            'weight_kg', 'height_in', 'skills', 'language_used', 'receives_pension', 'pension_source', 'org_affiliated', 'org_position',
+        ]));
+        $data['password_hash'] = $request->filled('new_password') ? Hash::make($request->new_password) : null;
+
+        // A new email or mobile number is confirmed with a code sent to it before the change is sent to OSCA.
+        $current = DB::table('seniors')->where('id', $senior_id)->first(['email', 'phone', 'first_name']);
+        $checks = [];
+        if (\App\Services\Otp::enabled('contact_change')) {
+            $newEmail = mb_strtolower(trim((string) $request->email));
+            if ($newEmail !== mb_strtolower(trim((string) $current->email)) && \App\Services\Otp::emailAvailable()) {
+                $checks['email'] = $newEmail;
+            }
+            $newPhone = \App\Services\SmsService::normalize($request->phone);
+            if ($newPhone && $newPhone !== \App\Services\SmsService::normalize($current->phone) && \App\Services\Otp::smsAvailable()) {
+                $checks['sms'] = (string) $request->phone;
+            }
+        }
+        if ($checks) {
+            foreach ($checks as $channel => $destination) {
+                $sent = \App\Services\Otp::send('contact_change', "senior:{$senior_id}:{$channel}", $channel, $destination, (string) $current->first_name);
+                if (!$sent['ok'] && $sent['wait'] === 0) {
+                    return back()->withInput()->withErrors([$channel === 'email' ? 'email' : 'phone' => $sent['message']]);
+                }
+            }
+            session(['contact_change' => ['data' => $data, 'checks' => $checks, 'at' => now()->getTimestamp()]]);
+
+            return redirect()->route('senior.profile.verify_contact');
+        }
+
+        return $this->applyProfileUpdate((int) $senior_id, $data);
+    }
+
+    /** The code page for a new email or mobile number. */
+    public function showContactCode()
+    {
+        $pending = $this->pendingContactChange();
+        if (!$pending) {
+            return redirect()->route('senior.profile.edit')->with('status', __('The time ran out. Save your details again to get a new code.'));
+        }
+        $codes = [];
+        foreach ($pending['checks'] as $channel => $destination) {
+            $codes[] = [
+                'name' => 'code_' . $channel,
+                'label' => ($channel === 'email' ? 'Code na ipinadala sa email ' : 'Code na ipinadala sa numerong ') . \App\Services\Otp::mask($channel, $channel === 'sms' ? (string) \App\Services\SmsService::normalize($destination) : $destination),
+            ];
+        }
+
+        return view('auth.otp_verify', [
+            'lang' => 'fil',
+            'kicker' => 'MY PROFILE',
+            'title' => 'I-verify ang bagong contact details',
+            'intro' => 'Para matiyak na sa iyo ang bagong ' . (count($codes) > 1 ? 'email at numero' : (isset($pending['checks']['email']) ? 'email' : 'numero')) . ', ilagay ang 6-digit na code na ipinadala roon. Pagkatapos nito, ipapadala sa OSCA ang pagbabago para aprubahan.',
+            'action' => route('senior.profile.verify_contact.submit'),
+            'resend' => route('senior.profile.verify_contact.resend'),
+            'codes' => $codes,
+            'wait' => \App\Http\Controllers\SeniorLoginController::secondsBeforeResend('contact_change', 'senior:' . session('senior_id') . ':' . array_key_first($pending['checks'])),
+            'remember' => false,
+            'extra' => null,
+            'backUrl' => route('senior.profile.edit', [], false),
+            'backLabel' => 'Bumalik sa profile',
+        ]);
+    }
+
+    public function verifyContactCode(Request $request)
+    {
+        $pending = $this->pendingContactChange();
+        $seniorId = (int) session('senior_id');
+        if (!$pending) {
+            return redirect()->route('senior.profile.edit')->with('status', __('The time ran out. Save your details again to get a new code.'));
+        }
+
+        $passed = [];
+        foreach ($pending['checks'] as $channel => $destination) {
+            $result = \App\Services\Otp::verify('contact_change', "senior:{$seniorId}:{$channel}", $request->input('code_' . $channel), $channel, $destination, false);
+            if (!$result['ok']) {
+                if ($result['locked']) {
+                    session()->forget('contact_change');
+
+                    return redirect()->route('senior.profile.edit')->withErrors([$channel === 'email' ? 'email' : 'phone' => $result['message']]);
+                }
+
+                return back()->withErrors(['code_' . $channel => ($channel === 'email' ? 'Email: ' : 'Numero: ') . $result['message']]);
+            }
+            $passed[] = $result['row']->id;
+        }
+        array_map([\App\Services\Otp::class, 'consume'], $passed);
+        session()->forget('contact_change');
+
+        return $this->applyProfileUpdate($seniorId, $pending['data'], true);
+    }
+
+    public function resendContactCode()
+    {
+        $pending = $this->pendingContactChange();
+        $seniorId = (int) session('senior_id');
+        if (!$pending) {
+            return redirect()->route('senior.profile.edit')->with('status', __('The time ran out. Save your details again to get a new code.'));
+        }
+        $name = (string) DB::table('seniors')->where('id', $seniorId)->value('first_name');
+        foreach ($pending['checks'] as $channel => $destination) {
+            $result = \App\Services\Otp::send('contact_change', "senior:{$seniorId}:{$channel}", $channel, $destination, $name);
+            if (!$result['ok']) {
+                return back()->withErrors(['code_' . $channel => $result['message']]);
+            }
+        }
+        session(['contact_change.at' => now()->getTimestamp()]);
+
+        return back()->with('status', 'Nagpadala ng bagong code.');
+    }
+
+    private function pendingContactChange(): ?array
+    {
+        $pending = session('contact_change');
+        if (!is_array($pending) || now()->getTimestamp() - (int) ($pending['at'] ?? 0) > \App\Services\Otp::TTL_MINUTES * 60) {
+            session()->forget('contact_change');
+
+            return null;
+        }
+
+        return $pending;
+    }
+
+    /** Saves the profile form; email, phone, barangay and sitio change only after the Encoder approves them. */
+    private function applyProfileUpdate(int $senior_id, array $data, bool $verified = false)
+    {
+        $queued = SeniorSelfServiceController::queueContactChanges($senior_id, array_intersect_key($data, SeniorSelfServiceController::CONTACT_FIELDS));
         $directContact = \Illuminate\Support\Facades\Schema::hasTable('senior_profile_change_requests')
             ? []
-            : $request->only(array_keys(SeniorSelfServiceController::CONTACT_FIELDS));
+            : array_intersect_key($data, SeniorSelfServiceController::CONTACT_FIELDS);
 
         DB::table('seniors')->where('id', $senior_id)->update($directContact + [
-            'weight_kg'        => $request->weight_kg,
-            'height_in'        => $request->height_in,
-            'skills'           => $request->skills,
-            'language_used'    => $request->language_used,
-            'receives_pension' => $request->receives_pension,
-            'pension_source'   => $request->receives_pension === 'Oo' ? $request->pension_source : null,
-            'org_affiliated'   => $request->org_affiliated,
-            'org_position'     => $request->org_position,
+            'weight_kg'        => $data['weight_kg'] ?? null,
+            'height_in'        => $data['height_in'] ?? null,
+            'skills'           => $data['skills'] ?? null,
+            'language_used'    => $data['language_used'] ?? null,
+            'receives_pension' => $data['receives_pension'] ?? null,
+            'pension_source'   => ($data['receives_pension'] ?? null) === 'Oo' ? ($data['pension_source'] ?? null) : null,
+            'org_affiliated'   => $data['org_affiliated'] ?? null,
+            'org_position'     => $data['org_position'] ?? null,
             'updated_at'       => now(),
         ]);
 
-        if ($request->filled('new_password')) {
-            DB::table('seniors')->where('id', $senior_id)->update([
-                'password' => \Illuminate\Support\Facades\Hash::make($request->new_password),
-            ]);
+        if (!empty($data['password_hash'])) {
+            DB::table('seniors')->where('id', $senior_id)->update(['password' => $data['password_hash']]);
         }
 
-        return redirect()->route('senior.profile')->with('status', $queued
+        $status = $queued
             ? __('Your details were saved. The new contact details will apply once OSCA approves them.')
-            : __('Your information was updated.'));
+            : __('Your information was updated.');
+
+        return redirect()->route('senior.profile')->with('status', $verified ? __('Verified.') . ' ' . $status : $status);
     }
 
     // Announcements

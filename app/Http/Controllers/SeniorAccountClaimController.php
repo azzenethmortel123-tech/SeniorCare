@@ -65,7 +65,12 @@ class SeniorAccountClaimController extends Controller
             if ($carriedOscaId && DB::table('seniors')->where('osca_id_normalized', \App\Http\Controllers\SeniorRecordClaimController::normalizeId($carriedOscaId))->exists()) {
                 $carriedOscaId = null;
             }
+            // The mobile number (or email) on the form is confirmed with a code first.
+            $contactCode = RegistrationContactController::check($request, $request->input('phone'), $request->input('email'));
             $this->validateAndRegisterSenior($request, 'senior', null, null, $carriedOscaId ? ['osca_id_no' => $carriedOscaId] : []);
+            if ($contactCode) {
+                \App\Services\Otp::consume($contactCode);
+            }
 
             if ($carriedOscaId) {
                 session()->forget('record_claim_new_osca_id');

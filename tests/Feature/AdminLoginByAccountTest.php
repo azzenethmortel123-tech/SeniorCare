@@ -83,8 +83,26 @@ class AdminLoginByAccountTest extends TestCase
     {
         $this->login('enc', 'wrong')->assertSessionHasErrors('login');
         $this->assertSame(1, (int) DB::table('admins')->where('username', 'enc')->value('failed_login_attempts'));
+        $this->travel(6)->minutes();
         $this->login('gone')->assertSessionHasErrors(['login' => 'Incorrect username or password, or the account is inactive.']);
+        $this->travel(6)->minutes();
         $this->login('nobody')->assertSessionHasErrors('login');
         $this->assertNull(session('role'));
+    }
+
+    public function test_wrong_credentials_lock_the_login_form_for_a_few_minutes(): void
+    {
+        $this->login('nobody', 'guess')->assertSessionHasErrors('login');
+        $this->get(route('admin.login'))->assertOk()->assertSee('data-form-lock="adminLoginForm"', false)->assertSee('5:00');
+
+        // Even the right password waits until the form opens again, and the account is not counted.
+        $this->login('enc')->assertSessionHasErrors(['login' => 'Too many wrong tries. Wait until the login form opens again.']);
+        $this->assertNull(session('role'));
+        $this->assertSame(0, (int) DB::table('admins')->where('username', 'enc')->value('failed_login_attempts'));
+
+        $this->travel(5)->minutes();
+        $this->travel(1)->seconds();
+        $this->get(route('admin.login'))->assertOk()->assertDontSee('data-form-lock=', false);
+        $this->login('enc')->assertRedirect(route('admin.encoder.dashboard'));
     }
 }

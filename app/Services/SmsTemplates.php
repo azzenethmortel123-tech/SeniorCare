@@ -68,6 +68,13 @@ class SmsTemplates
             'on' => true,
             'text' => 'OSCA SeniorCare: Ang verification code mo ay {code}. May bisa ito nang 10 minuto. Huwag itong ibigay kaninuman.',
         ],
+        'otp_code' => [
+            'label' => 'One-time code (OTP)',
+            'when' => 'Forgot password, a new phone number on the profile, and registration. When off, the code goes by email only.',
+            'placeholders' => ['code', 'purpose'],
+            'on' => true,
+            'text' => 'OSCA SeniorCare: {code} ang code mo para sa {purpose}. May bisa nang 10 minuto. Huwag itong ibigay kaninuman.',
+        ],
         'notice' => [
             'label' => 'Other notices (announcements, reminders)',
             'when' => 'Every other portal notice that is also emailed. Off by default because it can use many credits.',
@@ -85,6 +92,7 @@ class SmsTemplates
         'message' => 'Step message',
         'password' => 'Temporary password',
         'code' => 'Verification code',
+        'purpose' => 'What the code is for',
         'title' => 'Notice title',
         'link' => 'Site link',
     ];

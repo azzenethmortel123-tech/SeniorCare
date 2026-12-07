@@ -118,6 +118,7 @@
                             @error('email')<div class="rc-error">{{ $message }}</div>@enderror
                         </div>
                     </div>
+                    @include('partials.contact_otp_field')
                 </div>
 
                 <div class="rc-box">

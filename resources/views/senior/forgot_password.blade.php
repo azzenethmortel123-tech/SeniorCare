@@ -12,7 +12,7 @@
 
         <span class="lc-kicker">SENIOR CITIZEN PORTAL</span>
         <h1>Forgot Password?</h1>
-        <p class="lc-intro">Ilagay ang email na naka-register sa iyong account. Magpapadala kami ng bagong temporary password.</p>
+        <p class="lc-intro">Ilagay ang email o cellphone number na naka-register sa iyong account. Magpapadala kami ng 6-digit na code para makagawa ka ng bagong password.</p>
 
         @if($errors->any())
             <div class="au-alert" role="alert"><i class="bi bi-exclamation-triangle"></i><span>{{ $errors->first() }}</span></div>
@@ -21,13 +21,13 @@
         <form method="POST" action="{{ route('senior.password.email') }}">
             @csrf
             <div class="au-field">
-                <label for="email">Registered email</label>
+                <label for="contact">Email o cellphone number</label>
                 <div class="au-input">
-                    <i class="bi bi-envelope" aria-hidden="true"></i>
-                    <input type="email" id="email" name="email" value="{{ old('email') }}" placeholder="name@example.com" required autocomplete="email" autofocus>
+                    <i class="bi bi-person-badge" aria-hidden="true"></i>
+                    <input type="text" id="contact" name="contact" value="{{ old('contact') }}" placeholder="name@example.com o 0917 123 4567" required autocomplete="username" autofocus>
                 </div>
             </div>
-            <button type="submit" class="au-btn"><i class="bi bi-send" aria-hidden="true"></i> Send Temporary Password</button>
+            <button type="submit" class="au-btn"><i class="bi bi-send" aria-hidden="true"></i> Ipadala ang code</button>
         </form>
 
         <div class="lc-note">

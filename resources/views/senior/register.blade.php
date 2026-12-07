@@ -1430,6 +1430,7 @@ html body .alert-custom { border-radius: 16px; }
                 <div class="form-group"><label>Email <span class="required-mark">*</span></label><input type="email" name="email" value="{{ old('email') }}" required></div>
                 <div class="form-group" data-no-id-only><label>Phone <span class="required-mark">*</span></label><input type="text" name="phone" value="{{ old('phone') }}" required></div>
             </div>
+            <div data-no-id-only>@include('partials.contact_otp_field')</div>
             <div id="credentialsError" class="field-error" role="alert" style="display:none;"></div>
             </div>
         </div>

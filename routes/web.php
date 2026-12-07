@@ -295,6 +295,10 @@ Route::post('/senior/register/record/review', [\App\Http\Controllers\SeniorRecor
     ->middleware('throttle:5,1')
     ->name('senior.register.record.save');
 
+Route::post('/senior/register/contact-code', [\App\Http\Controllers\RegistrationContactController::class, 'send'])
+    ->middleware('throttle:10,1')
+    ->name('senior.register.contact_code');
+
 Route::post('/senior/register', [SeniorAccountClaimController::class, 'store'])
     ->middleware('throttle:5,1')
     ->name('senior.register.submit');
@@ -325,7 +329,18 @@ Route::get('/senior/forgot-password', [SeniorLoginController::class, 'showForgot
     ->name('senior.password.request');
 
 Route::post('/senior/forgot-password', [SeniorLoginController::class, 'sendForgotPassword'])
+    ->middleware('throttle:10,1')
     ->name('senior.password.email');
+// The code sent by email or SMS, and the new password.
+Route::get('/senior/forgot-password/code', [SeniorLoginController::class, 'showResetWithCode'])
+    ->middleware('portal.guest')
+    ->name('senior.password.verify');
+Route::post('/senior/forgot-password/code', [SeniorLoginController::class, 'resetWithCode'])
+    ->middleware('throttle:20,1')
+    ->name('senior.password.reset');
+Route::post('/senior/forgot-password/resend', [SeniorLoginController::class, 'resendResetCode'])
+    ->middleware('throttle:6,1')
+    ->name('senior.password.resend');
 
 Route::post('/senior/logout', [SeniorLoginController::class, 'logout'])
     ->name('senior.logout');
@@ -369,6 +384,15 @@ Route::middleware('senior.auth')
         ->name('documents.upload');
     Route::post('/profile/edit', [SeniorPortalController::class, 'updateProfile'])
         ->name('profile.update');
+    // A new email or mobile number is confirmed with a code first.
+    Route::get('/profile/verify-contact', [SeniorPortalController::class, 'showContactCode'])
+        ->name('profile.verify_contact');
+    Route::post('/profile/verify-contact', [SeniorPortalController::class, 'verifyContactCode'])
+        ->middleware('throttle:20,1')
+        ->name('profile.verify_contact.submit');
+    Route::post('/profile/verify-contact/resend', [SeniorPortalController::class, 'resendContactCode'])
+        ->middleware('throttle:6,1')
+        ->name('profile.verify_contact.resend');
 
     Route::get('/account-settings', [SeniorPortalController::class, 'accountSettings'])
         ->name('account.settings');
@@ -430,6 +454,17 @@ Route::get('/admin/login', [AdminAuthController::class, 'showLogin'])
 
 Route::post('/admin/login', [AdminAuthController::class, 'login'])
     ->name('admin.login.submit');
+
+// Sign-in code (OTP) for the System Admin and the OSCA Head.
+Route::get('/admin/login/verify', [AdminAuthController::class, 'showVerify'])
+    ->middleware('portal.guest')
+    ->name('admin.login.verify');
+Route::post('/admin/login/verify', [AdminAuthController::class, 'verifyCode'])
+    ->middleware('throttle:20,1')
+    ->name('admin.login.verify.submit');
+Route::post('/admin/login/resend', [AdminAuthController::class, 'resendCode'])
+    ->middleware('throttle:6,1')
+    ->name('admin.login.resend');
 
 Route::post('/admin/logout', [AdminAuthController::class, 'logout'])
     ->name('admin.logout');

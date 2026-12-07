@@ -30,7 +30,7 @@
             <div class="au-alert" role="alert"><i class="bi bi-exclamation-triangle"></i><span>{{ $errors->first() }}</span></div>
         @endif
 
-        <form method="POST" action="{{ route('senior.login', [], false) }}">
+        <form method="POST" action="{{ route('senior.login', [], false) }}" id="seniorLoginForm">
             @csrf
             <div class="au-field">
                 <label for="username">Username</label>
@@ -49,6 +49,7 @@
             </div>
             <button type="submit" class="au-btn"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Sign In</button>
         </form>
+        @include('partials.login_form_lock', ['form' => 'seniorLoginForm', 'seconds' => $formLockSeconds ?? 0, 'message' => 'Mali ang username o password. Muling magagamit ang login form sa loob ng'])
 
         <div class="au-links">
             <a href="{{ route('senior.password.request', [], false) }}">Forgot password?</a>

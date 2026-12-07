@@ -514,6 +514,8 @@ class SeniorPortalLogicTest extends TestCase
                 $attempt,
                 (int) DB::table('seniors')->where('id', 1)->value('failed_login_attempts')
             );
+            // Past the short login form lock; the account lock itself lasts hours.
+            $this->travel(\App\Services\LoginFormLock::DEFAULT_SECONDS + 60)->seconds();
         }
 
         $this->assertNotNull(DB::table('seniors')->where('id', 1)->value('login_locked_until'));

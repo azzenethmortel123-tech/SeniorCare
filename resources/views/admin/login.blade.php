@@ -43,6 +43,7 @@
                 <button type="submit" class="au-btn"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Log In</button>
             </div>
         </form>
+        @include('partials.login_form_lock', ['form' => 'adminLoginForm', 'seconds' => $formLockSeconds ?? 0, 'message' => 'Wrong username or password. The login form opens again in'])
 
         <div class="lc-note">
             <span><i class="bi bi-lock" aria-hidden="true"></i> Secure login</span>

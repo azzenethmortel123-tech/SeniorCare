@@ -742,6 +742,12 @@ class SystemAdminController extends Controller
         $security = [
             'lockout_attempts' => SystemSettingsService::get('security_lockout_attempts', '3'),
             'lockout_hours' => SystemSettingsService::get('security_lockout_hours', '24'),
+            'form_lock_attempts' => (string) \App\Services\LoginFormLock::tries(),
+            'form_lock_seconds' => \App\Services\LoginFormLock::seconds(),
+            'otp' => collect(\App\Services\Otp::SETTINGS)->map(fn ($key) => SystemSettingsService::get($key, '1') === '1')->all(),
+            'otp_ready' => \App\Services\Otp::ready(),
+            'otp_email' => \App\Services\Otp::emailAvailable(),
+            'otp_sms' => \App\Services\Otp::smsAvailable(),
         ];
 
         $systemInfo = [
@@ -892,13 +898,28 @@ class SystemAdminController extends Controller
         $data = $request->validate([
             'security_lockout_attempts' => ['required', 'integer', 'min:2', 'max:10'],
             'security_lockout_hours' => ['required', 'integer', 'min:1', 'max:168'],
+            'security_form_lock_attempts' => ['sometimes', 'required', 'integer', 'min:1', 'max:10'],
+            'form_lock_amount' => ['sometimes', 'required', 'integer', 'min:0', 'max:3600'],
+            'form_lock_unit' => ['required_with:form_lock_amount', Rule::in(['seconds', 'minutes'])],
+            'security_otp_admin_login' => ['sometimes', Rule::in(['0', '1'])],
+            'security_otp_contact_change' => ['sometimes', Rule::in(['0', '1'])],
+            'security_otp_registration' => ['sometimes', Rule::in(['0', '1'])],
         ]);
+        // The form lock time is kept in seconds; up to one hour.
+        if (isset($data['form_lock_amount'])) {
+            $seconds = (int) $data['form_lock_amount'] * ($data['form_lock_unit'] === 'minutes' ? 60 : 1);
+            if ($seconds > \App\Services\LoginFormLock::MAX_SECONDS) {
+                return back()->withInput()->withErrors(['form_lock_amount' => 'The login form lock can be up to 60 minutes (3600 seconds).']);
+            }
+            $data['security_form_lock_seconds'] = $seconds;
+        }
+        unset($data['form_lock_amount'], $data['form_lock_unit']);
 
         foreach ($data as $key => $value) {
             SystemSettingsService::set($key, (string) $value);
         }
 
-        $this->logActivity('updated_security_settings', null, null, null, 'Account lockout policy updated.');
+        $this->logActivity('updated_security_settings', null, null, null, 'Login lockout policy updated.');
 
         return redirect()->route('admin.system.settings', ['section' => 'security'])
             ->with('success', 'Security settings saved.');
@@ -1068,6 +1089,7 @@ class SystemAdminController extends Controller
             'status_rejected' => new \App\Mail\SeniorStatusChangedMail($sample, 'Rejected', 'Hindi tugma ang petsa ng kapanganakan sa valid ID.'),
             'temporary_password' => new \App\Mail\SeniorTemporaryPasswordMail($sample, 'Temp-4821'),
             'claim_code' => new \App\Mail\SeniorClaimVerificationCodeMail($sample, '482913'),
+            'otp_code' => new \App\Mail\OtpCodeMail('482913', \App\Services\Otp::PURPOSES['password_reset'], EmailTemplates::SAMPLE['name']),
             'information' => new \App\Mail\SeniorInformationMail(
                 EmailTemplates::SAMPLE['name'], 'Pulong ng mga Senior Citizen',
                 'May pulong sa Barangay Hall sa Lunes. Inaanyayahan ang lahat ng senior citizen.',
