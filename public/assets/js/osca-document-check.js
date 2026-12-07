@@ -381,6 +381,21 @@
         const slots = Array.from(form.querySelectorAll('[data-doc-slot]'));
         slots.forEach(slot => attachSlot(slot, form));
 
+        // "Any valid ID": a secondary ID needs a second secondary ID, shown only then.
+        form.querySelectorAll('[data-doc-id-type]').forEach(select => {
+            const slot = select.closest('[data-doc-slot]');
+            const second = form.querySelector('[data-doc-second-of="' + slot.dataset.docIndex + '"]');
+            const secondary = JSON.parse(select.dataset.docSecondary || '[]');
+            const sync = () => {
+                if (!second) return;
+                second.hidden = !secondary.includes(select.value);
+                const secondType = second.querySelector('[data-doc-second-type]');
+                if (secondType) Array.from(secondType.options).forEach(option => { option.disabled = option.value !== '' && option.value === select.value; });
+            };
+            select.addEventListener('change', sync);
+            sync();
+        });
+
         form.addEventListener('submit', event => {
             const active = slots.filter(slot => !slot.closest('[hidden]'));
             // The back of a card is required once its front is a new upload.
@@ -398,12 +413,22 @@
             const bad = active.find(slot => slot.dataset.docState === 'bad');
             const missing = active.find(slot => slot.dataset.docRequired === '1' && !covered(slot));
             const any = active.some(slot => slot.dataset.docState === 'ok');
-            const problem = busy || bad || missing || (!any ? active[0] : null);
+            // A new ID upload must say which ID it is; the second ID too.
+            const untyped = active.find(slot => {
+                const input = slot.querySelector('[data-doc-input]');
+                const hasFile = input && input.files && input.files[0];
+                const type = slot.querySelector('[data-doc-id-type]:not([data-doc-id-optional]), [data-doc-second-type]');
+                return hasFile && type && !type.closest('[hidden]') && !type.value;
+            });
+            // Nothing to upload is fine when every required document is an original for the office.
+            const needsUpload = active.some(slot => slot.dataset.docRequired === '1');
+            const problem = busy || bad || untyped || missing || (!any && needsUpload ? active[0] : null);
             if (!problem) return;
 
             event.preventDefault();
             const text = busy ? 'Hintayin munang matapos ang pagsusuri ng dokumento.'
                 : bad ? 'May dokumentong kailangang kunan ulit: ' + bad.dataset.docLabel
+                : untyped ? 'Piliin kung anong ID ang in-upload: ' + untyped.dataset.docLabel
                     : 'Kulang pa ang: ' + problem.dataset.docLabel;
             if (window.oscaMessage) {
                 window.oscaMessage(text);

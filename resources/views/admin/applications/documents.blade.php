@@ -115,11 +115,37 @@
                 <dt>Status</dt><dd>{{ $application->step_status ?? $application->status }}</dd>
             </dl>
         </section>
-        @if($originals)
+        @if(!empty($officeOriginals))
+            <section class="card">
+                <h2><i class="bi bi-building"></i> Originals handed in at the office</h2>
+                <p class="hint mb-2">Required originals are not uploaded. Tick each one when the senior hands it in; the rest stay on the follow-up list.</p>
+                @if(session('success'))<p class="hint mb-2" style="color:#1f6b35"><strong>{{ session('success') }}</strong></p>@endif
+                <form method="POST" action="{{ route('admin.applications.originals', $application->id) }}">
+                    @csrf
+                    @foreach($officeOriginals as $original)
+                        <label class="check">
+                            <input type="checkbox" name="received[]" value="{{ $original['label'] }}" @checked(!empty($original['received_at']))>
+                            <span>{{ $original['label'] }}
+                                @if(!empty($original['received_at']))
+                                    <small class="hint" style="display:block">Received {{ \Carbon\Carbon::parse($original['received_at'])->format('M d, Y') }}</small>
+                                @else
+                                    <small class="hint" style="display:block;color:#a15c00">To follow up</small>
+                                @endif
+                            </span>
+                        </label>
+                    @endforeach
+                    <button type="submit" style="margin-top:8px;padding:6px 14px;border:0;border-radius:6px;background:#1f6b35;color:#fff;font-weight:700;cursor:pointer">Save</button>
+                </form>
+            </section>
+        @endif
+        @php
+            $copyOriginals = array_values(array_diff($originals, array_column($officeOriginals ?? [], 'label')));
+        @endphp
+        @if($copyOriginals)
             <section class="card">
                 <h2><i class="bi bi-briefcase"></i> Originals to see in person</h2>
                 <p class="hint mb-2">Uploads are copies. Check these when the senior comes in.</p>
-                @foreach($originals as $original)
+                @foreach($copyOriginals as $original)
                     <label class="check"><input type="checkbox"> <span>{{ $original }}</span></label>
                 @endforeach
             </section>

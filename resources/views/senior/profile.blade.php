@@ -237,7 +237,7 @@
 
     @include('partials.message_popup')
     <script src="/assets/js/osca-identity-check.js?v=20261206"></script>
-    <script src="/assets/js/osca-document-check.js"></script>
+    <script src="/assets/js/osca-document-check.js?v={{ @filemtime(public_path('assets/js/osca-document-check.js')) ?: 1 }}"></script>
     <script>
     (function () {
         const kind = document.getElementById('docKind');

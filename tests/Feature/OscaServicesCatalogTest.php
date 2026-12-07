@@ -212,16 +212,17 @@ class OscaServicesCatalogTest extends TestCase
         $umid = DB::table('senior_documents')->insertGetId(['senior_id' => $seniorId, 'doc_type' => 'Valid ID - UMID', 'file_path' => 'documents/umid.jpg']);
 
         $plan = RequirementDocuments::plan(ServiceCatalog::find($slug)['requirements'], $seniorId);
-        $this->assertSame(['Death Certificate'], array_column($plan['to_upload'], 'short'));
+        // The Death Certificate is a required original: handed in at the office, not uploaded.
+        $this->assertSame([], array_column($plan['to_upload'], 'short'));
+        $this->assertSame(['Death Certificate'], RequirementDocuments::officeOriginals(ServiceCatalog::find($slug)['requirements']));
 
         $this->withoutMiddleware()->withSession(['senior_id' => $seniorId])->get(route('senior.services'))
             ->assertOk()->assertSee('Burial Assistance')->assertSee('name="library_doc[0]"', false)
-            ->assertSee('Bring the original to the office:');
+            ->assertSee('Hand in the original at the office');
 
         $this->withoutMiddleware()->withSession(['senior_id' => $seniorId])->post(route('senior.services'), [
             'service_slug' => $slug,
             'library_doc' => [0 => $osca, 2 => $umid],
-            'requirement_files' => [1 => UploadedFile::fake()->create('death.pdf', 20, 'application/pdf')],
         ])->assertOk()->assertSee('ORIHINAL ng: Death Certificate');
 
         $application = DB::table('service_applications')->first();

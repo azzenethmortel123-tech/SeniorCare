@@ -58,6 +58,8 @@ class RequirementDocumentsTest extends TestCase
             $table->string('step_status')->default('Pending');
             $table->text('requirement_file_path')->nullable();
             $table->text('requirement_file_name')->nullable();
+            $table->text('original_documents')->nullable();
+            $table->unsignedSmallInteger('originals_pending')->default(0);
             $table->timestamp('applied_at')->nullable();
             $table->timestamps();
         });
@@ -127,10 +129,13 @@ class RequirementDocumentsTest extends TestCase
     {
         $slots = RequirementDocuments::slots(SeniorIncentives::service(SeniorIncentives::slug('provincial', 85))['requirements']);
 
-        $this->assertSame(['OSCA ID', 'Birth Certificate', 'Certificate of Residency', 'Valid ID'], array_column($slots, 'kind'));
-        // Barangay Residency is required, as posted at the OSCA office.
-        $this->assertSame([true, true, true, false], array_column($slots, 'required'));
+        $this->assertSame(['OSCA ID', 'Birth Certificate', null, 'Valid ID'], array_column($slots, 'kind'));
+        // Barangay Residency is required as an original with the dry seal: handed in at the office, never uploaded.
+        $this->assertSame([true, true, false, false], array_column($slots, 'required'));
+        $this->assertSame([false, false, true, false], array_column($slots, 'office_original'));
         $this->assertSame(1, $slots[3]['alternative_to']);
+        // "Kung walang Birth Certificate, ... kahit anong dokumento o ID": any one document, no pair rule.
+        $this->assertFalse($slots[3]['any_id']);
 
         $national = RequirementDocuments::slots(SeniorIncentives::service(SeniorIncentives::slug('national', 85))['requirements']);
         $this->assertNull($national[0]['kind']);
@@ -148,17 +153,18 @@ class RequirementDocumentsTest extends TestCase
         ])->assertOk();
 
         $first = DB::table('service_applications')->first();
-        $this->assertCount(3, json_decode($first->requirement_file_path, true));
+        // The residency is an original for the office: a stray upload of it is not taken nor kept.
+        $this->assertCount(2, json_decode($first->requirement_file_path, true));
         $this->assertStringStartsWith('OSCA ID', json_decode($first->requirement_file_name, true)[0]);
-        $this->assertSame(['Birth Certificate', 'Certificate of Residency', 'OSCA ID'], DB::table('senior_documents')->orderBy('doc_type')->pluck('doc_type')->all());
+        $this->assertSame(['Birth Certificate', 'OSCA ID'], DB::table('senior_documents')->orderBy('doc_type')->pluck('doc_type')->all());
 
         // The next application needs no new upload for the saved ones.
-        $this->apply($senior, SeniorIncentives::slug('municipal', 85), [], [0 => '1', 1 => '1', 2 => '1'])->assertOk();
+        $this->apply($senior, SeniorIncentives::slug('municipal', 85), [], [0 => '1', 1 => '1'])->assertOk();
 
         $second = DB::table('service_applications')->where('service_slug', SeniorIncentives::slug('municipal', 85))->first();
         $this->assertNotNull($second);
         $this->assertSame(json_decode($first->requirement_file_path, true), json_decode($second->requirement_file_path, true));
-        $this->assertSame(3, DB::table('senior_documents')->count());
+        $this->assertSame(2, DB::table('senior_documents')->count());
     }
 
     public function test_the_same_file_is_not_added_to_the_library_twice(): void
@@ -189,7 +195,7 @@ class RequirementDocumentsTest extends TestCase
             'service_slug' => $slug, 'requirement_files' => $files,
             'requirement_backs' => [0 => UploadedFile::fake()->create('osca-back.jpg', 30, 'image/jpeg')],
         ])->assertOk();
-        $this->assertCount(4, json_decode(DB::table('service_applications')->value('requirement_file_path'), true));
+        $this->assertCount(3, json_decode(DB::table('service_applications')->value('requirement_file_path'), true));
         $this->assertTrue(DB::table('senior_documents')->where('doc_type', 'OSCA ID (back)')->exists());
     }
 
@@ -239,7 +245,7 @@ class RequirementDocumentsTest extends TestCase
     public function test_document_types_come_from_the_service_requirements(): void
     {
         $this->assertSame(
-            ['ID Photo', 'OSCA ID', 'Birth Certificate', 'Certificate of Residency', 'Valid ID', '2x2 ID Picture', 'Whole-body Picture'],
+            ['ID Photo', 'OSCA ID', 'Birth Certificate', 'Valid ID', '2x2 ID Picture', 'Whole-body Picture'],
             array_keys(RequirementDocuments::libraryTypes())
         );
         $ids = RequirementDocuments::idTypes();
@@ -278,9 +284,9 @@ class RequirementDocumentsTest extends TestCase
         $this->assertNotNull($library['OSCA ID']->back_path);
 
         // OSCA ID (front and back) from the library, the passport stands in for the birth certificate: no upload.
-        $this->apply($senior, SeniorIncentives::slug('provincial', 85), [2 => UploadedFile::fake()->create('residency.pdf', 20, 'application/pdf')], [0 => '1', 3 => '1'])->assertOk();
+        $this->apply($senior, SeniorIncentives::slug('provincial', 85), [], [0 => '1', 3 => '1'])->assertOk();
         $application = DB::table('service_applications')->first();
-        $this->assertCount(4, json_decode($application->requirement_file_path, true));
+        $this->assertCount(3, json_decode($application->requirement_file_path, true));
         $this->assertContains('OSCA ID (likod): from library', json_decode($application->requirement_file_name, true));
     }
 
@@ -300,13 +306,13 @@ class RequirementDocumentsTest extends TestCase
         $requirements = SeniorIncentives::service(SeniorIncentives::slug('provincial', 85))['requirements'];
 
         $plan = RequirementDocuments::plan($requirements, $senior->id);
-        $this->assertSame(['OSCA ID', 'Birth Certificate', 'Barangay Residency'], array_column($plan['to_upload'], 'short'));
+        $this->assertSame(['OSCA ID', 'Birth Certificate'], array_column($plan['to_upload'], 'short'));
 
         $this->saved($senior, 'OSCA ID', 'osca');
         $this->saved($senior, 'Valid ID - Passport', 'passport');
         $plan = RequirementDocuments::plan($requirements, $senior->id);
 
-        $this->assertSame(['Barangay Residency'], array_column($plan['to_upload'], 'short'));
+        $this->assertSame([], array_column($plan['to_upload'], 'short'));
         $this->assertSame(['OSCA ID', 'Valid ID'], array_column($plan['reused'], 'kind'));
         $this->assertSame(3, $plan['slots'][1]['covered_by'], 'The passport stands in for the birth certificate.');
     }
@@ -342,11 +348,11 @@ class RequirementDocumentsTest extends TestCase
         ])->assertOk();
 
         $paths = json_decode(DB::table('service_applications')->value('requirement_file_path'), true);
-        $this->assertCount(3, $paths);
+        $this->assertCount(2, $paths);
         $this->assertContains(DB::table('senior_documents')->where('id', $osca)->value('file_path'), $paths);
         $this->assertContains(DB::table('senior_documents')->where('id', $umid)->value('file_path'), $paths);
         $this->assertNotContains(DB::table('senior_documents')->where('id', $passport)->value('file_path'), $paths);
-        $this->assertSame(4, DB::table('senior_documents')->count(), 'Only the new residency is stored.');
+        $this->assertSame(3, DB::table('senior_documents')->count(), 'Nothing new is stored: the residency is never kept.');
     }
 
     public function test_apply_form_lists_the_saved_documents_to_pick(): void
@@ -360,5 +366,133 @@ class RequirementDocumentsTest extends TestCase
             ->assertSee('name="library_doc[0]"', false)
             ->assertSee('name="library_doc[3]"', false)
             ->assertSee('data-doc-covered-by="3"', false);
+    }
+
+    private function collect(object $senior, array $requirements, array $input, array $files = []): array
+    {
+        $request = \Illuminate\Http\Request::create('/', 'POST', $input, [], $files);
+
+        return RequirementDocuments::collect($request, $senior->id, $requirements);
+    }
+
+    public function test_a_named_id_requirement_takes_only_that_id(): void
+    {
+        $senior = $this->senior(85);
+        $this->saved($senior, "Valid ID - Driver's License", 'license');
+        $this->saved($senior, 'Valid ID - UMID', 'umid');
+        $national = $this->saved($senior, 'Valid ID - PhilSys / National ID', 'philsys');
+
+        $slots = RequirementDocuments::slots(['National ID', 'UMID']);
+        $this->assertSame(['PhilSys / National ID', 'UMID'], array_column($slots, 'id_type'));
+        $this->assertSame([false, false], array_column($slots, 'any_id'));
+
+        $plan = RequirementDocuments::plan(['National ID', 'UMID'], $senior->id);
+        $this->assertSame(['Valid ID - PhilSys / National ID'], array_column($plan['slots'][0]['options'], 'doc_type'));
+        $this->assertSame(['Valid ID - UMID'], array_column($plan['slots'][1]['options'], 'doc_type'));
+
+        // A new upload for "UMID" is saved as a UMID, without asking which ID it is.
+        [$paths] = $this->collect($senior, ['National ID', 'UMID'], ['library_doc' => [0 => $national]], [
+            'requirement_files' => [1 => UploadedFile::fake()->createWithContent('umid-new.pdf', 'umid-new')],
+        ]);
+        $this->assertCount(2, $paths);
+        $this->assertSame(2, DB::table('senior_documents')->where('doc_type', 'Valid ID - UMID')->count());
+    }
+
+    public function test_any_valid_id_needs_one_primary_or_two_different_secondary_ids(): void
+    {
+        $senior = $this->senior(85);
+        $requirements = [RequirementDocuments::ANY_VALID_ID];
+        $this->assertTrue(RequirementDocuments::slots($requirements)[0]['any_id']);
+
+        // One secondary ID on file is not enough.
+        $passport = $this->saved($senior, 'Valid ID - Passport', 'passport');
+        $this->assertSame([], RequirementDocuments::plan($requirements, $senior->id)['slots'][0]['options']);
+
+        // Two different secondary IDs make one pick; a primary ID is a pick on its own.
+        $nbi = $this->saved($senior, 'Valid ID - NBI Clearance', 'nbi');
+        $umid = $this->saved($senior, 'Valid ID - UMID', 'umid');
+        $options = RequirementDocuments::plan($requirements, $senior->id)['slots'][0]['options'];
+        $this->assertSame('Valid ID - UMID', $options[0]->doc_type);
+        $this->assertCount(2, $options);
+        $this->assertStringStartsWith('pair-', (string) $options[1]->id);
+
+        [$paths] = $this->collect($senior, $requirements, ['library_doc' => [0 => $options[1]->id]]);
+        $this->assertEqualsCanonicalizing([
+            DB::table('senior_documents')->where('id', $passport)->value('file_path'),
+            DB::table('senior_documents')->where('id', $nbi)->value('file_path'),
+        ], $paths);
+        $this->assertNotContains(DB::table('senior_documents')->where('id', $umid)->value('file_path'), $paths);
+    }
+
+    public function test_a_new_secondary_id_upload_asks_for_its_type_and_a_second_id(): void
+    {
+        $senior = $this->senior(85);
+        $requirements = [RequirementDocuments::ANY_VALID_ID];
+        $front = fn () => ['requirement_files' => [0 => UploadedFile::fake()->createWithContent('id.pdf', 'passport')]];
+        $refused = function (array $input, array $files, string $field) use ($senior, $requirements) {
+            try {
+                $this->collect($senior, $requirements, $input, $files);
+                $this->fail("Expected an error on {$field}.");
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                $this->assertArrayHasKey($field, $e->errors());
+            }
+        };
+
+        $refused([], $front(), 'requirement_id_type.0');
+        $refused(['requirement_id_type' => [0 => 'Passport']], $front(), 'requirement_second.0');
+        $refused(
+            ['requirement_id_type' => [0 => 'Passport'], 'requirement_second_type' => [0 => 'Passport']],
+            $front() + ['requirement_second' => [0 => UploadedFile::fake()->createWithContent('nbi.pdf', 'nbi')]],
+            'requirement_second_type.0'
+        );
+        $this->assertSame(0, DB::table('senior_documents')->count());
+
+        [$paths] = $this->collect(
+            $senior, $requirements,
+            ['requirement_id_type' => [0 => 'Passport'], 'requirement_second_type' => [0 => 'NBI Clearance']],
+            $front() + ['requirement_second' => [0 => UploadedFile::fake()->createWithContent('nbi.pdf', 'nbi')]]
+        );
+        $this->assertCount(2, $paths);
+        $this->assertSame(['Valid ID - NBI Clearance', 'Valid ID - Passport'], DB::table('senior_documents')->orderBy('doc_type')->pluck('doc_type')->all());
+
+        // A primary ID alone is enough.
+        [$paths] = $this->collect($senior, $requirements, ['requirement_id_type' => [0 => 'UMID']], [
+            'requirement_files' => [0 => UploadedFile::fake()->createWithContent('umid.pdf', 'umid')],
+        ]);
+        $this->assertCount(1, $paths);
+    }
+
+    public function test_a_barangay_residency_is_never_kept_and_is_followed_up_until_the_office_receives_it(): void
+    {
+        $senior = $this->senior(85);
+        $requirements = SeniorIncentives::service(SeniorIncentives::slug('provincial', 85))['requirements'];
+        $this->saved($senior, 'Certificate of Residency', 'old-residency');
+        $this->assertSame([], RequirementDocuments::plan($requirements, $senior->id)['slots'][2]['options'], 'An old residency is never offered.');
+        $this->assertSame([$requirements[2]], RequirementDocuments::officeOriginals($requirements));
+
+        $this->apply($senior, SeniorIncentives::slug('provincial', 85), [
+            0 => UploadedFile::fake()->create('osca-id.pdf', 30, 'application/pdf'),
+            1 => UploadedFile::fake()->create('birth.pdf', 20, 'application/pdf'),
+        ])->assertOk();
+        $application = DB::table('service_applications')->first();
+        $this->assertSame(1, (int) $application->originals_pending);
+        $this->assertSame([['label' => $requirements[2], 'received_at' => null, 'received_by' => null]], json_decode($application->original_documents, true));
+
+        $this->withoutMiddleware()->withSession(['senior_id' => $senior->id])->get(route('senior.services'))->assertOk();
+        $head = fn () => $this->withoutMiddleware()->withSession(['role' => 'head_admin', 'admin_id' => 1]);
+        $head()->get(route('admin.applications.documents', $application->id))
+            ->assertOk()->assertSee('Originals handed in at the office')->assertSee('To follow up');
+
+        $head()->post(route('admin.applications.originals', $application->id), ['received' => [$requirements[2]]])
+            ->assertRedirect()->assertSessionHas('success', 'All originals have been received.');
+        $application = DB::table('service_applications')->first();
+        $this->assertSame(0, (int) $application->originals_pending);
+        $this->assertNotNull(json_decode($application->original_documents, true)[0]['received_at']);
+        $this->assertSame(1, DB::table('service_application_status_logs')->where('note', 'like', 'Original received at the office:%')->count());
+
+        // Unticking puts it back on the follow-up list; saving again does not log twice.
+        $head()->post(route('admin.applications.originals', $application->id), ['received' => []])->assertRedirect();
+        $this->assertSame(1, (int) DB::table('service_applications')->value('originals_pending'));
+        $this->assertSame(1, DB::table('service_application_status_logs')->where('note', 'like', 'Original received at the office:%')->count());
     }
 }

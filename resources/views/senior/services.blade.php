@@ -218,7 +218,10 @@
                     <strong class="d-block mb-1">{{ __('Requirements') }}</strong>
                     @php
                         $reqNotes = collect($service['requirement_rows'] ?? [])->mapWithKeys(fn ($row) => [trim(((object) $row)->label) => \App\Services\ServiceCatalog::copyNote($row)]);
-                        $originals = \App\Services\ServiceCatalog::originalsOf($service['requirement_rows'] ?? []);
+                        $originals = array_values(array_unique(array_merge(
+                            \App\Services\ServiceCatalog::originalsOf($service['requirement_rows'] ?? []),
+                            \App\Services\RequirementDocuments::officeOriginals($service['requirements'] ?? [])
+                        )));
                     @endphp
                     <ul class="mb-3">@foreach(collect($service['requirements'])->unique() as $req)<li>{{ $req }}@if($reqNotes->get(trim($req))) <span class="sc-pill {{ str_starts_with($reqNotes->get(trim($req)), 'original') ? 'tone-gold' : 'tone-green' }}">{{ $reqNotes->get(trim($req)) }}</span>@endif</li>@endforeach</ul>
                     @if($originals)
@@ -275,7 +278,7 @@
 
     @include('partials.message_popup')
     <script src="/assets/js/osca-identity-check.js?v=20261206"></script>
-    <script src="/assets/js/osca-document-check.js"></script>
+    <script src="/assets/js/osca-document-check.js?v={{ @filemtime(public_path('assets/js/osca-document-check.js')) ?: 1 }}"></script>
     @if($errors->any() && old('service_slug'))
         <script>document.getElementById({{ \Illuminate\Support\Js::from('serviceApply-' . old('service_slug')) }})?.showModal();</script>
     @endif

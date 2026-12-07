@@ -13,9 +13,13 @@ use Illuminate\Validation\ValidationException;
  * Requirements of a service, one upload slot each, and the senior's document library.
  *
  * Documents that do not change (valid ID, birth certificate, OSCA ID, ID pictures) are kept in the
- * senior's library (senior_documents), so the next application uses them without a new upload.
- * The same file is never stored twice. Requirements that need the original paper are listed as
- * "to follow up in person": the upload is a copy, the office still sees the original.
+ * senior's library (senior_documents), so the next application uses them without a new upload. A saved
+ * document is offered only for the requirement it really is: a requirement for a UMID takes a saved UMID,
+ * never another ID. The same file is never stored twice.
+ *
+ * A required document whose ORIGINAL has to be handed in (set by the OSCA Head, and always a Barangay
+ * Residency, which changes every month and carries the Barangay's dry seal) is not uploaded: the senior
+ * brings it to the office, and the application keeps it on a list until the office marks it received.
  */
 class RequirementDocuments
 {
@@ -27,9 +31,14 @@ class RequirementDocuments
         '/^\s*kung walang birth certificate/i' => 'Valid ID',
         '/birth certificate/i' => 'Birth Certificate',
         '/osca id/i' => 'OSCA ID',
-        '/certificate of residency|barangay residency/i' => 'Certificate of Residency',
         '/valid id|national id|philsys/i' => 'Valid ID',
     ];
+
+    /** Updated every month and stamped with the Barangay's dry seal: always the original, never a saved copy. */
+    private const ALWAYS_ORIGINAL = '/residency|residence|paninirahan/i';
+
+    /** Kinds that may have been saved before but are never reused. */
+    private const NEVER_KEPT = ['Certificate of Residency'];
 
     /** Kinds that are a picture of the senior, so there is no text to read. */
     private const PHOTO_KINDS = ['ID Photo', '2x2 ID Picture', 'Whole-body Picture'];
@@ -268,11 +277,36 @@ class RequirementDocuments
     {
         // A requirement of a service the Head added carries the kind the Head chose.
         $meta = ServiceCatalog::requirementMeta()[trim($requirement)] ?? null;
-        if ($meta !== null) {
-            return $meta['kind'];
+        $kind = $meta !== null ? $meta['kind'] : self::guessKind($requirement);
+        if ($kind === null && self::specificIdType($requirement) !== null) {
+            $kind = 'Valid ID';
         }
 
-        return self::guessKind($requirement);
+        return in_array($kind, self::NEVER_KEPT, true) ? null : $kind;
+    }
+
+    /**
+     * The one ID a requirement asks for ("UMID", "PhilSys / National ID"), or null when any valid ID will do.
+     */
+    public static function specificIdType(string $requirement): ?string
+    {
+        $label = mb_strtolower(trim($requirement));
+        if ($label === mb_strtolower(self::ANY_VALID_ID) || preg_match('/^\s*kung walang/i', $label)) {
+            return null;
+        }
+        foreach (self::idTypes() as $type) {
+            if ($label === mb_strtolower($type)) {
+                return $type;
+            }
+        }
+        if (preg_match('/philsys|national id/i', $label) && !preg_match('/birth certificate/i', $label)) {
+            return 'PhilSys / National ID';
+        }
+        if (preg_match('/\bumid\b/i', $label)) {
+            return 'UMID';
+        }
+
+        return null;
     }
 
     /** The kind read from the words of the requirement. */
@@ -303,23 +337,32 @@ class RequirementDocuments
         $slots = [];
         foreach ($requirements as $index => $label) {
             $kind = self::kindOf($label);
+            $meta = ServiceCatalog::requirementMeta()[trim($label)] ?? [];
+            $required = $meta['required'] ?? !preg_match('/\bkung\b/i', $label);
+            // The OSCA Head marks a requirement "original" when the paper itself is brought to the office.
+            $original = preg_match(self::ALWAYS_ORIGINAL, $label)
+                || (isset($meta['copy_type']) ? $meta['copy_type'] === 'original' : (bool) preg_match('/original|orihinal|naka-print|accomplished/i', $label));
+            $idType = $kind === 'Valid ID' ? self::specificIdType($label) : null;
             $slots[$index] = [
                 'index' => $index,
                 'label' => $label,
                 'short' => self::shortLabel($label),
                 'kind' => $kind,
                 'photo' => in_array($kind, self::PHOTO_KINDS, true) || (bool) preg_match('/picture|larawan/i', $label),
-                'required' => ServiceCatalog::requirementMeta()[trim($label)]['required'] ?? !preg_match('/\bkung\b/i', $label),
+                // A required original is handed in at the office, so no upload is needed for it.
+                'required' => $required && !$original,
+                'office_original' => $required && $original,
                 'alternative_to' => null,
-                // The OSCA Head marks a requirement "original" when the paper itself is brought to the office.
-                'original' => isset(ServiceCatalog::requirementMeta()[trim($label)]['copy_type'])
-                    ? ServiceCatalog::requirementMeta()[trim($label)]['copy_type'] === 'original'
-                    : (bool) preg_match('/original|orihinal|naka-print|accomplished/i', $label),
+                'original' => $original,
+                // Valid ID: the one ID asked for, or any valid ID (1 primary, or 2 secondary).
+                'id_type' => $idType,
+                // "Kung walang ..., kahit anong dokumento o ID" takes any one document: no pair rule there.
+                'any_id' => $kind === 'Valid ID' && $idType === null && !preg_match('/^\s*kung walang/i', $label),
                 // Back of the card: required for the OSCA ID, optional for a valid ID of unknown kind.
                 'back' => in_array($kind, ['OSCA ID', 'Valid ID'], true),
                 'back_required' => $kind === 'OSCA ID',
                 'match' => in_array($kind, self::MATCHED_KINDS, true),
-                'accepts' => self::acceptsFor($kind, $label),
+                'accepts' => self::acceptsFor($kind, $label, $idType),
             ];
         }
 
@@ -341,12 +384,12 @@ class RequirementDocuments
      * Library documents that satisfy a requirement: [[kind, subtypes|null], ...].
      * "PSA Birth Certificate o PhilSys / National ID" also takes a saved National ID.
      */
-    private static function acceptsFor(?string $kind, string $label): array
+    private static function acceptsFor(?string $kind, string $label, ?string $idType = null): array
     {
         if (!$kind) {
             return [];
         }
-        $accepts = [['kind' => $kind, 'subtypes' => null]];
+        $accepts = [['kind' => $kind, 'subtypes' => $idType !== null ? [$idType] : null]];
         if ($kind === 'Birth Certificate' && preg_match('/philsys|national id/i', $label)) {
             $accepts[] = ['kind' => 'Valid ID', 'subtypes' => ['PhilSys / National ID']];
         }
@@ -370,7 +413,8 @@ class RequirementDocuments
         foreach ($rows as $row) {
             $type = (string) $row->doc_type;
             $kind = self::kindOfDocType($type);
-            if (self::isBack($type) || !in_array($kind, $kinds, true) || isset($seen[$row->file_path]) || !SeniorFiles::diskFor($row->file_path)) {
+            if (self::isBack($type) || !in_array($kind, $kinds, true) || in_array($kind, self::NEVER_KEPT, true)
+                || isset($seen[$row->file_path]) || !SeniorFiles::diskFor($row->file_path)) {
                 continue;
             }
             $seen[$row->file_path] = true;
@@ -387,6 +431,10 @@ class RequirementDocuments
     /** Saved documents that satisfy this slot. */
     public static function optionsFor(array $slot, array $items): array
     {
+        if (!empty($slot['any_id'])) {
+            return self::anyIdOptions($items);
+        }
+
         return array_values(array_filter($items, function ($item) use ($slot) {
             foreach ($slot['accepts'] ?? [] as $accept) {
                 if ($item->kind === $accept['kind'] && ($accept['subtypes'] === null || in_array($item->subtype, $accept['subtypes'], true))) {
@@ -396,6 +444,39 @@ class RequirementDocuments
 
             return false;
         }));
+    }
+
+    /**
+     * Saved IDs that satisfy "any valid ID": each primary ID on its own, and two secondary IDs of different
+     * kinds together (the newest of each). One secondary ID alone is not enough.
+     */
+    private static function anyIdOptions(array $items): array
+    {
+        $ids = array_values(array_filter($items, fn ($item) => $item->kind === 'Valid ID' && $item->subtype !== null));
+        $options = array_values(array_filter($ids, fn ($item) => self::idCategory($item->subtype) === 'primary'));
+
+        $secondary = [];
+        foreach ($ids as $item) {
+            if (self::idCategory($item->subtype) === 'secondary' && !isset($secondary[$item->subtype])) {
+                $secondary[$item->subtype] = $item;
+            }
+        }
+        if (count($secondary) >= 2) {
+            [$first, $second] = array_slice(array_values($secondary), 0, 2);
+            $pair = clone $first;
+            $pair->id = 'pair-' . $first->id . '-' . $second->id;
+            $pair->doc_type = $first->doc_type . ' + ' . $second->subtype;
+            $pair->second = $second;
+            $options[] = $pair;
+        }
+
+        return $options;
+    }
+
+    /** Required originals of a service that the senior hands in at the office. */
+    public static function officeOriginals(array $requirements): array
+    {
+        return collect(self::slots($requirements))->where('office_original', true)->pluck('label')->values()->all();
     }
 
     /**
@@ -439,7 +520,7 @@ class RequirementDocuments
 
     public static function itemLabel(object $item): string
     {
-        return $item->doc_type . ($item->back_path ? ' (harap at likod)' : '');
+        return $item->doc_type . ($item->back_path ? ' (harap at likod)' : '') . (isset($item->second) ? ' (2 secondary ID)' : '');
     }
 
     /** Requirements whose original the senior brings to the office. */
@@ -532,26 +613,58 @@ class RequirementDocuments
         $checks = (array) $request->input('requirement_quality', []);
         $picked = (array) $request->input('library_doc', []);
         $useLibrary = (array) $request->input('use_library', []);
+        $idTypes = (array) $request->input('requirement_id_type', []);
+        $secondFiles = $request->file('requirement_second', []);
+        $secondTypes = (array) $request->input('requirement_second_type', []);
+        $errors = [];
 
         $chosen = [];
         foreach ($slots as $slot) {
+            // A required original is handed in at the office; an upload for it is not taken.
+            if ($slot['office_original']) {
+                continue;
+            }
             $file = $files[$slot['index']] ?? null;
             if ($file instanceof UploadedFile) {
                 $back = $backFiles[$slot['index']] ?? null;
-                $chosen[$slot['index']] = ['file' => $file, 'back' => $back instanceof UploadedFile ? $back : null];
+                $pick = ['file' => $file, 'back' => $back instanceof UploadedFile ? $back : null, 'kind' => $slot['kind']];
+                if ($slot['kind'] === 'Valid ID') {
+                    // Saved under its own kind of ID, so it is offered only where that ID is asked for.
+                    $type = $slot['id_type'] ?? (string) ($idTypes[$slot['index']] ?? '');
+                    $typeNeeded = $slot['id_type'] !== null || !empty($slot['any_id']);
+                    if (!$typeNeeded && !in_array($type, self::idTypes(), true)) {
+                        // "Kahit anong dokumento o ID": the type is optional; untyped, it is kept as a plain Valid ID.
+                    } elseif (!in_array($type, self::idTypes(), true)) {
+                        $errors['requirement_id_type.' . $slot['index']] = 'Piliin kung anong ID ang in-upload para sa ' . $slot['short'] . '.';
+                    } else {
+                        $pick['kind'] = 'Valid ID' . self::SUBTYPE_SEPARATOR . $type;
+                        // Any valid ID: a secondary ID needs a second secondary ID of another kind.
+                        if (!empty($slot['any_id']) && self::idCategory($type) === 'secondary') {
+                            $second = $secondFiles[$slot['index']] ?? null;
+                            $secondType = (string) ($secondTypes[$slot['index']] ?? '');
+                            if (!$second instanceof UploadedFile) {
+                                $errors['requirement_second.' . $slot['index']] = 'Secondary ID ang in-upload, kaya kailangan ng ikalawang secondary ID.';
+                            } elseif (!in_array($secondType, self::idTypes(), true) || self::idCategory($secondType) !== 'secondary' || $secondType === $type) {
+                                $errors['requirement_second_type.' . $slot['index']] = 'Piliin ang ikalawang secondary ID (iba sa una).';
+                            } else {
+                                $pick['second'] = ['file' => $second, 'kind' => 'Valid ID' . self::SUBTYPE_SEPARATOR . $secondType];
+                            }
+                        }
+                    }
+                }
+                $chosen[$slot['index']] = $pick;
                 continue;
             }
             // Only a saved document that fits this requirement can be picked.
-            $pickedId = (int) ($picked[$slot['index']] ?? 0);
-            $option = $pickedId
-                ? collect($slot['options'])->first(fn ($item) => (int) $item->id === $pickedId)
+            $pickedId = (string) ($picked[$slot['index']] ?? '');
+            $option = $pickedId !== ''
+                ? collect($slot['options'])->first(fn ($item) => (string) $item->id === $pickedId)
                 : (!empty($useLibrary[$slot['index']]) ? ($slot['options'][0] ?? null) : null);
             if ($option) {
                 $chosen[$slot['index']] = ['library' => $option];
             }
         }
 
-        $errors = [];
         foreach ($slots as $slot) {
             $covered = isset($chosen[$slot['index']])
                 || collect($slots)->contains(fn ($other) => $other['alternative_to'] === $slot['index'] && isset($chosen[$other['index']]));
@@ -564,7 +677,8 @@ class RequirementDocuments
                 $errors['requirement_backs.' . $slot['index']] = 'Kulang pa ang likod ng ' . $slot['short'] . '.';
             }
         }
-        if (!$chosen) {
+        // Nothing to upload is fine only when every required document is an original for the office.
+        if (!$chosen && collect($slots)->contains(fn ($slot) => $slot['required'])) {
             $errors['requirement_files'] = 'Mag-upload muna ng requirement files bago mag-apply.';
         }
         if ($errors) {
@@ -580,18 +694,24 @@ class RequirementDocuments
             }
             if (isset($pick['file'])) {
                 $path = SeniorFiles::store($pick['file'], 'service-applications');
-                if ($slot['kind']) {
-                    self::addToLibrary($seniorId, $slot['kind'], $path, $pick['file'], $checks[$slot['index']] ?? null);
+                if ($pick['kind']) {
+                    self::addToLibrary($seniorId, $pick['kind'], $path, $pick['file'], $checks[$slot['index']] ?? null);
                 }
                 $paths[] = $path;
                 $names[] = $slot['short'] . ': ' . $pick['file']->getClientOriginalName();
                 if (!empty($pick['back'])) {
                     $backPath = SeniorFiles::store($pick['back'], 'service-applications');
-                    if ($slot['kind']) {
-                        self::addToLibrary($seniorId, $slot['kind'] . self::BACK_SUFFIX, $backPath, $pick['back']);
+                    if ($pick['kind']) {
+                        self::addToLibrary($seniorId, $pick['kind'] . self::BACK_SUFFIX, $backPath, $pick['back']);
                     }
                     $paths[] = $backPath;
                     $names[] = $slot['short'] . ' (likod): ' . $pick['back']->getClientOriginalName();
+                }
+                if (!empty($pick['second'])) {
+                    $secondPath = SeniorFiles::store($pick['second']['file'], 'service-applications');
+                    self::addToLibrary($seniorId, $pick['second']['kind'], $secondPath, $pick['second']['file']);
+                    $paths[] = $secondPath;
+                    $names[] = $slot['short'] . ' (2nd ID): ' . $pick['second']['file']->getClientOriginalName();
                 }
             } else {
                 $saved = $pick['library'];
@@ -600,6 +720,14 @@ class RequirementDocuments
                 if (!empty($saved->back_path)) {
                     $paths[] = $saved->back_path;
                     $names[] = $slot['short'] . ' (likod): from library';
+                }
+                if (!empty($saved->second)) {
+                    $paths[] = $saved->second->file_path;
+                    $names[] = $slot['short'] . ' (2nd ID): from library (' . $saved->second->doc_type . ')';
+                    if (!empty($saved->second->back_path)) {
+                        $paths[] = $saved->second->back_path;
+                        $names[] = $slot['short'] . ' (2nd ID, likod): from library';
+                    }
                 }
             }
         }

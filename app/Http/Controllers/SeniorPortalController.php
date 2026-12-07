@@ -833,11 +833,21 @@ public function seniorChatReply(Request $request, $id)
                     $message = "Ikaw ay may kasalukuyan pang aktibong aplikasyon sa serbisyong ito.";
                     $message_type = "warning";
                 } else {
-                    DB::table('service_applications')->where('id', $applicationId)->update([
+                    // Required originals are handed in at the office; each stays on the list until received.
+                    $officeOriginals = \App\Services\RequirementDocuments::officeOriginals($service['requirements'] ?? []);
+                    $applicationUpdate = [
                         'requirement_file_path' => count($storedFiles) === 1 ? $storedFiles[0] : json_encode($storedFiles),
                         'requirement_file_name' => count($storedNames) === 1 ? $storedNames[0] : json_encode($storedNames),
                         'updated_at' => now(),
-                    ]);
+                    ];
+                    if ($officeOriginals && \Illuminate\Support\Facades\Schema::hasColumn('service_applications', 'original_documents')) {
+                        $applicationUpdate['original_documents'] = json_encode(array_map(
+                            fn ($label) => ['label' => $label, 'received_at' => null, 'received_by' => null],
+                            $officeOriginals
+                        ));
+                        $applicationUpdate['originals_pending'] = count($officeOriginals);
+                    }
+                    DB::table('service_applications')->where('id', $applicationId)->update($applicationUpdate);
 
                     DB::table('service_application_status_logs')->insert([
                         'application_id' => $applicationId,
@@ -862,7 +872,10 @@ public function seniorChatReply(Request $request, $id)
                             : route('admin.federation.service_applications.index')
                     );
                     // Requirements the OSCA Head marked "original": the senior brings the paper to the office.
-                    $originals = \App\Services\ServiceCatalog::originalsOf($service['requirement_rows'] ?? []);
+                    $originals = array_values(array_unique(array_merge(
+                        \App\Services\ServiceCatalog::originalsOf($service['requirement_rows'] ?? []),
+                        $officeOriginals
+                    )));
                     $bringOriginals = $originals ? ' ' . \App\Services\EmailTemplates::text('service_steps', 'msg_originals', ['documents' => implode(', ', $originals)]) : '';
                     $this->sendServiceApplicationEmail(
                         $senior,

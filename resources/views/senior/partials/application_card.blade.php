@@ -31,6 +31,26 @@
         </div>
     @endif
 
+    @php
+        $officeOriginals = \App\Http\Controllers\ApplicationDocumentController::officeOriginals($app);
+        $originalsDue = collect($officeOriginals)->whereNull('received_at')->pluck('label');
+    @endphp
+    @if($officeOriginals && !in_array($app->step_status, ['Rejected'], true))
+        {{-- Required originals handed in at the office: listed until the office marks them received. --}}
+        <div class="sc-notice mt-3 mb-0" style="{{ $originalsDue->isEmpty() ? 'background: var(--sc-green-soft, #e7f0e2);' : '' }}">
+            <i class="bi {{ $originalsDue->isEmpty() ? 'bi-check2-circle' : 'bi-building' }}" aria-hidden="true"></i>
+            <div>
+                @if($originalsDue->isNotEmpty())
+                    <strong class="d-block">{{ __('Hand in the original at the office') }}</strong>
+                    {{ $originalsDue->implode(', ') }}@if($app->office ?? null) · <strong>{{ $app->office }}</strong>@endif
+                @else
+                    <strong class="d-block">{{ __('The office received your originals') }}</strong>
+                    {{ collect($officeOriginals)->pluck('label')->implode(', ') }}
+                @endif
+            </div>
+        </div>
+    @endif
+
     @if($p['rejected'])
         <div class="sc-app-note" style="background: var(--sc-red-soft);"><i class="bi bi-x-circle me-1"></i>{{ __('Reason') }}: <strong>{{ $app->reject_reason ?? __('Not specified') }}</strong></div>
     @else

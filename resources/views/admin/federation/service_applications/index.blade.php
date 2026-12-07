@@ -134,7 +134,13 @@
                                 <td><input type="checkbox" class="form-check-input osca-bulk-check" name="ids[]" value="{{ $application->id }}" form="bulkApplicationsForm" aria-label="Select: {{ $application->last_name }}, {{ $application->first_name }}"></td>
                             @endif
                             <td class="fw-semibold">{{ $application->last_name }}, {{ $application->first_name }}</td>
-                            <td>{{ $application->service_name }}</td>
+                            <td>{{ $application->service_name }}
+                                @if((int) ($application->originals_pending ?? 0) > 0 && !in_array($application->step_status, ['Rejected', 'Claimed'], true))
+                                    <a href="{{ route('admin.applications.documents', $application->id) }}" class="badge text-bg-warning text-decoration-none d-inline-block mt-1" title="Mark the originals received on the documents page">
+                                        <i class="bi bi-building"></i> {{ $application->originals_pending }} original(s) to follow up
+                                    </a>
+                                @endif
+                            </td>
                             <td>{{ $application->barangay_name ?? 'N/A' }}</td>
                             <td><span class="badge text-bg-secondary">{{ $application->step_status }}</span></td>
                             <td class="text-nowrap">

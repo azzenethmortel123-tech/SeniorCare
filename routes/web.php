@@ -196,6 +196,9 @@ Route::middleware('admin.role:head_admin,encoder,federation_president,barangay_a
     Route::get('/admin/applications/{id}/documents', [\App\Http\Controllers\ApplicationDocumentController::class, 'show'])
         ->whereNumber('id')
         ->name('admin.applications.documents');
+    Route::post('/admin/applications/{id}/originals', [\App\Http\Controllers\ApplicationDocumentController::class, 'receiveOriginals'])
+        ->whereNumber('id')
+        ->name('admin.applications.originals');
     Route::get('/admin/applications/{id}/documents/{index}', [\App\Http\Controllers\ApplicationDocumentController::class, 'file'])
         ->whereNumber(['id', 'index'])
         ->name('admin.applications.documents.file');

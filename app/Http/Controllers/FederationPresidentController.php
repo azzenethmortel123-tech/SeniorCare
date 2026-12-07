@@ -236,6 +236,9 @@ class FederationPresidentController extends Controller
             ->when($barangayId !== null && $barangayId !== '', function ($query) use ($barangayId) {
                 $query->where('seniors.barangay_id', $barangayId);
             })
+            // Follow-up list: required originals not yet handed in at the office.
+            ->when($request->input('originals') === 'pending' && Schema::hasColumn('service_applications', 'originals_pending'),
+                fn ($query) => $query->where('service_applications.originals_pending', '>', 0))
             ->orderByDesc('service_applications.created_at')
             ->get();
 

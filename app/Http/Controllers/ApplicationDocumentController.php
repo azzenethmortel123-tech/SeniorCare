@@ -23,6 +23,8 @@ class ApplicationDocumentController extends Controller
         $service = SeniorIncentives::service($application->service_slug) ?? \App\Services\ServiceCatalog::find($application->service_slug) ?? [];
         $requirements = $service['requirements'] ?? [];
         $originals = RequirementDocuments::originalsToFollowUp($requirements);
+        // Required originals handed in at the office, with the date each was received (followed up until then).
+        $officeOriginals = self::officeOriginals($application);
 
         $documents = [];
         foreach ($files as $index => $file) {
@@ -36,7 +38,56 @@ class ApplicationDocumentController extends Controller
 
         $backUrl = url()->previous() !== url()->current() ? url()->previous() : $this->homeFor(session('role'));
 
-        return view('admin.applications.documents', compact('application', 'documents', 'requirements', 'originals', 'backUrl'));
+        return view('admin.applications.documents', compact('application', 'documents', 'requirements', 'originals', 'officeOriginals', 'backUrl'));
+    }
+
+    /** @return array<int, array{label: string, received_at: ?string, received_by: ?int}> */
+    public static function officeOriginals(object $application): array
+    {
+        $list = json_decode((string) ($application->original_documents ?? ''), true);
+
+        return is_array($list) ? array_values(array_filter($list, fn ($row) => is_array($row) && isset($row['label']))) : [];
+    }
+
+    /** The office ticks the originals it has received; the rest stay on the follow-up list. */
+    public function receiveOriginals(\Illuminate\Http\Request $request, int $id)
+    {
+        $application = $this->application($id);
+        $received = array_map('strval', (array) $request->input('received', []));
+
+        $list = array_map(function ($row) use ($received) {
+            $isReceived = in_array($row['label'], $received, true);
+            return [
+                'label' => $row['label'],
+                'received_at' => $isReceived ? ($row['received_at'] ?: now()->toDateTimeString()) : null,
+                'received_by' => $isReceived ? ($row['received_by'] ?? session('admin_id')) : null,
+            ];
+        }, self::officeOriginals($application));
+        $pending = count(array_filter($list, fn ($row) => $row['received_at'] === null));
+        $newlyReceived = array_values(array_diff(
+            array_column(array_filter($list, fn ($row) => $row['received_at'] !== null), 'label'),
+            array_column(array_filter(self::officeOriginals($application), fn ($row) => !empty($row['received_at'])), 'label')
+        ));
+
+        DB::table('service_applications')->where('id', $application->id)->update([
+            'original_documents' => json_encode($list),
+            'originals_pending' => $pending,
+            'updated_at' => now(),
+        ]);
+        if ($newlyReceived && \Illuminate\Support\Facades\Schema::hasTable('service_application_status_logs')) {
+            DB::table('service_application_status_logs')->insert([
+                'application_id' => $application->id,
+                'from_step_status' => $application->step_status,
+                'to_step_status' => $application->step_status,
+                'changed_by' => session('admin_id'),
+                'note' => 'Original received at the office: ' . implode(', ', $newlyReceived),
+                'created_at' => now(),
+            ]);
+        }
+
+        return back()->with('success', $pending
+            ? "Saved. {$pending} original(s) still to be handed in."
+            : 'All originals have been received.');
     }
 
     public function file(int $id, int $index)

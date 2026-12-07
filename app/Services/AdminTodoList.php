@@ -62,6 +62,12 @@ class AdminTodoList
                     ->where(fn ($q) => SeniorIncentives::onlyIncentives($q))
                     ->count(),
                 'admin.reports.incentives', ['status' => 'pending'], ['service_applications'], ['service_applications' => 'service_slug']),
+            $this->item('head_originals', 'Originals to follow up (incentives)', 'Required originals not yet handed in at the office. Mark them received on the application documents page.', 'bi-building', 'gold', 'Follow up',
+                fn () => DB::table('service_applications')->where('originals_pending', '>', 0)
+                    ->whereNotIn('step_status', ['Rejected', 'Claimed'])
+                    ->where(fn ($q) => SeniorIncentives::onlyIncentives($q))
+                    ->count(),
+                'admin.reports.incentives', ['status' => 'pending'], ['service_applications'], ['service_applications' => 'originals_pending']),
             $this->item('head_incentives_ending', 'Incentives ending soon, not applied', 'Ask the barangay to help these seniors apply before their age bracket ends.', 'bi-hourglass-bottom', 'red', 'View',
                 fn () => SeniorIncentives::report()->where('ending_soon', true)->count(),
                 'admin.reports.incentives', ['status' => 'ending_soon'], ['service_applications', 'seniors', 'barangays'], ['service_applications' => 'service_slug', 'seniors' => 'birthdate']),
@@ -152,6 +158,10 @@ class AdminTodoList
                 $stalled('Forwarded'), 'admin.federation.service_applications.index', ['stage' => 'Forwarded'], ['service_applications', 'service_application_status_logs']),
             $this->item('federation_stalled_mayor', "At the Mayor's Office " . self::STALLED_DAYS . '+ days', "Ask the Mayor's Office about these, then mark Ready for Pickup.", 'bi-building-exclamation', 'gold', 'Follow up',
                 $stalled("At Mayor's Office"), 'admin.federation.service_applications.index', ['stage' => "At Mayor's Office"], ['service_applications', 'service_application_status_logs']),
+            $this->item('federation_originals', 'Originals to follow up', 'Required originals not yet handed in at the office. Mark them received on the application documents page.', 'bi-building', 'gold', 'Follow up',
+                fn () => SeniorIncentives::excludeFrom(DB::table('service_applications'))->where('originals_pending', '>', 0)
+                    ->whereNotIn('step_status', ['Rejected', 'Claimed'])->count(),
+                'admin.federation.service_applications.index', ['outcome' => 'pending', 'originals' => 'pending'], ['service_applications'], ['service_applications' => 'originals_pending']),
             $this->item('federation_pickup', 'Ready for pickup, not yet claimed', 'Mark Claimed once the senior collects it.', 'bi-bag-check-fill', 'green', 'Open',
                 $stage('Ready for Pickup'), 'admin.federation.service_applications.index', ['stage' => 'Ready for Pickup'], ['service_applications']),
             $this->item('federation_events_to_forward', 'Approved events to forward', 'Send them to the Barangays so they can prepare attendance.', 'bi-calendar-event-fill', 'gold', 'Forward',
