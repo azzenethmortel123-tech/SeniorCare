@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Schema;
  * An age incentive keeps its age brackets and amounts in osca_service_tiers, so the OSCA Head can change
  * them. Requirements say whether a photocopy or the original is needed.
  * The first run fills in what used to be written in the code (5 classifications, the 3 incentives,
- * ID Replacement) as ordinary rows the Head can edit or remove. Same as infinityfree_service_classes.sql.
+ * ID Replacement) as ordinary rows the Head can edit or remove.
  */
 return new class extends Migration
 {

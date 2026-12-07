@@ -147,30 +147,41 @@
 </section>
 
 <div class="row g-3">
-    {{-- SQL files for hosts without artisan --}}
+    {{-- Laravel migrations: run on the server with php artisan migrate --force --}}
     <div class="col-xl-6">
         <section class="osca-panel h-100" id="updates">
             <div class="osca-panel-head">
                 <div class="osca-panel-title">
                     <span class="osca-panel-icon"><i class="bi bi-list-check"></i></span>
-                    <div><h2>Database updates</h2><p>{{ $overview['updates']['applied'] }} of {{ $overview['updates']['total'] }} applied · run the missing ones in phpMyAdmin</p></div>
+                    <div><h2>Database updates</h2><p>{{ $overview['updates']['applied'] }} of {{ $overview['updates']['total'] }} migrations ran</p></div>
                 </div>
             </div>
             <div class="osca-panel-body">
-                <div class="table-responsive">
-                    <table class="table align-middle mb-0">
-                        <thead><tr><th>Update</th><th>SQL file</th><th class="text-end">Status</th></tr></thead>
-                        <tbody>
-                            @foreach($overview['updates']['updates'] as [$label, $file, $applied])
-                                <tr>
-                                    <td>{{ $label }}</td>
-                                    <td><code>{{ $file }}</code></td>
-                                    <td class="text-end"><span class="hl-badge {{ $applied ? 'is-ok' : 'is-check' }}">{{ $applied ? 'Applied' : 'Run it' }}</span></td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
+                @if($overview['updates']['error'])
+                    <p class="mb-0"><span class="hl-badge is-check">Cannot check</span> {{ $overview['updates']['error'] }}</p>
+                @elseif($overview['updates']['pending'])
+                    <p class="mb-2"><span class="hl-badge is-check">{{ count($overview['updates']['pending']) }} to run</span>
+                        Run on the server: <code>php artisan migrate --force</code></p>
+                    <ul class="mb-0 small">
+                        @foreach($overview['updates']['pending'] as $migration)
+                            <li><code>{{ $migration }}</code></li>
+                        @endforeach
+                    </ul>
+                @else
+                    <p class="mb-2"><span class="hl-badge is-ok">Up to date</span> Every migration has run.</p>
+                @endif
+                @if($overview['updates']['recent'])
+                    <div class="table-responsive mt-3">
+                        <table class="table align-middle mb-0">
+                            <thead><tr><th>Last migrations that ran</th><th class="text-end">Batch</th></tr></thead>
+                            <tbody>
+                                @foreach($overview['updates']['recent'] as $row)
+                                    <tr><td><code>{{ $row->migration }}</code></td><td class="text-end">{{ $row->batch }}</td></tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
             </div>
         </section>
     </div>

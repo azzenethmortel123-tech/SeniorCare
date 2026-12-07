@@ -27,7 +27,7 @@ class ServiceSetupController extends Controller
 
     private function ensureReady(): void
     {
-        abort_unless(ServiceCatalog::classesReady(), 409, 'Run infinityfree_service_classes.sql first.');
+        abort_unless(ServiceCatalog::classesReady(), 409, 'Run php artisan migrate --force on the server first.');
     }
 
     /** Same name, ignoring capital letters and extra spaces. */

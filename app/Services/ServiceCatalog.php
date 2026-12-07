@@ -56,7 +56,7 @@ class ServiceCatalog
         return Schema::hasTable('osca_services') && Schema::hasTable('osca_service_requirements');
     }
 
-    /** True once the classification tables exist (run infinityfree_service_classes.sql on the host). */
+    /** True once the classification tables exist (created by the migrations). */
     public static function classesReady(): bool
     {
         return self::ready() && Schema::hasTable('service_classifications') && Schema::hasTable('service_subclasses')

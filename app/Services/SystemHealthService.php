@@ -198,47 +198,28 @@ class SystemHealthService
     }
 
     /**
-     * Database updates added by SQL files on hosts without artisan: is each one applied?
-     * Each: [label, SQL file to run, applied?].
+     * Laravel migrations: how many have run, and which are still to run (php artisan migrate --force).
+     * pending: names of migrations not run yet; recent: the last ones that ran, newest first.
      */
     public function databaseUpdates(): array
     {
-        $has = fn (callable $check) => (bool) rescue($check, false, false);
-        $updates = [
-            ['Services and requirements', 'infinityfree_services_treasurer.sql',
-                $has(fn () => Schema::hasTable('osca_services') && Schema::hasTable('osca_service_requirements'))],
-            ['Help desk tickets and archive proof', 'infinityfree_helpdesk.sql',
-                $has(fn () => Schema::hasTable('support_tickets') && Schema::hasTable('support_ticket_messages'))],
-            ['Admin positions', 'infinityfree_admin_positions.sql',
-                $has(fn () => Schema::hasColumn('admins', 'position'))],
-            ['Service categories and downloadable forms', 'infinityfree_service_categories.sql',
-                $has(fn () => Schema::hasColumn('osca_services', 'category') && Schema::hasColumn('osca_services', 'form_path'))],
-            ['Service classifications, sub-classes and incentives in the database', 'infinityfree_service_classes.sql',
-                $has(fn () => Schema::hasTable('service_classifications') && Schema::hasTable('osca_service_tiers') && Schema::hasColumn('osca_services', 'age_rule'))],
-            ['Age groups and how often a service can be availed', 'database/sql/2026_12_05_service_age_groups_and_frequency.sql',
-                $has(fn () => Schema::hasColumn('osca_service_tiers', 'age_to') && Schema::hasColumn('osca_services', 'claim_frequency'))],
-            ['Printable forms (Forms Library)', 'database/sql/2026_12_06_printable_forms.sql',
-                $has(fn () => Schema::hasTable('printable_forms'))],
-            ['Admin contact details (profile box)', 'database/sql/2026_12_07_admin_contact_details.sql',
-                $has(fn () => Schema::hasColumn('admins', 'address') && Schema::hasColumn('barangay_admin_accounts', 'address'))],
-            ['Health referral monitoring', 'database/sql/2026_12_08_health_referrals.sql',
-                $has(fn () => Schema::hasTable('health_referrals') && Schema::hasTable('health_referral_files'))],
-            ['PhilHealth of seniors', 'database/sql/2026_12_09_senior_philhealth.sql',
-                $has(fn () => Schema::hasColumn('seniors', 'has_philhealth'))],
-            ['Admin roles (Staff merged into Encoder)', 'database/sql/2026_12_10_admin_roles.sql',
-                $has(fn () => !DB::table('admins')->where('role', 'staff')->exists())],
-            ['LGU accounts and their tables removed', 'database/sql/2026_12_11_remove_lgu.sql',
-                $has(fn () => !Schema::hasTable('masterlist_submissions') && !DB::table('admins')->whereIn('role', ['mswdo_president', 'lgu_admin', 'treasurer', 'budget'])->exists())],
-        ];
-        $missing = array_values(array_filter($updates, fn ($update) => !$update[2]));
+        $result = ['ok' => false, 'total' => 0, 'applied' => 0, 'pending' => [], 'recent' => [], 'error' => null];
+        try {
+            $migrator = app('migrator');
+            $files = array_keys($migrator->getMigrationFiles([database_path('migrations')]));
+            $ran = $migrator->getRepository()->repositoryExists() ? $migrator->getRepository()->getRan() : [];
+            $result['total'] = count($files);
+            $result['pending'] = array_values(array_diff($files, $ran));
+            $result['applied'] = $result['total'] - count($result['pending']);
+            $result['ok'] = $result['pending'] === [];
+            if (Schema::hasTable('migrations')) {
+                $result['recent'] = DB::table('migrations')->orderByDesc('id')->limit(5)->get(['migration', 'batch'])->all();
+            }
+        } catch (\Throwable $e) {
+            $result['error'] = 'The migration list cannot be read: ' . $e->getMessage();
+        }
 
-        return [
-            'ok' => $missing === [],
-            'total' => count($updates),
-            'applied' => count($updates) - count($missing),
-            'missing' => $missing,
-            'updates' => $updates,
-        ];
+        return $result;
     }
 
     /**
@@ -328,9 +309,9 @@ class SystemHealthService
                 'detail' => $db['ok'] && ($db['size_bytes'] ?? null) !== null ? $size($db['size_bytes']) . ' · ' . $db['tables'] . ' tables' : null,
                 'url' => null, 'fix' => 'The database cannot be reached. Check the database settings of the host.'],
             ['key' => 'updates', 'label' => 'Database updates', 'icon' => 'bi-list-check', 'ok' => $updates['ok'],
-                'value' => $updates['ok'] ? 'Up to date' : count($updates['missing']) . ' SQL file(s) to run',
-                'detail' => $updates['applied'] . ' of ' . $updates['total'] . ' applied',
-                'url' => '#updates', 'fix' => 'Run in phpMyAdmin: ' . implode(', ', array_map(fn ($update) => $update[1], $updates['missing'])) . '.'],
+                'value' => $updates['ok'] ? 'Up to date' : ($updates['error'] ? 'Cannot check' : count($updates['pending']) . ' migration(s) to run'),
+                'detail' => $updates['applied'] . ' of ' . $updates['total'] . ' ran',
+                'url' => '#updates', 'fix' => 'Run on the server: php artisan migrate --force'],
             ['key' => 'email', 'label' => 'Email', 'icon' => 'bi-envelope', 'ok' => $snapshot['mail']['ok'],
                 'value' => $snapshot['mail']['ok'] ? 'Configured' : ($snapshot['mail']['enabled'] ? 'No SMTP host' : 'Off'),
                 'detail' => $snapshot['mail']['ok'] ? $snapshot['mail']['message'] : null,

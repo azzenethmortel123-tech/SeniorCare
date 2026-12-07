@@ -55,7 +55,7 @@
         </div>
     </div>
     @unless($setup['ready'])
-        <div class="alert alert-warning small mb-0">Run <strong>infinityfree_service_classes.sql</strong> on this server first to set up classifications.</div>
+        <div class="alert alert-warning small mb-0">Run <strong>php artisan migrate --force</strong> on the server first to set up classifications.</div>
     @else
         <div class="svc-class-grid">
             @foreach($classes as $class)

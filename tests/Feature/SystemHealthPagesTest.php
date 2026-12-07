@@ -70,6 +70,6 @@ class SystemHealthPagesTest extends TestCase
         foreach ($overview['attention'] as $item) {
             $this->assertNotEmpty($item['fix']);
         }
-        $this->assertArrayHasKey('missing', $overview['updates']);
+        $this->assertArrayHasKey('pending', $overview['updates']);
     }
 }
