@@ -553,7 +553,7 @@
             <div class="p-4">
                 <p class="small text-muted">Creates a consistent MySQL dump in private storage, not in the public web folder. The system also backs up daily on its own and removes old backups based on the setting below.</p>
                 @if(!$backupAvailable)
-                    <div class="alert alert-warning small"><code>mysqldump</code> was not found. Set <code>MYSQLDUMP_BINARY</code> in the server environment.</div>
+                    <div class="alert alert-warning small">Backups work with a MySQL database only.</div>
                 @endif
                 <form action="{{ route('admin.system.settings.backup.create') }}" method="POST">
                     @csrf
