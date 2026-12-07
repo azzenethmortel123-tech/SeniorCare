@@ -161,7 +161,7 @@
                 @else
                     <div class="table-responsive">
                         <table class="table align-middle mb-0">
-                            <thead><tr><th>Time</th><th>Message</th><th>To</th><th>Result</th></tr></thead>
+                            <thead><tr><th>Time</th><th>Message</th><th>To</th><th>Result</th><th>Delivery (IPROG)</th></tr></thead>
                             <tbody>
                                 @foreach($sms['recent'] as $row)
                                     <tr>
@@ -171,6 +171,21 @@
                                         <td class="small">
                                             @if($row['ok'])<span class="badge text-bg-success">Sent</span>@else<span class="badge text-bg-danger">Failed</span>@endif
                                             <span class="text-muted ms-1">{{ $row['note'] }}</span>
+                                        </td>
+                                        <td class="small">
+                                            @php $status = $row['status'] ?? null; @endphp
+                                            @if(!$status)
+                                                <span class="text-muted">—</span>
+                                            @elseif(in_array($status, ['completed', 'delivered', 'sent', 'success'], true))
+                                                <span class="badge text-bg-success">{{ ucfirst($status) }}</span>
+                                            @elseif(in_array($status, \App\Services\SmsService::WAITING_STATUSES, true))
+                                                <span class="badge text-bg-warning">{{ ucfirst($status) }}</span>
+                                            @else
+                                                <span class="badge text-bg-danger">{{ ucfirst($status) }}</span>
+                                            @endif
+                                            @if(!empty($row['status_at']) && $status && !in_array($status, \App\Services\SmsService::WAITING_STATUSES, true))
+                                                <span class="text-muted d-block">after {{ \Carbon\Carbon::parse($row['at'])->diffForHumans(\Carbon\Carbon::parse($row['status_at']), \Carbon\CarbonInterface::DIFF_ABSOLUTE) }} or less</span>
+                                            @endif
                                         </td>
                                     </tr>
                                 @endforeach
@@ -183,7 +198,8 @@
         <style>
             .sms-credits { font-family: var(--osca-serif, Georgia, serif); font-size: 2.4rem; font-weight: 600; line-height: 1; color: var(--osca-green-dark, #183324); font-variant-numeric: lining-nums; }
         </style>
-        <p class="small text-muted mt-3 mb-0"><i class="bi bi-info-circle me-1"></i> The wording of each SMS and the site link are in <a href="{{ route('admin.system.settings', ['section' => 'messages']) }}">Messages</a>.</p>
+        <p class="small text-muted mt-3 mb-1"><i class="bi bi-arrow-clockwise me-1"></i> Delivery is asked from IPROG each time this page opens: <strong>Pending</strong> is still in their queue, <strong>Completed</strong> was handed to the network. Reload to check again. "Completed" does not always mean the phone already shows it.</p>
+        <p class="small text-muted mt-0 mb-0"><i class="bi bi-info-circle me-1"></i> The wording of each SMS and the site link are in <a href="{{ route('admin.system.settings', ['section' => 'messages']) }}">Messages</a>.</p>
     @elseif($section === 'messages')
         @php $T = \App\Services\EmailTemplates::class; $ST = \App\Services\SmsTemplates::class; $siteUrl = \App\Services\SystemSettingsService::siteUrl(); @endphp
         <div class="sa-card mb-3">

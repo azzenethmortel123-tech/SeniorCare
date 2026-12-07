@@ -125,7 +125,9 @@ class SmsService
             );
             $body = $response->json() ?? [];
             $ok = $response->successful() && (int) ($body['status'] ?? 0) === 200;
-            self::remember($key, $phone, $ok, $ok ? 'Queued' : (string) ($body['message'] ?? ('HTTP ' . $response->status())));
+            // One message has an id: its delivery is followed on the SMS settings page.
+            $messageId = !$bulk && $ok && is_string($body['message_id'] ?? null) ? $body['message_id'] : null;
+            self::remember($key, $phone, $ok, $ok ? 'Queued' : (string) ($body['message'] ?? ('HTTP ' . $response->status())), $messageId);
 
             return $ok;
         } catch (\Throwable $exception) {
@@ -161,12 +163,82 @@ class SmsService
         return is_array($log) ? $log : [];
     }
 
-    private static function remember(string $key, string $phone, bool $ok, string $note): void
+    private static function remember(string $key, string $phone, bool $ok, string $note, ?string $messageId = null): void
     {
         // Only the last digits are kept, so the log does not become a phone list.
         $to = collect(explode(',', $phone))->map(fn ($number) => '…' . substr($number, -4))->implode(', ');
         $log = self::recent();
-        array_unshift($log, ['at' => now()->toDateTimeString(), 'key' => $key, 'to' => mb_strimwidth($to, 0, 120, '…'), 'ok' => $ok, 'note' => mb_strimwidth($note, 0, 160, '…')]);
+        array_unshift($log, [
+            'at' => now()->toDateTimeString(), 'key' => $key, 'to' => mb_strimwidth($to, 0, 120, '…'), 'ok' => $ok, 'note' => mb_strimwidth($note, 0, 160, '…'),
+            'id' => $messageId, 'status' => $messageId ? 'pending' : null, 'status_at' => null,
+        ]);
         SystemSettingsService::set('sms_recent_log', json_encode(array_slice($log, 0, self::LOG_SIZE)));
+    }
+
+    /** IPROG statuses that can still change. */
+    public const WAITING_STATUSES = ['pending', 'queued', 'processing', 'submitted', 'sending'];
+
+    /**
+     * Asks IPROG how far each recent message got (pending, completed, failed...), at most $max at once and
+     * only for the last two days. The answer is kept in the log with the time it changed.
+     */
+    public static function refreshStatuses(int $max = 10): array
+    {
+        $log = self::recent();
+        if (self::token() === '') {
+            return $log;
+        }
+        $waiting = [];
+        foreach ($log as $index => $row) {
+            if (!empty($row['id']) && in_array($row['status'] ?? 'pending', self::WAITING_STATUSES, true)
+                && now()->diffInHours($row['at'], true) < 48 && count($waiting) < $max) {
+                $waiting[$index] = $row['id'];
+            }
+        }
+        if (!$waiting) {
+            return $log;
+        }
+
+        try {
+            $responses = Http::pool(fn ($pool) => array_map(
+                fn ($index, $id) => $pool->as((string) $index)->timeout(5)->acceptJson()
+                    ->get(self::API . '/sms_messages/status', ['api_token' => self::token(), 'message_id' => $id]),
+                array_keys($waiting),
+                $waiting
+            ));
+        } catch (\Throwable $exception) {
+            Log::warning('SMS status could not be read: ' . $exception->getMessage());
+
+            return $log;
+        }
+
+        $changed = false;
+        foreach ($waiting as $index => $id) {
+            $response = $responses[(string) $index] ?? null;
+            $status = $response instanceof \Illuminate\Http\Client\Response && $response->successful()
+                ? strtolower(trim((string) $response->json('message_status')))
+                : '';
+            if ($status !== '' && $status !== ($log[$index]['status'] ?? null)) {
+                $log[$index]['status'] = $status;
+                $log[$index]['status_at'] = now()->toDateTimeString();
+                $changed = true;
+            }
+        }
+        if ($changed) {
+            // Saved over the newest log, in case another SMS went out while asking.
+            $latest = self::recent();
+            foreach ($latest as $i => $row) {
+                foreach ($log as $updated) {
+                    if (!empty($row['id']) && ($updated['id'] ?? null) === $row['id']) {
+                        $latest[$i]['status'] = $updated['status'];
+                        $latest[$i]['status_at'] = $updated['status_at'];
+                    }
+                }
+            }
+            SystemSettingsService::set('sms_recent_log', json_encode($latest));
+            $log = $latest;
+        }
+
+        return $log;
     }
 }

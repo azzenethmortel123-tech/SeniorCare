@@ -120,6 +120,30 @@ class SmsSettingsTest extends TestCase
         $this->assertTrue(SmsService::recent()[0]['ok']);
     }
 
+    public function test_the_settings_page_asks_iprog_how_far_each_sms_got(): void
+    {
+        Http::fake([
+            'www.iprogsms.com/api/v1/sms_messages/status*' => Http::sequence()
+                ->push(['status' => 200, 'message_status' => 'pending'])
+                ->push(['status' => 200, 'message_status' => 'completed']),
+            'www.iprogsms.com/api/v1/sms_messages' => Http::response(['status' => 200, 'message' => 'Queued', 'message_id' => 'iSms-7']),
+            'www.iprogsms.com/*' => Http::response(['status' => 'success', 'data' => ['load_balance' => 10]]),
+        ]);
+        $this->turnOn();
+        $this->assertTrue(SmsService::send('639171234567', 'Hello', 'test'));
+        $this->assertSame(['iSms-7', 'pending'], [SmsService::recent()[0]['id'], SmsService::recent()[0]['status']]);
+
+        $this->assertSame('pending', SmsService::refreshStatuses()[0]['status']);
+        $this->assertSame('completed', SmsService::refreshStatuses()[0]['status']);
+        $this->assertNotNull(SmsService::recent()[0]['status_at']);
+        // Finished messages are not asked again.
+        SmsService::refreshStatuses();
+        Http::assertSentCount(3);
+
+        $this->withSession(self::SYSTEM_ADMIN)->get(route('admin.system.settings', ['section' => 'sms']))
+            ->assertOk()->assertSee('Delivery (IPROG)')->assertSee('Completed');
+    }
+
     public function test_a_failed_sms_is_logged_and_does_not_throw(): void
     {
         Http::fake(['www.iprogsms.com/*' => Http::response(['status' => 500, 'message' => 'Invalid Token'])]);

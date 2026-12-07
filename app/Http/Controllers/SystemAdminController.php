@@ -771,7 +771,8 @@ class SystemAdminController extends Controller
             'token_set' => \App\Services\SmsService::token() !== '',
             'provider' => \App\Services\SmsService::provider(),
             'credits' => \App\Services\SmsService::credits(),
-            'recent' => \App\Services\SmsService::recent(),
+            // How far each recent SMS got at IPROG (pending, completed...).
+            'recent' => \App\Services\SmsService::refreshStatuses(),
         ] : null;
 
         return view('admin.system.settings.index', compact(
