@@ -588,6 +588,8 @@ Route::middleware('admin.role:system_admin')
 
     Route::get('/errors', [SystemAdminController::class, 'errorLog'])
         ->name('errors');
+    Route::post('/errors/clear', [SystemAdminController::class, 'clearErrorLog'])
+        ->name('errors.clear');
     Route::get('/health', [SystemAdminController::class, 'health'])
         ->name('health');
 

@@ -72,4 +72,34 @@ class SystemHealthPagesTest extends TestCase
         }
         $this->assertArrayHasKey('pending', $overview['updates']);
     }
+
+    public function test_system_admin_clears_the_error_log_and_a_copy_is_kept(): void
+    {
+        $previous = storage_path('logs/laravel.previous.log');
+        $keptPrevious = File::exists($previous) ? File::get($previous) : null;
+        \Illuminate\Support\Facades\Schema::create('system_activity_logs', function ($table) {
+            $table->id();
+            $table->unsignedBigInteger('actor_admin_id')->nullable();
+            $table->string('actor_name')->nullable();
+            $table->string('action');
+            $table->string('target_type')->nullable();
+            $table->unsignedBigInteger('target_id')->nullable();
+            $table->string('target_name')->nullable();
+            $table->text('description')->nullable();
+            $table->timestamp('created_at')->nullable();
+        });
+        $as = fn () => $this->withoutMiddleware()->withSession(['role' => 'system_admin', 'admin_id' => 1, 'full_name' => 'System Admin']);
+
+        try {
+            $as()->get('/admin/system/errors')->assertOk()->assertSee('Clear log')->assertSee('Clear the error log?');
+            $as()->post(route('admin.system.errors.clear'))->assertRedirect(route('admin.system.errors'))->assertSessionHas('success');
+
+            $this->assertSame('', File::get($this->log));
+            $this->assertStringContainsString('Registration check failed', File::get($previous));
+            $this->assertSame([], app(SystemHealthService::class)->logEntries()['entries']);
+            $this->assertTrue(\Illuminate\Support\Facades\DB::table('system_activity_logs')->where('action', 'cleared_error_log')->exists());
+        } finally {
+            $keptPrevious === null ? File::delete($previous) : File::put($previous, $keptPrevious);
+        }
+    }
 }

@@ -67,6 +67,23 @@ class SystemAdminController extends Controller
         return view('admin.system.errors', compact('log', 'entries', 'level', 'search'));
     }
 
+    /**
+     * Clears the log. The old log is kept once as laravel.previous.log (replacing the older copy),
+     * so the developer can still read it, and the page starts empty.
+     */
+    public function clearErrorLog()
+    {
+        $file = storage_path('logs/laravel.log');
+        $size = \Illuminate\Support\Facades\File::exists($file) ? \Illuminate\Support\Facades\File::size($file) : 0;
+        if ($size > 0) {
+            \Illuminate\Support\Facades\File::copy($file, storage_path('logs/laravel.previous.log'));
+            \Illuminate\Support\Facades\File::put($file, '');
+        }
+        $this->logActivity('cleared_error_log', null, null, null, 'Error log cleared (' . number_format($size / 1024, 1) . ' KB). The old log is kept as storage/logs/laravel.previous.log.');
+
+        return redirect()->route('admin.system.errors')->with('success', 'The error log was cleared. New errors will show here.');
+    }
+
     public function oscaMembers()
     {
         $officeMembers = DB::table('osca_members')

@@ -70,6 +70,13 @@
                     <a href="{{ route('admin.system.errors') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-x-circle"></i> Clear</a>
                 @endif
                 <a href="{{ route('admin.system.errors', request()->query()) }}" class="btn btn-sm btn-outline-success"><i class="bi bi-arrow-clockwise"></i> Refresh</a>
+                @if($log['size'])
+                    <button type="submit" form="clearLogForm" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash3"></i> Clear log</button>
+                @endif
+            </form>
+            <form id="clearLogForm" method="POST" action="{{ route('admin.system.errors.clear') }}" class="d-none"
+                  data-confirm-title="Clear the error log?" data-confirm="All {{ number_format(array_sum($counts)) }} entries ({{ $sizeKb }}) will be removed from this page. A copy of the old log is kept on the server for the developer." data-confirm-ok="Clear log" data-confirm-tone="danger">
+                @csrf
             </form>
         </div>
     </div>
