@@ -620,5 +620,14 @@
     "Choose a category above, then a service, and send your application.": "Pumili ng kategorya sa itaas, saka ng serbisyo, at ipadala ang iyong application.",
     "After you apply, bring the documents above to the office. You can follow the status under My Applications on this page.": "Pagkatapos mag-apply, dalhin ang mga dokumento sa itaas sa opisina. Masusubaybayan ang status sa My Applications sa page na ito.",
     "The time ran out. Save your details again to get a new code.": "Natapos na ang oras. I-save muli ang iyong detalye para makakuha ng bagong code.",
-    "Verified.": "Na-verify na."
+    "Verified.": "Na-verify na.",
+    "ID number": "Numero ng ID",
+    "ID number (read from the ID; correct it if wrong)": "Numero ng ID (binasa mula sa ID; itama kung mali)",
+    "As printed on the ID": "Kung ano ang nakasulat sa ID",
+    "One ID number can be used on one account only.": "Isang account lang ang puwedeng gumamit ng isang ID number.",
+    "Second ID number": "Numero ng ikalawang ID",
+    "Expired": "Expired na",
+    "Not used for applications. Save your renewed ID.": "Hindi na ito gagamitin sa pag-apply. I-save ang na-renew mong ID.",
+    "Expires on": "Mag-e-expire sa",
+    "Valid until": "May bisa hanggang"
 }

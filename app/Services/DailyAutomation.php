@@ -14,6 +14,7 @@ use Throwable;
  *  - nightly database backup (keeps the newest N files)
  *  - day-of reminders for Federation broadcasts
  *  - on the 1st: last month's report is announced as ready, and this month's incentive list goes out
+ *  - a senior whose saved valid ID expires within 30 days is told to renew it (once per ID)
  *
  * Runs from the scheduler (`php artisan osca:daily-automation`) and, because the office PC may not run
  * cron, also after the first admin page of the day. Every task is safe to run twice: monthly tasks remember
@@ -52,6 +53,7 @@ class DailyAutomation
             'broadcast_reminders' => fn () => $this->broadcastReminders->sendDue() . ' broadcast reminder(s)',
             'monthly_report' => fn () => $this->monthlyReportReady(),
             'incentive_list' => fn () => $this->monthlyIncentiveList(),
+            'id_expiry' => fn () => $this->idExpiryReminders(),
         ] as $task => $callback) {
             try {
                 $results[$task] = (string) $callback();
@@ -163,6 +165,54 @@ class DailyAutomation
         SystemSettingsService::set('automation_birthday_list_month', $month);
 
         return "{$reaching->count()} incentive(s) to apply for";
+    }
+
+    /**
+     * Tells each senior, once per ID, that a saved valid ID expires within 30 days: in the portal, by email,
+     * and by SMS ("Valid ID expires soon"; skipped when "Other notices" already texts the same notice).
+     * An ID already replaced by a newer one of the same kind is only marked.
+     */
+    public function idExpiryReminders(): string
+    {
+        if (!Schema::hasTable('senior_documents') || !Schema::hasColumn('senior_documents', 'expiry_reminded_at')) {
+            return 'skipped (run the migrations)';
+        }
+
+        $rows = DB::table('senior_documents')
+            ->join('seniors', 'seniors.id', '=', 'senior_documents.senior_id')
+            ->whereNull('senior_documents.expiry_reminded_at')
+            ->whereNotNull('senior_documents.id_expiry')
+            ->whereBetween('senior_documents.id_expiry', [today()->toDateString(), today()->addDays(30)->toDateString()])
+            ->where('senior_documents.doc_type', 'like', 'Valid ID%')
+            ->where(fn ($q) => $q->whereNull('seniors.is_deceased')->orWhere('seniors.is_deceased', 0))
+            ->get(['senior_documents.id', 'senior_documents.senior_id', 'senior_documents.doc_type', 'senior_documents.id_expiry',
+                'seniors.first_name', 'seniors.phone']);
+
+        $sent = 0;
+        foreach ($rows as $row) {
+            $newer = DB::table('senior_documents')->where('senior_id', $row->senior_id)
+                ->where('doc_type', $row->doc_type)->where('id', '>', $row->id)->exists();
+            if (!$newer) {
+                $kind = str_contains($row->doc_type, RequirementDocuments::SUBTYPE_SEPARATOR)
+                    ? explode(RequirementDocuments::SUBTYPE_SEPARATOR, $row->doc_type, 2)[1] : 'valid ID';
+                $date = Carbon::parse($row->id_expiry)->format('M d, Y');
+                Notification::notifySenior(
+                    (int) $row->senior_id,
+                    'status_update',
+                    'Malapit nang mag-expire ang iyong ID',
+                    "Mag-e-expire ang iyong {$kind} sa {$date}. Mag-renew at i-upload ang bagong ID sa My Profile para hindi maantala ang iyong mga application.",
+                    route('senior.profile'),
+                    email: true
+                );
+                if (!SmsTemplates::isOn('notice')) {
+                    SmsService::toSenior($row, 'id_expiring', ['id' => $kind, 'date' => $date]);
+                }
+                $sent++;
+            }
+            DB::table('senior_documents')->where('id', $row->id)->update(['expiry_reminded_at' => now()]);
+        }
+
+        return "{$sent} ID expiry reminder(s)";
     }
 
     private function log(string $action, string $targetType, ?string $targetName, string $description): void

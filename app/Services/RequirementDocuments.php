@@ -214,6 +214,10 @@ class RequirementDocuments
             'valid_id_type' => ['required', \Illuminate\Validation\Rule::in(self::idTypes())],
             'valid_id_document' => array_merge(['required'], $file),
             'valid_id_back' => array_merge([$needsBack('valid_id_type', 'valid_id_document') ? 'required' : 'nullable'], $file),
+            'valid_id_number' => ['nullable', 'string', 'max:40'],
+            'valid_id_expiry' => ['nullable', 'string', 'max:10'],
+            'valid_id_number_2' => ['nullable', 'string', 'max:40'],
+            'valid_id_expiry_2' => ['nullable', 'string', 'max:10'],
         ];
         if ($request->filled('valid_id_type') && self::idCategory($request->input('valid_id_type')) === 'secondary') {
             $rules['valid_id_type_2'] = ['required', 'different:valid_id_type', \Illuminate\Validation\Rule::in(array_merge(self::SECONDARY_IDS, self::OTHER_IDS))];
@@ -234,6 +238,42 @@ class RequirementDocuments
             'valid_id_type_2.different' => 'Pumili ng ibang klase ng ID para sa pangalawang secondary ID.',
             'valid_id_document_2.required' => 'Kunan o i-upload ang harap ng pangalawang ID.',
             'valid_id_back_2.required' => 'Kailangan din ang likod ng pangalawang ID (back).',
+        ];
+    }
+
+    /**
+     * Refuses a registration valid ID whose number is already on another senior's record, or that has expired.
+     * $forStaff: OSCA staff encoding the record are told which record has the number.
+     */
+    public static function assertValidIdNumbers(Request $request, ?int $seniorId = null, bool $forStaff = false): void
+    {
+        $errors = [];
+        foreach (['' => 'valid_id_type', '_2' => 'valid_id_type_2'] as $suffix => $typeField) {
+            if (!$request->hasFile('valid_id_document' . $suffix)) {
+                continue;
+            }
+            $problem = IdNumbers::problem($request->input('valid_id_number' . $suffix), $request->input('valid_id_expiry' . $suffix),
+                $request->input($typeField) ?: null, $seniorId, $forStaff);
+            if ($problem) {
+                $errors['valid_id_number' . $suffix] = $problem;
+            }
+        }
+        if ($errors) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    /** The ID number and expiry saved with a registration valid ID file (the front only). */
+    public static function validIdNumberOf(Request $request, string $field): array
+    {
+        if (!preg_match('/^valid_id_document(_2)?$/', $field, $match)) {
+            return [];
+        }
+        $suffix = $match[1] ?? '';
+
+        return [
+            'id_number' => IdNumbers::normalize($request->input('valid_id_number' . $suffix)),
+            'id_expiry' => IdNumbers::expiry($request->input('valid_id_expiry' . $suffix)),
         ];
     }
 
@@ -417,6 +457,10 @@ class RequirementDocuments
                 || isset($seen[$row->file_path]) || !SeniorFiles::diskFor($row->file_path)) {
                 continue;
             }
+            // An expired ID is not offered for an application; the senior saves the renewed one.
+            if (IdNumbers::isExpired(isset($row->id_expiry) ? substr((string) $row->id_expiry, 0, 10) : null)) {
+                continue;
+            }
             $seen[$row->file_path] = true;
             $back = optional($backs->get($type . self::BACK_SUFFIX))->first();
             $row->kind = $kind;
@@ -551,7 +595,7 @@ class RequirementDocuments
      * Adds the file to the library unless the same content is already there for that kind.
      * $kind may carry a subtype ("Valid ID - Passport"). Returns false when it was already there.
      */
-    public static function addToLibrary(int $seniorId, string $kind, string $path, ?UploadedFile $file = null, ?string $check = null): bool
+    public static function addToLibrary(int $seniorId, string $kind, string $path, ?UploadedFile $file = null, ?string $check = null, ?string $idNumber = null, ?string $idExpiry = null): bool
     {
         if (!Schema::hasTable('senior_documents')) {
             return false;
@@ -586,6 +630,11 @@ class RequirementDocuments
             $data['created_at'] = now();
             $data['updated_at'] = now();
         }
+        // A valid ID's number and expiry, so the same ID cannot be used on another account.
+        if (Schema::hasColumn('senior_documents', 'id_number')) {
+            $data['id_number'] = IdNumbers::normalize($idNumber);
+            $data['id_expiry'] = IdNumbers::expiry($idExpiry);
+        }
         DB::table('senior_documents')->insert($data);
 
         return true;
@@ -616,6 +665,10 @@ class RequirementDocuments
         $idTypes = (array) $request->input('requirement_id_type', []);
         $secondFiles = $request->file('requirement_second', []);
         $secondTypes = (array) $request->input('requirement_second_type', []);
+        $idNumbers = (array) $request->input('requirement_id_number', []);
+        $idExpiries = (array) $request->input('requirement_id_expiry', []);
+        $secondNumbers = (array) $request->input('requirement_second_number', []);
+        $secondExpiries = (array) $request->input('requirement_second_expiry', []);
         $errors = [];
 
         $chosen = [];
@@ -647,9 +700,21 @@ class RequirementDocuments
                             } elseif (!in_array($secondType, self::idTypes(), true) || self::idCategory($secondType) !== 'secondary' || $secondType === $type) {
                                 $errors['requirement_second_type.' . $slot['index']] = 'Piliin ang ikalawang secondary ID (iba sa una).';
                             } else {
-                                $pick['second'] = ['file' => $second, 'kind' => 'Valid ID' . self::SUBTYPE_SEPARATOR . $secondType];
+                                $pick['second'] = ['file' => $second, 'kind' => 'Valid ID' . self::SUBTYPE_SEPARATOR . $secondType,
+                                    'id_number' => $secondNumbers[$slot['index']] ?? null, 'id_expiry' => $secondExpiries[$slot['index']] ?? null];
+                                $problem = IdNumbers::problem($pick['second']['id_number'], $pick['second']['id_expiry'], $secondType, $seniorId);
+                                if ($problem) {
+                                    $errors['requirement_second_number.' . $slot['index']] = $slot['short'] . ' (2nd ID): ' . $problem;
+                                }
                             }
                         }
+                    }
+                    // The same ID number on another account, or an expired ID, is refused.
+                    $pick['id_number'] = $idNumbers[$slot['index']] ?? null;
+                    $pick['id_expiry'] = $idExpiries[$slot['index']] ?? null;
+                    $problem = IdNumbers::problem($pick['id_number'], $pick['id_expiry'], in_array($type, self::idTypes(), true) ? $type : null, $seniorId);
+                    if ($problem) {
+                        $errors['requirement_id_number.' . $slot['index']] = $slot['short'] . ': ' . $problem;
                     }
                 }
                 $chosen[$slot['index']] = $pick;
@@ -695,7 +760,7 @@ class RequirementDocuments
             if (isset($pick['file'])) {
                 $path = SeniorFiles::store($pick['file'], 'service-applications');
                 if ($pick['kind']) {
-                    self::addToLibrary($seniorId, $pick['kind'], $path, $pick['file'], $checks[$slot['index']] ?? null);
+                    self::addToLibrary($seniorId, $pick['kind'], $path, $pick['file'], $checks[$slot['index']] ?? null, $pick['id_number'] ?? null, $pick['id_expiry'] ?? null);
                 }
                 $paths[] = $path;
                 $names[] = $slot['short'] . ': ' . $pick['file']->getClientOriginalName();
@@ -709,7 +774,7 @@ class RequirementDocuments
                 }
                 if (!empty($pick['second'])) {
                     $secondPath = SeniorFiles::store($pick['second']['file'], 'service-applications');
-                    self::addToLibrary($seniorId, $pick['second']['kind'], $secondPath, $pick['second']['file']);
+                    self::addToLibrary($seniorId, $pick['second']['kind'], $secondPath, $pick['second']['file'], null, $pick['second']['id_number'], $pick['second']['id_expiry']);
                     $paths[] = $secondPath;
                     $names[] = $slot['short'] . ' (2nd ID): ' . $pick['second']['file']->getClientOriginalName();
                 }

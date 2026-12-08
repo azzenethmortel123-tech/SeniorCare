@@ -136,6 +136,8 @@ class SeniorRecordClaimController extends Controller
 
         // The valid ID is photographed with the camera and has to pass the check.
         \App\Services\SeniorIdentityVerification::assertIdChecked($request);
+        // One ID number, one senior; an expired ID is refused.
+        RequirementDocuments::assertValidIdNumbers($request, $senior->id);
         // The mobile number (or email) given here is confirmed with a code.
         $contactCode = RegistrationContactController::check($request, $data['phone'] ?? null, $data['email']);
 
@@ -194,7 +196,8 @@ class SeniorRecordClaimController extends Controller
             $file = $request->file($field);
             if ($file) {
                 $path = SeniorFiles::store($file, $field === 'id_photo' ? 'documents/photos' : 'documents/valid_ids');
-                if (!RequirementDocuments::addToLibrary($senior->id, $docType, $path, $file)) {
+                $number = RequirementDocuments::validIdNumberOf($request, $field);
+                if (!RequirementDocuments::addToLibrary($senior->id, $docType, $path, $file, null, $number['id_number'] ?? null, $number['id_expiry'] ?? null)) {
                     \Illuminate\Support\Facades\Storage::disk(SeniorFiles::DISK)->delete($path);
                 }
             }

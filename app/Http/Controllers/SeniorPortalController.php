@@ -619,6 +619,8 @@ public function seniorChatReply(Request $request, $id)
             'document' => 'required|file|mimes:pdf,jpg,jpeg,png|max:10240',
             'document_back' => [$needsBack ? 'required' : 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
             'document_quality' => 'nullable|string|max:40',
+            'id_number' => 'nullable|string|max:40',
+            'id_expiry' => 'nullable|string|max:10',
         ], [
             'document_back.required' => 'Kailangan din ang likod ng ID (back).',
             'doc_kind.required' => 'Piliin kung anong document ito.',
@@ -631,6 +633,11 @@ public function seniorChatReply(Request $request, $id)
         $docType = $data['doc_kind'] === 'Valid ID'
             ? 'Valid ID' . \App\Services\RequirementDocuments::SUBTYPE_SEPARATOR . $data['id_type']
             : $data['doc_kind'];
+        // The same ID number on another account, or an expired ID, is refused.
+        $isId = $data['doc_kind'] === 'Valid ID';
+        if ($isId && ($problem = \App\Services\IdNumbers::problem($data['id_number'] ?? null, $data['id_expiry'] ?? null, $data['id_type'], $seniorId))) {
+            return redirect()->route('senior.profile')->withErrors(['id_number' => $problem])->withInput($request->except(['document', 'document_back']));
+        }
         $saved = 0;
         foreach (['document' => $docType, 'document_back' => $docType . $docs::BACK_SUFFIX] as $field => $type) {
             $file = $request->file($field);
@@ -638,7 +645,9 @@ public function seniorChatReply(Request $request, $id)
                 continue;
             }
             $path = \App\Services\SeniorFiles::store($file, 'documents');
-            if ($docs::addToLibrary($seniorId, $type, $path, $file, $field === 'document' ? ($data['document_quality'] ?? null) : null)) {
+            $front = $field === 'document';
+            if ($docs::addToLibrary($seniorId, $type, $path, $file, $front ? ($data['document_quality'] ?? null) : null,
+                $front && $isId ? ($data['id_number'] ?? null) : null, $front && $isId ? ($data['id_expiry'] ?? null) : null)) {
                 $saved++;
             } else {
                 // Same file already saved: nothing new is kept.

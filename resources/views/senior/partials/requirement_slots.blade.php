@@ -70,6 +70,7 @@
             <div class="sc-doc-slot" data-doc-slot data-doc-label="{{ $slot['short'] }}" data-doc-photo="{{ $slot['photo'] ? '1' : '0' }}"
                  data-doc-required="{{ $slot['required'] && !$coveredBy ? '1' : '0' }}" data-doc-index="{{ $slot['index'] }}" data-doc-match="{{ $slot['match'] ? '1' : '0' }}"
                  @if($slot['alternative_to'] !== null) data-doc-alt="{{ $slot['alternative_to'] }}" @endif
+                 @if($slot['id_type']) data-doc-id-kind="{{ $slot['id_type'] }}" @endif
                  @if($saved) data-doc-state="ok" @endif
                  @if($coveredBy) data-doc-covered-by="{{ $coveredBy['index'] }}" data-doc-orig-required="{{ $slot['required'] ? '1' : '0' }}" @endif>
                 <div class="sc-doc-head">
@@ -135,6 +136,12 @@
                             @endforeach
                         </select>
                     @endif
+                    @if($slot['kind'] === 'Valid ID')
+                        {{-- Read from the ID by the check; the senior corrects it if wrong. One ID number, one account. --}}
+                        <input type="text" name="requirement_id_number[{{ $slot['index'] }}]" class="form-control form-control-sm mt-2" maxlength="40" autocomplete="off"
+                               placeholder="{{ __('ID number (read from the ID; correct it if wrong)') }}" aria-label="{{ __('ID number') }}" data-doc-id-number>
+                        <input type="hidden" name="requirement_id_expiry[{{ $slot['index'] }}]" value="" data-doc-id-expiry>
+                    @endif
                 </div>
                 <div class="sc-doc-status is-idle" data-doc-status role="status" aria-live="polite" @if($hidePick) hidden @endif></div>
                 <img alt="" class="sc-doc-preview" data-doc-preview hidden>
@@ -157,6 +164,9 @@
                         <input type="file" accept="image/*" capture="environment" class="visually-hidden" tabindex="-1" aria-hidden="true" data-doc-camera>
                         <label class="sc-btn outline small" for="{{ $fieldId }}-second"><i class="bi bi-upload"></i> {{ __('Upload file') }}</label>
                         <input type="file" id="{{ $fieldId }}-second" name="requirement_second[{{ $slot['index'] }}]" accept=".pdf,.jpg,.jpeg,.png,image/*" class="visually-hidden" data-doc-input>
+                        <input type="text" name="requirement_second_number[{{ $slot['index'] }}]" class="form-control form-control-sm mt-2" maxlength="40" autocomplete="off"
+                               placeholder="{{ __('ID number (read from the ID; correct it if wrong)') }}" aria-label="{{ __('ID number') }}" data-doc-id-number>
+                        <input type="hidden" name="requirement_second_expiry[{{ $slot['index'] }}]" value="" data-doc-id-expiry>
                     </div>
                     <div class="sc-doc-status is-idle" data-doc-status role="status" aria-live="polite"></div>
                     <img alt="" class="sc-doc-preview" data-doc-preview hidden>

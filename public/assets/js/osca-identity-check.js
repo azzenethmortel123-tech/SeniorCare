@@ -293,6 +293,61 @@
         };
     }
 
+    /**
+     * Where each kind of ID prints its number (read from the raw text, so dashes stay). The senior sees the
+     * number and corrects it if the reading is wrong; one ID number can be used on one account only.
+     */
+    const ID_NUMBER_PATTERNS = {
+        'PhilSys / National ID': /\b(\d{4}[\s-]\d{4}[\s-]\d{4}[\s-]\d{4}|\d{16})\b/,
+        'UMID': /\b(\d{4}[\s-]?\d{7}[\s-]?\d)\b/,
+        'SSS ID': /\b(\d{2}[\s-]?\d{7}[\s-]?\d)\b/,
+        'GSIS ID': /\b(\d{4}[\s-]?\d{7}[\s-]?\d|\d{11})\b/,
+        'PhilHealth ID': /\b(\d{2}[\s-]?\d{9}[\s-]?\d)\b/,
+        "Driver's License": /\b([A-Z]\d{2}[\s-]?\d{2}[\s-]?\d{6})\b/,
+        'Passport': /\b([A-Z]{1,2}\d{6,7}[A-Z]?)\b/,
+    };
+    const NUMBER_LABEL = /\b(?:PCN|CRN|PIN|PRN|VIN|SS\s*NO|ID\s*(?:NO|NUMBER)|LICEN[SC]E\s*(?:NO|NUMBER)|PASSPORT\s*NO|REG(?:ISTRATION)?\s*NO|CARD\s*NO)\b\.?\s*[:#.]?\s*([A-Z0-9][A-Z0-9 -]{4,40})/;
+
+    /** The ID number printed on an ID card, or '' when it cannot be read. Paper documents have none. */
+    function idNumberOnId(text, idType) {
+        if (!text || !idType || isDocument(idType)) return '';
+        const upper = String(text).toUpperCase().replace(/[–—]/g, '-');
+        const pattern = ID_NUMBER_PATTERNS[idType];
+        const match = pattern && upper.match(pattern);
+        if (match) return match[1].trim().replace(/\s+/g, '-');
+        const labelled = upper.match(NUMBER_LABEL);
+        if (!labelled) return '';
+        // The number is the run of tokens with digits right after the label.
+        const parts = [];
+        for (const token of labelled[1].trim().split(/\s+/)) {
+            if (!/\d/.test(token) && token !== '-') break;
+            if (token !== '-') parts.push(token);
+        }
+        const number = parts.join('-');
+        return number.replace(/\D/g, '').length >= 5 ? number : '';
+    }
+
+    const EXPIRY_LABEL = /\b(?:EXPIRATION|EXPIRY|EXPIRES|EXP|VALID UNTIL|VALID THRU|VALID THROUGH|VALID TILL|VALIDITY)\b/g;
+    const todayIso = () => iso([new Date().getFullYear(), new Date().getMonth() + 1, new Date().getDate()]);
+
+    /**
+     * The expiry date printed on an ID ({ iso, label }), or null. Only a date right after an expiry label is
+     * taken, never the birthday; IDs without an expiry date (PhilSys, UMID) give null.
+     */
+    function expiryOnId(text, birthdate) {
+        if (!text) return null;
+        const upper = normalize(text);
+        let match;
+        let best = null;
+        EXPIRY_LABEL.lastIndex = 0;
+        while ((match = EXPIRY_LABEL.exec(upper))) {
+            const after = upper.slice(match.index + match[0].length, match.index + match[0].length + 90);
+            const date = datesInText(after).find((d) => !d.secondGuess && d[0] >= 1990 && iso(d) !== birthdate);
+            if (date && (!best || iso(date) > iso(best))) best = date;
+        }
+        return best ? { iso: iso(best), label: longDate(best), expired: iso(best) < todayIso() } : null;
+    }
+
     // ── Registration panel ─────────────────────────────────────────────
     const STATUS_TEXT = {
         ocr: {
@@ -301,6 +356,7 @@
             mismatch: ['danger', 'Hindi tugma ang pangalan at birthday sa valid ID.'],
             unreadable: ['warning', 'Hindi malinaw na mabasa ang valid ID.'],
             underage: ['danger', 'Ayon sa birthday sa valid ID, wala pang 60 taong gulang. 60 pataas lang ang puwedeng mag-register. Kung mali ang pagbasa, kunan ulit nang mas malinaw ang ID.'],
+            expired: ['danger', 'Expired na ang valid ID na ito. Gumamit ng ID na hindi pa expired.'],
             wrong_type: ['danger', 'Hindi ito ang napiling ID. Kung National ID ang pinili, National ID ang dapat kunan; kung UMID, UMID, at iba pa. Kunan ang mismong ID card, buo at maliwanag.'],
             not_checked: ['secondary', 'Wala pang larawan ng valid ID. Kunan ang ID para masuri agad.'],
         },
@@ -345,6 +401,8 @@
 
         const state = { ocr: 'not_checked', face: 'not_checked', running: null, idText: null, id: null, live: null, attempts: 0 };
         const typeSelect = form.querySelector('[name="valid_id_type"]');
+        const numberField = form.querySelector('[data-valid-id-number]');
+        const expiryField = form.querySelector('[data-valid-id-expiry]');
         const personWithType = () => ({ ...person(), idType: typeSelect ? typeSelect.value : '' });
         const escape = (value) => String(value).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -356,6 +414,9 @@
                 return;
             }
             let html = line(...STATUS_TEXT.ocr[state.ocr]);
+            if (state.id && state.id.expiry) {
+                html += line(state.id.expiry.expired ? 'danger' : 'success', `Expiry ng ID: ${escape(state.id.expiry.label)}`);
+            }
             if (state.id && state.id.idBirthdate) {
                 const differs = !state.id.birthdateMatch && state.id.idAge >= MINIMUM_AGE;
                 html += line(state.id.idAge >= MINIMUM_AGE ? 'success' : 'danger',
@@ -374,8 +435,19 @@
         function compare() {
             if (!state.idText) return;
             state.id = compareIdText(state.idText, personWithType());
+            const type = personWithType().idType;
+            state.id.expiry = expiryOnId(state.idText, person().birthdate);
+            if (expiryField) expiryField.value = state.id.expiry ? state.id.expiry.iso : '';
+            // The number read from the ID fills the field, unless the senior typed their own.
+            const number = idNumberOnId(state.idText, type);
+            if (numberField && (!numberField.value || numberField.value === numberField.dataset.read)) {
+                numberField.value = number;
+                numberField.dataset.read = number;
+            }
             if (state.id.idAge !== null && state.id.idAge < MINIMUM_AGE) {
                 state.ocr = 'underage';
+            } else if (state.id.expiry && state.id.expiry.expired) {
+                state.ocr = 'expired';
             } else if (!isDocument(personWithType().idType) && state.id.typeMatch !== true) {
                 // An ID card must really be the chosen ID (a National ID for "National ID", and so on).
                 state.ocr = 'wrong_type';
@@ -398,6 +470,7 @@
                 state.idText = null;
                 state.id = null;
                 hidden.id_ocr_birthdate.value = '';
+                if (expiryField) expiryField.value = '';
                 if (isImage(idFile)) {
                     state.attempts++;
                     hidden.id_check_attempts.value = String(state.attempts);
@@ -494,11 +567,11 @@
                 return;
             }
             delete form.dataset.identityWaited;
-            if (state.ocr === 'underage') {
+            if (state.ocr === 'underage' || state.ocr === 'expired') {
                 event.preventDefault();
                 event.stopImmediatePropagation();
                 render();
-                showMessage(STATUS_TEXT.ocr.underage[1]);
+                showMessage(STATUS_TEXT.ocr[state.ocr][1]);
                 return;
             }
             if (requirePass && !idOk()) {
@@ -528,6 +601,8 @@
         loadFaceApi,
         runLiveness,
         compareIdText,
+        idNumberOnId,
+        expiryOnId,
         attachRegistrationCheck,
     };
 })();

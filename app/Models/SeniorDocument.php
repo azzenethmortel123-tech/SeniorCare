@@ -15,6 +15,8 @@ class SeniorDocument extends Model
         'service_slug',
         'service_name',
         'file_path',
+        'id_number',
+        'id_expiry',
         'uploaded_at',
     ];
 

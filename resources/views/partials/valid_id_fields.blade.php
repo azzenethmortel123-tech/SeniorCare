@@ -43,6 +43,14 @@
     @endif
     @error('valid_id_document')<div class="field-error rc-error text-danger small">{{ $message }}</div>@enderror
 </div>
+<div class="{{ $field }}">
+    <label for="valid_id_number">{{ __('ID number') }}</label>
+    <input type="text" name="valid_id_number" id="valid_id_number" class="{{ $control }}" value="{{ old('valid_id_number') }}" maxlength="40" autocomplete="off"
+           placeholder="{{ $camera ? __('ID number (read from the ID; correct it if wrong)') : __('As printed on the ID') }}" data-valid-id-number>
+    <small class="{{ $hint }} d-block mt-1">{{ __('One ID number can be used on one account only.') }}</small>
+    <input type="hidden" name="valid_id_expiry" value="" data-valid-id-expiry>
+    @error('valid_id_number')<div class="field-error rc-error text-danger small">{{ $message }}</div>@enderror
+</div>
 <div class="{{ $field }}" data-valid-id-back-wrap hidden>
     <label for="valid_id_back">{{ __('Valid ID (back)') }} <span class="required-mark">*</span></label>
     <input type="file" name="valid_id_back" id="valid_id_back" class="{{ $control }}" accept="{{ $accept }}" @if($camera) data-id-camera="back" @endif data-valid-id-back>
@@ -65,6 +73,14 @@
         <label for="valid_id_document_2">{{ __('Second ID (front)') }} <span class="required-mark">*</span></label>
         <input type="file" name="valid_id_document_2" id="valid_id_document_2" class="{{ $control }}" accept="{{ $accept }}" @if($camera) data-id-camera="front" @endif data-valid-id-front-2>
         @error('valid_id_document_2')<div class="field-error rc-error text-danger small">{{ $message }}</div>@enderror
+    </div>
+    <div class="{{ $field }}">
+        <label for="valid_id_number_2">{{ __('Second ID number') }}</label>
+        <input type="text" name="valid_id_number_2" id="valid_id_number_2" class="{{ $control }}" value="{{ old('valid_id_number_2') }}" maxlength="40" autocomplete="off"
+               placeholder="{{ $camera ? __('ID number (read from the ID; correct it if wrong)') : __('As printed on the ID') }}" data-valid-id-number-2>
+        <small class="{{ $hint }} d-block mt-1">{{ __('One ID number can be used on one account only.') }}</small>
+        <input type="hidden" name="valid_id_expiry_2" value="" data-valid-id-expiry-2>
+        @error('valid_id_number_2')<div class="field-error rc-error text-danger small">{{ $message }}</div>@enderror
     </div>
     <div class="{{ $field }}" data-valid-id-back-wrap-2 hidden>
         <label for="valid_id_back_2">{{ __('Second ID (back)') }} <span class="required-mark">*</span></label>

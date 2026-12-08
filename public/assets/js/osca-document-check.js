@@ -5,6 +5,8 @@
  *   - for documents and the front of IDs, the text must be readable (Tesseract finds enough clear words)
  *   - for IDs and certificates, the name and birthday on it are compared with the senior's record
  *     (osca-identity-check.js). Neither found = refused; one found = accepted, OSCA checks it.
+ *   - an expired ID is refused; an ID card's number is read into [data-doc-id-number] for the senior to
+ *     check (the server refuses a number already on another account)
  * A bad photo is removed and the senior is asked to retake it; a clear one is kept.
  * This does not prove an ID is genuine: the office still checks the original.
  * PDFs are not checked here.
@@ -96,11 +98,17 @@
 
     /**
      * Returns { ok, status, match, reason }.
-     * status: clear | blurred | dark | bright | small | unreadable | not_checked
+     * status: clear | blurred | dark | bright | small | unreadable | expired | not_checked
      * match: matched | partial | mismatch | '' (not compared)
-     * options: { photo, back, person } — person = { firstName, lastName, birthdate } to compare with.
+     * Also: text (what was read), idNumber, expiry ({ iso, label } or null).
+     * options: { photo, back, person, idType } — person = { firstName, lastName, birthdate } to compare with.
      */
     async function checkFile(file, options = {}) {
+        const result = await checkPicture(file, options);
+        return Object.assign({ text: '', idNumber: '', expiry: null }, result);
+    }
+
+    async function checkPicture(file, options) {
         if (!file.type.startsWith('image/')) {
             return { ok: true, status: 'not_checked', match: '', reason: 'PDF: hindi awtomatikong nasusuri, pero tatanggapin.' };
         }
@@ -142,18 +150,49 @@
         }
 
         const person = options.person;
-        const compare = window.OscaIdentity && window.OscaIdentity.compareIdText;
+        const identity = window.OscaIdentity || {};
+        const extra = {
+            text: read.text,
+            idNumber: identity.idNumberOnId ? identity.idNumberOnId(read.text, options.idType || '') : '',
+            expiry: identity.expiryOnId ? identity.expiryOnId(read.text, person ? person.birthdate : '') : null,
+        };
+        if (extra.expiry && extra.expiry.expired) {
+            return { ...extra, ok: false, status: 'expired', match: '', reason: 'Expired na ang ID na ito (' + extra.expiry.label + '). Gumamit ng ID na hindi pa expired.' };
+        }
+        const compare = identity.compareIdText;
         if (!person || !compare || !person.lastName) {
-            return { ok: true, status: 'clear', match: '', reason: 'Malinaw at nababasa ang dokumento.' };
+            return { ...extra, ok: true, status: 'clear', match: '', reason: 'Malinaw at nababasa ang dokumento.' };
         }
         const result = compare(read.text, person);
         if (result.nameMatch && result.birthdateMatch) {
-            return { ok: true, status: 'clear', match: 'matched', reason: 'Malinaw, at tugma ang pangalan at birthday sa iyong record.' };
+            return { ...extra, ok: true, status: 'clear', match: 'matched', reason: 'Malinaw, at tugma ang pangalan at birthday sa iyong record.' };
         }
         if (result.nameMatch || result.birthdateMatch) {
-            return { ok: true, status: 'clear', match: 'partial', reason: (result.nameMatch ? 'Tugma ang pangalan' : 'Tugma ang birthday') + ', pero hindi nabasa ang isa pa. Susuriin ito ng OSCA.' };
+            return { ...extra, ok: true, status: 'clear', match: 'partial', reason: (result.nameMatch ? 'Tugma ang pangalan' : 'Tugma ang birthday') + ', pero hindi nabasa ang isa pa. Susuriin ito ng OSCA.' };
         }
-        return { ok: false, status: 'clear', match: 'mismatch', reason: 'Hindi makita ang iyong pangalan at birthday sa ID na ito. Siguraduhing sa iyo ang ID at kunan ulit nang malinaw at buo.' };
+        return { ...extra, ok: false, status: 'clear', match: 'mismatch', reason: 'Hindi makita ang iyong pangalan at birthday sa ID na ito. Siguraduhing sa iyo ang ID at kunan ulit nang malinaw at buo.' };
+    }
+
+    /** The kind of ID a slot holds: its own select, the fixed kind of the requirement, or the form's select. */
+    function idTypeOf(slot, form) {
+        if (slot.dataset.docSide === 'back') return '';
+        const own = slot.querySelector('[data-doc-id-type], [data-doc-second-type]');
+        if (own) return own.value;
+        if (slot.dataset.docIdKind) return slot.dataset.docIdKind;
+        const formSelect = form.querySelector('[data-doc-form-id-type]');
+        return formSelect ? formSelect.value : '';
+    }
+
+    /** Puts the number read from the ID in the slot's field, unless the senior typed their own. */
+    function fillIdNumber(slot, form) {
+        const field = slot.querySelector('[data-doc-id-number]');
+        if (!field) return;
+        const number = slot.ocrText && window.OscaIdentity && window.OscaIdentity.idNumberOnId
+            ? window.OscaIdentity.idNumberOnId(slot.ocrText, idTypeOf(slot, form)) : '';
+        if (!field.value || field.value === field.dataset.read) {
+            field.value = number;
+            field.dataset.read = number;
+        }
     }
 
     // ── Camera (in the page, so it works on computers and phones) ──────
@@ -277,12 +316,18 @@
             if (quality) quality.value = '';
             if (preview) preview.hidden = true;
             setState(slot, 'busy', 'Sinusuri kung malinaw' + (slot.dataset.docMatch === '1' ? ' at tugma sa iyong record...' : '...'));
+            const expiryField = slot.querySelector('[data-doc-id-expiry]');
+            if (expiryField) expiryField.value = '';
             const result = await checkFile(file, {
                 photo: slot.dataset.docPhoto === '1',
                 back: slot.dataset.docSide === 'back',
                 person: slot.dataset.docMatch === '1' ? personOf(form) : null,
+                idType: idTypeOf(slot, form),
             });
             if (mine !== run) return;
+            slot.ocrText = result.text || '';
+            if (expiryField && result.expiry) expiryField.value = result.expiry.iso;
+            if (result.ok) fillIdNumber(slot, form);
 
             if (!result.ok) {
                 input.value = '';
@@ -382,6 +427,12 @@
         slots.forEach(slot => attachSlot(slot, form));
 
         // "Any valid ID": a secondary ID needs a second secondary ID, shown only then.
+        // A changed kind of ID reads the number again from the text already read.
+        form.addEventListener('change', event => {
+            if (!event.target.matches('[data-doc-id-type], [data-doc-second-type], [data-doc-form-id-type]')) return;
+            slots.forEach(slot => { if (slot.ocrText) fillIdNumber(slot, form); });
+        });
+
         form.querySelectorAll('[data-doc-id-type]').forEach(select => {
             const slot = select.closest('[data-doc-slot]');
             const second = form.querySelector('[data-doc-second-of="' + slot.dataset.docIndex + '"]');

@@ -23,7 +23,10 @@ class SeniorDocumentController extends Controller
         foreach ($this->rows($senior->id) as $row) {
             $documents[] = [
                 'url' => route('admin.seniors.documents.file', ['id' => $senior->id, 'document' => $row->id]),
-                'label' => (string) $row->doc_type,
+                // A valid ID shows the number and expiry read from it, for the office to compare with the original.
+                'label' => (string) $row->doc_type
+                    . (!empty($row->id_number) ? ' · ID No. ' . $row->id_number : '')
+                    . (!empty($row->id_expiry) ? ' · Expires ' . \Carbon\Carbon::parse($row->id_expiry)->format('M d, Y') : ''),
                 'name' => basename((string) $row->file_path),
                 'pdf' => str_ends_with(strtolower((string) $row->file_path), '.pdf'),
             ];

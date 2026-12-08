@@ -47,6 +47,8 @@ class RequirementDocumentsTest extends TestCase
             $table->unsignedBigInteger('senior_id');
             $table->string('doc_type');
             $table->string('file_path');
+            $table->string('id_number', 40)->nullable();
+            $table->date('id_expiry')->nullable();
             $table->timestamp('uploaded_at')->nullable();
         });
         Schema::create('service_applications', function ($table) {
@@ -300,6 +302,18 @@ class RequirementDocumentsTest extends TestCase
         ]);
     }
 
+    public function test_an_expired_saved_id_is_not_offered_for_an_application(): void
+    {
+        $senior = $this->senior(85);
+        $expired = $this->saved($senior, 'Valid ID - UMID', 'umid-old');
+        DB::table('senior_documents')->where('id', $expired)->update(['id_expiry' => now()->subDay()->toDateString()]);
+        $this->assertSame([], RequirementDocuments::plan(['UMID'], $senior->id)['slots'][0]['options']);
+
+        $renewed = $this->saved($senior, 'Valid ID - UMID', 'umid-new');
+        DB::table('senior_documents')->where('id', $renewed)->update(['id_expiry' => now()->addYear()->toDateString()]);
+        $this->assertSame([$renewed], array_map(fn ($o) => (int) $o->id, RequirementDocuments::plan(['UMID'], $senior->id)['slots'][0]['options']));
+    }
+
     public function test_plan_reuses_saved_documents_and_alternatives_and_asks_only_for_the_rest(): void
     {
         $senior = $this->senior(85);
@@ -366,6 +380,48 @@ class RequirementDocumentsTest extends TestCase
             ->assertSee('name="library_doc[0]"', false)
             ->assertSee('name="library_doc[3]"', false)
             ->assertSee('data-doc-covered-by="3"', false);
+    }
+
+    public function test_an_id_number_on_another_account_or_an_expired_id_is_refused(): void
+    {
+        $ana = $this->senior(80);
+        $ben = $this->senior(75);
+        $upload = fn (object $senior, array $data) => $this->withoutMiddleware()->withSession(['senior_id' => $senior->id])
+            ->post(route('senior.documents.upload'), ['doc_kind' => 'Valid ID', 'id_type' => 'Passport'] + $data);
+
+        // Saved in letters and digits only.
+        $upload($ana, ['id_number' => 'p-1234567 a', 'document' => UploadedFile::fake()->createWithContent('ana.jpg', 'ana-passport')])
+            ->assertRedirect(route('senior.profile'))->assertSessionHasNoErrors();
+        $this->assertSame('P1234567A', DB::table('senior_documents')->where('senior_id', $ana->id)->value('id_number'));
+
+        // The same number, written another way, on another account.
+        $upload($ben, ['id_number' => 'P1234567A', 'document' => UploadedFile::fake()->createWithContent('ben.jpg', 'ben-passport')])
+            ->assertSessionHasErrors(['id_number' => 'Naka-save na ang ID number na ito sa ibang account. Kung sa iyo talaga ang ID, pumunta sa OSCA office para maayos ito.']);
+        // An expired ID.
+        $upload($ben, ['id_number' => 'P7654321B', 'id_expiry' => now()->subDay()->toDateString(), 'document' => UploadedFile::fake()->createWithContent('ben.jpg', 'ben-passport')])
+            ->assertSessionHasErrors('id_number');
+        $this->assertSame(0, DB::table('senior_documents')->where('senior_id', $ben->id)->count());
+
+        // His own, valid ID is saved; Ana may save her own number again.
+        $upload($ben, ['id_number' => 'P7654321B', 'id_expiry' => now()->addYear()->toDateString(), 'document' => UploadedFile::fake()->createWithContent('ben.jpg', 'ben-passport')]);
+        $upload($ana, ['id_number' => 'P1234567A', 'document' => UploadedFile::fake()->createWithContent('ana2.jpg', 'ana-passport-2')]);
+        $this->assertSame(now()->addYear()->toDateString(), substr((string) DB::table('senior_documents')->where('senior_id', $ben->id)->value('id_expiry'), 0, 10));
+        $this->assertSame(2, DB::table('senior_documents')->where('senior_id', $ana->id)->where('id_number', 'P1234567A')->count());
+
+        // Applying for a service: the same check.
+        RequirementDocuments::addToLibrary($ana->id, 'Valid ID - UMID', 'documents/ana-umid.jpg', null, null, '0111-2345678-9');
+        try {
+            $this->collect($ben, ['UMID'], ['requirement_id_number' => [0 => '011123456789']], [
+                'requirement_files' => [0 => UploadedFile::fake()->createWithContent('ben-umid.jpg', 'ben-umid')],
+            ]);
+            $this->fail('The UMID number of another senior was accepted.');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $this->assertArrayHasKey('requirement_id_number.0', $e->errors());
+        }
+
+        // A rejected registration does not hold the number.
+        DB::table('seniors')->where('id', $ana->id)->update(['status' => 'Rejected']);
+        $this->assertNull(\App\Services\IdNumbers::holder('P1234567A', 'Passport', $ben->id));
     }
 
     private function collect(object $senior, array $requirements, array $input, array $files = []): array

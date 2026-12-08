@@ -164,7 +164,7 @@
         </section>
     </main>
     <script src="/assets/js/osca-password-rules.js"></script>
-    <script src="/assets/js/osca-identity-check.js?v=20261206"></script>
+    <script src="/assets/js/osca-identity-check.js?v=20261216"></script>
     <script>
         (function () {
             var form = document.querySelector('form[action*="register/record"]');

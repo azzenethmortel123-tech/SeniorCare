@@ -199,6 +199,8 @@ trait RegistersSeniors
         ]);
 
         $this->ensureSeniorEmailIsAvailable($email);
+        // One ID number, one senior; an expired ID is refused.
+        \App\Services\RequirementDocuments::assertValidIdNumbers($request, null, $registeredByType !== 'senior');
         // A senior registering on their own photographs the valid ID, and it has to pass the check.
         if ($registeredByType === 'senior') {
             SeniorIdentityVerification::assertIdChecked($request);
@@ -352,12 +354,13 @@ trait RegistersSeniors
         }
 
         // Saved as "Valid ID - <kind>" (and backs, and a second secondary ID), so My Documents reuses them.
+        $withIdNumber = Schema::hasColumn('senior_documents', 'id_number');
         foreach (\App\Services\RequirementDocuments::validIdUploads($request) as $field => $docType) {
             $senior->documents()->create([
                 'doc_type'    => $docType,
                 'file_path'   => \App\Services\SeniorFiles::store($request->file($field), 'documents/valid_ids'),
                 'uploaded_at' => now(),
-            ]);
+            ] + ($withIdNumber ? \App\Services\RequirementDocuments::validIdNumberOf($request, $field) : []));
         }
 
 

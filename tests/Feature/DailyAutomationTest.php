@@ -150,11 +150,54 @@ class DailyAutomationTest extends TestCase
         }
     }
 
+    public function test_seniors_are_told_once_when_a_saved_id_expires_within_30_days(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        Schema::table('seniors', function (Blueprint $t) {
+            $t->string('first_name')->nullable();
+            $t->string('email')->nullable();
+            $t->string('phone')->nullable();
+        });
+        Schema::create('senior_documents', function (Blueprint $t) {
+            $t->id();
+            $t->unsignedBigInteger('senior_id');
+            $t->string('doc_type');
+            $t->string('file_path');
+            $t->string('id_number', 40)->nullable();
+            $t->date('id_expiry')->nullable();
+            $t->timestamp('expiry_reminded_at')->nullable();
+        });
+        $ana = DB::table('seniors')->insertGetId(['first_name' => 'Ana']);
+        $ben = DB::table('seniors')->insertGetId(['first_name' => 'Ben']);
+        $doc = fn (int $senior, string $type, ?string $expiry) => DB::table('senior_documents')->insertGetId([
+            'senior_id' => $senior, 'doc_type' => $type, 'file_path' => 'documents/x.jpg', 'id_expiry' => $expiry,
+        ]);
+        $soon = $doc($ana, 'Valid ID - Passport', today()->addDays(20)->toDateString());
+        $later = $doc($ana, "Valid ID - Driver's License", today()->addDays(90)->toDateString());
+        $none = $doc($ana, 'Valid ID - UMID', null);
+        // Ben already saved a renewed passport: the old one is only marked.
+        $old = $doc($ben, 'Valid ID - Passport', today()->addDays(10)->toDateString());
+        $doc($ben, 'Valid ID - Passport', today()->addYears(10)->toDateString());
+
+        $this->assertSame('1 ID expiry reminder(s)', $this->automation()->idExpiryReminders());
+        $notice = DB::table('notifications')->where('recipient_type', 'senior')->get();
+        $this->assertCount(1, $notice);
+        $this->assertSame($ana, (int) $notice[0]->recipient_id);
+        $this->assertStringContainsString('Passport', $notice[0]->message);
+        $this->assertNotNull(DB::table('senior_documents')->where('id', $soon)->value('expiry_reminded_at'));
+        $this->assertNotNull(DB::table('senior_documents')->where('id', $old)->value('expiry_reminded_at'));
+        $this->assertNull(DB::table('senior_documents')->where('id', $later)->value('expiry_reminded_at'));
+        $this->assertNull(DB::table('senior_documents')->where('id', $none)->value('expiry_reminded_at'));
+
+        // Once per ID.
+        $this->assertSame('0 ID expiry reminder(s)', $this->automation()->idExpiryReminders());
+    }
+
     public function test_full_run_records_results(): void
     {
         $results = $this->automation()->run();
 
-        $this->assertSame(['secure_uploads', 'backup', 'broadcast_reminders', 'monthly_report', 'incentive_list'], array_keys($results));
+        $this->assertSame(['secure_uploads', 'backup', 'broadcast_reminders', 'monthly_report', 'incentive_list', 'id_expiry'], array_keys($results));
         $this->assertNotNull(SystemSettingsService::get('automation_last_run_at'));
     }
 }

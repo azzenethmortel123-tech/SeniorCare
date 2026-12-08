@@ -131,7 +131,18 @@
                                         @endphp
                                         <span class="sc-pill {{ $idCategory === 'primary' ? 'tone-green' : 'tone-teal' }} mt-1">{{ $idCategory === 'primary' ? __('Primary ID') : __('Secondary ID') }}</span>
                                     @endif
-                                    @if($reused && !$isBack)<small class="d-block text-muted">{{ __('Used for applications') }}</small>@endif
+                                    @if(!$isBack && !empty($doc->id_expiry))
+                                        @php $expires = \Carbon\Carbon::parse($doc->id_expiry); @endphp
+                                        @if($expires->lt(today()))
+                                            <span class="sc-pill tone-red mt-1"><i class="bi bi-exclamation-triangle"></i> {{ __('Expired') }} · {{ $expires->format('M d, Y') }}</span>
+                                            <small class="d-block text-muted">{{ __('Not used for applications. Save your renewed ID.') }}</small>
+                                        @elseif($expires->lte(today()->addDays(30)))
+                                            <span class="sc-pill tone-gold mt-1"><i class="bi bi-clock"></i> {{ __('Expires on') }} {{ $expires->format('M d, Y') }}</span>
+                                        @else
+                                            <small class="d-block text-muted">{{ __('Valid until') }} {{ $expires->format('M d, Y') }}</small>
+                                        @endif
+                                    @endif
+                                    @if($reused && !$isBack && !(!empty($doc->id_expiry) && \Carbon\Carbon::parse($doc->id_expiry)->lt(today())))<small class="d-block text-muted">{{ __('Used for applications') }}</small>@endif
                                 </td>
                                 <td data-label="{{ __('Date') }}" class="text-nowrap">{{ $savedOn ? \Carbon\Carbon::parse($savedOn)->format('M d, Y') : '—' }}</td>
                                 <td data-label="{{ __('Check') }}">
@@ -160,7 +171,7 @@
         @endif
     </section>
 
-    @php $documentErrors = collect($errors->getMessages())->only(['doc_kind', 'id_type', 'document', 'document_back'])->flatten(); @endphp
+    @php $documentErrors = collect($errors->getMessages())->only(['doc_kind', 'id_type', 'id_number', 'document', 'document_back'])->flatten(); @endphp
     <dialog class="sc-dialog" id="addDocumentDialog" aria-labelledby="addDocumentTitle">
         <form method="POST" action="{{ route('senior.documents.upload') }}" enctype="multipart/form-data" class="sc-dialog-box" data-doc-form
               data-person-first="{{ $senior->first_name }}" data-person-last="{{ $senior->last_name }}" data-person-birthdate="{{ substr((string) $senior->birthdate, 0, 10) }}">
@@ -187,7 +198,7 @@
                     </div>
                     <div class="col-sm-6" id="idTypeWrap" @if(old('doc_kind') !== 'Valid ID') hidden @endif>
                         <label class="sc-label" for="idType">{{ __('Kind of ID') }}</label>
-                        <select id="idType" name="id_type" class="form-select">
+                        <select id="idType" name="id_type" class="form-select" data-doc-form-id-type>
                             <option value="">{{ __('Choose') }}</option>
                             @foreach(\App\Services\RequirementDocuments::idGroups() as $groupLabel => $groupTypes)
                                 <optgroup label="{{ __($groupLabel) }}">
@@ -213,6 +224,13 @@
                         </div>
                         <div class="sc-doc-status is-idle" data-doc-status role="status" aria-live="polite"></div>
                         <img alt="" class="sc-doc-preview" data-doc-preview hidden>
+                        {{-- A valid ID's number, read from the picture; the senior corrects it if wrong. One ID number, one account. --}}
+                        <div class="mt-2" data-id-number-wrap @if(old('doc_kind') !== 'Valid ID') hidden @endif>
+                            <label class="sc-label" for="idNumber">{{ __('ID number') }}</label>
+                            <input type="text" id="idNumber" name="id_number" value="{{ old('id_number') }}" class="form-control" maxlength="40" autocomplete="off"
+                                   placeholder="{{ __('ID number (read from the ID; correct it if wrong)') }}" data-doc-id-number>
+                        </div>
+                        <input type="hidden" name="id_expiry" value="" data-doc-id-expiry>
                     </div>
                     <div class="sc-doc-slot is-back" data-doc-slot data-doc-side="back" data-doc-required="0" data-doc-back-required="1" data-doc-back-of="0" data-doc-label="{{ __('Back of the card') }}" id="docBack" hidden>
                         <div class="sc-doc-head"><label for="docFileBack">{{ __('Back of the card') }}</label><span class="sc-doc-tag is-required">{{ __('Required') }}</span></div>
@@ -236,7 +254,7 @@
     </dialog>
 
     @include('partials.message_popup')
-    <script src="/assets/js/osca-identity-check.js?v=20261206"></script>
+    <script src="/assets/js/osca-identity-check.js?v=20261216"></script>
     <script src="/assets/js/osca-document-check.js?v={{ @filemtime(public_path('assets/js/osca-document-check.js')) ?: 1 }}"></script>
     <script>
     (function () {
@@ -255,6 +273,7 @@
             const option = kind.options[kind.selectedIndex];
             const isId = kind.value === 'Valid ID';
             idWrap.hidden = !isId;
+            front.querySelector('[data-id-number-wrap]').hidden = !isId;
             idType.required = isId;
             const oneSided = isId && idType.options[idType.selectedIndex]?.dataset.oneSided === '1';
             const card = kind.value === 'OSCA ID' || (isId && !oneSided);

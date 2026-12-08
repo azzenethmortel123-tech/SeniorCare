@@ -75,6 +75,13 @@ class SmsTemplates
             'on' => true,
             'text' => 'OSCA SeniorCare: {code} ang code mo para sa {purpose}. May bisa nang 10 minuto. Huwag itong ibigay kaninuman.',
         ],
+        'id_expiring' => [
+            'label' => 'Valid ID expires soon',
+            'when' => '30 days before a saved valid ID expires (once per ID).',
+            'placeholders' => ['name', 'id', 'date', 'link'],
+            'on' => true,
+            'text' => 'OSCA SeniorCare: {name}, mag-e-expire ang iyong {id} sa {date}. Mag-renew at i-upload ang bago sa My Profile para hindi maantala ang iyong application.',
+        ],
         'notice' => [
             'label' => 'Other notices (announcements, reminders)',
             'when' => 'Every other portal notice that is also emailed. Off by default because it can use many credits.',
@@ -94,6 +101,8 @@ class SmsTemplates
         'code' => 'Verification code',
         'purpose' => 'What the code is for',
         'title' => 'Notice title',
+        'id' => 'Kind of ID',
+        'date' => 'Expiry date',
         'link' => 'Site link',
     ];
 
