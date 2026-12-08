@@ -140,6 +140,15 @@ body.sc-body {
 .sc-list-body { flex: 1 1 auto; min-width: 0; }
 .sc-list-body strong { display: block; color: var(--sc-ink); }
 .sc-list-body span, .sc-list-body small { display: block; color: var(--sc-muted); }
+/* About OSCA: organizational structure in tiers, one row per group. */
+.sc-org-tier { padding: 14px 0; border-top: 1px solid #edf2ee; }
+.sc-org-tier:first-of-type { border-top: 0; padding-top: 4px; }
+.sc-org-label { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; color: var(--sc-muted); font-size: .8rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.sc-org-label::after { content: ""; flex: 1 1 auto; height: 1px; background: #edf2ee; }
+.sc-org-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 10px; }
+.sc-org-card { display: flex; gap: 12px; align-items: center; height: 100%; padding: 10px 12px; border: 1px solid #e3ebe5; border-radius: 10px; background: #fff; }
+.sc-org-tier.is-top .sc-org-grid { grid-template-columns: minmax(min(280px, 100%), 360px); justify-content: center; }
+.sc-org-tier.is-top .sc-org-card { border-color: var(--sc-gold, #c9a227); box-shadow: 0 2px 8px rgba(0,0,0,.05); }
 .sc-empty { display: flex; gap: 10px; align-items: center; justify-content: center; padding: 10px; color: var(--sc-muted); font-size: .94rem; text-align: left; }
 .sc-empty i { flex: 0 0 auto; color: #9fb3a5; font-size: 1.3rem; }
 .sc-card.sc-empty { flex-direction: column; text-align: center; }

@@ -476,7 +476,9 @@ public function seniorChatReply(Request $request, $id)
         [$current, $message, $tone] = match (true) {
             ($handoff && !empty($handoff->collected_at)) || $claimedReplacement => [4, 'You already have your OSCA ID.', 'tone-green'],
             $handoff && !empty($handoff->id_ready_at) => [2, 'Your OSCA ID is ready. Get it from your Barangay.', 'tone-gold'],
-            (bool) $handoff, filled($senior->osca_id_no ?? null) => [1, 'OSCA is preparing your ID.', 'tone-teal'],
+            (bool) $handoff => [1, 'OSCA is preparing your ID.', 'tone-teal'],
+            // An ID number with no issuance record came from the OSCA records: the senior already holds the card.
+            filled($senior->osca_id_no ?? null) => [4, 'You already have your OSCA ID.', 'tone-green'],
             default => [1, 'OSCA will prepare your ID next.', 'tone-teal'],
         };
 

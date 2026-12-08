@@ -23,7 +23,7 @@ return new class extends Migration
             $table->string('destination', 255);       // the address or number it was sent to
             $table->string('code_hash');
             $table->unsignedTinyInteger('attempts')->default(0);
-            $table->timestamp('expires_at');
+            $table->timestamp('expires_at')->nullable();
             $table->timestamp('consumed_at')->nullable();
             $table->string('ip', 45)->nullable();
             $table->timestamps();

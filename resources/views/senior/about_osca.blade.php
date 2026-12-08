@@ -30,28 +30,26 @@
             <h2><i class="bi bi-diagram-3"></i> {{ __('Organizational Structure') }}</h2>
             <p>{{ __('OSCA leaders and staff') }}</p>
         </div>
-        <div class="sc-grid-2">
-            @foreach([['executive', 'Local Chief Executive'], ['office_leader', 'Office Leaders'], ['office_staff', 'Office Staff']] as [$group, $label])
-                <div>
-                    <h3 class="h6 fw-semibold text-uppercase text-muted mb-1" style="letter-spacing:.06em;font-size:.8rem;">{{ __($label) }}</h3>
-                    <ul class="sc-list">
-                        @forelse($officeMembers->get($group, collect()) as $member)
-                            <li><span class="sc-list-icon"><i class="bi bi-person"></i></span><span class="sc-list-body"><strong>{{ $member->member_name }}</strong><span>{{ $member->position }}</span></span></li>
-                        @empty
-                            <li class="text-muted">{{ __('No members assigned yet.') }}</li>
-                        @endforelse
-                    </ul>
-                </div>
-            @endforeach
-            <div>
-                <h3 class="h6 fw-semibold text-uppercase text-muted mb-1" style="letter-spacing:.06em;font-size:.8rem;">{{ __('Barangay Presidents') }}</h3>
-                <ul class="sc-list">
-                    @forelse($barangayMembers as $member)
-                        <li><span class="sc-list-icon"><i class="bi bi-geo"></i></span><span class="sc-list-body"><strong>{{ $member->member_name ?: __('Not assigned yet') }}</strong><span>{{ $member->barangay_name }}</span></span></li>
+        @foreach([['executive', 'Local Chief Executive', 'bi-person-badge'], ['office_leader', 'Office Leaders', 'bi-person'], ['office_staff', 'Office Staff', 'bi-person']] as [$group, $label, $icon])
+            <div class="sc-org-tier {{ $group === 'executive' ? 'is-top' : '' }}">
+                <h3 class="sc-org-label">{{ __($label) }}</h3>
+                <div class="sc-org-grid">
+                    @forelse($officeMembers->get($group, collect()) as $member)
+                        <div class="sc-org-card"><span class="sc-list-icon"><i class="bi {{ $icon }}"></i></span><span class="sc-list-body"><strong>{{ $member->member_name }}</strong><span>{{ $member->position }}</span></span></div>
                     @empty
-                        <li class="text-muted">{{ __('No barangay representatives assigned yet.') }}</li>
+                        <p class="text-muted mb-0">{{ __('No members assigned yet.') }}</p>
                     @endforelse
-                </ul>
+                </div>
+            </div>
+        @endforeach
+        <div class="sc-org-tier">
+            <h3 class="sc-org-label">{{ __('Barangay Presidents') }}</h3>
+            <div class="sc-org-grid">
+                @forelse($barangayMembers as $member)
+                    <div class="sc-org-card"><span class="sc-list-icon"><i class="bi bi-geo-alt"></i></span><span class="sc-list-body"><strong>{{ $member->member_name ?: __('Not assigned yet') }}</strong><span>{{ $member->barangay_name }}</span></span></div>
+                @empty
+                    <p class="text-muted mb-0">{{ __('No barangay representatives assigned yet.') }}</p>
+                @endforelse
             </div>
         </div>
     </section>
