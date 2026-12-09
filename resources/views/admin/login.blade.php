@@ -21,27 +21,39 @@
             <div class="au-alert" role="alert"><i class="bi bi-exclamation-triangle"></i><span>{{ $errors->first('login') ?: ($errors->first('role') ?: $errors->first('barangay_id')) }}</span></div>
         @endif
 
-        {{-- The role (and the barangay of a Barangay Admin) must match the account. --}}
+        {{-- Step 1: every role as a card. Step 2: the chosen role, its barangay (Barangay Admin), username and password.
+             The role and barangay must match the account. --}}
+        @php
+            $roles = \App\Services\AdminRoles::ROLES;
+            $chosenRole = array_key_exists((string) old('role'), $roles) ? old('role') : null;
+        @endphp
         <form method="POST" action="{{ route('admin.login.submit', [], false) }}" autocomplete="off" id="adminLoginForm">
             @csrf
-            <div id="credentialStep">
-                <div class="au-field">
-                    <label for="roleInput">Role</label>
-                    <div class="au-input">
-                        <i class="bi bi-person-badge" aria-hidden="true"></i>
-                        <select name="role" id="roleInput" required>
-                            <option value="" disabled @selected(!old('role'))>Choose your role</option>
-                            @foreach(\App\Services\AdminRoles::ROLES as $roleKey => [$roleLabel])
-                                <option value="{{ $roleKey }}" @selected(old('role') === $roleKey)>{{ $roleLabel }}</option>
-                            @endforeach
-                        </select>
-                    </div>
+            <input type="hidden" name="role" id="roleInput" value="{{ $chosenRole }}">
+
+            <div data-step="role" @if($chosenRole) hidden @endif>
+                <p style="margin:0 0 10px;font-size:15px;font-weight:500">Choose your role</p>
+                <div class="al-roles">
+                    @foreach($roles as $roleKey => [$roleLabel, $roleNote, $roleIcon])
+                        <button type="button" class="al-role" data-role-choice="{{ $roleKey }}" data-label="{{ $roleLabel }}" data-icon="{{ $roleIcon }}">
+                            <span class="lc-icon" aria-hidden="true"><i class="bi {{ $roleIcon }}"></i></span>
+                            <span><strong>{{ $roleLabel }}</strong><small>{{ $roleNote }}</small></span>
+                        </button>
+                    @endforeach
                 </div>
-                <div class="au-field" id="barangayField" @if(old('role') !== 'barangay_admin') hidden @endif>
+            </div>
+
+            <div id="credentialStep" data-step="sign-in" @unless($chosenRole) hidden @endunless>
+                <div class="al-chosen">
+                    <span class="lc-icon" aria-hidden="true"><i class="bi {{ $chosenRole ? $roles[$chosenRole][2] : 'bi-person-badge' }}" data-chosen-icon></i></span>
+                    <div><span>Signing in as</span><strong data-chosen-label>{{ $chosenRole ? $roles[$chosenRole][0] : '' }}</strong></div>
+                    <button type="button" class="al-change" data-role-change><i class="bi bi-arrow-left-right"></i> Change</button>
+                </div>
+                <div class="au-field" id="barangayField" @if($chosenRole !== 'barangay_admin') hidden @endif>
                     <label for="barangayInput">Barangay</label>
                     <div class="au-input">
                         <i class="bi bi-house-door" aria-hidden="true"></i>
-                        <select name="barangay_id" id="barangayInput" @if(old('role') !== 'barangay_admin') disabled @endif>
+                        <select name="barangay_id" id="barangayInput" @if($chosenRole !== 'barangay_admin') disabled @else required @endif>
                             <option value="" disabled @selected(!old('barangay_id'))>Choose your barangay</option>
                             @foreach($barangays ?? [] as $barangay)
                                 <option value="{{ $barangay->id }}" @selected((string) old('barangay_id') === (string) $barangay->id)>{{ $barangay->name }}</option>
@@ -77,17 +89,32 @@
 
 <script>
     (function () {
+        const form = document.getElementById('adminLoginForm');
         const role = document.getElementById('roleInput');
+        const pickStep = form.querySelector('[data-step="role"]');
+        const signStep = form.querySelector('[data-step="sign-in"]');
         const field = document.getElementById('barangayField');
         const barangay = document.getElementById('barangayInput');
-        function sync() {
-            const show = role.value === 'barangay_admin';
-            field.hidden = !show;
-            barangay.disabled = !show;
-            barangay.required = show;
+        function show(key, label, icon) {
+            role.value = key;
+            pickStep.hidden = Boolean(key);
+            signStep.hidden = !key;
+            const isBarangay = key === 'barangay_admin';
+            field.hidden = !isBarangay;
+            barangay.disabled = !isBarangay;
+            barangay.required = isBarangay;
+            if (!key) return;
+            form.querySelector('[data-chosen-label]').textContent = label;
+            form.querySelector('[data-chosen-icon]').className = 'bi ' + icon;
+            (isBarangay ? barangay : document.getElementById('usernameInput')).focus();
         }
-        role.addEventListener('change', sync);
-        sync();
+        form.querySelectorAll('[data-role-choice]').forEach(function (button) {
+            button.addEventListener('click', function () { show(button.dataset.roleChoice, button.dataset.label, button.dataset.icon); });
+        });
+        form.querySelector('[data-role-change]').addEventListener('click', function () {
+            show('', '', '');
+            form.querySelector('[data-role-choice]').focus();
+        });
     })();
     document.querySelectorAll('[data-password-toggle]').forEach(function (button) {
         button.addEventListener('click', function () {

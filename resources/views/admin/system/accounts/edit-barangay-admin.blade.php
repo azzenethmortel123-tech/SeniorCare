@@ -22,13 +22,18 @@
                 @endif
 
                 <div class="row g-3">
-                    <div class="col-sm-6">
-                        <label class="small fw-bold text-muted d-block mb-1">Barangay</label>
-                        <input type="text" class="form-control" value="{{ $account->barangay_name }}" readonly>
-                    </div>
-                    <div class="col-sm-6">
-                        <label class="small fw-bold text-muted d-block mb-1">Role</label>
-                        <input type="text" class="form-control" value="Barangay Admin" readonly>
+                    {{-- Fixed details: shown as plain text, not boxes. --}}
+                    <div class="col-12">
+                        <div class="d-flex flex-wrap gap-4 px-3 py-2 rounded-3" style="background:#f4f7f5;border:1px solid #e1e8e4;">
+                            <div>
+                                <div class="small fw-bold text-muted">Barangay</div>
+                                <div class="fw-semibold"><i class="bi bi-house-door me-1 text-success"></i>{{ $account->barangay_name }}</div>
+                            </div>
+                            <div>
+                                <div class="small fw-bold text-muted">Role</div>
+                                <div class="fw-semibold"><i class="bi bi-person-badge me-1 text-success"></i>Barangay Admin</div>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="col-12">

@@ -78,3 +78,21 @@ h1 { margin: 10px 0 6px; color: var(--green); font-family: var(--serif); font-si
 html { font-variant-numeric: lining-nums; }
 .au-input select { appearance: auto; cursor: pointer; padding-right: 10px; }
 .au-field[hidden] { display: none; }
+
+/* Admin login: pick the role first, then the sign-in fields. */
+.al-roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 8px; }
+.al-role { display: flex; gap: 12px; align-items: center; padding: 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: transform .15s ease, box-shadow .15s ease, border-color .15s; }
+.al-role:hover { border-color: var(--gold); box-shadow: 0 14px 30px -22px rgba(24, 51, 36, .6); transform: translateY(-2px); }
+.al-role:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.al-role .lc-icon { width: 44px; height: 44px; border-radius: 12px; font-size: 19px; }
+.al-role strong { display: block; color: var(--green); font-size: 16px; line-height: 1.2; }
+.al-role small { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.al-role:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.al-chosen { display: flex; gap: 12px; align-items: center; margin-bottom: 18px; padding: 12px 14px; border: 1px solid var(--gold); border-radius: 16px; background: var(--card); }
+.al-chosen .lc-icon { width: 40px; height: 40px; border-radius: 11px; font-size: 18px; }
+.al-chosen div > span { display: block; color: var(--muted); font-size: 12px; letter-spacing: 1px; text-transform: uppercase; }
+.al-chosen strong { display: block; color: var(--green); font-size: 17px; }
+.al-change { margin-left: auto; padding: 6px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--gold-text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.al-change:hover { background: #f1e8d2; color: var(--green); }
+[data-step][hidden] { display: none !important; }
+@media (max-width: 520px) { .al-roles { grid-template-columns: 1fr; } }
