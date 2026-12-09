@@ -35,7 +35,7 @@ class AdminProfileCard
                     'email' => $row->email ?? null,
                     'address' => $row->address ?? null,
                     'username' => $row->username,
-                    'photo' => \App\Http\Controllers\AdminProfilePhotoController::urlFor('barangay_admin_accounts', (int) $row->id, $row->photo_path ?? null),
+                    'photo' => AdminPhoto::url('barangay_admin_accounts', $row),
                 ];
             }
 
@@ -52,7 +52,7 @@ class AdminProfileCard
                 'email' => $row->email ?? null,
                 'address' => $row->address ?? null,
                 'username' => $row->username,
-                'photo' => \App\Http\Controllers\AdminProfilePhotoController::urlFor('admins', (int) $row->id, $row->photo_path ?? null),
+                'photo' => AdminPhoto::url('admins', $row),
             ];
         }, null, false);
     }

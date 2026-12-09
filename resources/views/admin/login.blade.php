@@ -12,19 +12,43 @@
 
         <span class="lc-kicker">ADMIN PORTAL</span>
         <h1>Admin Login</h1>
-        <p class="lc-intro">Secure access for OSCA administrators. Your account opens the page for your role.</p>
+        <p class="lc-intro">Secure access for OSCA administrators. Choose your role, then sign in.</p>
 
         @if(session('status'))
             <div class="au-alert is-ok"><i class="bi bi-check-circle"></i><span>{{ session('status') }}</span></div>
         @endif
-        @if($errors->has('login'))
-            <div class="au-alert" role="alert"><i class="bi bi-exclamation-triangle"></i><span>{{ $errors->first('login') }}</span></div>
+        @if($errors->hasAny(['login', 'role', 'barangay_id']))
+            <div class="au-alert" role="alert"><i class="bi bi-exclamation-triangle"></i><span>{{ $errors->first('login') ?: ($errors->first('role') ?: $errors->first('barangay_id')) }}</span></div>
         @endif
 
-        {{-- Username and password only: the account decides the role and the page it opens. --}}
+        {{-- The role (and the barangay of a Barangay Admin) must match the account. --}}
         <form method="POST" action="{{ route('admin.login.submit', [], false) }}" autocomplete="off" id="adminLoginForm">
             @csrf
             <div id="credentialStep">
+                <div class="au-field">
+                    <label for="roleInput">Role</label>
+                    <div class="au-input">
+                        <i class="bi bi-person-badge" aria-hidden="true"></i>
+                        <select name="role" id="roleInput" required>
+                            <option value="" disabled @selected(!old('role'))>Choose your role</option>
+                            @foreach(\App\Services\AdminRoles::ROLES as $roleKey => [$roleLabel])
+                                <option value="{{ $roleKey }}" @selected(old('role') === $roleKey)>{{ $roleLabel }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+                <div class="au-field" id="barangayField" @if(old('role') !== 'barangay_admin') hidden @endif>
+                    <label for="barangayInput">Barangay</label>
+                    <div class="au-input">
+                        <i class="bi bi-house-door" aria-hidden="true"></i>
+                        <select name="barangay_id" id="barangayInput" @if(old('role') !== 'barangay_admin') disabled @endif>
+                            <option value="" disabled @selected(!old('barangay_id'))>Choose your barangay</option>
+                            @foreach($barangays ?? [] as $barangay)
+                                <option value="{{ $barangay->id }}" @selected((string) old('barangay_id') === (string) $barangay->id)>{{ $barangay->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
                 <div class="au-field">
                     <label for="usernameInput">Username</label>
                     <div class="au-input">
@@ -52,6 +76,19 @@
     </main>
 
 <script>
+    (function () {
+        const role = document.getElementById('roleInput');
+        const field = document.getElementById('barangayField');
+        const barangay = document.getElementById('barangayInput');
+        function sync() {
+            const show = role.value === 'barangay_admin';
+            field.hidden = !show;
+            barangay.disabled = !show;
+            barangay.required = show;
+        }
+        role.addEventListener('change', sync);
+        sync();
+    })();
     document.querySelectorAll('[data-password-toggle]').forEach(function (button) {
         button.addEventListener('click', function () {
             const input = document.getElementById(button.dataset.passwordToggle);

@@ -299,11 +299,21 @@ class SystemAdminAccountCreationTest extends TestCase
         $this->assertSame('system_admin', DB::table('admins')->where('id', $id)->value('switch_role'));
     }
 
-    public function test_a_barangay_admin_is_made_in_the_same_form_and_replaces_the_current_one(): void
+    public function test_a_barangay_admin_is_made_only_for_a_barangay_without_an_account(): void
     {
-        DB::table('barangays')->insert(['id' => 4, 'name' => 'Bato']);
+        DB::table('barangays')->insert([['id' => 4, 'name' => 'Bato'], ['id' => 5, 'name' => 'Malo']]);
         DB::table('barangay_admin_accounts')->insert(['id' => 9, 'barangay_id' => 4, 'username' => 'old-bato', 'brgy_staff_name' => 'Old Admin', 'status' => 'Active']);
         $session = ['admin_id' => 1, 'account_source' => 'admins', 'role' => 'system_admin', 'full_name' => 'System Admin'];
+
+        // Bato already has an account: it is left out of the list and cannot get a second one.
+        $this->withSession($session)->get(route('admin.system.accounts.create'))->assertOk()
+            ->assertSee('Malo · no representative yet')->assertDontSee('Bato · ');
+        $this->withSession($session)->post(route('admin.system.accounts.store'), [
+            'full_name' => 'Lito Ramos', 'username' => 'bato-lito', 'password' => 'secure-password', 'password_confirmation' => 'secure-password',
+            'role' => 'barangay_admin', 'barangay_id' => 4,
+        ])->assertSessionHasErrors('barangay_id');
+        $this->assertDatabaseMissing('barangay_admin_accounts', ['username' => 'bato-lito']);
+        DB::table('barangay_admin_accounts')->where('id', 9)->update(['status' => 'Inactive']);
 
         $this->withSession($session)->post(route('admin.system.accounts.store'), [
             'full_name' => 'Lito Ramos', 'username' => 'bato-lito', 'password' => 'secure-password', 'password_confirmation' => 'secure-password',
@@ -321,6 +331,51 @@ class SystemAdminAccountCreationTest extends TestCase
         ]);
         $this->assertSame('Inactive', DB::table('barangay_admin_accounts')->where('id', 9)->value('status'));
         $this->assertDatabaseMissing('admins', ['username' => 'bato-lito']);
+    }
+
+    public function test_one_photo_per_person_from_the_profile_box_or_osca_members(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        \Illuminate\Support\Facades\Storage::fake('local');
+        Schema::table('admins', fn (Blueprint $table) => $table->string('photo_path')->nullable());
+        Schema::table('barangay_admin_accounts', fn (Blueprint $table) => $table->string('photo_path')->nullable());
+        DB::table('barangays')->insert(['id' => 4, 'name' => 'Bato']);
+        $liza = $this->member('job_order', 'Liza Timbal');
+        $this->account(['username' => 'liza', 'role' => 'encoder', 'osca_member_id' => $liza])->assertSessionHas('success');
+        $id = (int) DB::table('admins')->where('username', 'liza')->value('id');
+        $asLiza = ['admin_id' => $id, 'account_source' => 'admins', 'role' => 'encoder'];
+
+        // Uploaded from her own profile box: it becomes her OSCA member photo.
+        $url = $this->withoutMiddleware()->withSession($asLiza)
+            ->postJson(route('admin.profile.photo.store'), ['photo' => \Illuminate\Http\UploadedFile::fake()->create('liza.jpg', 20, 'image/jpeg')])
+            ->assertOk()->json('url');
+        $path = DB::table('osca_members')->where('id', $liza)->value('photo_path');
+        $this->assertNotNull($path);
+        \Illuminate\Support\Facades\Storage::disk('public')->assertExists($path);
+        $this->assertStringEndsWith('storage/' . $path, $url);
+        $this->assertNull(DB::table('admins')->where('id', $id)->value('photo_path'));
+        $this->withSession($asLiza);
+        $this->assertSame($url, \App\Services\AdminProfileCard::current()['photo']);
+
+        // Changed in OSCA Members: the profile box shows the new one.
+        $this->withSession(self::SESSION)->post(route('admin.system.osca_members.update', $liza), [
+            'member_name' => 'Liza Timbal', 'position_key' => 'job_order', 'photo' => \Illuminate\Http\UploadedFile::fake()->create('new.jpg', 20, 'image/jpeg'),
+        ])->assertSessionHas('success');
+        $newPath = DB::table('osca_members')->where('id', $liza)->value('photo_path');
+        $this->assertNotSame($path, $newPath);
+        $this->withSession($asLiza);
+        $this->assertStringEndsWith('storage/' . $newPath, \App\Services\AdminProfileCard::current()['photo']);
+
+        // A Barangay Admin's photo is the barangay representative's photo.
+        DB::table('barangay_admin_accounts')->insert(['id' => 9, 'barangay_id' => 4, 'username' => 'bato', 'brgy_staff_name' => 'Lito Ramos', 'status' => 'Active']);
+        $this->withoutMiddleware()->withSession(['admin_id' => 9, 'account_source' => 'barangay_admin', 'role' => 'barangay_admin'])
+            ->postJson(route('admin.profile.photo.store'), ['photo' => \Illuminate\Http\UploadedFile::fake()->create('lito.jpg', 20, 'image/jpeg')])->assertOk();
+        $this->assertDatabaseHas('osca_members', ['group_key' => 'barangay', 'barangay_id' => 4, 'member_name' => 'Lito Ramos']);
+        $this->assertNotNull(DB::table('osca_members')->where('barangay_id', 4)->value('photo_path'));
+
+        // Removing it from the profile box removes it everywhere.
+        $this->withoutMiddleware()->withSession($asLiza)->postJson(route('admin.profile.photo.destroy'))->assertOk();
+        $this->assertNull(DB::table('osca_members')->where('id', $liza)->value('photo_path'));
     }
 
     public function test_system_admin_can_save_smtp_settings_with_an_encrypted_password(): void

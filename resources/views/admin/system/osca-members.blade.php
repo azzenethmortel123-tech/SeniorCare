@@ -252,7 +252,7 @@
                     <div class="om-tile-sub">Barangay Admin</div>
                     <div class="om-tile-actions">
                         @if($barangay->account_id)
-                            <a class="btn-sa-outline btn-sm" href="{{ route('admin.system.accounts.barangay_admin.edit', $barangay->account_id) }}"><i class="bi bi-pencil me-1"></i> Edit account</a>
+                            <a class="btn-sa-outline btn-sm" href="{{ route('admin.system.accounts.barangay_admin.edit', $barangay->account_id) }}" data-edit-popup><i class="bi bi-pencil me-1"></i> Edit account</a>
                         @else
                             <span class="text-muted small">No account yet</span>
                         @endif
@@ -264,6 +264,7 @@
     </div>
     @endif
 
+    <script src="{{ asset('assets/js/osca-edit-popup.js') }}?v=1" defer></script>
     <script>
     (() => {
         const MAX_BYTES = 4 * 1024 * 1024;

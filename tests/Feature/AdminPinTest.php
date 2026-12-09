@@ -84,10 +84,14 @@ class AdminPinTest extends TestCase
         return $this->withoutMiddleware(ValidateCsrfToken::class);
     }
 
-    private function login(string $username)
+    private function login(string $username, ?string $role = null)
     {
+        $fields = $username === 'brgy'
+            ? ['role' => 'barangay_admin', 'barangay_id' => 1]
+            : ['role' => $role ?? DB::table('admins')->where('username', $username)->value('role')];
+
         return $this->http()->from(route('admin.login'))
-            ->post(route('admin.login.submit'), ['username' => $username, 'password' => 'secret-pass']);
+            ->post(route('admin.login.submit'), ['username' => $username, 'password' => 'secret-pass'] + $fields);
     }
 
     private function signedInHead(int $idleSeconds = 0): void

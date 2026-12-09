@@ -4,7 +4,7 @@ namespace App\Services;
 
 /**
  * The admin roles, with their labels and the page each role opens after signing in. The System Admin
- * sets the role of each account; the person never picks it at login.
+ * sets the role of each account; at login the person picks it, and it must be one the account has.
  */
 class AdminRoles
 {

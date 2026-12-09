@@ -19,15 +19,30 @@ class AdminAuthController extends Controller
 {
     public function showLogin()
     {
-        return view('admin.login', ['formLockSeconds' => LoginFormLock::secondsLeft('admin', request())]);
+        $barangays = \Illuminate\Support\Facades\Schema::hasTable('barangays')
+            ? DB::table('barangays')->orderBy('name')->get(['id', 'name'])
+            : collect();
+
+        return view('admin.login', [
+            'formLockSeconds' => LoginFormLock::secondsLeft('admin', request()),
+            'barangays' => $barangays,
+        ]);
     }
 
     public function login(Request $request)
     {
         $request->validate([
+            'role' => ['required', \Illuminate\Validation\Rule::in(AdminRoles::all())],
+            'barangay_id' => 'required_if:role,barangay_admin|nullable|integer',
             'username' => 'required|string',
             'password' => 'required|string',
+        ], [
+            'role.required' => 'Choose your role.',
+            'role.in' => 'Choose your role.',
+            'barangay_id.required_if' => 'Choose your barangay.',
         ]);
+        $role = (string) $request->input('role');
+        $barangayId = (int) $request->input('barangay_id');
 
         $username = trim($request->input('username'));
         $password = $request->input('password');
@@ -62,7 +77,14 @@ class AdminAuthController extends Controller
             return $wrong('Incorrect username or password, or the account is inactive.');
         }
 
-        $match = $accounts->first(fn ($account) => Hash::check($password, $account['row']->password));
+        // The chosen role (and barangay) must belong to the account; a wrong choice reads like a wrong password.
+        $fits = fn (array $account) => $account['table'] === 'barangay_admin_accounts'
+            ? $role === 'barangay_admin' && (int) $account['row']->barangay_id === $barangayId
+            : in_array($role, AdminRoles::rolesOf($account['row']), true);
+        $match = $accounts->first(fn ($account) => $fits($account) && Hash::check($password, $account['row']->password));
+        if ($match) {
+            $match['role'] = $role;
+        }
         if (!$match) {
             $account = $accounts->first();
             if ($lockout->isLocked($account['table'], $account['row']->id)) {
@@ -86,7 +108,7 @@ class AdminAuthController extends Controller
         // Every admin types the PIN next (set on the first sign-in).
         if (AdminPin::appliesTo($match['table'])) {
             $request->session()->regenerate();
-            session(['admin_pin' => ['table' => $match['table'], 'id' => $match['row']->id, 'at' => now()->getTimestamp(), 'tries' => 0]]);
+            session(['admin_pin' => ['table' => $match['table'], 'id' => $match['row']->id, 'role' => $role, 'at' => now()->getTimestamp(), 'tries' => 0]]);
 
             return redirect()->route('admin.login.pin');
         }
@@ -344,6 +366,16 @@ class AdminAuthController extends Controller
 
             return null;
         }
+        // The role chosen at login, if the account still has it.
+        $chosen = $pending['role'] ?? null;
+        if ($chosen && $match['table'] === 'admins') {
+            if (!in_array($chosen, AdminRoles::rolesOf($match['row']), true)) {
+                session()->forget('admin_pin');
+
+                return null;
+            }
+            $match['role'] = $chosen;
+        }
 
         return $match;
     }
@@ -403,7 +435,7 @@ class AdminAuthController extends Controller
                 'admin' => $admin->username,
                 'admin_id' => $admin->id,
                 'account_source' => 'admins',
-                'role' => $admin->role,
+                'role' => $match['role'] ?? $admin->role,
                 'full_name' => $admin->full_name ?? $admin->username,
                 'barangay_id' => null,
                 'brgy_staff_name' => null,

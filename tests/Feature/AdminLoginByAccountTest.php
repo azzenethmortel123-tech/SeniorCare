@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
-/** The admin types only the username and password; the account decides the role and the page it opens. */
+/** The admin picks the role (and barangay), then types the username and password; the role must belong to the account. */
 class AdminLoginByAccountTest extends TestCase
 {
     protected function setUp(): void
@@ -48,10 +48,49 @@ class AdminLoginByAccountTest extends TestCase
         DB::table('barangay_admin_accounts')->insert(['barangay_id' => 3, 'username' => 'brgy', 'password' => $password, 'brgy_staff_name' => 'Brgy Admin']);
     }
 
-    private function login(string $username, string $password = 'secret-pass')
+    private function login(string $username, string $password = 'secret-pass', array $fields = [])
     {
         return $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class)->from(route('admin.login'))
-            ->post(route('admin.login.submit'), ['username' => $username, 'password' => $password]);
+            ->post(route('admin.login.submit'), array_merge(['username' => $username, 'password' => $password], $this->roleFields($username), $fields));
+    }
+
+    /** What the login form sends: the account's own role, and the barangay of a Barangay Admin. */
+    private function roleFields(string $username): array
+    {
+        $brgy = DB::table('barangay_admin_accounts')->where('username', $username)->first();
+        if ($brgy) {
+            return ['role' => 'barangay_admin', 'barangay_id' => $brgy->barangay_id];
+        }
+        $role = DB::table('admins')->where('username', $username)->value('role');
+
+        return ['role' => in_array($role, \App\Services\AdminRoles::all(), true) ? $role : 'encoder'];
+    }
+
+    public function test_the_chosen_role_and_barangay_must_match_the_account(): void
+    {
+        $this->get(route('admin.login'))->assertOk()->assertSee('Choose your role')->assertSee('Choose your barangay');
+        $this->login('enc', 'secret-pass', ['role' => ''])->assertSessionHasErrors('role');
+        $this->login('brgy', 'secret-pass', ['barangay_id' => ''])->assertSessionHasErrors('barangay_id');
+
+        $this->login('enc', 'secret-pass', ['role' => 'head_admin'])->assertSessionHasErrors('login');
+        $this->assertNull(session('role'));
+        $this->travel(6)->minutes();
+        $this->login('brgy', 'secret-pass', ['barangay_id' => 4])->assertSessionHasErrors('login');
+        $this->assertNull(session('role'));
+    }
+
+    public function test_an_encoder_who_is_also_system_admin_picks_the_role_at_login(): void
+    {
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('admins', 'switch_role')) {
+            Schema::table('admins', fn (Blueprint $t) => $t->string('switch_role')->nullable());
+        }
+        DB::table('admins')->where('username', 'enc')->update(['switch_role' => 'system_admin']);
+
+        $this->login('enc', 'secret-pass', ['role' => 'system_admin'])->assertRedirect(route('admin.system.dashboard'));
+        $this->assertSame('system_admin', session('role'));
+        $this->flushSession();
+        $this->login('enc')->assertRedirect(route('admin.encoder.dashboard'));
+        $this->assertSame('encoder', session('role'));
     }
 
     public function test_each_role_goes_straight_to_its_own_page(): void

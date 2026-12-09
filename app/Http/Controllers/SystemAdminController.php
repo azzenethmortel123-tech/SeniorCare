@@ -515,6 +515,11 @@ class SystemAdminController extends Controller
         // A Barangay Admin lives in its own table; one per barangay.
         if ($role === 'barangay_admin') {
             $request->validate(['email' => 'nullable|email|max:255|unique:barangay_admin_accounts,email']);
+            $current = DB::table('barangay_admin_accounts')->where('barangay_id', $request->barangay_id)
+                ->where('role', 'barangay_admin')->where('status', 'Active')->whereNull('archived_at')->value('username');
+            if ($current) {
+                return back()->withErrors(['barangay_id' => 'This barangay already has a Barangay Admin account (' . $current . '). Deactivate it first to make a new one.'])->withInput();
+            }
             $id = BarangayAdminAppointment::appoint((int) $request->barangay_id, [
                 'name' => $request->full_name,
                 'username' => $request->username,
@@ -527,7 +532,7 @@ class SystemAdminController extends Controller
             $this->logActivity('created_account', 'barangay_admin', $id, $request->full_name, 'New account: Barangay Admin of ' . $barangay . '.');
 
             return redirect()->route('admin.system.accounts')
-                ->with('success', 'New account created: Barangay Admin of ' . $barangay . '. The previous Barangay Admin of this barangay, if any, was archived.');
+                ->with('success', 'New account created: Barangay Admin of ' . $barangay . '.');
         }
 
         $fullName = trim((string) $request->full_name);
@@ -697,8 +702,15 @@ class SystemAdminController extends Controller
             'Account details updated for Barangay ID ' . $account->barangay_id . '.'
         );
 
-        return redirect()->route('admin.system.accounts')
-            ->with('success', 'Barangay Admin account and About OSCA name updated.');
+        $message = 'Barangay Admin account and About OSCA name updated.';
+        // Saved from the pop-up: the page reloads itself and shows the message.
+        if ($request->expectsJson()) {
+            session()->flash('success', $message);
+
+            return response()->json(['ok' => true, 'message' => $message]);
+        }
+
+        return redirect()->route('admin.system.accounts')->with('success', $message);
     }
 
     public function toggleAccountStatus($id)

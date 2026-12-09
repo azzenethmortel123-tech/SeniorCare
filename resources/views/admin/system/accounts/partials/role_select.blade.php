@@ -5,11 +5,12 @@
 @php
     $roleChoices = $roles ?? \App\Services\AdminRoles::all();
     $withBarangay = in_array('barangay_admin', $roleChoices, true);
-    // Each barangay with its representative: the current Barangay Admin, or the name kept in About OSCA Members.
+    // Barangays without an active Barangay Admin account, with the representative kept in About OSCA Members.
     $barangayList = $withBarangay
         ? \Illuminate\Support\Facades\DB::table('barangays')
-            ->leftJoin('barangay_admin_accounts as current_admin', function ($join) {
-                $join->on('current_admin.barangay_id', '=', 'barangays.id')
+            ->whereNotExists(function ($query) {
+                $query->selectRaw('1')->from('barangay_admin_accounts as current_admin')
+                    ->whereColumn('current_admin.barangay_id', 'barangays.id')
                     ->where('current_admin.role', 'barangay_admin')
                     ->where('current_admin.status', 'Active')
                     ->whereNull('current_admin.archived_at');
@@ -20,7 +21,7 @@
                     ->whereNull('representative.archived_at');
             })
             ->orderBy('barangays.name')
-            ->get(['barangays.id', 'barangays.name', 'current_admin.brgy_staff_name as admin_name', 'current_admin.username as admin_username', 'representative.member_name as representative_name'])
+            ->get(['barangays.id', 'barangays.name', 'representative.member_name as representative_name'])
             ->unique('id')
         : collect();
     $linkedMembers = \App\Services\OscaPositions::ready();
@@ -76,19 +77,18 @@
         <small class="text-muted d-block">The same account, password and PIN. They switch from their profile box by typing their password.</small>
     </div>
 
-    @if($barangayList->isNotEmpty())
+    @if($withBarangay)
         <div class="col-12" data-role-barangay hidden>
             <label for="{{ $selectId }}Barangay" class="small fw-bold text-muted d-block mb-1">Barangay</label>
             <select id="{{ $selectId }}Barangay" name="barangay_id" class="form-select">
-                <option value="">-- Select the barangay --</option>
+                <option value="">{{ $barangayList->isEmpty() ? '-- Every barangay has an account --' : '-- Select the barangay --' }}</option>
                 @foreach($barangayList as $barangay)
-                    @php $representative = $barangay->admin_name ?: $barangay->representative_name; @endphp
-                    <option value="{{ $barangay->id }}" data-representative="{{ $representative }}" data-current-admin="{{ $barangay->admin_name ? $barangay->admin_name . ' (' . $barangay->admin_username . ')' : '' }}" @selected((string) old('barangay_id') === (string) $barangay->id)>
-                        {{ $barangay->name }}{{ $representative ? ' · ' . $representative : ' · no representative yet' }}
+                    <option value="{{ $barangay->id }}" data-representative="{{ $barangay->representative_name }}" @selected((string) old('barangay_id') === (string) $barangay->id)>
+                        {{ $barangay->name }}{{ $barangay->representative_name ? ' · ' . $barangay->representative_name : ' · no representative yet' }}
                     </option>
                 @endforeach
             </select>
-            <small class="text-muted d-block mt-1" data-role-barangay-note>A barangay has one Barangay Admin. Saving archives the current one of that barangay.</small>
+            <small class="text-muted d-block mt-1" data-role-barangay-note>Only barangays without a Barangay Admin account are listed.</small>
         </div>
     @endif
 
@@ -172,15 +172,12 @@
             if (!barangaySelect || !fullName) return;
             var option = barangaySelect.options[barangaySelect.selectedIndex];
             var name = option && option.value ? option.getAttribute('data-representative') || '' : '';
-            var current = option && option.value ? option.getAttribute('data-current-admin') || '' : '';
             if (!fullName.value.trim() || fullName.dataset.autoFilled === '1') {
                 fullName.value = name;
                 fullName.dataset.autoFilled = name ? '1' : '';
             }
-            if (note) {
-                note.textContent = current
-                    ? 'Current Barangay Admin: ' + current + '. Saving makes a new account and archives theirs.'
-                    : 'This barangay has no Barangay Admin account yet.';
+            if (note && option && option.value) {
+                note.textContent = name ? 'Name taken from the barangay representative in OSCA Members.' : 'No representative saved for this barangay yet; type the name.';
             }
         }
         function init() {

@@ -503,6 +503,7 @@ class PresidentRoleWorkflowTest extends TestCase
         ]);
 
         $this->post('http://localhost/admin/login', [
+            'role' => 'federation_president',
             'username' => 'federation',
             'password' => 'secret-password',
         ])->assertRedirect(route('admin.federation.dashboard'));

@@ -214,6 +214,7 @@
 @endsection
 
 @section('extra_script')
+    <script src="{{ asset('assets/js/osca-edit-popup.js') }}?v=1" defer></script>
     <script>
         document.querySelectorAll('.password-toggle[data-password-target]').forEach(function (button) {
             button.addEventListener('click', function () {

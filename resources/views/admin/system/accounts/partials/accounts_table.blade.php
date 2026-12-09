@@ -74,7 +74,7 @@
                                         </button>
                                     </form>
                                 @elseif($a->source_key === 'barangay_admin')
-                                    <a href="{{ route('admin.system.accounts.barangay_admin.edit', $a->id) }}" class="btn-sa-outline btn-sm" aria-label="Edit Barangay Admin account">
+                                    <a href="{{ route('admin.system.accounts.barangay_admin.edit', $a->id) }}" class="btn-sa-outline btn-sm" aria-label="Edit Barangay Admin account" title="Edit" data-edit-popup>
                                         <i class="bi bi-pencil"></i>
                                     </a>
                                     <form action="{{ route($a->active ? 'admin.system.barangay_admin.deactivate' : 'admin.system.barangay_admin.activate', $a->id) }}" method="POST" data-confirm="Are you sure about this account action?">

@@ -1542,15 +1542,14 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
             ->assertSee('osca-password-rules.js', false);
     }
 
-    public function test_admin_login_asks_only_the_username_and_password(): void
+    public function test_admin_login_asks_the_role_username_and_password(): void
     {
         $this->get('http://localhost/admin/login')
             ->assertOk()
+            ->assertSee('name="role"', false)
+            ->assertSee('name="barangay_id"', false)
             ->assertSee('id="usernameInput"', false)
-            ->assertSee('id="passwordInput"', false)
-            ->assertDontSee('data-group="', false)
-            ->assertDontSee('data-role="', false)
-            ->assertDontSee('name="role"', false);
+            ->assertSee('id="passwordInput"', false);
     }
 
     private function createVerifiedReference(?string $oscaId): int
