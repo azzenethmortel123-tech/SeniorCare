@@ -390,26 +390,50 @@ class SystemAdminController extends Controller
     // ==========================================================
     public function accountsIndex(Request $request)
     {
-        $roleSummary   = $this->roleSummary();
-        $totalAccounts = array_sum($roleSummary);
+        $roleSummary = $this->roleSummary();
 
         $accounts = $this->unifiedAccountsQuery()->orderByDesc('created_at')->get();
+        $totalAccounts = $accounts->count();
+        $positions = Schema::hasColumn('admins', 'position') ? DB::table('admins')->pluck('position', 'id') : collect();
+        // The second role an account may switch to (an Encoder who is also the System Admin).
+        $switches = Schema::hasColumn('admins', 'switch_role')
+            ? DB::table('admins')->whereNotNull('switch_role')->pluck('switch_role', 'id')
+            : collect();
+        $accounts->each(function ($account) use ($switches, $positions) {
+            $account->switch_role = $account->source_key === 'admin' ? ($switches[$account->id] ?? null) : null;
+            $account->position = $account->source_key === 'admin' ? AdminRoles::designation($positions[$account->id] ?? null) : null;
+        });
 
-        $roleTab = $request->input('role', 'all');
+        $roleTab = (string) $request->input('role', 'all');
         if ($roleTab !== 'all') {
-            $accounts = $accounts->where('role', $roleTab)->values();
+            $accounts = $accounts->filter(fn ($a) => $a->role === $roleTab || $a->switch_role === $roleTab)->values();
         }
-        if ($request->filled('q')) {
-            $search = strtolower($request->q);
-            $accounts = $accounts->filter(function ($a) use ($search) {
-                return str_contains(strtolower($a->display_name), $search)
-                    || str_contains(strtolower($a->username), $search);
+        $search = strtolower(trim((string) $request->input('q', '')));
+        if ($search !== '') {
+            // Name, username, role or position, and every word typed must match.
+            $words = preg_split('/\s+/', $search);
+            $accounts = $accounts->filter(function ($a) use ($words) {
+                $haystack = strtolower(implode(' ', array_filter([
+                    $a->display_name, $a->username, $a->position,
+                    $a->role === 'senior' ? 'Senior' : AdminRoles::label($a->role),
+                    $a->switch_role ? AdminRoles::label($a->switch_role) : null,
+                ])));
+                foreach ($words as $word) {
+                    if (!str_contains($haystack, $word)) {
+                        return false;
+                    }
+                }
+
+                return true;
             })->values();
         }
 
-        $positions = Schema::hasColumn('admins', 'position') ? DB::table('admins')->pluck('position', 'id') : collect();
+        // Active accounts first; inactive ones get their own table below.
+        [$activeAccounts, $inactiveAccounts] = $accounts->partition(fn ($a) => (int) $a->active === 1);
+        $activeAccounts = $activeAccounts->values();
+        $inactiveAccounts = $inactiveAccounts->values();
 
-        return view('admin.system.accounts.index', compact('accounts', 'roleSummary', 'roleTab', 'totalAccounts', 'positions'));
+        return view('admin.system.accounts.index', compact('activeAccounts', 'inactiveAccounts', 'roleSummary', 'roleTab', 'totalAccounts', 'search'));
     }
 
     public function createAccountForm()
@@ -1374,9 +1398,13 @@ class SystemAdminController extends Controller
     private function roleSummary(): array
     {
         $admins = DB::table('admins')->select('role', DB::raw('COUNT(*) as total'))->groupBy('role')->pluck('total', 'role');
+        $switches = Schema::hasColumn('admins', 'switch_role')
+            ? DB::table('admins')->whereNotNull('switch_role')->select('switch_role', DB::raw('COUNT(*) as total'))->groupBy('switch_role')->pluck('total', 'switch_role')
+            : collect();
         $summary = [];
         foreach (AdminRoles::officeRoles() as $role) {
-            $summary[$role] = (int) ($admins[$role] ?? 0);
+            // Accounts that can switch to a role count under it too.
+            $summary[$role] = (int) ($admins[$role] ?? 0) + (int) ($switches[$role] ?? 0);
         }
         $summary['barangay_admin'] = DB::table('barangay_admin_accounts')->where('role', 'barangay_admin')->whereNull('archived_at')->count();
         $summary['senior'] = DB::table('seniors')->count();

@@ -17,6 +17,13 @@
 
 @section('extra_style')
     <style>
+        .sa-pill-radio {
+            display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; margin: 0; cursor: pointer;
+            border: 1px solid #cfe0d2; border-radius: 999px; background: #fff; color: #225026; font-size: .82rem; font-weight: 700; white-space: nowrap;
+        }
+        .sa-pill-radio:hover { border-color: #225026; }
+        .sa-pill-radio:has(input:checked) { border-color: #225026; background: #225026; color: #fff; }
+        .sa-pill-radio:has(input:focus-visible) { outline: 2px solid #c9a227; outline-offset: 2px; }
         .osca-confirm-modal .modal-dialog {
             display: flex;
             align-items: center;
@@ -164,118 +171,44 @@
 
     <div class="sa-card mb-3">
         <div class="p-3">
-            <form method="GET" class="d-flex flex-wrap gap-2 align-items-center">
-                <div class="sa-pills" role="group" aria-label="Filter by role">
+            <form method="GET" action="{{ route('admin.system.accounts') }}" class="d-flex flex-wrap gap-2 align-items-center" data-live-filter>
+                <div class="sa-pills" role="radiogroup" aria-label="Filter by role">
                     @foreach(['all' => 'All'] + $roleLabels as $key => $label)
-                        <a href="{{ route('admin.system.accounts', ['role' => $key, 'q' => request('q')]) }}"
-                           class="{{ $roleTab === $key ? 'active' : '' }}" @if($roleTab === $key) aria-current="page" @endif>
+                        <label class="sa-pill-radio">
+                            <input type="radio" name="role" value="{{ $key }}" class="visually-hidden" @checked($roleTab === $key)>
                             {{ $label }} ({{ $key === 'all' ? $totalAccounts : ($roleSummary[$key] ?? 0) }})
-                        </a>
+                        </label>
                     @endforeach
                 </div>
-                <input type="hidden" name="role" value="{{ $roleTab }}">
                 <div class="d-flex gap-2 w-100 mt-1">
-                    <input type="text" name="q" value="{{ request('q') }}" class="form-control" placeholder="Search name or username..." aria-label="Search accounts">
-                    <button class="btn-sa-primary" type="submit"><i class="bi bi-search"></i> Search</button>
+                    <div class="position-relative flex-grow-1">
+                        <i class="bi bi-search position-absolute top-50 translate-middle-y text-muted" style="left:12px;" aria-hidden="true"></i>
+                        <input type="search" name="q" value="{{ $search }}" class="form-control" style="padding-left:34px;" placeholder="Type a name, username, role or position..." aria-label="Search accounts" autocomplete="off">
+                    </div>
+                    @if($search !== '' || $roleTab !== 'all')
+                        <a href="{{ route('admin.system.accounts') }}" class="btn-sa-outline">Clear</a>
+                    @endif
                 </div>
             </form>
         </div>
     </div>
 
-    <div class="sa-card">
-        <div class="sa-table-wrap">
-            <table class="sa-table">
-                <thead>
-                    <tr>
-                        <th>Name</th>
-                        <th>Username</th>
-                        <th>Role</th>
-                        <th>Status</th>
-                        <th>Lock Status</th>
-                        <th>Created</th>
-                        <th style="width:1%;">Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                @forelse($accounts as $a)
-                    <tr>
-                        <td class="fw-semibold">{{ $a->display_name }}</td>
-                        <td>{{ $a->username }}</td>
-                        <td>
-                            <span class="sa-badge sa-badge-role">{{ $roleLabels[$a->role] ?? str_replace('_', ' ', $a->role) }}</span>
-                            @if($a->source_key === 'admin' && \App\Services\AdminRoles::designation($positions[$a->id] ?? null))
-                                <small class="text-muted d-block mt-1">{{ \App\Services\AdminRoles::designation($positions[$a->id] ?? null) }}</small>
-                            @endif
-                        </td>
-                        <td>
-                            @if($a->active)
-                                <span class="sa-badge sa-badge-active">Active</span>
-                            @else
-                                <span class="sa-badge sa-badge-inactive">Inactive</span>
-                            @endif
-                        </td>
-                        <td>
-                            @if(!empty($a->login_locked_until) && \Carbon\Carbon::parse($a->login_locked_until)->isFuture())
-                                <span class="sa-badge sa-badge-inactive">Locked until {{ \Carbon\Carbon::parse($a->login_locked_until)->format('M d, Y h:i A') }}</span>
-                            @else
-                                <span class="sa-badge sa-badge-active">Unlocked</span>
-                            @endif
-                        </td>
-                        <td class="small text-muted">{{ \Carbon\Carbon::parse($a->created_at)->format('M d, Y') }}</td>
-                        <td>
-                            <div class="d-flex gap-1 flex-nowrap">
-                                @if(!empty($a->login_locked_until) && \Carbon\Carbon::parse($a->login_locked_until)->isFuture())
-                                    <button type="button" class="btn-sa-success btn-sm" data-bs-toggle="modal" data-bs-target="#unlockAccountModal{{ $a->source_key }}{{ $a->id }}">Unlock</button>
-                                    <div class="modal fade osca-confirm-modal" id="unlockAccountModal{{ $a->source_key }}{{ $a->id }}" tabindex="-1" aria-hidden="true">
-                                        <div class="modal-dialog modal-dialog-centered">
-                                            <div class="modal-content">
-                                                <div class="modal-body">
-                                                    <div class="osca-confirm-icon"><i class="bi bi-exclamation-triangle-fill"></i></div>
-                                                    <h5>Unlock account?</h5>
-                                                    <p>Unlock the account of <strong>{{ $a->display_name }}</strong>?</p>
-                                                </div>
-                                                <div class="modal-footer">
-                                                    <button type="button" class="btn-sa-outline btn-sm" data-bs-dismiss="modal">Cancel</button>
-                                                    <form action="{{ route('admin.system.accounts.unlock', ['source' => $a->source_key, 'id' => $a->id]) }}" method="POST">
-                                                        @csrf
-                                                        <button type="submit" class="btn-sa-success btn-sm">Unlock</button>
-                                                    </form>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                @endif
+    <div data-live-results>
+        <p class="small text-muted mb-2">
+            {{ $activeAccounts->count() + $inactiveAccounts->count() }} account(s) found{{ $search !== '' ? ' for "' . $search . '"' : '' }}.
+        </p>
 
-                                @if($a->source_key === 'admin')
-                                    <a href="{{ route('admin.system.accounts.edit', $a->id) }}" class="btn-sa-outline btn-sm" aria-label="Edit {{ $a->display_name }}" title="Edit"><i class="bi bi-pencil"></i></a>
-                                    <form action="{{ route('admin.system.accounts.toggle', $a->id) }}" method="POST" data-confirm="Are you sure about this account action?">
-                                        @csrf
-                                        <button class="{{ $a->active ? 'btn-sa-danger' : 'btn-sa-success' }} btn-sm">
-                                            {{ $a->active ? 'Deactivate' : 'Activate' }}
-                                        </button>
-                                    </form>
-                                @elseif($a->source_key === 'barangay_admin')
-                                    <a href="{{ route('admin.system.accounts.barangay_admin.edit', $a->id) }}" class="btn-sa-outline btn-sm" aria-label="Edit Barangay Admin account">
-                                        <i class="bi bi-pencil"></i>
-                                    </a>
-                                    <form action="{{ route($a->active ? 'admin.system.barangay_admin.deactivate' : 'admin.system.barangay_admin.activate', $a->id) }}" method="POST" data-confirm="Are you sure about this account action?">
-                                        @csrf
-                                        <button class="{{ $a->active ? 'btn-sa-danger' : 'btn-sa-success' }} btn-sm">
-                                            {{ $a->active ? 'Deactivate' : 'Activate' }}
-                                        </button>
-                                    </form>
-                                @elseif($a->source_key === 'senior')
-                                    <span class="small text-muted">Via archive review chain</span>
-                                @endif
-                            </div>
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="6" class="text-center text-muted py-4">No accounts found.</td></tr>
-                @endforelse
-                </tbody>
-            </table>
+        <div class="sa-card mb-3">
+            <div class="sa-card-header"><i class="bi bi-person-check-fill me-1"></i> Active accounts ({{ $activeAccounts->count() }})</div>
+            @include('admin.system.accounts.partials.accounts_table', ['rows' => $activeAccounts, 'emptyText' => 'No active accounts found.'])
         </div>
+
+        @if($inactiveAccounts->isNotEmpty())
+            <div class="sa-card">
+                <div class="sa-card-header"><i class="bi bi-person-dash-fill me-1"></i> Inactive accounts ({{ $inactiveAccounts->count() }})</div>
+                @include('admin.system.accounts.partials.accounts_table', ['rows' => $inactiveAccounts, 'emptyText' => 'No inactive accounts.'])
+            </div>
+        @endif
     </div>
 
 @endsection
