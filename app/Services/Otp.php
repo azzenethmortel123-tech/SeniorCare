@@ -13,9 +13,9 @@ use Illuminate\Support\Facades\Schema;
  * One-time codes (OTP): 6 digits, sent by email or SMS, valid for 10 minutes, 5 tries each.
  * A new code can be asked for after a minute, up to 5 times an hour. Only a hash of the code is kept.
  *
- * Used for: admin sign-in (System Admin and OSCA Head), forgot password, a new phone or email on the
- * senior profile, and the contact details given when registering. Each one can be turned off in
- * System Settings > Security, except forgot password, which always needs a code.
+ * Used for: forgot password, a new phone or email on the senior profile, and the contact details given
+ * when registering. Each one can be turned off in System Settings > Security, except forgot password,
+ * which always needs a code. (Admins sign in with a PIN instead: AdminPin.)
  */
 class Otp
 {
@@ -26,7 +26,6 @@ class Otp
 
     /** What the code is for, as told in the email and the SMS. */
     public const PURPOSES = [
-        'admin_login' => 'pag-sign in sa admin portal',
         'password_reset' => 'pagpalit ng password',
         'contact_change' => 'pag-verify ng bagong contact details',
         'registration' => 'pag-verify ng contact details sa registration',
@@ -34,13 +33,9 @@ class Otp
 
     /** Settings that turn a use of the code on or off (forgot password always uses it). */
     public const SETTINGS = [
-        'admin_login' => 'security_otp_admin_login',
         'contact_change' => 'security_otp_contact_change',
         'registration' => 'security_otp_registration',
     ];
-
-    /** Admin roles that confirm their sign-in with a code. */
-    public const ADMIN_ROLES = ['system_admin', 'head_admin'];
 
     public static function ready(): bool
     {

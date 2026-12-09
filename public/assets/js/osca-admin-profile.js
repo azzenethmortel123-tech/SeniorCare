@@ -41,6 +41,7 @@
             .osca-profile-photo-actions button { display: inline-flex; gap: 5px; align-items: center; padding: 5px 10px; border: 1px solid #225026; border-radius: 7px; background: #fff; color: #225026; font-size: .78rem; font-weight: 700; cursor: pointer; }
             .osca-profile-photo-actions button.solid { background: #225026; color: #fff; }
             .osca-profile-photo-actions button:disabled { opacity: .6; cursor: wait; }
+            .osca-profile-pin { display: inline-flex; gap: 5px; align-items: center; padding: 5px 10px; border: 1px solid #225026; border-radius: 7px; background: #fff; color: #225026; font-size: .78rem; font-weight: 700; text-decoration: none; }
             .osca-profile-msg { margin-top: 6px; font-size: .76rem; }
             .osca-profile-msg.is-error { color: #b91c1c; }
             .osca-profile-note { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e6eee7; color: #6b7a6e; font-size: .74rem; }
@@ -61,6 +62,7 @@
                     <button type="button" data-photo-remove ${profile.photo ? '' : 'hidden'}><i class="bi bi-trash"></i> Remove</button>
                     <input type="file" accept="image/jpeg,image/png,image/webp" data-photo-input hidden>
                 </div><div class="osca-profile-msg" data-photo-msg role="status" aria-live="polite"></div>` : '')
+            + (profile.pin ? `<div class="osca-profile-photo-actions"><a href="${esc(profile.pin)}" class="osca-profile-pin"><i class="bi bi-key"></i> Change PIN</a></div>` : '')
             + `<div class="osca-profile-note"><i class="bi bi-info-circle me-1"></i>Your details are kept by the System Admin. Your photo is yours to change.</div>`;
     }
 

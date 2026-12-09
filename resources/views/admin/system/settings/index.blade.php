@@ -575,6 +575,24 @@
                         <div class="small text-muted mt-1">Now: {{ $lockSeconds ? \App\Services\LoginFormLock::describe($lockSeconds) : 'off' }}. Up to 60 minutes; 0 turns it off.</div>
                     </div>
                     <div class="col-12">
+                        <h3 class="h6 fw-bold mb-1 mt-2"><i class="bi bi-key me-1"></i> Admin PIN and idle lock</h3>
+                        <p class="small text-muted mb-2">Every admin account types a 4 to 6 digit PIN after the password; each admin sets it on the first sign-in and changes it from the profile box. A forgotten PIN: reset the account's password on Reset Password, which clears the PIN.</p>
+                        @if(!$security['pin_ready'])
+                            <div class="alert alert-warning small mb-2">Run <code>php artisan migrate --force</code> on the server to turn on the PIN.</div>
+                        @endif
+                        <input type="hidden" name="security_otp_admin_login" value="0">
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" role="switch" id="security_otp_admin_login" name="security_otp_admin_login" value="1" @checked(old('security_otp_admin_login', $security['pin'] ? '1' : '0') === '1')>
+                            <label class="form-check-label" for="security_otp_admin_login"><strong>Ask for the PIN</strong><span class="d-block small text-muted">After the password, and on the lock screen. Turned off, admins sign in with the password only and the pages do not lock.</span></label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="small fw-bold text-muted d-block mb-1" for="idleLockMinutes">Lock the admin pages after no activity (minutes)</label>
+                        <input type="number" id="idleLockMinutes" name="security_idle_lock_minutes" class="form-control @error('security_idle_lock_minutes') is-invalid @enderror" min="0" max="120" value="{{ old('security_idle_lock_minutes', $security['idle_minutes']) }}" required>
+                        @error('security_idle_lock_minutes')<div class="small text-danger mt-1">{{ $message }}</div>@enderror
+                        <div class="small text-muted mt-1">A countdown shows during the last 30 seconds; then the PIN opens the pages again. 0 turns it off. Admin pages only.</div>
+                    </div>
+                    <div class="col-12">
                         <h3 class="h6 fw-bold mb-1 mt-2"><i class="bi bi-shield-check me-1"></i> One-time codes (OTP)</h3>
                         <p class="small text-muted mb-2">A 6-digit code sent by email or SMS, valid for 10 minutes. Forgot password always uses a code.</p>
                         @if(!$security['otp_ready'])
@@ -585,7 +603,6 @@
                             · SMS: <strong class="{{ $security['otp_sms'] ? 'text-success' : 'text-danger' }}">{{ $security['otp_sms'] ? 'ready' : 'off' }}</strong>
                         </p>
                         @foreach([
-                            'security_otp_admin_login' => ['admin_login', 'Admin sign-in (System Admin and OSCA Head)', 'Code sent to the email of the account. "Remember this device" skips it for 30 days on that browser. Accounts without an email sign in without a code; this is logged.'],
                             'security_otp_contact_change' => ['contact_change', 'New phone or email on the senior profile', 'Code sent to the new number (SMS) and the new email before the change goes to the Encoder.'],
                             'security_otp_registration' => ['registration', 'Registration (new members and "May record na ako")', 'Code sent to the mobile number on the form, or to the email when SMS is off.'],
                         ] as $field => [$key, $label, $help])

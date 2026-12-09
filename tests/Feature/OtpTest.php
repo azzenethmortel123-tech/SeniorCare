@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
-/** One-time codes: admin sign-in, forgot password, a new phone or email, and registration. */
+/** One-time codes: forgot password, a new phone or email, and registration. (Admin PIN: AdminPinTest.) */
 class OtpTest extends TestCase
 {
     protected function setUp(): void
@@ -168,13 +168,6 @@ class OtpTest extends TestCase
         return $code;
     }
 
-    private function adminLogin(string $username)
-    {
-        return $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class)
-            ->from(route('admin.login'))
-            ->post(route('admin.login.submit'), ['username' => $username, 'password' => 'secret-pass']);
-    }
-
     private function turnOnSms(): void
     {
         SystemSettingsService::set('sms_enabled', '1');
@@ -195,63 +188,6 @@ class OtpTest extends TestCase
         $this->assertNotNull($code);
 
         return $code;
-    }
-
-    public function test_the_head_confirms_the_sign_in_with_a_code_and_can_remember_the_device(): void
-    {
-        $this->adminLogin('head')->assertRedirect(route('admin.login.verify'));
-        $this->assertNull(session('role'));
-        $code = $this->sentCode('head@example.com');
-
-        $this->get(route('admin.login.verify'))->assertOk()->assertSee('he***@example.com')->assertSee('Remember this device');
-        $this->post(route('admin.login.verify.submit'), ['code' => $code === '000000' ? '111111' : '000000'])
-            ->assertSessionHasErrors('code');
-        $this->assertNull(session('role'));
-
-        $response = $this->post(route('admin.login.verify.submit'), ['code' => $code, 'remember_device' => '1'])
-            ->assertRedirect(route('admin.head.dashboard'));
-        $this->assertSame('head_admin', session('role'));
-        $device = $response->getCookie('osca_admin_device');
-        $this->assertNotNull($device);
-
-        // On the remembered browser the next sign-in needs no code.
-        $this->flushSession();
-        $this->withCookie('osca_admin_device', $device->getValue())
-            ->post(route('admin.login.submit'), ['username' => 'head', 'password' => 'secret-pass'])
-            ->assertRedirect(route('admin.head.dashboard'));
-        Mail::assertSentCount(1);
-
-        // A new password ends the remembered device.
-        DB::table('admins')->where('username', 'head')->update(['password' => Hash::make('secret-pass')]);
-        $this->flushSession();
-        $this->withCookie('osca_admin_device', $device->getValue())
-            ->post(route('admin.login.submit'), ['username' => 'head', 'password' => 'secret-pass'])
-            ->assertRedirect(route('admin.login.verify'));
-    }
-
-    public function test_other_roles_and_accounts_without_email_sign_in_without_a_code(): void
-    {
-        $this->adminLogin('enc')->assertRedirect(route('admin.encoder.dashboard'));
-        $this->flushSession();
-        $this->adminLogin('sys')->assertRedirect(route('admin.system.dashboard'));
-        Mail::assertNothingSent();
-        $this->assertTrue(DB::table('system_activity_logs')->where('action', 'otp_skipped')->exists());
-
-        // Turned off in Settings > Security.
-        SystemSettingsService::set('security_otp_admin_login', '0');
-        $this->flushSession();
-        $this->adminLogin('head')->assertRedirect(route('admin.head.dashboard'));
-    }
-
-    public function test_five_wrong_codes_send_the_admin_back_to_sign_in(): void
-    {
-        $this->adminLogin('head');
-        $wrong = $this->sentCode() === '000000' ? '111111' : '000000';
-        for ($i = 1; $i < Otp::MAX_ATTEMPTS; $i++) {
-            $this->post(route('admin.login.verify.submit'), ['code' => $wrong])->assertSessionHasErrors('code');
-        }
-        $this->post(route('admin.login.verify.submit'), ['code' => $wrong])->assertRedirect(route('admin.login'));
-        $this->get(route('admin.login.verify'))->assertRedirect(route('admin.login'));
     }
 
     public function test_forgot_password_sends_a_code_by_email_and_the_senior_makes_a_new_password(): void

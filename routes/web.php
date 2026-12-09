@@ -455,16 +455,19 @@ Route::get('/admin/login', [AdminAuthController::class, 'showLogin'])
 Route::post('/admin/login', [AdminAuthController::class, 'login'])
     ->name('admin.login.submit');
 
-// Sign-in code (OTP) for the System Admin and the OSCA Head.
-Route::get('/admin/login/verify', [AdminAuthController::class, 'showVerify'])
+// The PIN every admin types after the password (set on the first sign-in).
+Route::get('/admin/login/pin', [AdminAuthController::class, 'showPin'])
     ->middleware('portal.guest')
-    ->name('admin.login.verify');
-Route::post('/admin/login/verify', [AdminAuthController::class, 'verifyCode'])
+    ->name('admin.login.pin');
+Route::post('/admin/login/pin', [AdminAuthController::class, 'submitPin'])
     ->middleware('throttle:20,1')
-    ->name('admin.login.verify.submit');
-Route::post('/admin/login/resend', [AdminAuthController::class, 'resendCode'])
-    ->middleware('throttle:6,1')
-    ->name('admin.login.resend');
+    ->name('admin.login.pin.submit');
+// Changing the PIN while signed in, and the lock screen after the admin was idle.
+Route::get('/admin/pin', [AdminAuthController::class, 'showChangePin'])->name('admin.pin');
+Route::post('/admin/pin', [AdminAuthController::class, 'changePin'])->middleware('throttle:10,1')->name('admin.pin.update');
+Route::get('/admin/locked', [AdminAuthController::class, 'showLocked'])->name('admin.locked');
+Route::post('/admin/unlock', [AdminAuthController::class, 'unlock'])->middleware('throttle:20,1')->name('admin.unlock');
+Route::post('/admin/activity', [AdminAuthController::class, 'activity'])->middleware('throttle:30,1')->name('admin.activity');
 
 Route::post('/admin/logout', [AdminAuthController::class, 'logout'])
     ->name('admin.logout');

@@ -63,6 +63,23 @@ class EnsureAdminRole
             abort(403, 'You do not have access to this page.');
         }
 
+        // Idle lock: after some minutes without activity (Settings > Security), the PIN opens the pages again.
+        $background = $request->ajax() || $request->expectsJson();
+        if (\App\Services\AdminPin::isLocked()) {
+            if ($background) {
+                return response()->json(['locked' => true, 'message' => 'The screen is locked. Type your PIN.'], 423);
+            }
+            if ($request->isMethod('GET')) {
+                $request->session()->put('admin_locked_from', $request->fullUrl());
+            }
+
+            return redirect()->route('admin.locked');
+        }
+        // Opening a page or sending a form is activity; background requests are not (the page itself reports typing and clicks).
+        if (!$background) {
+            \App\Services\AdminPin::touch();
+        }
+
         // Signed-in pages are not kept by the browser: Back after signing out cannot show them.
         return NoStore::apply($next($request));
     }

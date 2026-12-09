@@ -42,6 +42,17 @@ class InjectPageLoader
         $path = fn (string $file) => (string) parse_url(asset($file), PHP_URL_PATH);
         $script = '<script src="'.e($path('assets/js/osca-loader.js')).'?v=1" data-logo="'
             .e($path('assets/img/osca-logo.png').'?'.parse_url(osca_logo(), PHP_URL_QUERY)).'" data-lang="'.$lang.'" defer></script>';
+        // Signed-in admin pages lock after some minutes without activity; the PIN opens them again.
+        $idle = session('admin_id') && in_array(session('account_source'), ['admins', 'barangay_admin'], true)
+            && ! $request->is('admin/login*', 'admin/locked', 'admin/pin') ? \App\Services\AdminPin::idleMinutes() : 0;
+        if ($idle > 0) {
+            $script .= '<script src="'.e($path('assets/js/osca-admin-idle.js')).'?v=1" data-minutes="'.$idle.'"'
+                .' data-activity="'.e((string) parse_url(route('admin.activity'), PHP_URL_PATH)).'"'
+                .' data-unlock="'.e((string) parse_url(route('admin.unlock'), PHP_URL_PATH)).'"'
+                .' data-logout="'.e((string) parse_url(route('admin.logout'), PHP_URL_PATH)).'"'
+                .' data-login="'.e((string) parse_url(route('admin.login'), PHP_URL_PATH)).'"'
+                .' data-token="'.e(csrf_token()).'" data-name="'.e((string) session('full_name', session('admin'))).'" defer></script>';
+        }
         // Admin pages: search suggestions while typing.
         if ($request->is('admin', 'admin/*', 'barangay', 'barangay/*', 'head_admin', 'head_admin/*', 'encoder/*')
             && session()->has('role') && ! $request->is('admin/login')) {
@@ -52,10 +63,11 @@ class InjectPageLoader
             // The small profile box under the avatar at the upper right.
             $profile = \App\Services\AdminProfileCard::current();
             if ($profile) {
-                $script .= '<script src="'.e($path('assets/js/osca-admin-profile.js')).'?v=5" data-profile="'
+                $script .= '<script src="'.e($path('assets/js/osca-admin-profile.js')).'?v=6" data-profile="'
                     .e(json_encode($profile + [
                         'upload' => (string) parse_url(route('admin.profile.photo.store'), PHP_URL_PATH),
                         'remove' => (string) parse_url(route('admin.profile.photo.destroy'), PHP_URL_PATH),
+                        'pin' => \App\Services\AdminPin::enabled() ? (string) parse_url(route('admin.pin'), PHP_URL_PATH) : null,
                         'token' => csrf_token(),
                     ], JSON_UNESCAPED_UNICODE)).'" defer></script>';
             }

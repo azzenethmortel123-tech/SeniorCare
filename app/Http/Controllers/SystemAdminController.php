@@ -676,6 +676,8 @@ class SystemAdminController extends Controller
         abort_if(!$record, 404);
 
         DB::table($table)->where('id', $id)->update(['password' => Hash::make($request->password)]);
+        // A forgotten admin PIN is cleared with the password: the admin sets a new one on the next sign-in.
+        \App\Services\AdminPin::clear($table, (int) $id);
 
         $name = match ($source) {
             'admin'          => $record->full_name ?? $record->username,
@@ -686,7 +688,7 @@ class SystemAdminController extends Controller
         $this->logActivity('reset_password', $source, $id, $name);
 
         return redirect()->route('admin.system.reset_password')
-            ->with('success', "Password reset for {$name}.");
+            ->with('success', "Password reset for {$name}." . ($source !== 'senior' && \App\Services\AdminPin::enabled() ? ' Their PIN was cleared; they set a new one on the next sign-in.' : ''));
     }
 
     // ==========================================================
@@ -762,6 +764,9 @@ class SystemAdminController extends Controller
             'form_lock_attempts' => (string) \App\Services\LoginFormLock::tries(),
             'form_lock_seconds' => \App\Services\LoginFormLock::seconds(),
             'otp' => collect(\App\Services\Otp::SETTINGS)->map(fn ($key) => SystemSettingsService::get($key, '1') === '1')->all(),
+            'pin' => SystemSettingsService::get(\App\Services\AdminPin::SETTING, '1') === '1',
+            'pin_ready' => \App\Services\AdminPin::ready(),
+            'idle_minutes' => (int) SystemSettingsService::get(\App\Services\AdminPin::IDLE_SETTING, (string) \App\Services\AdminPin::DEFAULT_IDLE_MINUTES),
             'otp_ready' => \App\Services\Otp::ready(),
             'otp_email' => \App\Services\Otp::emailAvailable(),
             'otp_sms' => \App\Services\Otp::smsAvailable(),
@@ -920,6 +925,7 @@ class SystemAdminController extends Controller
             'form_lock_amount' => ['sometimes', 'required', 'integer', 'min:0', 'max:3600'],
             'form_lock_unit' => ['required_with:form_lock_amount', Rule::in(['seconds', 'minutes'])],
             'security_otp_admin_login' => ['sometimes', Rule::in(['0', '1'])],
+            'security_idle_lock_minutes' => ['sometimes', 'required', 'integer', 'min:0', 'max:120'],
             'security_otp_contact_change' => ['sometimes', Rule::in(['0', '1'])],
             'security_otp_registration' => ['sometimes', Rule::in(['0', '1'])],
         ]);

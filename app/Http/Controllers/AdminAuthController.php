@@ -5,14 +5,15 @@ namespace App\Http\Controllers;
 use App\Services\AdminRoles;
 use App\Services\AuthLockoutService;
 use App\Services\LoginFormLock;
-use App\Services\Otp;
+use App\Services\AdminPin;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 /**
- * Admin sign-in with only the username and password. The role comes from the account the System Admin
- * made, and the person goes straight to that role's page.
+ * Admin sign-in with the username and password. The role comes from the account the System Admin made,
+ * and the person goes straight to that role's page. The System Admin and the OSCA Head also type their
+ * PIN (AdminPin), which they set on the first sign-in.
  */
 class AdminAuthController extends Controller
 {
@@ -82,156 +83,209 @@ class AdminAuthController extends Controller
         $lockout->resetAttempts($match['table'], $match['row']->id);
         LoginFormLock::clear('admin', $request);
 
-        // System Admin and OSCA Head confirm the sign-in with a code sent to their email,
-        // unless this device was remembered (Settings > Security).
-        if ($this->needsCode($request, $match)) {
-            $email = trim((string) ($match['row']->email ?? ''));
-            if (filter_var($email, FILTER_VALIDATE_EMAIL) && Otp::emailAvailable()) {
-                $result = Otp::send('admin_login', $this->subject($match), 'email', $email, (string) ($match['row']->full_name ?? ''));
-                if ($result['ok'] || $result['wait'] > 0) {
-                    $request->session()->regenerate();
-                    session(['admin_otp' => ['table' => $match['table'], 'id' => $match['row']->id, 'email' => $email, 'at' => now()->getTimestamp()]]);
+        // Every admin types the PIN next (set on the first sign-in).
+        if (AdminPin::appliesTo($match['table'])) {
+            $request->session()->regenerate();
+            session(['admin_pin' => ['table' => $match['table'], 'id' => $match['row']->id, 'at' => now()->getTimestamp(), 'tries' => 0]]);
 
-                    return redirect()->route('admin.login.verify')
-                        ->with($result['ok'] ? 'status' : 'otp_notice', $result['message']);
-                }
-            }
-            // No email on the account or email is not set up: the sign-in goes on, and it is logged.
-            $this->logSkippedCode($match, filter_var($email, FILTER_VALIDATE_EMAIL) ? 'Email could not be sent.' : 'No email on the account.');
+            return redirect()->route('admin.login.pin');
         }
 
         return $this->signIn($request, $match);
     }
 
-    /** The page for the sign-in code. */
-    public function showVerify(Request $request)
+    private const PIN_MINUTES = 10;
+
+    /** The PIN page: type the PIN, or set one on the first sign-in. */
+    public function showPin()
     {
-        $pending = $this->pending();
-        if (!$pending) {
-            return redirect()->route('admin.login')->withErrors(['login' => 'The sign-in code expired. Sign in again.']);
-        }
-        $sentAt = DB::table('otp_codes')->where('purpose', 'admin_login')->where('subject', $pending['table'] . ':' . $pending['id'])->max('created_at');
-        $wait = $sentAt ? max(0, Otp::RESEND_SECONDS - (int) now()->diffInSeconds($sentAt, true)) : 0;
-        if (session('otp_notice')) {
-            session()->flash('status', session('otp_notice'));
+        $match = $this->pendingAccount();
+        if (!$match) {
+            return redirect()->route('admin.login')->withErrors(['login' => 'Sign in again.']);
         }
 
-        return view('auth.otp_verify', [
-            'lang' => 'en',
-            'kicker' => 'ADMIN PORTAL',
-            'title' => 'Enter the sign-in code',
-            'intro' => 'For the safety of the system, we sent a 6-digit code to ' . Otp::mask('email', $pending['email']) . '. Type it here to finish signing in.',
-            'action' => route('admin.login.verify.submit'),
-            'resend' => route('admin.login.resend'),
-            'codes' => [['name' => 'code', 'label' => 'Sign-in code']],
-            'wait' => $wait,
-            'remember' => true,
-            'extra' => null,
-            'backUrl' => route('admin.login', [], false),
-            'backLabel' => 'Back to login',
+        return $this->pinView(AdminPin::hasPin($match['row']) ? 'enter' : 'setup', $match['row']);
+    }
+
+    public function submitPin(Request $request)
+    {
+        $match = $this->pendingAccount();
+        if (!$match) {
+            return redirect()->route('admin.login')->withErrors(['login' => 'Sign in again.']);
+        }
+        $admin = $match['row'];
+
+        if (!AdminPin::hasPin($admin)) {
+            $request->validate(AdminPin::rules(), AdminPin::messages());
+            AdminPin::set($match['table'], (int) $admin->id, (string) $request->input('pin'));
+            $this->log($admin, 'admin_pin_set', 'Set the sign-in PIN.');
+            session()->forget('admin_pin');
+
+            return $this->signIn($request, $match)->with('success', 'Your PIN is set. Use it every time you sign in.');
+        }
+
+        $request->validate(['pin' => 'required|string'], ['pin.required' => 'Type your PIN.']);
+        if (AdminPin::check($admin, $request->input('pin'))) {
+            session()->forget('admin_pin');
+
+            return $this->signIn($request, $match);
+        }
+
+        $tries = (int) session('admin_pin.tries', 0) + 1;
+        if ($tries >= AdminPin::MAX_TRIES) {
+            session()->forget('admin_pin');
+            LoginFormLock::failed('admin', $request);
+            $this->log($admin, 'admin_pin_failed', AdminPin::MAX_TRIES . ' wrong PINs; sent back to sign in.');
+
+            return redirect()->route('admin.login')->withErrors(['login' => 'Too many wrong PINs. Sign in again.']);
+        }
+        session(['admin_pin.tries' => $tries]);
+
+        return back()->withErrors(['pin' => 'Wrong PIN. Tries left: ' . (AdminPin::MAX_TRIES - $tries) . '.']);
+    }
+
+    /** Changing the PIN while signed in: the current PIN, then the new one twice. */
+    public function showChangePin()
+    {
+        $account = AdminPin::signedIn();
+        abort_unless($account && AdminPin::enabled(), 404);
+        if (AdminPin::isLocked()) {
+            return redirect()->route('admin.locked');
+        }
+
+        return $this->pinView(AdminPin::hasPin($account['row']) ? 'change' : 'setup-signed-in', $account['row']);
+    }
+
+    public function changePin(Request $request)
+    {
+        $account = AdminPin::signedIn();
+        abort_unless($account && AdminPin::enabled(), 404);
+        if (AdminPin::isLocked()) {
+            return redirect()->route('admin.locked');
+        }
+        $admin = $account['row'];
+        $request->validate(AdminPin::rules() + (AdminPin::hasPin($admin) ? ['current_pin' => 'required|string'] : []),
+            AdminPin::messages() + ['current_pin.required' => 'Type your current PIN.']);
+        if (AdminPin::hasPin($admin) && !AdminPin::check($admin, $request->input('current_pin'))) {
+            return back()->withErrors(['current_pin' => 'The current PIN is wrong.']);
+        }
+        AdminPin::set($account['table'], (int) $admin->id, (string) $request->input('pin'));
+        $this->log($admin, 'admin_pin_changed', 'Changed the sign-in PIN.');
+
+        return redirect()->route(AdminRoles::home((string) session('role')))->with('success', 'Your PIN was changed.');
+    }
+
+    /** The lock screen after the admin was idle: the PIN opens the pages again. */
+    public function showLocked()
+    {
+        $account = AdminPin::signedIn();
+        if (!$account) {
+            return redirect()->route('admin.login');
+        }
+        if (!AdminPin::isLocked()) {
+            return redirect()->to(session('admin_locked_from') ?: route(AdminRoles::home((string) session('role'))));
+        }
+        // An account without a PIN yet signs in again and sets one.
+        if (!AdminPin::hasPin($account['row'])) {
+            return $this->endLockedSession('Your session was locked. Sign in again and set your PIN.');
+        }
+
+        return $this->pinView('unlock', $account['row']);
+    }
+
+    public function unlock(Request $request)
+    {
+        $account = AdminPin::signedIn();
+        if (!$account || !AdminPin::hasPin($account['row'])) {
+            return $this->endLockedSession('Sign in again.', $request);
+        }
+        $request->validate(['pin' => 'required|string'], ['pin.required' => 'Type your PIN.']);
+
+        if (AdminPin::check($account['row'], $request->input('pin'))) {
+            $back = session('admin_locked_from') ?: route(AdminRoles::home((string) session('role')));
+            AdminPin::unlock();
+            session()->forget('admin_locked_from');
+
+            return $request->expectsJson() ? response()->json(['ok' => true]) : redirect()->to($back);
+        }
+
+        $tries = (int) session('admin_unlock_tries', 0) + 1;
+        if ($tries >= AdminPin::MAX_TRIES) {
+            $this->log($account['row'], 'admin_pin_failed', AdminPin::MAX_TRIES . ' wrong PINs on the lock screen; signed out.');
+
+            return $this->endLockedSession('Too many wrong PINs. Sign in again.', $request);
+        }
+        session(['admin_unlock_tries' => $tries]);
+        $message = 'Wrong PIN. Tries left: ' . (AdminPin::MAX_TRIES - $tries) . '.';
+
+        return $request->expectsJson()
+            ? response()->json(['ok' => false, 'message' => $message], 422)
+            : back()->withErrors(['pin' => $message]);
+    }
+
+    /** The page tells the server the admin is working (typing, clicking) without opening a new page. */
+    public function activity(Request $request)
+    {
+        if (!AdminPin::signedIn()) {
+            return response()->json(['signedOut' => true], 401);
+        }
+        // The page locked itself: the server locks too, so a reload or another page stays locked.
+        if ($request->boolean('lock')) {
+            AdminPin::lock();
+        }
+        if (AdminPin::isLocked()) {
+            return response()->json(['locked' => true], 423);
+        }
+        AdminPin::touch();
+
+        return response()->noContent();
+    }
+
+    private function endLockedSession(string $message, ?Request $request = null)
+    {
+        session()->flush();
+        session()->regenerate();
+        if ($request && $request->expectsJson()) {
+            return response()->json(['ok' => false, 'signedOut' => true, 'redirect' => route('admin.login'), 'message' => $message], 401);
+        }
+
+        return redirect()->route('admin.login')->withErrors(['login' => $message]);
+    }
+
+    private function pinView(string $mode, object $admin)
+    {
+        $signedIn = in_array($mode, ['change', 'setup-signed-in'], true);
+
+        return view('auth.admin_pin', [
+            'mode' => $mode,
+            'name' => (string) ($admin->full_name ?? $admin->brgy_staff_name ?? $admin->username),
+            'action' => match ($mode) {
+                'unlock' => route('admin.unlock'),
+                'change', 'setup-signed-in' => route('admin.pin.update'),
+                default => route('admin.login.pin.submit'),
+            },
+            'backUrl' => $signedIn ? route(AdminRoles::home((string) session('role')), [], false) : null,
+            'tries' => AdminPin::MAX_TRIES - (int) session($mode === 'unlock' ? 'admin_unlock_tries' : 'admin_pin.tries', 0),
         ]);
     }
 
-    public function verifyCode(Request $request)
+    /** The account that passed the password and waits for its PIN, for ten minutes. */
+    private function pendingAccount(): ?array
     {
-        $pending = $this->pending();
-        if (!$pending) {
-            return redirect()->route('admin.login')->withErrors(['login' => 'The sign-in code expired. Sign in again.']);
+        $pending = session('admin_pin');
+        if (!is_array($pending) || now()->getTimestamp() - (int) ($pending['at'] ?? 0) > self::PIN_MINUTES * 60) {
+            session()->forget('admin_pin');
+
+            return null;
         }
-        $request->validate(['code' => 'required|string'], ['code.required' => 'Type the 6-digit code.']);
-
-        $result = Otp::verify('admin_login', $pending['table'] . ':' . $pending['id'], $request->input('code'), 'email');
-        if (!$result['ok']) {
-            if ($result['locked']) {
-                session()->forget('admin_otp');
-
-                return redirect()->route('admin.login')->withErrors(['login' => 'Too many wrong codes. Sign in again to get a new code.']);
-            }
-
-            return back()->withErrors(['code' => $this->englishOtpMessage($result['message'])]);
-        }
-
-        $match = $this->account($pending['table'], (int) $pending['id']);
-        session()->forget('admin_otp');
-        if (!$match) {
-            return redirect()->route('admin.login')->withErrors(['login' => 'The account is no longer active.']);
-        }
-
-        $response = $this->signIn($request, $match);
-        if ($request->boolean('remember_device')) {
-            $response->withCookie($this->rememberCookie($request, $match));
-        }
-
-        return $response;
-    }
-
-    public function resendCode(Request $request)
-    {
-        $pending = $this->pending();
-        if (!$pending) {
-            return redirect()->route('admin.login')->withErrors(['login' => 'The sign-in code expired. Sign in again.']);
-        }
-        $match = $this->account($pending['table'], (int) $pending['id']);
-        $result = Otp::send('admin_login', $pending['table'] . ':' . $pending['id'], 'email', $pending['email'], (string) ($match['row']->full_name ?? ''));
-        // A new code gives ten more minutes on this page.
-        session(['admin_otp.at' => now()->getTimestamp()]);
-
-        return $result['ok']
-            ? back()->with('status', 'A new code was sent to ' . Otp::mask('email', $pending['email']) . '.')
-            : back()->withErrors(['code' => $this->englishOtpMessage($result['message'])]);
-    }
-
-    private const DEVICE_COOKIE = 'osca_admin_device';
-    private const DEVICE_DAYS = 30;
-
-    private function subject(array $match): string
-    {
-        return $match['table'] . ':' . $match['row']->id;
-    }
-
-    private function needsCode(Request $request, array $match): bool
-    {
-        return in_array($match['role'], Otp::ADMIN_ROLES, true)
-            && Otp::enabled('admin_login')
-            && !$this->rememberedDevice($request, $match);
-    }
-
-    /** Remembered for 30 days on this browser; a new password ends it. */
-    private function rememberedDevice(Request $request, array $match): bool
-    {
-        $devices = json_decode((string) $request->cookie(self::DEVICE_COOKIE), true);
-        $entry = is_array($devices) ? ($devices[$this->subject($match)] ?? null) : null;
-
-        return is_array($entry)
-            && (int) ($entry['until'] ?? 0) > now()->getTimestamp()
-            && hash_equals($this->deviceSignature($match), (string) ($entry['sig'] ?? ''));
-    }
-
-    private function rememberCookie(Request $request, array $match)
-    {
-        $devices = json_decode((string) $request->cookie(self::DEVICE_COOKIE), true);
-        $devices = is_array($devices) ? array_filter($devices, fn ($entry) => (int) ($entry['until'] ?? 0) > now()->getTimestamp()) : [];
-        $devices[$this->subject($match)] = ['until' => now()->addDays(self::DEVICE_DAYS)->getTimestamp(), 'sig' => $this->deviceSignature($match)];
-
-        return cookie(self::DEVICE_COOKIE, json_encode($devices), self::DEVICE_DAYS * 24 * 60, null, null, $request->isSecure(), true, false, 'lax');
-    }
-
-    private function deviceSignature(array $match): string
-    {
-        return hash_hmac('sha256', $this->subject($match) . '|' . $match['row']->password, (string) config('app.key'));
-    }
-
-    /** The account waiting for its code, for ten minutes after the code was sent. */
-    private function pending(): ?array
-    {
-        $pending = session('admin_otp');
-        if (!is_array($pending) || now()->getTimestamp() - (int) ($pending['at'] ?? 0) > Otp::TTL_MINUTES * 60) {
-            session()->forget('admin_otp');
+        $match = $this->account((string) $pending['table'], (int) $pending['id']);
+        if (!$match || !AdminPin::appliesTo($match['table'])) {
+            session()->forget('admin_pin');
 
             return null;
         }
 
-        return $pending;
+        return $match;
     }
 
     private function account(string $table, int $id): ?array
@@ -247,31 +301,19 @@ class AdminAuthController extends Controller
         return $row ? ['table' => 'admins', 'row' => $row, 'role' => $row->role] : null;
     }
 
-    private function englishOtpMessage(string $message): string
-    {
-        return match (true) {
-            str_starts_with($message, 'Mali ang code') => 'Wrong code. ' . (int) filter_var($message, FILTER_SANITIZE_NUMBER_INT) . ' tries left.',
-            str_starts_with($message, 'Expired') => 'The code expired. Send a new code.',
-            str_starts_with($message, 'Sobra') => 'Too many wrong codes. Send a new code.',
-            str_starts_with($message, 'Maghintay') => 'Wait ' . (int) filter_var($message, FILTER_SANITIZE_NUMBER_INT) . ' seconds before asking for a new code.',
-            str_starts_with($message, 'Naabot') => 'Too many codes this hour. Try again later.',
-            str_starts_with($message, 'Humingi') => 'Send a new code first.',
-            default => 'The code could not be sent. Try again, or contact the System Admin.',
-        };
-    }
-
-    private function logSkippedCode(array $match, string $why): void
+    private function log(object $admin, string $action, string $description): void
     {
         try {
             if (\Illuminate\Support\Facades\Schema::hasTable('system_activity_logs')) {
                 DB::table('system_activity_logs')->insert([
-                    'actor_admin_id' => null,
-                    'actor_name' => 'Login system',
-                    'action' => 'otp_skipped',
+                    // A Barangay Admin is not in the admins table.
+                    'actor_admin_id' => property_exists($admin, 'brgy_staff_name') ? null : $admin->id,
+                    'actor_name' => $admin->full_name ?? $admin->brgy_staff_name ?? $admin->username,
+                    'action' => $action,
                     'target_type' => 'admin',
-                    'target_id' => $match['row']->id,
-                    'target_name' => $match['row']->full_name ?? $match['row']->username,
-                    'description' => 'Signed in without a code: ' . $why . ' Add an email to the account and set up SMTP.',
+                    'target_id' => $admin->id,
+                    'target_name' => $admin->full_name ?? $admin->brgy_staff_name ?? $admin->username,
+                    'description' => $description,
                     'created_at' => now(),
                 ]);
             }
@@ -307,6 +349,9 @@ class AdminAuthController extends Controller
                 'brgy_staff_name' => null,
             ]);
         }
+
+        // The idle lock counts from the sign-in.
+        AdminPin::unlock();
 
         return redirect()->route(AdminRoles::home($match['role']));
     }
