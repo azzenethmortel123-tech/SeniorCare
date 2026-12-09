@@ -176,7 +176,7 @@
                     @foreach(['all' => 'All'] + $roleLabels as $key => $label)
                         <label class="sa-pill-radio">
                             <input type="radio" name="role" value="{{ $key }}" class="visually-hidden" @checked($roleTab === $key)>
-                            {{ $label }} ({{ $key === 'all' ? $totalAccounts : ($roleSummary[$key] ?? 0) }})
+                            {{ $label }}
                         </label>
                     @endforeach
                 </div>

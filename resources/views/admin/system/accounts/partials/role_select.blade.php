@@ -5,7 +5,24 @@
 @php
     $roleChoices = $roles ?? \App\Services\AdminRoles::all();
     $withBarangay = in_array('barangay_admin', $roleChoices, true);
-    $barangayList = $withBarangay ? \Illuminate\Support\Facades\DB::table('barangays')->orderBy('name')->get(['id', 'name']) : collect();
+    // Each barangay with its representative: the current Barangay Admin, or the name kept in About OSCA Members.
+    $barangayList = $withBarangay
+        ? \Illuminate\Support\Facades\DB::table('barangays')
+            ->leftJoin('barangay_admin_accounts as current_admin', function ($join) {
+                $join->on('current_admin.barangay_id', '=', 'barangays.id')
+                    ->where('current_admin.role', 'barangay_admin')
+                    ->where('current_admin.status', 'Active')
+                    ->whereNull('current_admin.archived_at');
+            })
+            ->leftJoin('osca_members as representative', function ($join) {
+                $join->on('representative.barangay_id', '=', 'barangays.id')
+                    ->where('representative.group_key', 'barangay')
+                    ->whereNull('representative.archived_at');
+            })
+            ->orderBy('barangays.name')
+            ->get(['barangays.id', 'barangays.name', 'current_admin.brgy_staff_name as admin_name', 'current_admin.username as admin_username', 'representative.member_name as representative_name'])
+            ->unique('id')
+        : collect();
     $linkedMembers = \App\Services\OscaPositions::ready();
     $memberChoices = $linkedMembers ? \App\Services\OscaPositions::membersForAccounts($memberId ?? null) : collect();
     $chosenMember = (string) old('osca_member_id', $memberId ?? '');
@@ -59,6 +76,22 @@
         <small class="text-muted d-block">The same account, password and PIN. They switch from their profile box by typing their password.</small>
     </div>
 
+    @if($barangayList->isNotEmpty())
+        <div class="col-12" data-role-barangay hidden>
+            <label for="{{ $selectId }}Barangay" class="small fw-bold text-muted d-block mb-1">Barangay</label>
+            <select id="{{ $selectId }}Barangay" name="barangay_id" class="form-select">
+                <option value="">-- Select the barangay --</option>
+                @foreach($barangayList as $barangay)
+                    @php $representative = $barangay->admin_name ?: $barangay->representative_name; @endphp
+                    <option value="{{ $barangay->id }}" data-representative="{{ $representative }}" data-current-admin="{{ $barangay->admin_name ? $barangay->admin_name . ' (' . $barangay->admin_username . ')' : '' }}" @selected((string) old('barangay_id') === (string) $barangay->id)>
+                        {{ $barangay->name }}{{ $representative ? ' · ' . $representative : ' · no representative yet' }}
+                    </option>
+                @endforeach
+            </select>
+            <small class="text-muted d-block mt-1" data-role-barangay-note>A barangay has one Barangay Admin. Saving archives the current one of that barangay.</small>
+        </div>
+    @endif
+
     @if($withBarangay || !$linkedMembers)
         <div class="col-12" data-role-fullname @if($linkedMembers) hidden @endif>
             <label for="{{ $selectId }}FullName" class="small fw-bold text-muted d-block mb-1">Full Name</label>
@@ -66,18 +99,6 @@
         </div>
     @endif
 
-    @if($barangayList->isNotEmpty())
-        <div class="col-12" data-role-barangay hidden>
-            <label for="{{ $selectId }}Barangay" class="small fw-bold text-muted d-block mb-1">Barangay</label>
-            <select id="{{ $selectId }}Barangay" name="barangay_id" class="form-select">
-                <option value="">-- Select the barangay --</option>
-                @foreach($barangayList as $barangay)
-                    <option value="{{ $barangay->id }}" @selected((string) old('barangay_id') === (string) $barangay->id)>{{ $barangay->name }}</option>
-                @endforeach
-            </select>
-            <small class="text-muted d-block mt-1">A barangay has one Barangay Admin. Saving archives the current one of that barangay.</small>
-        </div>
-    @endif
 </div>
 
 @once
@@ -143,9 +164,35 @@
                 : NOTE;
             if (link) memberNote.appendChild(link);
         }
+        // A Barangay Admin's name is read from the barangay's representative; it can still be typed over.
+        function fillRepresentative(picker) {
+            var barangaySelect = picker.querySelector('[data-role-barangay] select');
+            var fullName = picker.querySelector('[data-role-fullname] input');
+            var note = picker.querySelector('[data-role-barangay-note]');
+            if (!barangaySelect || !fullName) return;
+            var option = barangaySelect.options[barangaySelect.selectedIndex];
+            var name = option && option.value ? option.getAttribute('data-representative') || '' : '';
+            var current = option && option.value ? option.getAttribute('data-current-admin') || '' : '';
+            if (!fullName.value.trim() || fullName.dataset.autoFilled === '1') {
+                fullName.value = name;
+                fullName.dataset.autoFilled = name ? '1' : '';
+            }
+            if (note) {
+                note.textContent = current
+                    ? 'Current Barangay Admin: ' + current + '. Saving makes a new account and archives theirs.'
+                    : 'This barangay has no Barangay Admin account yet.';
+            }
+        }
         function init() {
             document.querySelectorAll('[data-role-picker]').forEach(function (picker) {
                 sync(picker);
+                var barangaySelect = picker.querySelector('[data-role-barangay] select');
+                var fullName = picker.querySelector('[data-role-fullname] input');
+                if (barangaySelect) {
+                    barangaySelect.addEventListener('change', function () { fillRepresentative(picker); });
+                    if (barangaySelect.value) fillRepresentative(picker);
+                }
+                if (fullName) fullName.addEventListener('input', function () { fullName.dataset.autoFilled = ''; });
                 picker.querySelector('[data-role-select]').addEventListener('change', function () { sync(picker); });
                 var memberSelect = picker.querySelector('[data-role-member-select]');
                 if (memberSelect) memberSelect.addEventListener('change', function () { syncSwitch(picker, picker.querySelector('[data-role-select]').value); });
