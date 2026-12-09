@@ -63,11 +63,24 @@ class InjectPageLoader
             // The small profile box under the avatar at the upper right.
             $profile = \App\Services\AdminProfileCard::current();
             if ($profile) {
-                $script .= '<script src="'.e($path('assets/js/osca-admin-profile.js')).'?v=6" data-profile="'
+                // An Encoder who is also the System Admin (or the reverse) gets a link to switch.
+                $switchTo = null;
+                if (session('account_source') === 'admins' && in_array(session('role'), ['encoder', 'system_admin'], true)) {
+                    $row = \Illuminate\Support\Facades\DB::table('admins')->where('id', session('admin_id'))->first();
+                    $roles = $row ? \App\Services\AdminRoles::rolesOf($row) : [];
+                    if (count($roles) === 2 && in_array(session('role'), $roles, true)) {
+                        $switchTo = [
+                            'url' => (string) parse_url(route('admin.switch_role'), PHP_URL_PATH),
+                            'label' => 'Switch to ' . \App\Services\AdminRoles::label(current(array_diff($roles, [session('role')]))),
+                        ];
+                    }
+                }
+                $script .= '<script src="'.e($path('assets/js/osca-admin-profile.js')).'?v=7" data-profile="'
                     .e(json_encode($profile + [
                         'upload' => (string) parse_url(route('admin.profile.photo.store'), PHP_URL_PATH),
                         'remove' => (string) parse_url(route('admin.profile.photo.destroy'), PHP_URL_PATH),
                         'pin' => \App\Services\AdminPin::enabled() ? (string) parse_url(route('admin.pin'), PHP_URL_PATH) : null,
+                        'switch' => $switchTo,
                         'token' => csrf_token(),
                     ], JSON_UNESCAPED_UNICODE)).'" defer></script>';
             }

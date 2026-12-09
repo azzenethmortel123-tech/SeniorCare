@@ -18,6 +18,7 @@ use App\Services\BarangayAdminAppointment;
 use App\Services\AuthLockoutService;
 use App\Services\DatabaseBackupService;
 use App\Services\EmailTemplates;
+use App\Services\OscaPositions;
 use App\Services\SystemHealthService;
 use App\Services\SystemSettingsService;
 
@@ -84,16 +85,42 @@ class SystemAdminController extends Controller
         return redirect()->route('admin.system.errors')->with('success', 'The error log was cleared. New errors will show here.');
     }
 
+    /** Sections of the About OSCA Members page: one per account position, then older entries without one. */
+    private function memberSections(): array
+    {
+        $sections = [];
+        foreach (OscaPositions::POSITIONS as $key => [$label]) {
+            $sections[$key] = $label;
+        }
+        $sections['other'] = 'Not eligible for an account';
+
+        return $sections;
+    }
+
+    /** Members grouped by position, each with the office account linked to it. */
+    private function membersBySection(bool $archived)
+    {
+        $members = DB::table('osca_members')
+            ->whereIn('group_key', array_keys(self::OSCA_MEMBER_GROUPS))
+            ->when($archived, fn ($query) => $query->whereNotNull('archived_at')->orderByDesc('archived_at'))
+            ->when(!$archived, fn ($query) => $query->whereNull('archived_at')->orderBy('sort_order')->orderBy('id'))
+            ->get();
+
+        $accounts = OscaPositions::ready()
+            ? DB::table('admins')->whereIn('osca_member_id', $members->pluck('id'))->get(['id', 'osca_member_id', 'role', 'active', 'username'])->keyBy('osca_member_id')
+            : collect();
+
+        return $members->map(function ($member) use ($accounts) {
+            $member->position_key = in_array($member->position_key ?? null, OscaPositions::keys(), true) ? $member->position_key : null;
+            $member->account = $accounts->get($member->id);
+
+            return $member;
+        })->groupBy(fn ($member) => $member->position_key ?? 'other');
+    }
+
     public function oscaMembers()
     {
-        $officeMembers = DB::table('osca_members')
-            ->whereIn('group_key', array_keys(self::OSCA_MEMBER_GROUPS))
-            ->whereNull('archived_at')
-            ->orderBy('group_key')
-            ->orderBy('sort_order')
-            ->orderBy('id')
-            ->get()
-            ->groupBy('group_key');
+        $officeMembers = $this->membersBySection(false);
 
         $barangays = DB::table('barangays')
             ->leftJoin('barangay_admin_accounts', function ($join) {
@@ -121,24 +148,19 @@ class SystemAdminController extends Controller
         return view('admin.system.osca-members', [
             'officeMembers' => $officeMembers,
             'barangays' => $barangays,
-            'memberGroups' => self::OSCA_MEMBER_GROUPS,
+            'memberGroups' => $this->memberSections(),
             'showArchived' => false,
         ]);
     }
 
     public function archivedOscaMembers()
     {
-        $officeMembers = DB::table('osca_members')
-            ->whereIn('group_key', array_keys(self::OSCA_MEMBER_GROUPS))
-            ->whereNotNull('archived_at')
-            ->orderByDesc('archived_at')
-            ->get()
-            ->groupBy('group_key');
+        $officeMembers = $this->membersBySection(true);
 
         return view('admin.system.osca-members', [
             'officeMembers' => $officeMembers,
             'barangays' => collect(),
-            'memberGroups' => self::OSCA_MEMBER_GROUPS,
+            'memberGroups' => $this->memberSections(),
             'showArchived' => true,
         ]);
     }
@@ -146,21 +168,28 @@ class SystemAdminController extends Controller
     public function storeOscaMember(Request $request)
     {
         $validated = $request->validate([
-            'group_key' => 'required|in:' . implode(',', array_keys(self::OSCA_MEMBER_GROUPS)),
-            'position' => 'required|string|max:150',
+            'position_key' => ['required', Rule::in(OscaPositions::keys())],
             'member_name' => 'required|string|max:150',
             'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
+        ], [
+            'position_key.required' => 'Choose the position of this member.',
+            'position_key.in' => 'Only an OSCA Head, Federation President, Assistant Secretary, or Job Order can be added.',
         ]);
+        $key = $validated['position_key'];
+        if ($error = $this->singlePositionTaken($key)) {
+            return back()->withErrors(['position_key' => $error])->withInput();
+        }
 
+        $group = OscaPositions::group($key);
         $photoPath = $request->file('photo')?->store('osca/members', 'public');
-        unset($validated['photo']);
         $id = DB::table('osca_members')->insertGetId([
-            ...$validated,
+            'group_key' => $group,
+            'position' => OscaPositions::label($key),
+            'position_key' => $key,
+            'member_name' => trim($validated['member_name']),
             'photo_path' => $photoPath,
             'barangay_id' => null,
-            'sort_order' => (int) DB::table('osca_members')
-                ->where('group_key', $validated['group_key'])
-                ->max('sort_order') + 1,
+            'sort_order' => (int) DB::table('osca_members')->where('group_key', $group)->max('sort_order') + 1,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -170,7 +199,7 @@ class SystemAdminController extends Controller
             'osca_member',
             $id,
             $validated['member_name'],
-            'Added a member to ' . self::OSCA_MEMBER_GROUPS[$validated['group_key']] . '.'
+            'Added as ' . OscaPositions::label($key) . '.'
         );
 
         return redirect()->route('admin.system.osca_members')->with('success', 'Member added to About OSCA.');
@@ -181,31 +210,74 @@ class SystemAdminController extends Controller
         $member = DB::table('osca_members')->whereNull('archived_at')->where('id', $id)->first();
         abort_if(!$member || $member->group_key === 'barangay', 404);
 
+        $oldKey = in_array($member->position_key ?? null, OscaPositions::keys(), true) ? $member->position_key : null;
         $validated = $request->validate([
-            'position' => 'required|string|max:150',
+            // Older entries may keep no position (to archive them); a member with a position keeps one.
+            'position_key' => [$oldKey ? 'required' : 'nullable', Rule::in(OscaPositions::keys())],
             'member_name' => 'required|string|max:150',
             'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
             'remove_photo' => 'nullable|boolean',
+        ], [
+            'position_key.in' => 'Only an OSCA Head, Federation President, Assistant Secretary, or Job Order can be listed.',
         ]);
+        $key = $validated['position_key'] ?? null;
+        $name = trim($validated['member_name']);
+
+        if ($key && $key !== $oldKey && ($error = $this->singlePositionTaken($key, (int) $id))) {
+            return back()->withErrors(['position_key' => $error]);
+        }
+
+        // The linked account follows the member: its name, and a role the new position allows.
+        $account = OscaPositions::accountOf((int) $id);
+        $accountRole = $account->role ?? null;
+        $switchRole = $account->switch_role ?? null;
+        if ($account && $key) {
+            if (!OscaPositions::allows($key, $accountRole)) {
+                $accountRole = OscaPositions::roles($key)[0];
+            }
+            if ($switchRole && (!OscaPositions::allows($key, $switchRole) || $switchRole === $accountRole)) {
+                $switchRole = null;
+            }
+            if ((int) $account->id === (int) session('admin_id') && !in_array(session('role'), array_filter([$accountRole, $switchRole]), true)) {
+                return back()->withErrors(['position_key' => 'This is your own account. Its position must still allow the role you are using now (' . AdminRoles::label(session('role')) . ').']);
+            }
+        }
 
         $oldPhotoPath = $member->photo_path;
         $newPhotoPath = $request->file('photo')?->store('osca/members', 'public');
         $photoPath = $newPhotoPath ?: ($request->boolean('remove_photo') ? null : $oldPhotoPath);
-        unset($validated['photo'], $validated['remove_photo']);
 
-        DB::table('osca_members')->where('id', $id)->update([
-            ...$validated,
-            'photo_path' => $photoPath,
-            'updated_at' => now(),
-        ]);
+        DB::transaction(function () use ($id, $key, $name, $photoPath, $account, $accountRole, $switchRole) {
+            $row = ['member_name' => $name, 'photo_path' => $photoPath, 'updated_at' => now()];
+            if ($key) {
+                $row += ['position_key' => $key, 'position' => OscaPositions::label($key), 'group_key' => OscaPositions::group($key)];
+            }
+            DB::table('osca_members')->where('id', $id)->update($row);
+
+            if ($account) {
+                $accountRow = ['full_name' => $name, 'role' => $accountRole];
+                if (Schema::hasColumn('admins', 'switch_role')) {
+                    $accountRow['switch_role'] = $switchRole;
+                }
+                if ($key && Schema::hasColumn('admins', 'position')) {
+                    $accountRow['position'] = OscaPositions::label($key);
+                }
+                DB::table('admins')->where('id', $account->id)->update($accountRow);
+            }
+        });
 
         if ($oldPhotoPath && $photoPath !== $oldPhotoPath) {
             Storage::disk('public')->delete($oldPhotoPath);
         }
 
-        $this->logActivity('updated_osca_member', 'osca_member', $id, $validated['member_name']);
+        $this->logActivity('updated_osca_member', 'osca_member', $id, $name);
+        $message = 'Member updated.';
+        if ($account && $accountRole !== $account->role) {
+            $message .= ' Their account role is now ' . AdminRoles::label($accountRole) . ' to match the new position.';
+            $this->logActivity('updated_account', 'admin', $account->id, $name, 'Role changed to ' . AdminRoles::label($accountRole) . ' with the new OSCA position.');
+        }
 
-        return redirect()->route('admin.system.osca_members')->with('success', 'Member updated.');
+        return redirect()->route('admin.system.osca_members')->with('success', $message);
     }
 
     public function updateBarangayOscaMember(Request $request, $barangayId)
@@ -264,6 +336,12 @@ class SystemAdminController extends Controller
         $member = DB::table('osca_members')->whereNull('archived_at')->where('id', $id)->first();
         abort_if(!$member || $member->group_key === 'barangay', 404);
 
+        $account = OscaPositions::accountOf((int) $id);
+        if ($account && (int) $account->active === 1) {
+            return redirect()->route('admin.system.osca_members')
+                ->with('error', $member->member_name . ' still has an active account (' . $account->username . '). Deactivate it in Manage Accounts first.');
+        }
+
         DB::table('osca_members')->where('id', $id)->update([
             'archived_at' => now(),
             'updated_at' => now(),
@@ -278,6 +356,11 @@ class SystemAdminController extends Controller
         $member = DB::table('osca_members')->whereNotNull('archived_at')->where('id', $id)->first();
         abort_if(!$member || $member->group_key === 'barangay', 404);
 
+        $key = $member->position_key ?? null;
+        if ($key && OscaPositions::label($key) && ($error = $this->singlePositionTaken($key, (int) $id))) {
+            return redirect()->route('admin.system.osca_members.archived')->with('error', $error);
+        }
+
         DB::table('osca_members')->where('id', $id)->update([
             'archived_at' => null,
             'updated_at' => now(),
@@ -285,6 +368,23 @@ class SystemAdminController extends Controller
         $this->logActivity('restored_osca_member', 'osca_member', $id, $member->member_name);
 
         return redirect()->route('admin.system.osca_members.archived')->with('success', 'Member restored to About OSCA.');
+    }
+
+    /** An OSCA Head or Federation President is one person at a time. */
+    private function singlePositionTaken(string $key, ?int $exceptId = null): ?string
+    {
+        if (!OscaPositions::isSingle($key)) {
+            return null;
+        }
+        $holder = DB::table('osca_members')
+            ->whereNull('archived_at')
+            ->where('position_key', $key)
+            ->when($exceptId, fn ($query) => $query->where('id', '!=', $exceptId))
+            ->value('member_name');
+
+        return $holder
+            ? OscaPositions::label($key) . ' is already held by ' . $holder . '. Archive or change that member first.'
+            : null;
     }
     // 1. MANAGE ACCOUNTS
     // ==========================================================
@@ -336,17 +436,54 @@ class SystemAdminController extends Controller
         return $row;
     }
 
+    /**
+     * The OSCA member chosen for an office account, or the reason it cannot be used. The member must hold an
+     * account position, have no other account, and the role must fit the position.
+     */
+    private function memberForAccount(Request $request, string $role, ?int $currentMemberId = null): object|string
+    {
+        $member = OscaPositions::membersForAccounts($currentMemberId)->firstWhere('id', (int) $request->input('osca_member_id'));
+        if (!$member) {
+            return 'Choose a current OSCA member who has no account yet. Add the person in About OSCA Members first.';
+        }
+        if (!OscaPositions::allows($member->position_key, $role)) {
+            $allowed = implode(' or ', array_map([AdminRoles::class, 'label'], $member->roles));
+
+            return 'A ' . $member->position_label . ' can only have the ' . $allowed . ' role.';
+        }
+
+        return $member;
+    }
+
+    /** The second role ticked on the form, if the role and the member's position allow it. */
+    private function switchRoleFor(Request $request, string $role, ?object $member): ?string
+    {
+        $other = AdminRoles::switchTarget($role);
+        if (!$other || !$request->boolean('can_switch') || !Schema::hasColumn('admins', 'switch_role')) {
+            return null;
+        }
+        if ($member && !OscaPositions::allows($member->position_key, $other)) {
+            return null;
+        }
+
+        return $other;
+    }
+
     public function storeAccount(Request $request)
     {
+        $linked = OscaPositions::ready();
         $request->validate([
-            'full_name' => 'required|string|max:150',
+            // Office accounts take the name of the OSCA member; only a Barangay Admin's name is typed.
+            'full_name' => [$linked ? 'required_if:role,barangay_admin' : 'required', 'nullable', 'string', 'max:150'],
             'username'  => ['required', 'string', 'max:100', 'unique:admins,username', 'unique:barangay_admin_accounts,username'],
             'password'  => 'required|string|min:6|confirmed',
             'role'      => ['required', Rule::in(AdminRoles::all())],
-            'designation' => 'nullable|string|max:60',
+            'osca_member_id' => $linked ? ['nullable', 'required_unless:role,barangay_admin', 'integer'] : ['nullable'],
             'barangay_id' => ['nullable', 'required_if:role,barangay_admin', 'exists:barangays,id'],
         ] + self::CONTACT_RULES, [
             'role.required' => 'Choose the role of this account.',
+            'full_name.required_if' => 'Enter the name of this Barangay Admin.',
+            'osca_member_id.required_unless' => 'Choose the OSCA member who will use this account.',
             'barangay_id.required_if' => 'Choose the barangay of this Barangay Admin.',
         ]);
         $role = $request->role;
@@ -369,8 +506,22 @@ class SystemAdminController extends Controller
                 ->with('success', 'New account created: Barangay Admin of ' . $barangay . '. The previous Barangay Admin of this barangay, if any, was archived.');
         }
 
+        $fullName = trim((string) $request->full_name);
+        $position = null;
+        $memberId = null;
+        $member = null;
+        if ($linked) {
+            $member = $this->memberForAccount($request, $role);
+            if (is_string($member)) {
+                return back()->withErrors(['osca_member_id' => $member])->withInput();
+            }
+            $fullName = $member->member_name;
+            $position = $member->position_label;
+            $memberId = $member->id;
+        }
+
         $row = [
-            'full_name'  => $request->full_name,
+            'full_name'  => $fullName,
             'username'   => $request->username,
             'password'   => Hash::make($request->password),
             'role'       => $role,
@@ -378,16 +529,22 @@ class SystemAdminController extends Controller
             'created_at' => now(),
         ];
         if (Schema::hasColumn('admins', 'position')) {
-            $row['position'] = trim((string) $request->designation) ?: null;
+            $row['position'] = $position;
+        }
+        if ($linked) {
+            $row['osca_member_id'] = $memberId;
+        }
+        if (Schema::hasColumn('admins', 'switch_role')) {
+            $row['switch_role'] = $this->switchRoleFor($request, $role, $member);
         }
         $row += $this->contactDetails($request);
         $id = DB::table('admins')->insertGetId($row);
 
         $roleLabel = AdminRoles::label($role);
-        $this->logActivity('created_account', 'admin', $id, $request->full_name, 'New account: ' . $roleLabel . '.');
+        $this->logActivity('created_account', 'admin', $id, $fullName, 'New account: ' . $roleLabel . '.');
 
         return redirect()->route('admin.system.accounts')
-            ->with('success', 'New account created: ' . $request->full_name . ' (' . $roleLabel . '). They sign in under ' . AdminRoles::GROUPS[AdminRoles::groupOf($role)][0] . '.');
+            ->with('success', 'New account created: ' . $fullName . ' (' . $roleLabel . '). They sign in under ' . AdminRoles::GROUPS[AdminRoles::groupOf($role)][0] . '.');
     }
 
     public function editAccountForm($id)
@@ -395,6 +552,7 @@ class SystemAdminController extends Controller
         $account = DB::table('admins')->find($id);
         abort_if(!$account, 404);
         $account->position = AdminRoles::designation($account->position ?? null);
+        $account->osca_member_id = $account->osca_member_id ?? null;
 
         return view('admin.system.accounts.edit', compact('account'));
     }
@@ -404,8 +562,9 @@ class SystemAdminController extends Controller
         $account = DB::table('admins')->find($id);
         abort_if(!$account, 404);
 
+        $linked = OscaPositions::ready();
         $request->validate([
-            'full_name' => 'required|string|max:150',
+            'full_name' => [$linked ? 'nullable' : 'required', 'string', 'max:150'],
             'username'  => [
                 'required',
                 'string',
@@ -414,28 +573,48 @@ class SystemAdminController extends Controller
                 'unique:barangay_admin_accounts,username',
             ],
             'role'      => ['required', Rule::in(AdminRoles::officeRoles())],
-            'designation' => 'nullable|string|max:60',
-        ] + self::CONTACT_RULES, ['role.required' => 'Choose the role of this account.']);
+            'osca_member_id' => $linked ? ['required', 'integer'] : ['nullable'],
+        ] + self::CONTACT_RULES, [
+            'role.required' => 'Choose the role of this account.',
+            'osca_member_id.required' => 'Choose the OSCA member who uses this account.',
+        ]);
         $role = $request->role;
 
-        if ($account->id == session('admin_id') && $account->role === 'system_admin' && $role !== 'system_admin') {
-            return redirect()->back()
-                ->with('error', 'You cannot change your own role away from System Admin.')
-                ->withInput();
-        }
-
+        $fullName = trim((string) $request->full_name);
+        $member = null;
         $row = [
-            'full_name' => $request->full_name,
+            'full_name' => $fullName,
             'username'  => $request->username,
             'role'      => $role,
         ];
-        if (Schema::hasColumn('admins', 'position')) {
-            $row['position'] = trim((string) $request->designation) ?: null;
+        if ($linked) {
+            $member = $this->memberForAccount($request, $role, $account->osca_member_id ? (int) $account->osca_member_id : null);
+            if (is_string($member)) {
+                return back()->withErrors(['osca_member_id' => $member])->withInput();
+            }
+            $fullName = $member->member_name;
+            $row['full_name'] = $fullName;
+            $row['osca_member_id'] = $member->id;
+            if (Schema::hasColumn('admins', 'position')) {
+                $row['position'] = $member->position_label;
+            }
         }
+        if (Schema::hasColumn('admins', 'switch_role')) {
+            $row['switch_role'] = $this->switchRoleFor($request, $role, $member);
+        }
+
+        // Your own account must keep the role you are signed in as.
+        if ((int) $account->id === (int) session('admin_id')
+            && !in_array(session('role'), array_filter([$role, $row['switch_role'] ?? null]), true)) {
+            return redirect()->back()
+                ->with('error', 'You cannot take away the role you are using now (' . AdminRoles::label(session('role')) . ').')
+                ->withInput();
+        }
+
         $row += $this->contactDetails($request);
         DB::table('admins')->where('id', $id)->update($row);
 
-        $this->logActivity('updated_account', 'admin', $id, $request->full_name,
+        $this->logActivity('updated_account', 'admin', $id, $fullName,
             'Details updated: ' . AdminRoles::label($role) . '.');
 
         return redirect()->route('admin.system.accounts')->with('success', 'Account updated.');

@@ -27,6 +27,8 @@ class SystemAdminAccountCreationTest extends TestCase
             $table->string('password');
             $table->string('role');
             $table->string('position', 60)->nullable();
+            $table->unsignedBigInteger('osca_member_id')->nullable();
+            $table->string('switch_role', 40)->nullable();
             $table->boolean('active')->default(true);
             $table->unsignedTinyInteger('failed_login_attempts')->default(0);
             $table->dateTime('login_locked_until')->nullable();
@@ -50,6 +52,19 @@ class SystemAdminAccountCreationTest extends TestCase
         Schema::create('barangays', function (Blueprint $table) {
             $table->increments('id');
             $table->string('name');
+        });
+
+        Schema::create('osca_members', function (Blueprint $table) {
+            $table->id();
+            $table->string('group_key', 40);
+            $table->string('position', 150);
+            $table->string('position_key', 40)->nullable();
+            $table->string('member_name', 150);
+            $table->string('photo_path')->nullable();
+            $table->unsignedBigInteger('barangay_id')->nullable();
+            $table->unsignedInteger('sort_order')->default(0);
+            $table->timestamp('archived_at')->nullable();
+            $table->timestamps();
         });
 
         Schema::create('system_activity_logs', function (Blueprint $table) {
@@ -95,21 +110,31 @@ class SystemAdminAccountCreationTest extends TestCase
         ]);
     }
 
-    public function test_system_admin_creates_an_account_with_its_role_and_details(): void
+    private const SESSION = ['admin_id' => 1, 'account_source' => 'admins', 'role' => 'system_admin', 'full_name' => 'System Admin'];
+
+    private function member(string $key, string $name, array $extra = []): int
     {
-        $this->withSession([
-            'admin_id' => 1,
-            'account_source' => 'admins',
-            'role' => 'system_admin',
-            'full_name' => 'System Admin',
-        ])->post(route('admin.system.accounts.store'), [
-            'full_name' => 'Rosa Cruz',
-            'username' => 'encoder-rosa',
+        return DB::table('osca_members')->insertGetId([
+            'group_key' => \App\Services\OscaPositions::group($key),
+            'position' => \App\Services\OscaPositions::label($key),
+            'position_key' => $key,
+            'member_name' => $name,
+        ] + $extra);
+    }
+
+    private function account(array $fields): \Illuminate\Testing\TestResponse
+    {
+        return $this->withSession(self::SESSION)->post(route('admin.system.accounts.store'), $fields + [
             'password' => 'secure-password',
             'password_confirmation' => 'secure-password',
-            'role' => 'encoder',
-            'designation' => 'Job Order Personnel',
-        ])
+        ]);
+    }
+
+    public function test_an_office_account_is_made_for_an_osca_member_and_takes_their_name_and_position(): void
+    {
+        $rosa = $this->member('job_order', 'Rosa Cruz');
+
+        $this->account(['username' => 'encoder-rosa', 'role' => 'encoder', 'osca_member_id' => $rosa, 'full_name' => 'Typed Name'])
             ->assertRedirect(route('admin.system.accounts'))
             ->assertSessionHas('success');
 
@@ -117,44 +142,161 @@ class SystemAdminAccountCreationTest extends TestCase
             'username' => 'encoder-rosa',
             'full_name' => 'Rosa Cruz',
             'role' => 'encoder',
-            'position' => 'Job Order Personnel',
+            'position' => 'Job Order',
+            'osca_member_id' => $rosa,
             'active' => 1,
         ]);
+
+        // One account per member.
+        $this->account(['username' => 'encoder-rosa-2', 'role' => 'encoder', 'osca_member_id' => $rosa])
+            ->assertSessionHasErrors('osca_member_id');
+        $this->assertDatabaseMissing('admins', ['username' => 'encoder-rosa-2']);
+
+        // An office account needs a member.
+        $this->account(['username' => 'nobody', 'role' => 'encoder', 'full_name' => 'Nobody'])
+            ->assertSessionHasErrors('osca_member_id');
     }
 
-    public function test_the_chosen_role_is_saved_and_removed_roles_are_refused(): void
+    public function test_the_position_decides_the_role(): void
     {
-        $session = ['admin_id' => 1, 'account_source' => 'admins', 'role' => 'system_admin', 'full_name' => 'System Admin'];
-        foreach (['head_admin', 'encoder', 'federation_president', 'system_admin'] as $role) {
-            $this->withSession($session)->post(route('admin.system.accounts.store'), [
-                'full_name' => 'Person ' . $role,
-                'username' => 'user-' . $role,
-                'password' => 'secure-password',
-                'password_confirmation' => 'secure-password',
-                'role' => $role,
-            ])->assertSessionHas('success');
-            $this->assertDatabaseHas('admins', ['username' => 'user-' . $role, 'role' => $role]);
+        $head = $this->member('osca_head', 'Gavina Cay');
+        $federation = $this->member('federation_president', 'Maura Javier');
+        $secretary = $this->member('assistant_secretary', 'Jean Mansalapuz');
+        $jobOrder = $this->member('job_order', 'Liza Timbal');
+        $archived = $this->member('job_order', 'Old Staff', ['archived_at' => now()]);
+        $other = DB::table('osca_members')->insertGetId(['group_key' => 'executive', 'position' => 'Municipal Mayor', 'member_name' => 'Mayor']);
+
+        // Wrong role for the position.
+        $this->account(['username' => 'head-as-encoder', 'role' => 'encoder', 'osca_member_id' => $head])->assertSessionHasErrors('osca_member_id');
+        $this->account(['username' => 'jo-as-head', 'role' => 'head_admin', 'osca_member_id' => $jobOrder])->assertSessionHasErrors('osca_member_id');
+        $this->account(['username' => 'fed-as-sysad', 'role' => 'system_admin', 'osca_member_id' => $federation])->assertSessionHasErrors('osca_member_id');
+        // Not an account position, or no longer a member.
+        $this->account(['username' => 'mayor', 'role' => 'encoder', 'osca_member_id' => $other])->assertSessionHasErrors('osca_member_id');
+        $this->account(['username' => 'old', 'role' => 'encoder', 'osca_member_id' => $archived])->assertSessionHasErrors('osca_member_id');
+
+        $this->account(['username' => 'head', 'role' => 'head_admin', 'osca_member_id' => $head])->assertSessionHas('success');
+        $this->account(['username' => 'fed', 'role' => 'federation_president', 'osca_member_id' => $federation])->assertSessionHas('success');
+        // The System Admin is chosen from the encoder positions.
+        $this->account(['username' => 'sysad', 'role' => 'system_admin', 'osca_member_id' => $secretary])->assertSessionHas('success');
+        $this->account(['username' => 'jo', 'role' => 'encoder', 'osca_member_id' => $jobOrder])->assertSessionHas('success');
+
+        foreach (['head' => 'head_admin', 'fed' => 'federation_president', 'sysad' => 'system_admin', 'jo' => 'encoder'] as $username => $role) {
+            $this->assertDatabaseHas('admins', ['username' => $username, 'role' => $role]);
+        }
+        foreach (['head-as-encoder', 'jo-as-head', 'fed-as-sysad', 'mayor', 'old'] as $username) {
+            $this->assertDatabaseMissing('admins', ['username' => $username]);
         }
 
         foreach (['staff', 'support_agent', 'mswdo_president', 'lgu_admin', 'treasurer', 'budget', ''] as $bad) {
-            $this->withSession($session)->post(route('admin.system.accounts.store'), [
-                'full_name' => 'Bad ' . $bad, 'username' => 'bad-' . $bad,
-                'password' => 'secure-password', 'password_confirmation' => 'secure-password', 'role' => $bad,
-            ])->assertSessionHasErrors('role');
+            $this->account(['full_name' => 'Bad ' . $bad, 'username' => 'bad-' . $bad, 'role' => $bad, 'osca_member_id' => $jobOrder])
+                ->assertSessionHasErrors('role');
             $this->assertDatabaseMissing('admins', ['username' => 'bad-' . $bad]);
         }
 
-        $id = DB::table('admins')->where('username', 'user-encoder')->value('id');
-        $this->withSession($session)->post(route('admin.system.accounts.update', $id), [
-            'full_name' => 'Person encoder', 'username' => 'user-encoder', 'role' => 'head_admin', 'designation' => 'OSCA Head',
+        // Editing keeps the member and checks the role against the position.
+        $id = DB::table('admins')->where('username', 'jo')->value('id');
+        $this->withSession(self::SESSION)->post(route('admin.system.accounts.update', $id), [
+            'username' => 'jo', 'role' => 'head_admin', 'osca_member_id' => $jobOrder,
+        ])->assertSessionHasErrors('osca_member_id');
+        $this->withSession(self::SESSION)->post(route('admin.system.accounts.update', $id), [
+            'username' => 'jo', 'role' => 'system_admin', 'osca_member_id' => $jobOrder,
         ])->assertSessionHas('success');
-        $this->assertDatabaseHas('admins', ['id' => $id, 'role' => 'head_admin', 'position' => 'OSCA Head']);
+        $this->assertDatabaseHas('admins', ['id' => $id, 'role' => 'system_admin', 'full_name' => 'Liza Timbal', 'position' => 'Job Order']);
 
         // The System Admin cannot take away their own role.
-        $this->withSession($session)->post(route('admin.system.accounts.update', 1), [
-            'full_name' => 'System Admin', 'username' => 'system-admin', 'role' => 'encoder',
+        $this->withSession(self::SESSION)->post(route('admin.system.accounts.update', 1), [
+            'username' => 'system-admin', 'role' => 'encoder', 'osca_member_id' => $this->member('job_order', 'Free Staff'),
         ])->assertSessionHas('error');
         $this->assertDatabaseHas('admins', ['id' => 1, 'role' => 'system_admin']);
+    }
+
+    public function test_osca_members_hold_only_account_positions_and_their_accounts_follow_them(): void
+    {
+        $members = route('admin.system.osca_members.store');
+
+        $this->withSession(self::SESSION)->post($members, ['position_key' => 'municipal_mayor', 'member_name' => 'Mayor'])
+            ->assertSessionHasErrors('position_key');
+        $this->withSession(self::SESSION)->post($members, ['position_key' => 'osca_head', 'member_name' => 'Gavina Cay'])
+            ->assertSessionHas('success');
+        $this->assertDatabaseHas('osca_members', ['member_name' => 'Gavina Cay', 'position' => 'OSCA Head', 'position_key' => 'osca_head', 'group_key' => 'office_leader']);
+
+        // One OSCA Head at a time; several Job Order staff.
+        $this->withSession(self::SESSION)->post($members, ['position_key' => 'osca_head', 'member_name' => 'Second Head'])
+            ->assertSessionHasErrors('position_key');
+        $this->withSession(self::SESSION)->post($members, ['position_key' => 'job_order', 'member_name' => 'Liza Timbal'])->assertSessionHas('success');
+        $this->withSession(self::SESSION)->post($members, ['position_key' => 'job_order', 'member_name' => 'Evelyn Bico'])->assertSessionHas('success');
+        $this->assertSame(2, DB::table('osca_members')->where('position_key', 'job_order')->count());
+
+        $liza = (int) DB::table('osca_members')->where('member_name', 'Liza Timbal')->value('id');
+        $this->account(['username' => 'liza', 'role' => 'encoder', 'osca_member_id' => $liza])->assertSessionHas('success');
+        $accountId = DB::table('admins')->where('username', 'liza')->value('id');
+
+        // A new name and position reach the account; the role changes to fit the new position.
+        $this->withSession(self::SESSION)->post(route('admin.system.osca_members.update', $liza), [
+            'member_name' => 'Liza F. Timbal', 'position_key' => 'federation_president',
+        ])->assertSessionHas('success');
+        $this->assertDatabaseHas('admins', ['id' => $accountId, 'full_name' => 'Liza F. Timbal', 'role' => 'federation_president', 'position' => 'Federation President']);
+
+        // A member with an active account cannot be archived.
+        $this->withSession(self::SESSION)->post(route('admin.system.osca_members.archive', $liza))->assertSessionHas('error');
+        $this->assertNull(DB::table('osca_members')->where('id', $liza)->value('archived_at'));
+        DB::table('admins')->where('id', $accountId)->update(['active' => 0]);
+        $this->withSession(self::SESSION)->post(route('admin.system.osca_members.archive', $liza))->assertSessionHas('success');
+
+        // An older entry without a position can be archived, or given a position.
+        $mayor = DB::table('osca_members')->insertGetId(['group_key' => 'executive', 'position' => 'Municipal Mayor', 'member_name' => 'Mayor']);
+        $this->withSession(self::SESSION)->post(route('admin.system.osca_members.update', $mayor), ['member_name' => 'Mayor'])
+            ->assertSessionHas('success');
+        $this->withSession(self::SESSION)->post(route('admin.system.osca_members.update', $mayor), ['member_name' => 'Mayor', 'position_key' => 'job_order'])
+            ->assertSessionHas('success');
+        $this->assertDatabaseHas('osca_members', ['id' => $mayor, 'position_key' => 'job_order', 'group_key' => 'office_staff']);
+
+        $this->withSession(self::SESSION)->get(route('admin.system.osca_members'))->assertOk()->assertSee('Create account');
+        $this->withSession(self::SESSION)->get(route('admin.system.accounts.create', ['member' => $mayor]))->assertOk()->assertSee('Mayor · Job Order');
+    }
+
+    public function test_an_encoder_who_is_also_the_system_admin_switches_with_the_password(): void
+    {
+        $jean = $this->member('assistant_secretary', 'Jean Mansalapuz');
+        $head = $this->member('osca_head', 'Gavina Cay');
+
+        $this->account(['username' => 'jean', 'role' => 'encoder', 'osca_member_id' => $jean, 'can_switch' => '1'])->assertSessionHas('success');
+        $this->account(['username' => 'gavina', 'role' => 'head_admin', 'osca_member_id' => $head, 'can_switch' => '1'])->assertSessionHas('success');
+        $this->assertDatabaseHas('admins', ['username' => 'jean', 'role' => 'encoder', 'switch_role' => 'system_admin']);
+        // The OSCA Head has no second role.
+        $this->assertDatabaseHas('admins', ['username' => 'gavina', 'role' => 'head_admin', 'switch_role' => null]);
+
+        $id = (int) DB::table('admins')->where('username', 'jean')->value('id');
+        $asJean = ['admin_id' => $id, 'account_source' => 'admins', 'role' => 'encoder', 'full_name' => 'Jean Mansalapuz'];
+
+        $this->withSession($asJean)->get(route('admin.switch_role'))->assertOk()->assertSee('Switch to System Admin');
+        $this->withSession($asJean)->post(route('admin.switch_role.submit'), ['password' => 'wrong-password'])
+            ->assertSessionHasErrors('password');
+        $this->assertSame('encoder', session('role'));
+
+        $this->withSession($asJean)->post(route('admin.switch_role.submit'), ['password' => 'secure-password'])
+            ->assertRedirect(route('admin.system.dashboard'));
+        $this->assertSame('system_admin', session('role'));
+        $this->assertDatabaseHas('system_activity_logs', ['action' => 'role_switched', 'target_id' => $id]);
+
+        // Working as System Admin with the encoder account, and back again.
+        $asJeanAdmin = ['role' => 'system_admin'] + $asJean;
+        $this->withSession($asJeanAdmin)->get(route('admin.system.settings', ['section' => 'general']))->assertOk();
+        $this->withSession($asJeanAdmin)->get(route('admin.switch_role'))->assertOk()->assertSee('Switch to Encoder');
+
+        // An account without a second role cannot switch, and loses the System Admin pages once it is taken away.
+        $headId = (int) DB::table('admins')->where('username', 'gavina')->value('id');
+        $this->withSession(['admin_id' => $headId, 'account_source' => 'admins', 'role' => 'head_admin'])
+            ->get(route('admin.switch_role'))->assertForbidden();
+        DB::table('admins')->where('id', $id)->update(['switch_role' => null]);
+        $this->withSession($asJeanAdmin)->get(route('admin.system.settings', ['section' => 'general']))->assertRedirect(route('admin.login'));
+
+        // The System Admin cannot remove the switch from their own account while using it.
+        DB::table('admins')->where('id', $id)->update(['switch_role' => 'system_admin']);
+        $this->withSession($asJeanAdmin)->post(route('admin.system.accounts.update', $id), [
+            'username' => 'jean', 'role' => 'encoder', 'osca_member_id' => $jean,
+        ])->assertSessionHas('error');
+        $this->assertSame('system_admin', DB::table('admins')->where('id', $id)->value('switch_role'));
     }
 
     public function test_a_barangay_admin_is_made_in_the_same_form_and_replaces_the_current_one(): void

@@ -62,7 +62,10 @@
                     <button type="button" data-photo-remove ${profile.photo ? '' : 'hidden'}><i class="bi bi-trash"></i> Remove</button>
                     <input type="file" accept="image/jpeg,image/png,image/webp" data-photo-input hidden>
                 </div><div class="osca-profile-msg" data-photo-msg role="status" aria-live="polite"></div>` : '')
-            + (profile.pin ? `<div class="osca-profile-photo-actions"><a href="${esc(profile.pin)}" class="osca-profile-pin"><i class="bi bi-key"></i> Change PIN</a></div>` : '')
+            + (profile.pin || profile.switch ? `<div class="osca-profile-photo-actions">`
+                + (profile.pin ? `<a href="${esc(profile.pin)}" class="osca-profile-pin"><i class="bi bi-key"></i> Change PIN</a>` : '')
+                + (profile.switch ? `<a href="${esc(profile.switch.url)}" class="osca-profile-pin"><i class="bi bi-arrow-left-right"></i> ${esc(profile.switch.label)}</a>` : '')
+                + `</div>` : '')
             + `<div class="osca-profile-note"><i class="bi bi-info-circle me-1"></i>Your details are kept by the System Admin. Your photo is yours to change.</div>`;
     }
 

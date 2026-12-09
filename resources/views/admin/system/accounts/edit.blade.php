@@ -13,8 +13,13 @@
                 @csrf
 
                 <div class="mb-3">
-                    <label class="small fw-bold text-muted d-block mb-1">Full Name</label>
-                    <input type="text" name="full_name" value="{{ old('full_name', $account->full_name) }}" class="form-control" required>
+                    <span class="small fw-bold text-muted d-block mb-1">Full Name</span>
+                    <div class="fw-semibold">{{ $account->full_name }}</div>
+                    @if($account->osca_member_id)
+                        <small class="text-muted">The name and position come from <a href="{{ route('admin.system.osca_members') }}">About OSCA Members</a>.</small>
+                    @else
+                        <small class="text-warning-emphasis">This account is not linked to an OSCA member yet. Choose the member below.</small>
+                    @endif
                 </div>
 
                 <div class="mb-3">
@@ -23,7 +28,7 @@
                 </div>
 
                 <div class="mb-3">
-                    @include('admin.system.accounts.partials.role_select', ['selectId' => 'editRole', 'selected' => old('role', $account->role), 'roles' => \App\Services\AdminRoles::officeRoles(), 'designation' => $account->position])
+                    @include('admin.system.accounts.partials.role_select', ['selectId' => 'editRole', 'selected' => old('role', $account->role), 'roles' => \App\Services\AdminRoles::officeRoles(), 'memberId' => $account->osca_member_id, 'fullName' => $account->full_name, 'canSwitch' => !empty($account->switch_role)])
                 </div>
 
                 @include('admin.system.accounts.partials.contact_fields', ['account' => $account])

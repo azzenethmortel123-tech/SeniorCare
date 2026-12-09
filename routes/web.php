@@ -466,6 +466,11 @@ Route::post('/admin/login/pin', [AdminAuthController::class, 'submitPin'])
 Route::get('/admin/pin', [AdminAuthController::class, 'showChangePin'])->name('admin.pin');
 Route::post('/admin/pin', [AdminAuthController::class, 'changePin'])->middleware('throttle:10,1')->name('admin.pin.update');
 Route::get('/admin/locked', [AdminAuthController::class, 'showLocked'])->name('admin.locked');
+// An Encoder who is also the System Admin switches between the two with the account password.
+Route::middleware('admin.role:encoder,system_admin')->group(function () {
+    Route::get('/admin/switch-role', [AdminAuthController::class, 'showSwitchRole'])->name('admin.switch_role');
+    Route::post('/admin/switch-role', [AdminAuthController::class, 'switchRole'])->middleware('throttle:10,1')->name('admin.switch_role.submit');
+});
 Route::post('/admin/unlock', [AdminAuthController::class, 'unlock'])->middleware('throttle:20,1')->name('admin.unlock');
 Route::post('/admin/activity', [AdminAuthController::class, 'activity'])->middleware('throttle:30,1')->name('admin.activity');
 

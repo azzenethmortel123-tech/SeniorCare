@@ -123,11 +123,6 @@
                         @endif
 
                         <div class="form-group">
-                            <label for="newAccountFullName" class="small fw-bold text-muted d-block mb-1">Full Name</label>
-                            <input id="newAccountFullName" type="text" name="full_name" value="{{ old('full_name') }}" class="form-control" maxlength="150" required>
-                        </div>
-
-                        <div class="form-group">
                             <label for="newAccountUsername" class="small fw-bold text-muted d-block mb-1">Username</label>
                             <input id="newAccountUsername" type="text" name="username" value="{{ old('username') }}" class="form-control" maxlength="100" required>
                         </div>

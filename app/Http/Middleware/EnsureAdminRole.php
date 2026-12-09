@@ -32,13 +32,17 @@ class EnsureAdminRole
             $accountIsActive = $account !== null;
             $barangayId = $account->barangay_id ?? null;
         } else {
-            $accountIsActive = $adminId && DB::table('admins')
+            $activeAdmin = fn () => DB::table('admins')
                 ->where('id', $adminId)
-                ->where('role', $currentRole)
                 ->where(function ($query) {
                     $query->whereNull('active')->orWhere('active', 1);
-                })
-                ->exists();
+                });
+            $accountIsActive = $adminId && (
+                $activeAdmin()->where('role', $currentRole)->exists()
+                // Or signed in as the second role the account may switch to (Encoder <-> System Admin).
+                || (\Illuminate\Support\Facades\Schema::hasColumn('admins', 'switch_role')
+                    && $activeAdmin()->where('switch_role', $currentRole)->exists())
+            );
         }
 
         if ($accountIsActive && $currentRole === 'barangay_admin') {

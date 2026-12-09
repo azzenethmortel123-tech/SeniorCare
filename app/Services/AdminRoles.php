@@ -21,6 +21,15 @@ class AdminRoles
         'barangay_admin' => ['Barangay Admin', 'Keeps the seniors of one barangay.', 'bi-house-door-fill'],
     ];
 
+    /**
+     * The second role an account may switch to with its password: an Encoder who is also the System Admin, and back.
+     * Saved in admins.switch_role; the account keeps one username, password and PIN.
+     */
+    public const SWITCHES = [
+        'encoder' => 'system_admin',
+        'system_admin' => 'encoder',
+    ];
+
     /** The page each role opens after signing in. */
     public const HOME = [
         'head_admin' => 'admin.head.dashboard',
@@ -39,6 +48,17 @@ class AdminRoles
         'federation' => 'Federation President',
         'it_admin' => 'IT / System Administrator',
     ];
+
+    public static function switchTarget(?string $role): ?string
+    {
+        return self::SWITCHES[$role] ?? null;
+    }
+
+    /** The roles an admins row may be signed in as: its role and the one it may switch to. */
+    public static function rolesOf(object $account): array
+    {
+        return array_values(array_filter([$account->role ?? null, $account->switch_role ?? null]));
+    }
 
     public static function all(): array
     {

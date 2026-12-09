@@ -2,7 +2,7 @@
 
 @section('title', 'Create Account')
 @section('page_title', 'Create New Account')
-@section('page_subtitle', 'Choose the role; the person goes straight to its page after signing in')
+@section('page_subtitle', 'Choose the role and the OSCA member who will use the account')
 
 @section('content')
 
@@ -13,17 +13,16 @@
                 @csrf
 
                 <div class="mb-2">
-                    <label class="small fw-bold text-muted d-block mb-1">Full Name</label>
-                    <input type="text" name="full_name" value="{{ old('full_name') }}" class="form-control" required>
-                </div>
-
-                <div class="mb-2">
                     <label class="small fw-bold text-muted d-block mb-1">Username</label>
                     <input type="text" name="username" value="{{ old('username') }}" class="form-control" required>
                 </div>
 
                 <div class="mb-3">
-                    @include('admin.system.accounts.partials.role_select', ['selectId' => 'createRole', 'selected' => old('role')])
+                    @php
+                        // Opened from About OSCA Members: the member and their usual role are already chosen.
+                        $preMember = request('member') ? \App\Services\OscaPositions::membersForAccounts()->firstWhere('id', (int) request('member')) : null;
+                    @endphp
+                    @include('admin.system.accounts.partials.role_select', ['selectId' => 'createRole', 'selected' => old('role', $preMember->roles[0] ?? null), 'memberId' => $preMember->id ?? null])
                 </div>
 
                 @include('admin.system.accounts.partials.contact_fields')

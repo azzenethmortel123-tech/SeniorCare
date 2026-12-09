@@ -241,6 +241,66 @@ class AdminAuthController extends Controller
         return response()->noContent();
     }
 
+    /** The signed-in office account and the other role it may switch to now, if any. */
+    private function switchTarget(): array
+    {
+        $account = session('account_source') === 'admins' && session('admin_id')
+            ? DB::table('admins')->where('id', session('admin_id'))->first()
+            : null;
+        $roles = $account ? AdminRoles::rolesOf($account) : [];
+        $target = count($roles) === 2 && in_array(session('role'), $roles, true)
+            ? current(array_diff($roles, [session('role')]))
+            : null;
+
+        return [$account, $target ?: null];
+    }
+
+    /** Encoder <-> System Admin: the same account, after typing its password again. */
+    public function showSwitchRole()
+    {
+        [$account, $target] = $this->switchTarget();
+        if (!$target) {
+            return redirect()->route(AdminRoles::home(session('role')))->with('error', 'This account has no other role to switch to.');
+        }
+
+        return view('auth.admin_switch_role', [
+            'name' => $account->full_name ?: $account->username,
+            'current' => AdminRoles::label(session('role')),
+            'target' => AdminRoles::label($target),
+            'backUrl' => route(AdminRoles::home(session('role'))),
+        ]);
+    }
+
+    public function switchRole(Request $request)
+    {
+        [$account, $target] = $this->switchTarget();
+        if (!$target) {
+            return redirect()->route(AdminRoles::home(session('role')))->with('error', 'This account has no other role to switch to.');
+        }
+        $request->validate(['password' => 'required|string'], ['password.required' => 'Type your password.']);
+
+        if (!Hash::check((string) $request->password, (string) $account->password)) {
+            $tries = (int) session('admin_switch_tries', 0) + 1;
+            if ($tries >= AdminPin::MAX_TRIES) {
+                $this->log($account, 'role_switch_failed', 'Signed out after ' . $tries . ' wrong passwords while switching roles.');
+
+                return $this->endLockedSession('Too many wrong passwords. Please sign in again.');
+            }
+            session(['admin_switch_tries' => $tries]);
+
+            return back()->withErrors(['password' => 'Wrong password. ' . (AdminPin::MAX_TRIES - $tries) . ' tries left.']);
+        }
+
+        $from = session('role');
+        $request->session()->regenerate();
+        session(['role' => $target]);
+        session()->forget('admin_switch_tries');
+        AdminPin::touch();
+        $this->log($account, 'role_switched', 'Switched from ' . AdminRoles::label($from) . ' to ' . AdminRoles::label($target) . '.');
+
+        return redirect()->route(AdminRoles::home($target))->with('success', 'You are now working as ' . AdminRoles::label($target) . '.');
+    }
+
     private function endLockedSession(string $message, ?Request $request = null)
     {
         session()->flush();
