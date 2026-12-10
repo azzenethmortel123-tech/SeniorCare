@@ -939,8 +939,8 @@ public function seniorChatReply(Request $request, $id)
                     ->whereNotIn('step_status', $doneStatuses)
                     ->exists();
                 // Checked before anything is stored; new IDs and certificates also go to the library.
-                [$storedFiles, $storedNames] = $hasActive
-                    ? [[], []]
+                [$storedFiles, $storedNames, $documentFlags] = $hasActive
+                    ? [[], [], []]
                     : \App\Services\RequirementDocuments::collect($request, (int) $senior_id, $service['requirements'] ?? []);
 
                 $applicationId = DB::transaction(function () use ($senior_id, $slug, $service, $doneStatuses) {
@@ -976,6 +976,10 @@ public function seniorChatReply(Request $request, $id)
                         'requirement_file_name' => count($storedNames) === 1 ? $storedNames[0] : json_encode($storedNames),
                         'updated_at' => now(),
                     ];
+                    // What the upload check could not confirm, for the admin who checks the files.
+                    if ($documentFlags && \App\Services\DocumentFlags::ready()) {
+                        $applicationUpdate['document_flags'] = json_encode($documentFlags);
+                    }
                     if ($officeOriginals && \Illuminate\Support\Facades\Schema::hasColumn('service_applications', 'original_documents')) {
                         $applicationUpdate['original_documents'] = json_encode(array_map(
                             fn ($label) => ['label' => $label, 'received_at' => null, 'received_by' => null],

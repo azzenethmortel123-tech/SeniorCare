@@ -619,6 +619,9 @@ class RequirementDocuments
         }
 
         $data = ['senior_id' => $seniorId, 'doc_type' => $kind, 'file_path' => $path];
+        if ($hash && Schema::hasColumn('senior_documents', 'file_hash')) {
+            $data['file_hash'] = $hash;
+        }
         // Result of the check in the browser (e.g. "clear:matched"): a hint for OSCA, not a proof.
         if ($check && Schema::hasColumn('senior_documents', 'document_category')) {
             $data['document_category'] = mb_substr('check:' . $check, 0, 50);
@@ -640,6 +643,18 @@ class RequirementDocuments
         return true;
     }
 
+    private static function fromCheckFor(?string $check, UploadedFile $file, bool $isBack = false): array
+    {
+        return DocumentFlags::fromCheck($check, self::isPdf($file), $isBack);
+    }
+
+    /** True when another senior has a document with the same content. */
+    private static function usedByOtherSenior(string $hash, int $seniorId): bool
+    {
+        return Schema::hasColumn('senior_documents', 'file_hash')
+            && DB::table('senior_documents')->where('file_hash', $hash)->where('senior_id', '!=', $seniorId)->exists();
+    }
+
     private static function hashOf(string $path, ?UploadedFile $file = null): ?string
     {
         if ($file && $file->getRealPath()) {
@@ -652,7 +667,8 @@ class RequirementDocuments
 
     /**
      * Stores the files of an application: an upload per slot, or the library copy the senior chose.
-     * Returns [paths, names]; each name starts with the requirement it is for.
+     * Returns [paths, names, flags]; each name starts with the requirement it is for, and flags holds what the
+     * upload check could not confirm, by file index (DocumentFlags).
      */
     public static function collect(Request $request, int $seniorId, array $requirements): array
     {
@@ -660,6 +676,7 @@ class RequirementDocuments
         $files = $request->file('requirement_files', []);
         $backFiles = $request->file('requirement_backs', []);
         $checks = (array) $request->input('requirement_quality', []);
+        $backChecks = (array) $request->input('requirement_back_quality', []);
         $picked = (array) $request->input('library_doc', []);
         $useLibrary = (array) $request->input('use_library', []);
         $idTypes = (array) $request->input('requirement_id_type', []);
@@ -752,6 +769,17 @@ class RequirementDocuments
 
         $paths = [];
         $names = [];
+        $flags = [];
+        // Flags for the file just added to $paths.
+        $flag = function (array $codes, ?string $hash = null) use (&$paths, &$flags, $seniorId) {
+            if ($hash && self::usedByOtherSenior($hash, $seniorId)) {
+                $codes[] = 'used_by_other';
+            }
+            $codes = array_values(array_unique($codes));
+            if ($codes) {
+                $flags[(string) (count($paths) - 1)] = ['auto' => $codes];
+            }
+        };
         foreach ($slots as $slot) {
             $pick = $chosen[$slot['index']] ?? null;
             if (!$pick) {
@@ -764,6 +792,8 @@ class RequirementDocuments
                 }
                 $paths[] = $path;
                 $names[] = $slot['short'] . ': ' . $pick['file']->getClientOriginalName();
+                $frontHash = self::hashOf($path, $pick['file']);
+                $flag(self::fromCheckFor($checks[$slot['index']] ?? null, $pick['file']), $frontHash);
                 if (!empty($pick['back'])) {
                     $backPath = SeniorFiles::store($pick['back'], 'service-applications');
                     if ($pick['kind']) {
@@ -771,17 +801,27 @@ class RequirementDocuments
                     }
                     $paths[] = $backPath;
                     $names[] = $slot['short'] . ' (likod): ' . $pick['back']->getClientOriginalName();
+                    $backHash = self::hashOf($backPath, $pick['back']);
+                    $codes = self::fromCheckFor($backChecks[$slot['index']] ?? null, $pick['back'], true);
+                    if ($backHash && $backHash === $frontHash) {
+                        $codes[] = 'same_as_front';
+                    }
+                    $flag($codes, $backHash);
                 }
                 if (!empty($pick['second'])) {
                     $secondPath = SeniorFiles::store($pick['second']['file'], 'service-applications');
                     self::addToLibrary($seniorId, $pick['second']['kind'], $secondPath, $pick['second']['file'], null, $pick['second']['id_number'], $pick['second']['id_expiry']);
                     $paths[] = $secondPath;
                     $names[] = $slot['short'] . ' (2nd ID): ' . $pick['second']['file']->getClientOriginalName();
+                    $flag([], self::hashOf($secondPath, $pick['second']['file']));
                 }
             } else {
                 $saved = $pick['library'];
                 $paths[] = $saved->file_path;
                 $names[] = $slot['short'] . ': from library (' . $saved->doc_type . ')';
+                // A saved document keeps the result of the check it had when it was uploaded.
+                $savedCheck = str_starts_with((string) ($saved->document_category ?? ''), 'check:') ? substr($saved->document_category, 6) : null;
+                $flag($savedCheck !== null ? DocumentFlags::fromCheck($savedCheck, str_ends_with(strtolower((string) $saved->file_path), '.pdf')) : [], $saved->file_hash ?? null);
                 if (!empty($saved->back_path)) {
                     $paths[] = $saved->back_path;
                     $names[] = $slot['short'] . ' (likod): from library';
@@ -797,7 +837,7 @@ class RequirementDocuments
             }
         }
 
-        return [$paths, $names];
+        return [$paths, $names, $flags];
     }
 
     /** Files of an application as [path, name, label]. */

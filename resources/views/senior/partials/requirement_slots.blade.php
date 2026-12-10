@@ -187,6 +187,7 @@
                         <input type="file" accept="image/*" capture="environment" class="visually-hidden" tabindex="-1" aria-hidden="true" data-doc-camera>
                         <label class="sc-btn outline small" for="{{ $fieldId }}-back"><i class="bi bi-upload"></i> {{ __('Upload file') }}</label>
                         <input type="file" id="{{ $fieldId }}-back" name="requirement_backs[{{ $slot['index'] }}]" accept=".pdf,.jpg,.jpeg,.png,image/*" class="visually-hidden" data-doc-input>
+                        <input type="hidden" name="requirement_back_quality[{{ $slot['index'] }}]" value="" data-doc-quality>
                     </div>
                     <div class="sc-doc-status is-idle" data-doc-status role="status" aria-live="polite"></div>
                     <img alt="" class="sc-doc-preview" data-doc-preview hidden>

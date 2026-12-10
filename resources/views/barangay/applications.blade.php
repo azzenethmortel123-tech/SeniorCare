@@ -74,6 +74,7 @@
                         <td class="text-center"><button type="button" class="btn btn-outline-success btn-sm" data-bs-toggle="modal" data-bs-target="#applicationViewModal" data-senior="{{ $app->first_name }} {{ $app->last_name }}" data-service="{{ $app->service_title ?? $app->service_name ?? '—' }}" data-status="{{ $applicationStatus }}" data-date="{{ isset($app->created_at) ? \Carbon\Carbon::parse($app->created_at)->format('M d, Y') : '—' }}"><i class="bi bi-eye"></i> View</button>
                             @if($app->requirement_file_path)
                                 <a href="{{ route('admin.applications.documents', $app->id) }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-printer"></i> Documents</a>
+                                @include('partials.document_flag_badge', ['app' => $app])
                             @endif
                             @if($applicationStatus === 'Scheduled' && \App\Services\SeniorIncentives::isIncentive($app->service_slug))
                                 <form method="POST" action="{{ route('barangay.applications.incentive_claimed', $app->id) }}" class="incentive-claim-form" data-confirm="Record that {{ $app->first_name }} {{ $app->last_name }} received this incentive?" data-confirm-ok="Record" data-confirm-tone="success">

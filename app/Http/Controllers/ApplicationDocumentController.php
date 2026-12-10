@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\DocumentFlags;
 use App\Services\RequirementDocuments;
 use App\Services\SeniorFiles;
 use App\Services\SeniorIncentives;
@@ -27,6 +28,7 @@ class ApplicationDocumentController extends Controller
         $officeOriginals = self::officeOriginals($application);
 
         $documents = [];
+        $flags = DocumentFlags::of($application);
         foreach ($files as $index => $file) {
             $documents[] = [
                 'url' => route('admin.applications.documents.file', ['id' => $application->id, 'index' => $index]),
@@ -35,10 +37,17 @@ class ApplicationDocumentController extends Controller
                 'pdf' => str_ends_with(strtolower($file['path']), '.pdf'),
             ];
         }
+        // Each file with what the upload check was unsure of and the admin's own flag.
+        $flagRows = DocumentFlags::ready() ? array_map(fn ($file, $index) => [
+            'index' => $index,
+            'name' => $file['name'],
+            'auto' => array_values(array_filter(array_map(fn ($code) => DocumentFlags::AUTO[$code] ?? null, $flags[(string) $index]['auto'] ?? []))),
+            'admin' => $flags[(string) $index]['admin'] ?? null,
+        ], $files, array_keys($files)) : [];
 
         $backUrl = url()->previous() !== url()->current() ? url()->previous() : $this->homeFor(session('role'));
 
-        return view('admin.applications.documents', compact('application', 'documents', 'requirements', 'originals', 'officeOriginals', 'backUrl'));
+        return view('admin.applications.documents', compact('application', 'documents', 'requirements', 'originals', 'officeOriginals', 'backUrl', 'flagRows'));
     }
 
     /** @return array<int, array{label: string, received_at: ?string, received_by: ?int}> */
@@ -88,6 +97,39 @@ class ApplicationDocumentController extends Controller
         return back()->with('success', $pending
             ? "Saved. {$pending} original(s) still to be handed in."
             : 'All originals have been received.');
+    }
+
+    /** An admin flags a file (suspicious, wrong ID, not an ID, unclear) or clears the flag. */
+    public function flag(\Illuminate\Http\Request $request, int $id, int $index)
+    {
+        $application = $this->application($id);
+        abort_unless(DocumentFlags::ready(), 409);
+        $files = RequirementDocuments::filesOf($application->requirement_file_path, $application->requirement_file_name);
+        abort_unless(isset($files[$index]), 404);
+        $data = $request->validate([
+            'reason' => ['nullable', \Illuminate\Validation\Rule::in(array_keys(DocumentFlags::REASONS))],
+            'note' => 'nullable|string|max:300',
+        ]);
+        $reason = $request->boolean('clear') ? null : ($data['reason'] ?? null);
+        if (!$request->boolean('clear') && !$reason) {
+            return back()->withErrors(['reason' => 'Choose why the file is flagged.']);
+        }
+        DocumentFlags::setAdminFlag($application, $index, $reason, $data['note'] ?? null);
+
+        if (\Illuminate\Support\Facades\Schema::hasTable('service_application_status_logs')) {
+            DB::table('service_application_status_logs')->insert([
+                'application_id' => $application->id,
+                'from_step_status' => $application->step_status,
+                'to_step_status' => $application->step_status,
+                'changed_by' => session('admin_id'),
+                'note' => $reason
+                    ? 'File flagged (' . DocumentFlags::REASONS[$reason] . '): ' . $files[$index]['name'] . (!empty($data['note']) ? ' · ' . $data['note'] : '')
+                    : 'Flag removed: ' . $files[$index]['name'],
+                'created_at' => now(),
+            ]);
+        }
+
+        return back()->with('success', $reason ? 'The file is flagged.' : 'The flag is removed.');
     }
 
     public function file(int $id, int $index)

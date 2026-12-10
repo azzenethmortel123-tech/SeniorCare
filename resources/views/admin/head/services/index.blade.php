@@ -673,6 +673,7 @@
                                     <td>
                                         @if($app->requirement_file_path)
                                             <span class="badge text-bg-light border"><i class="bi bi-paperclip me-1"></i>Submitted</span>
+                                            @include('partials.document_flag_badge', ['app' => $app])
                                             <a href="{{ route('admin.applications.documents', $app->id) }}" class="btn btn-sm btn-outline-success mt-1"><i class="bi bi-printer me-1"></i>Print</a>
                                         @else
                                             <span class="text-muted small">—</span>

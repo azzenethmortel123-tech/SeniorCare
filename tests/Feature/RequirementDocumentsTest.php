@@ -201,6 +201,64 @@ class RequirementDocumentsTest extends TestCase
         $this->assertTrue(DB::table('senior_documents')->where('doc_type', 'OSCA ID (back)')->exists());
     }
 
+    public function test_files_the_upload_check_was_unsure_of_are_flagged_and_admins_flag_their_own(): void
+    {
+        Schema::table('service_applications', fn ($table) => $table->text('document_flags')->nullable());
+        Schema::table('senior_documents', function ($table) {
+            $table->string('file_hash', 40)->nullable();
+            $table->string('document_category', 50)->nullable();
+        });
+        $senior = $this->senior(85);
+        // Another senior already has the same birth certificate file.
+        DB::table('senior_documents')->insert(['senior_id' => 999, 'doc_type' => 'Birth Certificate', 'file_path' => 'x/other.pdf', 'file_hash' => sha1('birth-bytes')]);
+
+        $this->withoutMiddleware()->withSession(['senior_id' => $senior->id])->post(route('senior.services'), [
+            'service_slug' => SeniorIncentives::slug('provincial', 85),
+            'requirement_files' => [
+                0 => UploadedFile::fake()->createWithContent('osca-id.jpg', 'front-bytes'),
+                1 => UploadedFile::fake()->createWithContent('birth.pdf', 'birth-bytes'),
+                2 => UploadedFile::fake()->createWithContent('residency.pdf', 'residency-bytes'),
+            ],
+            // The back is the front again, and it skipped the check.
+            'requirement_backs' => [0 => UploadedFile::fake()->createWithContent('osca-back.jpg', 'front-bytes')],
+            'requirement_quality' => [0 => 'clear:partial'],
+        ])->assertOk();
+
+        $application = DB::table('service_applications')->first();
+        $flags = \App\Services\DocumentFlags::of($application);
+        $this->assertSame(['partial'], $flags['0']['auto']);
+        $this->assertSame(['no_check', 'same_as_front'], $flags['1']['auto']);
+        $this->assertSame(['pdf', 'used_by_other'], $flags['2']['auto']);
+        // The barangay residency is an original for the office: no file, no flag.
+        $this->assertCount(3, json_decode($application->requirement_file_path, true));
+        $this->assertSame(3, \App\Services\DocumentFlags::count($application));
+
+        $head = ['role' => 'head_admin', 'admin_id' => 1, 'full_name' => 'Gavina Cay'];
+        $this->withoutMiddleware()->withSession($head)->get(route('admin.applications.documents', $application->id))
+            ->assertOk()->assertSee('Document check')->assertSee('The back is the same file as the front.')
+            ->assertSee('The same file is in another senior');
+
+        // An admin flags the back as not an ID, then removes the flag.
+        $this->withoutMiddleware()->withSession($head)
+            ->post(route('admin.applications.documents.flag', [$application->id, 1]), ['reason' => 'bad'])
+            ->assertSessionHasErrors('reason');
+        $this->withoutMiddleware()->withSession($head)
+            ->post(route('admin.applications.documents.flag', [$application->id, 1]), ['reason' => 'not_an_id', 'note' => 'Photo of a yard'])
+            ->assertSessionHas('success');
+        $application = DB::table('service_applications')->first();
+        $this->assertSame('not_an_id', \App\Services\DocumentFlags::of($application)['1']['admin']['reason']);
+        $this->assertSame('Gavina Cay', \App\Services\DocumentFlags::of($application)['1']['admin']['by']);
+        $this->assertTrue(\App\Services\DocumentFlags::hasAdminFlag($application));
+        $this->assertDatabaseHas('service_application_status_logs', ['application_id' => $application->id, 'note' => 'File flagged (Does not look like an ID): OSCA ID (likod): osca-back.jpg · Photo of a yard']);
+        $this->withoutMiddleware()->withSession($head)->get(route('admin.applications.documents', $application->id))
+            ->assertSee('Does not look like an ID')->assertSee('Photo of a yard');
+
+        $this->withoutMiddleware()->withSession($head)
+            ->post(route('admin.applications.documents.flag', [$application->id, 1]), ['clear' => '1'])
+            ->assertSessionHas('success');
+        $this->assertFalse(\App\Services\DocumentFlags::hasAdminFlag(DB::table('service_applications')->first()));
+    }
+
     public function test_missing_required_document_is_refused_but_a_valid_id_can_stand_in_for_the_birth_certificate(): void
     {
         $senior = $this->senior(85);

@@ -14,7 +14,9 @@
  * Markup: form[data-doc-form] (optional data-person-first / -last / -birthdate) holding
  * [data-doc-slot] elements with [data-doc-input], [data-doc-camera-btn], [data-doc-camera],
  * [data-doc-quality], [data-doc-status], [data-doc-preview]; a slot with data-doc-match="1" is compared
- * with the person, data-doc-side="back" only gets the picture checks.
+ * with the person. A data-doc-side="back" slot (data-doc-back-of = the front's data-doc-index) must look like the
+ * back of an ID: a QR code / barcode, or enough readable words, and not the same picture or text as the front.
+ * Taking the front with the camera opens the camera for the back right away (like e-wallet ID checks).
  */
 (function () {
     'use strict';
@@ -24,6 +26,7 @@
     const MIN_SHARPNESS = 45;      // Laplacian variance at 1000 px; blurred photos are well below this
     const MIN_WORDS = 4;           // clear words OCR must find on a document
     const MIN_WORD_CONFIDENCE = 60;
+    const MIN_BACK_WORDS = 3;      // the back of an ID has at least a few printed words
 
     let tesseractPromise = null;
     function loadTesseract() {
@@ -81,12 +84,71 @@
         }
         const mean = n ? sum / n : 0;
 
+        // 8x8 average hash, to notice the same picture given twice.
+        const tiny = document.createElement('canvas');
+        tiny.width = 8;
+        tiny.height = 8;
+        const tctx = tiny.getContext('2d', { willReadFrequently: true });
+        tctx.drawImage(img, 0, 0, 8, 8);
+        const px = tctx.getImageData(0, 0, 8, 8).data;
+        const tones = [];
+        for (let i = 0; i < px.length; i += 4) tones.push(0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]);
+        const avg = tones.reduce((a, b) => a + b, 0) / tones.length;
+
         return {
+            hash: tones.map(t => (t >= avg ? '1' : '0')).join(''),
             width: img.naturalWidth,
             height: img.naturalHeight,
             brightness: total / (w * h),
             sharpness: n ? sumSq / n - mean * mean : 0,
         };
+    }
+
+    function hashDistance(a, b) {
+        if (!a || !b || a.length !== b.length) return 64;
+        let d = 0;
+        for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) d++;
+        return d;
+    }
+
+    /** Words of 3+ letters or digits, for comparing what was read on two pictures. */
+    function wordsOf(text) {
+        return (String(text || '').toUpperCase().match(/[A-Z0-9]{3,}/g) || []);
+    }
+
+    /** True when the browser finds a QR code or barcode (most ID backs have one). */
+    async function hasCode(img) {
+        if (!('BarcodeDetector' in window)) return false;
+        try {
+            const found = await new window.BarcodeDetector().detect(img);
+            return found.length > 0;
+        } catch (error) {
+            return false;
+        }
+    }
+
+    /** The back of an ID: not the front again, and a code or printed words on it. */
+    async function checkBack(file, img, m, options) {
+        const again = { ok: false, status: 'not_back', match: '', reason: 'Kapareho ito ng harap ng ID. Baligtarin ang ID at kunan ang likod.' };
+        if (options.frontHash && hashDistance(m.hash, options.frontHash) <= 4) return again;
+        const code = await hasCode(img);
+        let read;
+        try {
+            read = await readText(file);
+        } catch (error) {
+            // Without OCR (no internet for the library), a code or the picture checks are enough.
+            return { ok: true, status: code ? 'clear' : 'not_checked', match: '', reason: 'Malinaw ang likod ng ID.' };
+        }
+        const backWords = wordsOf(read.text);
+        const frontWords = new Set(wordsOf(options.frontText));
+        if (frontWords.size >= 5 && backWords.length >= 5
+            && backWords.filter(word => frontWords.has(word)).length / backWords.length >= 0.7) {
+            return again;
+        }
+        if (!code && read.words < MIN_BACK_WORDS) {
+            return { ok: false, status: 'not_back', match: '', reason: 'Mukhang hindi ito likod ng ID. Kunan ang likod ng mismong ID: buo, diretso, malapit at nasa loob ng kahon.' };
+        }
+        return { ok: true, status: 'clear', match: '', reason: 'Malinaw ang likod ng ID.' };
     }
 
     async function readText(file) {
@@ -98,10 +160,10 @@
 
     /**
      * Returns { ok, status, match, reason }.
-     * status: clear | blurred | dark | bright | small | unreadable | expired | not_checked
+     * status: clear | blurred | dark | bright | small | unreadable | expired | not_back | not_checked
      * match: matched | partial | mismatch | '' (not compared)
-     * Also: text (what was read), idNumber, expiry ({ iso, label } or null).
-     * options: { photo, back, person, idType } — person = { firstName, lastName, birthdate } to compare with.
+     * Also: text (what was read), idNumber, expiry ({ iso, label } or null), hash (of the picture).
+     * options: { photo, back, frontHash, frontText, person, idType } — person = { firstName, lastName, birthdate }.
      */
     async function checkFile(file, options = {}) {
         const result = await checkPicture(file, options);
@@ -120,8 +182,14 @@
             return { ok: false, status: 'unreadable', match: '', reason: 'Hindi mabuksan ang larawan. Kunan o i-upload ulit.' };
         }
         const m = measure(loaded.img);
-        URL.revokeObjectURL(loaded.url);
+        try {
+            return Object.assign({ hash: m.hash }, await checkLoaded(file, loaded.img, m, options));
+        } finally {
+            URL.revokeObjectURL(loaded.url);
+        }
+    }
 
+    async function checkLoaded(file, img, m, options) {
         if (Math.min(m.width, m.height) < MIN_SIDE) {
             return { ok: false, status: 'small', match: '', reason: 'Masyadong maliit ang larawan. Kunan nang mas malapit o gumamit ng mas malinaw na kopya.' };
         }
@@ -134,8 +202,11 @@
         if (m.sharpness < MIN_SHARPNESS) {
             return { ok: false, status: 'blurred', match: '', reason: 'Malabo ang larawan. Hawakan nang steady ang phone at kunan ulit.' };
         }
-        if (options.photo || options.back) {
-            return { ok: true, status: 'clear', match: '', reason: options.back ? 'Malinaw ang likod ng ID.' : 'Malinaw ang larawan.' };
+        if (options.back) {
+            return checkBack(file, img, m, options);
+        }
+        if (options.photo) {
+            return { ok: true, status: 'clear', match: '', reason: 'Malinaw ang larawan.' };
         }
 
         let read;
@@ -198,6 +269,8 @@
     // ── Camera (in the page, so it works on computers and phones) ──────
     let cameraDialog = null;
     let cameraStream = null;
+    let cameraFailed = false;   // the last capture() could not open the camera (not: the senior closed it)
+    const DEFAULT_HINT = 'Ilagay ang buong ID o dokumento sa loob ng kahon. Maliwanag na lugar, walang flash.';
 
     function stopCamera() {
         if (cameraStream) cameraStream.getTracks().forEach(track => track.stop());
@@ -214,7 +287,7 @@
                     <button type="button" class="sc-icon-btn" data-cam-close aria-label="Isara"><i class="bi bi-x-lg"></i></button></div>
                 <div class="sc-dialog-body">
                     <div class="sc-doc-camera-frame"><video autoplay playsinline muted></video><div class="sc-doc-camera-guide"></div></div>
-                    <p class="sc-help mt-2 mb-0" data-cam-hint>Ilagay ang buong ID o dokumento sa loob ng kahon. Maliwanag na lugar, walang flash.</p>
+                    <p class="sc-help mt-2 mb-0" data-cam-hint></p>
                 </div>
                 <div class="sc-dialog-foot">
                     <button type="button" class="sc-btn outline small" data-cam-switch><i class="bi bi-arrow-repeat"></i> Palitan ang camera</button>
@@ -238,12 +311,14 @@
     }
 
     /** Opens the camera and gives back the photo as a File; null when the camera cannot be used. */
-    async function capture(title) {
+    async function capture(title, hint) {
+        cameraFailed = true;
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.isSecureContext) return null;
         cameraDialog = cameraDialog || buildCameraDialog();
         const dialog = cameraDialog;
         const video = dialog.querySelector('video');
         dialog.querySelector('[data-cam-title]').textContent = title || 'Kunan ng litrato';
+        dialog.querySelector('[data-cam-hint]').textContent = hint || DEFAULT_HINT;
         let facing = 'environment';
         try {
             await startStream(video, facing);
@@ -251,6 +326,7 @@
             console.warn('Camera unavailable', error);
             return null;
         }
+        cameraFailed = false;
         dialog.showModal();
 
         return new Promise(resolve => {
@@ -302,6 +378,17 @@
             : null;
     }
 
+    /** The visible back slot of a front slot, and the front of a back slot. */
+    function backOf(slot, form) {
+        if (slot.dataset.docIndex === undefined) return null;
+        const back = form.querySelector('[data-doc-back-of="' + slot.dataset.docIndex + '"]');
+        return back && !back.hidden && !back.closest('[hidden]') ? back : null;
+    }
+    function frontOf(slot, form) {
+        return Array.from(form.querySelectorAll('[data-doc-slot]'))
+            .find(other => other.dataset.docSide !== 'back' && other.dataset.docIndex === slot.dataset.docBackOf) || null;
+    }
+
     function attachSlot(slot, form) {
         const input = slot.querySelector('[data-doc-input]');
         const fallbackCamera = slot.querySelector('[data-doc-camera]');
@@ -309,6 +396,7 @@
         const quality = slot.querySelector('[data-doc-quality]');
         const preview = slot.querySelector('[data-doc-preview]');
         let run = 0;
+        let autoBack = false;
 
         async function handle(file) {
             const mine = ++run;
@@ -318,14 +406,24 @@
             setState(slot, 'busy', 'Sinusuri kung malinaw' + (slot.dataset.docMatch === '1' ? ' at tugma sa iyong record...' : '...'));
             const expiryField = slot.querySelector('[data-doc-id-expiry]');
             if (expiryField) expiryField.value = '';
-            const result = await checkFile(file, {
+            const isBack = slot.dataset.docSide === 'back';
+            const front = isBack ? frontOf(slot, form) : null;
+            // The back is compared with the front, so the front's check finishes first.
+            if (front && front.checking) await front.checking.catch(() => {});
+            if (mine !== run) return;
+            const pending = checkFile(file, {
                 photo: slot.dataset.docPhoto === '1',
-                back: slot.dataset.docSide === 'back',
+                back: isBack,
+                frontHash: front ? front.imageHash || '' : '',
+                frontText: front ? front.ocrText || '' : '',
                 person: slot.dataset.docMatch === '1' ? personOf(form) : null,
                 idType: idTypeOf(slot, form),
             });
+            slot.checking = pending;
+            const result = await pending;
             if (mine !== run) return;
             slot.ocrText = result.text || '';
+            slot.imageHash = result.ok ? result.hash || '' : '';
             if (expiryField && result.expiry) expiryField.value = result.expiry.iso;
             if (result.ok) fillIdNumber(slot, form);
 
@@ -342,6 +440,13 @@
                 preview.src = URL.createObjectURL(file);
                 preview.hidden = false;
             }
+            // An uploaded front: point the senior to the back next.
+            const back = isBack ? null : backOf(slot, form);
+            if (back && !autoBack && file.type.startsWith('image/') && back.dataset.docState !== 'ok') {
+                setState(back, 'warn', 'Susunod: ang likod ng ID.');
+                back.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            autoBack = false;
         }
 
         function useFile(file) {
@@ -363,12 +468,27 @@
         });
         slot.addEventListener('doc:recheck', () => { if (input.files && input.files[0]) handle(input.files[0]); });
 
+        const isBackSlot = slot.dataset.docSide === 'back';
+        async function shoot() {
+            const back = isBackSlot ? null : backOf(slot, form);
+            const file = await capture(
+                isBackSlot ? 'Likod ng ID' : (back ? 'Harap ng ID' : slot.dataset.docLabel),
+                isBackSlot ? 'Baligtarin ang ID at ilagay ang buong LIKOD sa loob ng kahon. Kung walang likod (hal. passport), isara lang ito.'
+                    : (back ? 'Ilagay ang buong HARAP ng ID sa loob ng kahon. Pagkatapos, ang likod naman ang kukunan.' : null)
+            );
+            if (file) {
+                autoBack = Boolean(back);
+                useFile(file);
+                // Like e-wallet ID checks: the back is taken right after the front, without another tap.
+                if (back) setTimeout(() => back.dispatchEvent(new Event('doc:shoot')), 350);
+                return true;
+            }
+            return false;
+        }
+        slot.addEventListener('doc:shoot', () => { shoot(); });
         if (cameraButton) {
             cameraButton.addEventListener('click', async () => {
-                const file = await capture(slot.dataset.docLabel);
-                if (file) {
-                    useFile(file);
-                } else if (fallbackCamera) {
+                if (!(await shoot()) && fallbackCamera && !cameraFailed) {
                     // No camera access in the page (old browser or not HTTPS): let the phone open its camera.
                     fallbackCamera.click();
                 }

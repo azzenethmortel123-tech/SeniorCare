@@ -50,7 +50,7 @@
 
             <section class="card mb-3">
                 <div class="card-header fw-semibold d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <span>Uploaded requirements</span>
+                    <span>Uploaded requirements @include('partials.document_flag_badge', ['app' => $application])</span>
                     @if(count($uploadedRequirementFiles))
                         <a href="{{ route('admin.applications.documents', $application->id) }}" class="btn btn-sm btn-success"><i class="bi bi-printer me-1"></i>Arrange &amp; print</a>
                     @endif

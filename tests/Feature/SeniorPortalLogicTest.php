@@ -493,6 +493,29 @@ class SeniorPortalLogicTest extends TestCase
         $this->assertTrue($service->isLocked('admins', 99));
     }
 
+    public function test_unlock_request_gives_one_answer_and_is_rate_limited(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class);
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('seniors', 'account_claim_status')) {
+            DB::statement('ALTER TABLE seniors ADD COLUMN account_claim_status VARCHAR(30) NULL');
+        }
+        DB::statement('DROP TABLE IF EXISTS senior_unlock_requests');
+        DB::statement('CREATE TABLE senior_unlock_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, senior_id INTEGER, status VARCHAR(20), reason TEXT NULL, requested_at DATETIME NULL, created_at DATETIME NULL, updated_at DATETIME NULL)');
+        DB::table('seniors')->where('id', 1)->update(['username' => 'maria01', 'account_claim_status' => 'active', 'login_locked_until' => now()->addDay()]);
+        $sent = 'Kung naka-lock ang account na ito, naipadala na ang unlock request. Susuriin ito ng System Admin.';
+
+        // An unknown username gets the same answer as a real one: nobody can test which usernames exist.
+        $this->post('/senior/unlock-request', ['username' => 'nobody'])->assertSessionHas('status', $sent);
+        $this->assertSame(0, DB::table('senior_unlock_requests')->count());
+        $this->post('/senior/unlock-request', ['username' => 'maria01'])->assertSessionHas('status', $sent);
+        $this->post('/senior/unlock-request', ['username' => 'maria01'])->assertSessionHas('status', $sent);
+        $this->assertSame(1, DB::table('senior_unlock_requests')->where('senior_id', 1)->count());
+
+        $this->post('/senior/unlock-request', ['username' => 'nobody']);
+        $this->post('/senior/unlock-request', ['username' => 'nobody']);
+        $this->post('/senior/unlock-request', ['username' => 'nobody'])->assertStatus(429);
+    }
+
     public function test_senior_login_locks_account_after_exactly_three_failed_attempts(): void
     {
         DB::table('seniors')->where('id', 1)->update([

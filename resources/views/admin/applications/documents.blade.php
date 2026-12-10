@@ -17,6 +17,10 @@
         .bar .group { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding-right: 8px; border-right: 1px solid rgba(255,255,255,.2); }
         .bar .group:last-child { border-right: 0; }
         .bar .spacer { flex: 1 1 auto; }
+        .bar-end { display: flex; flex: none; gap: 10px; align-items: center; margin-left: auto; }
+        .bar-end > * { position: relative; flex: none; margin: 0 !important; }
+        .bar-end .osca-profile-chip { width: 38px; height: 38px; }
+        .bar-profile { display: flex; align-items: center; }
         .tb { display: inline-flex; gap: 5px; align-items: center; height: 32px; padding: 0 10px; border: 1px solid rgba(255,255,255,.35); border-radius: 4px; background: transparent; color: #fff; font-size: .84rem; text-decoration: none; cursor: pointer; }
         .tb:hover { background: rgba(255,255,255,.12); }
         .tb.primary { border-color: var(--gold); background: var(--gold); color: #1d1600; font-weight: 700; }
@@ -32,6 +36,28 @@
         .card li { margin-bottom: 4px; }
         .check { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 6px; font-size: .84rem; }
         .hint { color: var(--muted); font-size: .8rem; }
+        .flag-count { margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: .72rem; font-weight: 700; vertical-align: middle; }
+        .doc-check { margin-bottom: 8px; padding: 8px 10px; border: 1px solid var(--line); border-left-width: 4px; border-radius: 6px; font-size: .8rem; }
+        .doc-check.is-ok { border-left-color: #1f6b35; }
+        .doc-check.is-warn { border-left-color: #d97706; background: #fffbeb; }
+        .doc-check.is-flagged { border-left-color: #b42318; background: #fef2f2; }
+        .doc-check-name { font-weight: 700; word-break: break-word; }
+        .doc-check.is-ok .doc-check-name i { color: #1f6b35; }
+        .doc-check.is-warn .doc-check-name i { color: #d97706; }
+        .doc-check.is-flagged .doc-check-name i { color: #b42318; }
+        .doc-check-line { margin-top: 3px; color: #92400e; }
+        .doc-check-admin { margin-top: 4px; color: #7f1d1d; }
+        .doc-check-admin small { display: block; color: var(--muted); }
+        .flag-link { padding: 0; border: 0; background: none; color: #b42318; font-size: .78rem; font-weight: 600; text-decoration: underline; cursor: pointer; }
+        .flag-form summary { margin-top: 4px; color: #b42318; font-weight: 600; cursor: pointer; }
+        .flag-form form { display: grid; gap: 5px; margin-top: 6px; }
+        .flag-form select, .flag-form input { width: 100%; height: 30px; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; font-size: .8rem; }
+        /* The confirm pop-up's buttons (this page has no Bootstrap). */
+        .osca-confirm .btn { padding: 8px 16px; border: 1px solid transparent; font-size: .9rem; cursor: pointer; }
+        .osca-confirm .btn-outline-secondary { border-color: #94a3b8; background: #fff; color: #334155; }
+        .osca-confirm .btn-danger { background: #b42318; color: #fff; }
+        .osca-confirm .btn-success { background: #1f6b35; color: #fff; }
+        .flag-form button { justify-self: start; padding: 5px 12px; border: 0; border-radius: 5px; background: #b42318; color: #fff; font-weight: 700; cursor: pointer; }
         .pages { display: flex; flex-direction: column; gap: 18px; align-items: center; }
         .page { position: relative; display: flex; flex-direction: column; width: var(--paper-w); max-width: 100%; aspect-ratio: 210 / 297; padding: 14mm 14mm 12mm; background: #fff; box-shadow: 0 2px 10px rgba(15, 23, 42, .15); overflow: hidden; }
         .page-head { padding-bottom: 6px; margin-bottom: 8px; border-bottom: 2px solid var(--green); outline: none; }
@@ -100,7 +126,11 @@
         <button type="button" class="tb" id="addText"><i class="bi bi-file-earmark-plus"></i> Text page</button>
     </div>
     <span class="spacer"></span>
-    <button type="button" class="tb primary" id="printBtn"><i class="bi bi-printer"></i> Print</button>
+    {{-- Print, then the notification bell and the profile avatar (added by the page scripts), side by side. --}}
+    <div class="bar-end">
+        <button type="button" class="tb primary" id="printBtn"><i class="bi bi-printer"></i> Print</button>
+        <span class="bar-profile" data-profile-slot></span>
+    </div>
 </header>
 
 <div class="layout">
@@ -115,6 +145,55 @@
                 <dt>Status</dt><dd>{{ $application->step_status ?? $application->status }}</dd>
             </dl>
         </section>
+        @if(!empty($flagRows))
+            {{-- What the upload check was unsure of, and each admin's own flag. The office still checks the originals. --}}
+            @php $flaggedCount = collect($flagRows)->filter(fn ($row) => $row['auto'] || $row['admin'])->count(); @endphp
+            <section class="card" id="documentCheck">
+                <h2><i class="bi bi-shield-exclamation"></i> Document check
+                    @if($flaggedCount)<span class="flag-count">{{ $flaggedCount }} to look at</span>@endif
+                </h2>
+                <p class="hint mb-2">From the upload check. Flag a file if it looks wrong.</p>
+                @if(session('success') && empty($officeOriginals))<p class="hint mb-2" style="color:#1f6b35"><strong>{{ session('success') }}</strong></p>@endif
+                @error('reason')<p class="hint mb-2" style="color:#b42318"><strong>{{ $message }}</strong></p>@enderror
+                @foreach($flagRows as $row)
+                    <div class="doc-check {{ $row['admin'] ? 'is-flagged' : ($row['auto'] ? 'is-warn' : 'is-ok') }}">
+                        <div class="doc-check-name">
+                            <i class="bi {{ $row['admin'] ? 'bi-flag-fill' : ($row['auto'] ? 'bi-exclamation-triangle-fill' : 'bi-check-circle-fill') }}"></i>
+                            {{ $row['name'] }}
+                        </div>
+                        @foreach($row['auto'] as $text)
+                            <div class="doc-check-line">{{ $text }}</div>
+                        @endforeach
+                        @if($row['admin'])
+                            <div class="doc-check-admin">
+                                <strong>{{ \App\Services\DocumentFlags::REASONS[$row['admin']['reason']] ?? 'Flagged' }}</strong>
+                                @if(!empty($row['admin']['note'])) · {{ $row['admin']['note'] }}@endif
+                                <small>{{ $row['admin']['by'] ?? 'Admin' }} · {{ \Illuminate\Support\Carbon::parse($row['admin']['at'])->format('M d, Y g:i A') }}</small>
+                            </div>
+                            <form method="POST" action="{{ route('admin.applications.documents.flag', [$application->id, $row['index']]) }}" class="m-0">
+                                @csrf
+                                <button type="submit" name="clear" value="1" class="flag-link" data-confirm="Remove the flag on this file?" data-confirm-ok="Remove flag" data-confirm-tone="danger">Remove flag</button>
+                            </form>
+                        @else
+                            <details class="flag-form">
+                                <summary><i class="bi bi-flag"></i> Flag this file</summary>
+                                <form method="POST" action="{{ route('admin.applications.documents.flag', [$application->id, $row['index']]) }}">
+                                    @csrf
+                                    <select name="reason" required>
+                                        <option value="">Why?</option>
+                                        @foreach(\App\Services\DocumentFlags::REASONS as $key => $label)
+                                            <option value="{{ $key }}">{{ $label }}</option>
+                                        @endforeach
+                                    </select>
+                                    <input type="text" name="note" maxlength="300" placeholder="Note (optional)">
+                                    <button type="submit">Flag</button>
+                                </form>
+                            </details>
+                        @endif
+                    </div>
+                @endforeach
+            </section>
+        @endif
         @if(!empty($officeOriginals))
             <section class="card">
                 <h2><i class="bi bi-building"></i> Originals handed in at the office</h2>
@@ -369,5 +448,6 @@
     if (documents.length) load();
 })();
 </script>
+@include('partials.confirm-modal')
 </body>
 </html>

@@ -196,8 +196,18 @@ class RegistrationFlowTest extends TestCase
         $this->assertNotNull($senior->ip_verified_at);
         $this->assertDatabaseHas('system_activity_logs', ['action' => 'senior_ip_verified', 'target_id' => 1]);
 
-        $this->withSession($this->barangay)->post('/seniors/1/ip-status', ['decision' => 'not_ip'])->assertSessionHas('success');
+        // A verified IP is taken back only with a reason; it is logged and the OSCA Head is told.
+        $this->withSession($this->barangay)->post('/seniors/1/ip-status', ['decision' => 'not_ip'])->assertSessionHasErrors('ip_reason');
+        $this->assertSame('Yes', $this->senior()->ip_status);
+        $this->withSession($this->barangay)->post('/seniors/1/ip-status', ['decision' => 'not_ip', 'reason' => 'Proof was for another person'])
+            ->assertSessionHas('success', 'IP status taken back. The OSCA Head was told.');
         $this->assertSame(['No', null], [$this->senior()->ip_status, $this->senior()->ip_verified_at]);
+        $this->assertDatabaseHas('system_activity_logs', ['action' => 'senior_ip_marked_not_ip', 'target_id' => 1]);
+        $this->assertStringContainsString('Reason: Proof was for another person', DB::table('system_activity_logs')->where('action', 'senior_ip_marked_not_ip')->value('description'));
+        $this->assertDatabaseHas('notifications', ['recipient_role' => 'head_admin', 'type' => 'senior_ip_revoked']);
+
+        // Not verified yet: no reason needed.
+        $this->withSession($this->barangay)->post('/seniors/1/ip-status', ['decision' => 'not_ip'])->assertSessionHas('success', 'Saved: not an Indigenous Person.');
     }
 
     public function test_pending_cannot_jump_to_approved_or_rejected(): void

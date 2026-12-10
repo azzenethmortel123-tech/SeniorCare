@@ -199,6 +199,9 @@ Route::middleware('admin.role:head_admin,encoder,federation_president,barangay_a
     Route::post('/admin/applications/{id}/originals', [\App\Http\Controllers\ApplicationDocumentController::class, 'receiveOriginals'])
         ->whereNumber('id')
         ->name('admin.applications.originals');
+    Route::post('/admin/applications/{id}/documents/{index}/flag', [\App\Http\Controllers\ApplicationDocumentController::class, 'flag'])
+        ->whereNumber(['id', 'index'])
+        ->name('admin.applications.documents.flag');
     Route::get('/admin/applications/{id}/documents/{index}', [\App\Http\Controllers\ApplicationDocumentController::class, 'file'])
         ->whereNumber(['id', 'index'])
         ->name('admin.applications.documents.file');
@@ -319,9 +322,11 @@ Route::get('/senior/login', [SeniorLoginController::class, 'showLoginForm'])
     ->name('senior.login.form');
 
 Route::post('/senior/login', [SeniorLoginController::class, 'login'])
+    ->middleware('throttle:20,1')
     ->name('senior.login');
 
 Route::post('/senior/unlock-request', [SeniorLoginController::class, 'requestUnlock'])
+    ->middleware('throttle:5,10')
     ->name('senior.unlock.request');
 
 Route::get('/senior/forgot-password', [SeniorLoginController::class, 'showForgotPasswordForm'])
@@ -453,6 +458,7 @@ Route::get('/admin/login', [AdminAuthController::class, 'showLogin'])
     ->name('admin.login');
 
 Route::post('/admin/login', [AdminAuthController::class, 'login'])
+    ->middleware('throttle:20,1')
     ->name('admin.login.submit');
 
 // The PIN every admin types after the password (set on the first sign-in).

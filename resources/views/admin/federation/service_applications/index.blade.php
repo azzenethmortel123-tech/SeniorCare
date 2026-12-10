@@ -140,6 +140,7 @@
                                         <i class="bi bi-building"></i> {{ $application->originals_pending }} original(s) to follow up
                                     </a>
                                 @endif
+                                <div class="mt-1">@include('partials.document_flag_badge', ['app' => $application])</div>
                             </td>
                             <td>{{ $application->barangay_name ?? 'N/A' }}</td>
                             <td><span class="badge text-bg-secondary">{{ $application->step_status }}</span></td>

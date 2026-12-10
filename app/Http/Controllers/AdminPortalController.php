@@ -2220,6 +2220,9 @@ class AdminPortalController extends Controller
                 'service_applications.step_status',
                 'service_applications.created_at'
             );
+        if (\App\Services\DocumentFlags::ready()) {
+            $query->addSelect('service_applications.document_flags');
+        }
 
         if ($request->filled('service_name')) {
             $query->where('service_applications.service_name', $request->input('service_name'));

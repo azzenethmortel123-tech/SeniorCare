@@ -193,16 +193,15 @@ class SeniorLoginController extends Controller
             'reason' => 'nullable|string|max:500',
         ]);
 
+        // One answer whatever the username is, so nobody can test which usernames have an account.
+        $sent = 'Kung naka-lock ang account na ito, naipadala na ang unlock request. Susuriin ito ng System Admin.';
+
         $senior = Senior::where('username', $request->username)
             ->where('account_claim_status', 'active')
             ->first();
-        if (!$senior) {
-            return back()->withErrors(['unlock' => 'Hindi nahanap ang senior account.'])->withInput();
-        }
-
         $lockout = app(AuthLockoutService::class);
-        if (!$lockout->isLocked('seniors', $senior->id)) {
-            return back()->withErrors(['unlock' => 'Ang account na ito ay hindi kasalukuyang naka-lock.'])->withInput();
+        if (!$senior || !$lockout->isLocked('seniors', $senior->id)) {
+            return back()->with('status', $sent);
         }
 
         $pending = DB::table('senior_unlock_requests')
@@ -211,7 +210,7 @@ class SeniorLoginController extends Controller
             ->exists();
 
         if ($pending) {
-            return back()->with('status', 'May pending unlock request na ang account na ito. Hintayin ang review ng System Admin.');
+            return back()->with('status', $sent);
         }
 
         $requestId = DB::table('senior_unlock_requests')->insertGetId([
@@ -231,7 +230,7 @@ class SeniorLoginController extends Controller
             route('admin.system.unlock_requests')
         );
 
-        return back()->with('status', 'Naipadala na ang unlock request. Susuriin ito ng System Admin.');
+        return back()->with('status', $sent);
     }
 
     public function login(Request $request)
