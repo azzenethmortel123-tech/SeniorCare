@@ -302,6 +302,72 @@ class RequirementDocumentsTest extends TestCase
             ->get(route('admin.applications.documents', $id))->assertForbidden();
     }
 
+    public function test_the_print_page_layout_is_saved_cleaned_and_opened_again(): void
+    {
+        Schema::create('document_print_layouts', function ($table) {
+            $table->id();
+            $table->string('owner_type', 20);
+            $table->unsignedBigInteger('owner_id');
+            $table->longText('layout');
+            $table->string('saved_by_name', 150)->nullable();
+            $table->timestamps();
+            $table->unique(['owner_type', 'owner_id']);
+        });
+        $senior = $this->senior(85);
+        $this->apply($senior, SeniorIncentives::slug('provincial', 85), [
+            0 => UploadedFile::fake()->create('osca-id.pdf', 30, 'application/pdf'),
+            1 => UploadedFile::fake()->create('birth.jpg', 30, 'image/jpeg'),
+            2 => UploadedFile::fake()->create('residency.pdf', 20, 'application/pdf'),
+        ])->assertOk();
+        $id = (int) DB::table('service_applications')->value('id');
+        $head = ['role' => 'head_admin', 'admin_id' => 1, 'full_name' => 'Gavina Cay'];
+        $layout = [
+            'perPage' => 2, 'paper' => 'long', 'known' => ['f0:a'], 'headings' => ['0' => '<b>Title</b>'],
+            'items' => [
+                ['kind' => 'image', 'key' => 'f0:a', 'page' => 0, 'scale' => 9, 'rotate' => 45, 'dx' => 12, 'dy' => -4, 'caption' => 'Front',
+                    'notes' => [['x' => 150, 'y' => 10, 'w' => 40, 'bg' => 1, 'html' => 'Verified <font color="#b42318">original</font>'], 'bad'],
+                    // Copies pasted on the same page: one of a file, one bad.
+                    'floats' => [['key' => 'f0:a', 'page' => 0, 'x' => 30, 'y' => 40, 'w' => 500, 'rotate' => 90], ['data' => 'javascript:x']]],
+                ['kind' => 'image', 'key' => 'f0:a', 'page' => 0, 'scale' => 0.5, 'rotate' => 90, 'caption' => 'Copy'],
+                ['kind' => 'image', 'data' => 'data:image/png;base64,iVBORw0KGgo=', 'caption' => 'Pasted'],
+                ['kind' => 'image', 'data' => 'javascript:alert(1)'],
+                ['kind' => 'text', 'html' => '', 'floats' => [['data' => 'data:image/png;base64,iVBORw0KGgo=', 'x' => 5, 'y' => 5, 'w' => 30]]],
+                ['kind' => 'note', 'html' => 'x'],
+            ],
+        ];
+
+        $this->withoutMiddleware()->withSession($head)
+            ->post(route('admin.applications.documents.layout', $id), ['layout' => json_encode($layout)])
+            ->assertOk()->assertJsonStructure(['saved_at']);
+        $saved = \App\Services\DocumentPrintLayouts::get('application', $id);
+        $this->assertSame('Gavina Cay', $saved['saved_by']);
+        $this->assertSame([2, 'long'], [$saved['layout']['perPage'], $saved['layout']['paper']]);
+        // Size and turn kept in range; the unsafe "picture" and the note are dropped.
+        $this->assertSame(['image', 'image', 'image', 'text'], array_column($saved['layout']['items'], 'kind'));
+        $this->assertEquals([4, 0], [$saved['layout']['items'][0]['scale'], $saved['layout']['items'][0]['rotate']]);
+        $this->assertSame('data:image/png;base64,iVBORw0KGgo=', $saved['layout']['items'][2]['data']);
+        // A text box typed on the picture's page is kept, its place held inside the page.
+        $this->assertCount(1, $saved['layout']['items'][0]['notes']);
+        $this->assertEquals([95, 10, true], [$saved['layout']['items'][0]['notes'][0]['x'], $saved['layout']['items'][0]['notes'][0]['y'], $saved['layout']['items'][0]['notes'][0]['bg']]);
+        $this->assertStringContainsString('original', $saved['layout']['items'][0]['notes'][0]['html']);
+        $this->assertEquals([['x' => 30, 'y' => 40, 'w' => 100, 'rotate' => 90, 'key' => 'f0:a', 'page' => 0]], $saved['layout']['items'][0]['floats']);
+        $this->assertSame('data:image/png;base64,iVBORw0KGgo=', $saved['layout']['items'][3]['floats'][0]['data']);
+
+        // Saving again replaces it; the page opens with it.
+        $layout['perPage'] = 4;
+        $this->withoutMiddleware()->withSession($head)
+            ->post(route('admin.applications.documents.layout', $id), ['layout' => json_encode($layout)])->assertOk();
+        $this->assertSame(1, DB::table('document_print_layouts')->count());
+        $this->withoutMiddleware()->withSession($head)->get(route('admin.applications.documents', $id))
+            ->assertOk()->assertSee('Saved')->assertSee('"perPage":4', false);
+
+        // Not a layout, or another barangay's senior: refused.
+        $this->withoutMiddleware()->withSession($head)
+            ->post(route('admin.applications.documents.layout', $id), ['layout' => 'nope'])->assertStatus(422);
+        $this->withoutMiddleware()->withSession(['role' => 'barangay_admin', 'admin_id' => 22])
+            ->post(route('admin.applications.documents.layout', $id), ['layout' => json_encode($layout)])->assertForbidden();
+    }
+
     public function test_document_types_come_from_the_service_requirements(): void
     {
         $this->assertSame(

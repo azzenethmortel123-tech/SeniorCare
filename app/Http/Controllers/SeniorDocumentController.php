@@ -23,6 +23,7 @@ class SeniorDocumentController extends Controller
         foreach ($this->rows($senior->id) as $row) {
             $documents[] = [
                 'url' => route('admin.seniors.documents.file', ['id' => $senior->id, 'document' => $row->id]),
+                'key' => 'd' . $row->id,
                 // A valid ID shows the number and expiry read from it, for the office to compare with the original.
                 'label' => (string) $row->doc_type
                     . (!empty($row->id_number) ? ' · ID No. ' . $row->id_number : '')
@@ -48,7 +49,21 @@ class SeniorDocumentController extends Controller
         $pageTitle = 'Senior documents';
         $backUrl = url()->previous() !== url()->current() ? url()->previous() : $this->homeFor(session('role'), $senior->id);
 
-        return view('admin.applications.documents', compact('application', 'documents', 'requirements', 'originals', 'backUrl', 'pageTitle'));
+        $savedLayout = \App\Services\DocumentPrintLayouts::get('senior', (int) $senior->id);
+        $layoutSaveUrl = \App\Services\DocumentPrintLayouts::ready() ? route('admin.seniors.documents.layout', $senior->id) : null;
+
+        return view('admin.applications.documents', compact('application', 'documents', 'requirements', 'originals', 'backUrl', 'pageTitle', 'savedLayout', 'layoutSaveUrl'));
+    }
+
+    /** Saves how this senior's documents page is arranged, for the next time it is opened. */
+    public function saveLayout(\Illuminate\Http\Request $request, int $id)
+    {
+        $senior = $this->senior($id);
+        $error = \App\Services\DocumentPrintLayouts::save('senior', (int) $senior->id, (string) $request->input('layout', ''));
+
+        return $error
+            ? response()->json(['message' => $error], 422)
+            : response()->json(['saved_at' => now()->format('M j, Y g:i A')]);
     }
 
     public function file(int $id, int $document)

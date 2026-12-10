@@ -177,6 +177,10 @@ Route::middleware('admin.role:head_admin,encoder,federation_president,barangay_a
     Route::post('/admin/applications/{id}/documents/{index}/flag', [\App\Http\Controllers\ApplicationDocumentController::class, 'flag'])
         ->whereNumber(['id', 'index'])
         ->name('admin.applications.documents.flag');
+    Route::post('/admin/applications/{id}/documents/layout', [\App\Http\Controllers\ApplicationDocumentController::class, 'saveLayout'])
+        ->whereNumber('id')
+        ->middleware('throttle:30,1')
+        ->name('admin.applications.documents.layout');
     Route::get('/admin/applications/{id}/documents/{index}', [\App\Http\Controllers\ApplicationDocumentController::class, 'file'])
         ->whereNumber(['id', 'index'])
         ->name('admin.applications.documents.file');
@@ -197,6 +201,10 @@ Route::middleware('admin.role:head_admin,encoder,federation_president,barangay_a
     Route::get('/admin/seniors/{id}/documents', [\App\Http\Controllers\SeniorDocumentController::class, 'show'])
         ->whereNumber('id')
         ->name('admin.seniors.documents');
+    Route::post('/admin/seniors/{id}/documents/layout', [\App\Http\Controllers\SeniorDocumentController::class, 'saveLayout'])
+        ->whereNumber('id')
+        ->middleware('throttle:30,1')
+        ->name('admin.seniors.documents.layout');
     Route::get('/admin/seniors/{id}/documents/{document}', [\App\Http\Controllers\SeniorDocumentController::class, 'file'])
         ->whereNumber(['id', 'document'])
         ->name('admin.seniors.documents.file');

@@ -32,6 +32,7 @@ class ApplicationDocumentController extends Controller
         foreach ($files as $index => $file) {
             $documents[] = [
                 'url' => route('admin.applications.documents.file', ['id' => $application->id, 'index' => $index]),
+                'key' => 'f' . $index . ':' . $file['name'],
                 'label' => $file['label'],
                 'name' => $file['name'],
                 'pdf' => str_ends_with(strtolower($file['path']), '.pdf'),
@@ -47,7 +48,21 @@ class ApplicationDocumentController extends Controller
 
         $backUrl = url()->previous() !== url()->current() ? url()->previous() : $this->homeFor(session('role'));
 
-        return view('admin.applications.documents', compact('application', 'documents', 'requirements', 'originals', 'officeOriginals', 'backUrl', 'flagRows'));
+        $savedLayout = \App\Services\DocumentPrintLayouts::get('application', (int) $application->id);
+        $layoutSaveUrl = \App\Services\DocumentPrintLayouts::ready() ? route('admin.applications.documents.layout', $application->id) : null;
+
+        return view('admin.applications.documents', compact('application', 'documents', 'requirements', 'originals', 'officeOriginals', 'backUrl', 'flagRows', 'savedLayout', 'layoutSaveUrl'));
+    }
+
+    /** Saves how the documents page is arranged (sizes, order, copies, notes) for the next time it is opened. */
+    public function saveLayout(\Illuminate\Http\Request $request, int $id)
+    {
+        $application = $this->application($id);
+        $error = \App\Services\DocumentPrintLayouts::save('application', (int) $application->id, (string) $request->input('layout', ''));
+
+        return $error
+            ? response()->json(['message' => $error], 422)
+            : response()->json(['saved_at' => now()->format('M j, Y g:i A')]);
     }
 
     /** @return array<int, array{label: string, received_at: ?string, received_by: ?int}> */
