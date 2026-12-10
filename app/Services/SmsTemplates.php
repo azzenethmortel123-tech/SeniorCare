@@ -82,6 +82,27 @@ class SmsTemplates
             'on' => true,
             'text' => 'OSCA SeniorCare: {name}, mag-e-expire ang iyong {id} sa {date}. Mag-renew at i-upload ang bago sa My Profile para hindi maantala ang iyong application.',
         ],
+        'allowance_release' => [
+            'label' => 'Pension / allowance release',
+            'when' => 'When the OSCA Head creates a release with its payout date (sent to every senior on the list).',
+            'placeholders' => ['name', 'title', 'amount', 'date', 'link'],
+            'on' => true,
+            'text' => 'OSCA SeniorCare: May {title} para sa iyo, P{amount}. Release sa {date}. Alamin sa iyong Barangay ang oras at lugar.',
+        ],
+        'allowance_moved' => [
+            'label' => 'Pension / allowance: date moved',
+            'when' => 'When the OSCA Head changes the payout date (sent to seniors who have not claimed yet).',
+            'placeholders' => ['name', 'title', 'date', 'link'],
+            'on' => true,
+            'text' => 'OSCA SeniorCare: Inilipat sa {date} ang release ng {title}. Pasensya na sa abala.',
+        ],
+        'allowance_reminder' => [
+            'label' => 'Pension / allowance: day-before reminder',
+            'when' => 'The day before the payout, at 8 AM (seniors who have not claimed yet).',
+            'placeholders' => ['name', 'title', 'date', 'link'],
+            'on' => true,
+            'text' => 'OSCA SeniorCare: Paalala, bukas {date} ang release ng {title}. Dalhin ang iyong OSCA ID.',
+        ],
         'notice' => [
             'label' => 'Other notices (announcements, reminders)',
             'when' => 'Every other portal notice that is also emailed. Off by default because it can use many credits.',
@@ -102,7 +123,8 @@ class SmsTemplates
         'purpose' => 'What the code is for',
         'title' => 'Notice title',
         'id' => 'Kind of ID',
-        'date' => 'Expiry date',
+        'date' => 'Date (ID expiry or payout date)',
+        'amount' => 'Amount per senior',
         'link' => 'Site link',
     ];
 

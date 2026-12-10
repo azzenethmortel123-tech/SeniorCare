@@ -739,6 +739,70 @@ class PresidentRoleWorkflowTest extends TestCase
         $this->assertSame(2, DB::table('notifications')->where('recipient_role', 'barangay_admin')->count());
     }
 
+    public function test_only_seniors_on_the_release_list_are_told_and_a_moved_date_and_reminder_reach_the_unclaimed(): void
+    {
+        Mail::fake();
+        if (!Schema::hasColumn('allowance_releases', 'reminder_sent_at')) {
+            Schema::table('allowance_releases', fn (Blueprint $table) => $table->timestamp('reminder_sent_at')->nullable());
+        }
+        DB::table('barangays')->insert([['id' => 1, 'name' => 'Alcantara'], ['id' => 2, 'name' => 'Bago']]);
+        $senior = fn (int $id, string $name, int $barangay) => ['id' => $id, 'osca_id_no' => 'OSCA-00' . $id, 'first_name' => $name, 'last_name' => 'Test',
+            'email' => strtolower($name) . '@example.test', 'birthdate' => '1940-01-01', 'barangay_id' => $barangay, 'status' => 'Approved', 'active' => 1, 'is_deceased' => 0];
+        // Senior 3 is approved and active but NOT on the roster.
+        DB::table('seniors')->insert([$senior(1, 'Ana', 1), $senior(2, 'Mia', 2), $senior(3, 'Lou', 1)]);
+        DB::table('admins')->insert([
+            ['id' => 1, 'username' => 'head', 'full_name' => 'Head Admin', 'password' => Hash::make('secret'), 'role' => 'head_admin', 'active' => 1],
+        ]);
+        $rosterId = DB::table('social_pension_roster_imports')->insertGetId([
+            'file_name' => 'q1.xlsx', 'created_by' => 1, 'status' => 'preview',
+            'row_count' => 2, 'matched_count' => 2, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('social_pension_roster_entries')->insert([
+            ['import_id' => $rosterId, 'row_number' => 2, 'senior_id' => 1, 'status' => 'matched', 'created_at' => now(), 'updated_at' => now()],
+            ['import_id' => $rosterId, 'row_number' => 3, 'senior_id' => 2, 'status' => 'matched', 'created_at' => now(), 'updated_at' => now()],
+        ]);
+        $head = fn () => $this->withSession(['admin_id' => 1, 'role' => 'head_admin', 'account_source' => 'admins']);
+        $head()->post(route('admin.head.pension_roster.release', $rosterId), [
+            'release_title' => 'Q1 Social Pension', 'funding_level' => 'government_agency', 'funding_agency' => 'DSWD',
+            'social_pension_coverage_months' => 3, 'social_pension_monthly_amount' => 1000, 'total_budget' => 6000,
+            'date_released' => today()->addDays(7)->toDateString(),
+        ])->assertRedirect();
+        $releaseId = (int) DB::table('allowance_releases')->value('id');
+        $seniorNotices = fn () => DB::table('notifications')->where('recipient_type', 'senior')->where('type', 'allowance_release')
+            ->orderBy('id')->pluck('recipient_id')->map(fn ($id) => (int) $id)->all();
+
+        // Bell notice and email only to the two on the list.
+        $this->assertSame([1, 2], $seniorNotices());
+        \Illuminate\Support\Facades\Mail::assertQueued(\App\Mail\SeniorInformationMail::class, 2);
+        \Illuminate\Support\Facades\Mail::assertNotQueued(\App\Mail\SeniorInformationMail::class, fn ($mail) => $mail->hasTo('lou@example.test'));
+
+        // Ana claimed early: a moved date reaches only Mia. A reason is required.
+        DB::table('allowances')->where('senior_id', 1)->update(['status' => 'Claimed']);
+        DB::table('notifications')->delete();
+        $newDate = today()->addDays(10)->toDateString();
+        $head()->post(route('admin.head.allowances.payout_date', $releaseId), ['date_released' => $newDate, 'reason' => ''])
+            ->assertSessionHasErrors('reason');
+        $head()->post(route('admin.head.allowances.payout_date', $releaseId), ['date_released' => today()->toDateString(), 'reason' => 'Funds are late'])
+            ->assertSessionHasErrors('date_released');
+        $head()->post(route('admin.head.allowances.payout_date', $releaseId), ['date_released' => $newDate, 'reason' => 'Funds are late'])
+            ->assertRedirect(route('admin.head.allowances.view', $releaseId));
+        $this->assertSame($newDate, substr((string) DB::table('allowance_releases')->where('id', $releaseId)->value('date_released'), 0, 10));
+        $this->assertSame($newDate, substr((string) DB::table('allowances')->where('senior_id', 2)->value('date_released'), 0, 10));
+        $this->assertSame([2], $seniorNotices());
+        $this->assertSame(1, DB::table('notifications')->where('recipient_role', 'federation_president')->where('title', 'Payout date moved')->count());
+        $this->assertSame([2], DB::table('notifications')->where('recipient_role', 'barangay_admin')->where('title', 'Payout date moved')
+            ->pluck('recipient_barangay_id')->map(fn ($id) => (int) $id)->all());
+
+        // The day-before reminder: not yet, then once, to the unclaimed on the list only.
+        $notices = app(\App\Services\AllowanceReleaseNotices::class);
+        DB::table('notifications')->delete();
+        $this->assertSame(0, $notices->remindDue());
+        $this->travelTo(\Illuminate\Support\Carbon::parse($newDate)->subDay()->setTime(8, 0));
+        $this->assertSame(1, $notices->remindDue());
+        $this->assertSame(0, $notices->remindDue());
+        $this->assertSame([2], $seniorNotices());
+    }
+
     public function test_head_cannot_upload_or_create_a_pension_release_without_an_lgu_submission(): void
     {
         $this->assertFalse(Route::has('admin.head.allowances.pension_roster.preview'));

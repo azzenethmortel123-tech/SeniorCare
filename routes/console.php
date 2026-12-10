@@ -33,6 +33,11 @@ Artisan::command('federation:broadcast-reminders', function () {
 })->purpose('Remind Barangays on the day of a scheduled Federation broadcast');
 
 
+Artisan::command('allowances:payout-reminders', function () {
+    $count = app(\App\Services\AllowanceReleaseNotices::class)->remindDue();
+    $this->info("Reminded {$count} senior(s) about tomorrow's payout.");
+})->purpose('Day-before reminder to seniors on a pension / allowance release who have not claimed yet');
+
 Artisan::command('osca:daily-automation', function () {
     foreach (app(\App\Services\DailyAutomation::class)->run() as $task => $result) {
         $this->line(str_pad($task, 22) . $result);
@@ -63,3 +68,8 @@ Schedule::call($inProcess('queue:work', ['--stop-when-empty' => true, '--tries' 
     ->name('queue:work')
     ->everyMinute()
     ->withoutOverlapping();
+
+Schedule::call($inProcess('allowances:payout-reminders'))
+    ->name('allowances:payout-reminders')
+    ->dailyAt('08:00')
+    ->timezone(config('app.timezone'));

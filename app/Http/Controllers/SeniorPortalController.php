@@ -1232,22 +1232,8 @@ public function seniorChatReply(Request $request, $id)
     // About OSCA
     public function about_osca()
     {
-        $officeMembers = DB::table('osca_members')
-            ->whereIn('group_key', ['executive', 'office_leader', 'office_staff'])
-            ->orderBy('group_key')
-            ->orderBy('sort_order')
-            ->orderBy('id')
-            ->get()
-            ->groupBy('group_key');
-
-        $barangayMembers = DB::table('barangays')
-            ->leftJoin('barangay_admin_accounts', 'barangays.id', '=', 'barangay_admin_accounts.barangay_id')
-            ->select(
-                'barangays.name as barangay_name',
-                'barangay_admin_accounts.brgy_staff_name as member_name'
-            )
-            ->orderBy('barangays.name')
-            ->get();
+        $officeMembers = \App\Services\OscaDirectory::officeMembers();
+        $barangayMembers = \App\Services\OscaDirectory::barangayPresidents();
 
         return view('senior.about_osca', compact('officeMembers', 'barangayMembers'));
     }

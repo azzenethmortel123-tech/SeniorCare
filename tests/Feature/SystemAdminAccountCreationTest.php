@@ -333,6 +333,30 @@ class SystemAdminAccountCreationTest extends TestCase
         $this->assertDatabaseMissing('admins', ['username' => 'bato-lito']);
     }
 
+    public function test_the_osca_directory_shows_one_person_per_barangay_with_the_member_photo(): void
+    {
+        DB::table('barangays')->insert([['id' => 1, 'name' => 'Alcadesma'], ['id' => 2, 'name' => 'Bato'], ['id' => 3, 'name' => 'Conrazon']]);
+        DB::table('barangay_admin_accounts')->insert([
+            ['barangay_id' => 1, 'username' => 'alc-old', 'brgy_staff_name' => 'Dolores M. Macalindong', 'status' => 'Inactive'],
+            ['barangay_id' => 1, 'username' => 'alc', 'brgy_staff_name' => 'Dolores M. Macalindong', 'status' => 'Active'],
+            ['barangay_id' => 2, 'username' => 'bato', 'brgy_staff_name' => 'Bernabe Orepol', 'status' => 'Active'],
+        ]);
+        DB::table('osca_members')->insert(['group_key' => 'barangay', 'position' => 'Barangay President', 'member_name' => 'Dolores M. Macalindong',
+            'barangay_id' => 1, 'photo_path' => 'osca/members/dolores.jpg']);
+        $this->member('job_order', 'Liza Timbal', ['photo_path' => 'osca/members/liza.jpg']);
+        $this->member('job_order', 'Old Staff', ['archived_at' => now()]);
+
+        $rows = \App\Services\OscaDirectory::barangayPresidents();
+        $this->assertSame(['Alcadesma', 'Bato', 'Conrazon'], $rows->pluck('barangay')->all());
+        $this->assertSame(['Dolores M. Macalindong', 'Bernabe Orepol', null], $rows->pluck('name')->all());
+        $this->assertStringEndsWith('storage/osca/members/dolores.jpg', $rows[0]->photo_url);
+        $this->assertNull($rows[1]->photo_url);
+
+        $staff = \App\Services\OscaDirectory::officeMembers()->flatten(1);
+        $this->assertSame(['Liza Timbal'], $staff->pluck('member_name')->all());
+        $this->assertStringEndsWith('storage/osca/members/liza.jpg', $staff->first()->photo_url);
+    }
+
     public function test_one_photo_per_person_from_the_profile_box_or_osca_members(): void
     {
         \Illuminate\Support\Facades\Storage::fake('public');

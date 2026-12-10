@@ -35,7 +35,7 @@
                 <h3 class="sc-org-label">{{ __($label) }}</h3>
                 <div class="sc-org-grid">
                     @forelse($officeMembers->get($group, collect()) as $member)
-                        <div class="sc-org-card"><span class="sc-list-icon"><i class="bi {{ $icon }}"></i></span><span class="sc-list-body"><strong>{{ $member->member_name }}</strong><span>{{ $member->position }}</span></span></div>
+                        <div class="sc-org-card">@if($member->photo_url)<img class="sc-org-photo" src="{{ $member->photo_url }}" alt="{{ $member->member_name }}" loading="lazy">@else<span class="sc-list-icon"><i class="bi {{ $icon }}"></i></span>@endif<span class="sc-list-body"><strong>{{ $member->member_name }}</strong><span>{{ $member->position }}</span></span></div>
                     @empty
                         <p class="text-muted mb-0">{{ __('No members assigned yet.') }}</p>
                     @endforelse
@@ -46,7 +46,7 @@
             <h3 class="sc-org-label">{{ __('Barangay Presidents') }}</h3>
             <div class="sc-org-grid">
                 @forelse($barangayMembers as $member)
-                    <div class="sc-org-card"><span class="sc-list-icon"><i class="bi bi-geo-alt"></i></span><span class="sc-list-body"><strong>{{ $member->member_name ?: __('Not assigned yet') }}</strong><span>{{ $member->barangay_name }}</span></span></div>
+                    <div class="sc-org-card">@if($member->photo_url)<img class="sc-org-photo" src="{{ $member->photo_url }}" alt="{{ $member->name }}" loading="lazy">@else<span class="sc-list-icon"><i class="bi bi-geo-alt"></i></span>@endif<span class="sc-list-body"><strong>{{ $member->name ?: __('Not assigned yet') }}</strong><span>{{ $member->barangay }}</span></span></div>
                 @empty
                     <p class="text-muted mb-0">{{ __('No barangay representatives assigned yet.') }}</p>
                 @endforelse

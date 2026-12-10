@@ -333,6 +333,8 @@
             .main-workspace { margin-left: 0; min-height: 0; }
             .dashboard-container { padding: 0 !important; }
         @endif
+        .payout-move > summary { list-style: none; display: inline-block; }
+        .payout-move > summary::-webkit-details-marker { display: none; }
     </style>
 </head>
 <body>
@@ -450,6 +452,42 @@
                             <i class="bi bi-printer me-1"></i> Print List
                         </a>
                     </div>
+                    @php
+                        $canMoveDate = !$release->archived
+                            && in_array($release->approval_status ?? 'approved', [null, '', 'approved'], true)
+                            && \Carbon\Carbon::parse($release->date_released)->gte(today());
+                    @endphp
+                    @if($canMoveDate)
+                        <div class="col-12 pt-2 border-top mt-2">
+                            <details class="payout-move" @if($errors->has('date_released') || $errors->has('reason')) open @endif>
+                                <summary class="btn btn-outline-secondary btn-sm fw-semibold">
+                                    <i class="bi bi-calendar-event me-1"></i> Change payout date
+                                </summary>
+                                <form method="POST" action="{{ route('admin.head.allowances.payout_date', $release->id) }}"
+                                      class="row g-2 align-items-end mt-2"
+                                      data-confirm="Move the payout date? Seniors who have not claimed yet, the Barangays and the Federation will be told."
+                                      data-confirm-title="Change payout date" data-confirm-ok="Move date" data-confirm-tone="warning">
+                                    @csrf
+                                    <div class="col-sm-4 col-md-3">
+                                        <label class="filter-label mb-1" for="newPayoutDate">New payout date</label>
+                                        <input type="date" id="newPayoutDate" name="date_released" class="form-control form-control-sm @error('date_released') is-invalid @enderror"
+                                               min="{{ today()->addDay()->toDateString() }}" value="{{ old('date_released') }}" required>
+                                        @error('date_released')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                    </div>
+                                    <div class="col-sm-8 col-md-6">
+                                        <label class="filter-label mb-1" for="payoutMoveReason">Reason (sent to the seniors)</label>
+                                        <input type="text" id="payoutMoveReason" name="reason" maxlength="300" class="form-control form-control-sm @error('reason') is-invalid @enderror"
+                                               value="{{ old('reason') }}" placeholder="e.g. The funds from the province arrive later" required>
+                                        @error('reason')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                    </div>
+                                    <div class="col-md-3">
+                                        <button type="submit" class="btn btn-success btn-sm fw-semibold w-100"><i class="bi bi-send me-1"></i> Move date and notify</button>
+                                    </div>
+                                    <div class="col-12 small text-muted">Only seniors on this list who have not claimed yet are told. A reminder also goes out the day before the new date.</div>
+                                </form>
+                            </details>
+                        </div>
+                    @endif
                     @if($release->remarks)
                         <div class="col-12 pt-2 border-top mt-2">
                             <div class="filter-label mb-1">Remarks</div>

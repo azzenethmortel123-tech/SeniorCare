@@ -25,7 +25,8 @@
         .tb:hover { background: rgba(255,255,255,.12); }
         .tb.primary { border-color: var(--gold); background: var(--gold); color: #1d1600; font-weight: 700; }
         .bar select { height: 32px; border: 1px solid rgba(255,255,255,.35); border-radius: 4px; background: #fff; color: #0f172a; font-size: .84rem; }
-        .layout { display: grid; grid-template-columns: 280px 1fr; gap: 18px; padding: 18px; }
+        .layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 18px; padding: 18px; }
+        .layout > * { min-width: 0; }
         .side { align-self: start; position: sticky; top: 74px; display: grid; gap: 12px; }
         .card { padding: 14px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
         .card h2 { margin: 0 0 8px; color: var(--green-dark); font-size: .95rem; }
@@ -70,6 +71,14 @@
         .slot:hover .frame { border-color: #d7e3d8; }
         .frame img { max-width: 100%; max-height: 100%; object-fit: contain; cursor: grab; user-select: none; touch-action: none; transform-origin: center; }
         .frame img.dragging { cursor: grabbing; }
+        .handle { position: absolute; z-index: 4; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid #fff; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 1px rgba(15, 23, 42, .35); opacity: 0; touch-action: none; transition: opacity .15s; }
+        .handle.nw, .handle.se { cursor: nwse-resize; }
+        .handle.ne, .handle.sw { cursor: nesw-resize; }
+        .size-badge { position: absolute; left: 6px; bottom: 6px; z-index: 2; padding: 1px 7px; border-radius: 10px; background: rgba(23, 56, 26, .85); color: #fff; font-size: 11px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .15s; }
+        .slot.selected .frame { border-color: var(--green); border-style: solid; }
+        .slot.selected .handle, .slot.selected .size-badge,
+        .slot:hover .handle, .slot:focus-within .handle, .frame.resizing .handle,
+        .slot:hover .size-badge, .frame.resizing .size-badge { opacity: 1; }
         .caption { min-height: 18px; margin-top: 4px; color: #334155; font-size: 12px; text-align: center; outline: none; }
         .tools { position: absolute; top: 4px; right: 4px; z-index: 3; display: flex; gap: 3px; padding: 3px; border-radius: 4px; background: rgba(23, 56, 26, .9); opacity: 0; transition: opacity .15s; }
         .slot:hover .tools, .slot:focus-within .tools { opacity: 1; }
@@ -80,7 +89,7 @@
         .empty { padding: 40px; border: 1px dashed var(--line); border-radius: 6px; background: #fff; color: var(--muted); text-align: center; }
         .page-no { position: absolute; bottom: 5mm; right: 14mm; color: #94a3b8; font-size: 10px; }
         @media (max-width: 991px) {
-            .layout { grid-template-columns: 1fr; padding: 12px; }
+            .layout { grid-template-columns: minmax(0, 1fr); padding: 12px; }
             .side { position: static; }
             .tools { opacity: 1; }
         }
@@ -91,12 +100,12 @@
         }
         @media print {
             body { background: #fff; }
-            .bar, .side, .tools, .no-print { display: none !important; }
+            .bar, .side, .tools, .handle, .size-badge, .no-print { display: none !important; }
             .layout { display: block; padding: 0; }
             .pages { display: block; gap: 0; }
             .page { width: var(--paper-w); height: var(--paper-h); max-width: none; aspect-ratio: auto; box-shadow: none; page-break-after: always; break-after: page; }
             .page:last-child { page-break-after: auto; break-after: auto; }
-            .frame, .slot:hover .frame { border-color: transparent; }
+            .frame, .slot:hover .frame, .slot.selected .frame { border-color: transparent; }
             .page-head:focus, .caption:focus, .text-body:focus { background: transparent; }
         }
     </style>
@@ -238,7 +247,8 @@
         <section class="card">
             <h2>How to use</h2>
             <ul class="hint">
-                <li>Drag a document to move it. Use the buttons on it to resize, turn or remove.</li>
+                <li>Drag a document to move it. Resize it by dragging a corner, with Ctrl + scroll, or by pinching on a phone.</li>
+                <li>To copy a picture (e.g. two on one page), click it and press Ctrl+C then Ctrl+V, or use its copy button. A screenshot can be pasted too.</li>
                 <li>Click the heading or the caption to edit the text, then style it from the bar.</li>
                 <li>Press Print, or choose "Save as PDF" in the print window.</li>
             </ul>
@@ -267,6 +277,51 @@
     const pagesEl = document.getElementById('pages');
     let items = [];
     let perPage = 1;
+    let placers = []; // puts each picture's resize handles on its corners again
+    const placeAll = () => requestAnimationFrame(() => placers.forEach(place => place()));
+    window.addEventListener('resize', placeAll);
+
+    // Copy and paste: click a picture, then Ctrl+C and Ctrl+V (or its Duplicate button) to put a copy right
+    // after it, e.g. two copies on one page. A picture copied from elsewhere (a screenshot) can be pasted too.
+    let selected = null;
+    let copied = null;
+    function select(item) {
+        selected = item;
+        document.querySelectorAll('.slot.selected').forEach(slot => slot.classList.remove('selected'));
+        const index = items.indexOf(item);
+        document.querySelector('.slot[data-index="' + index + '"]')?.classList.add('selected');
+    }
+    function pasteCopy(source) {
+        const copy = Object.assign({}, source);
+        const at = selected && items.includes(selected) ? items.indexOf(selected) + 1 : items.length;
+        items.splice(at, 0, copy);
+        selected = copy;
+        render();
+        document.querySelector('.slot.selected')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    const typing = target => target && (target.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName));
+    document.addEventListener('keydown', event => {
+        if (typing(event.target) || !(event.ctrlKey || event.metaKey)) return;
+        if (event.key.toLowerCase() === 'c' && selected && selected.kind === 'image' && !String(window.getSelection())) {
+            copied = Object.assign({}, selected);
+        }
+    });
+    document.addEventListener('paste', event => {
+        if (typing(event.target)) return;
+        const file = [...(event.clipboardData?.files || [])].find(f => f.type.startsWith('image/'));
+        if (file) {
+            event.preventDefault();
+            const item = imageItem(URL.createObjectURL(file), 'Pasted picture');
+            item.caption = '';
+            pasteCopy(item);
+        } else if (copied) {
+            event.preventDefault();
+            pasteCopy(copied);
+        }
+    });
+    document.addEventListener('pointerdown', event => {
+        if (!event.target.closest('.slot, .bar, .side')) select(null);
+    });
     const headings = {};   // edited page headings, by the index of the page's first item
 
     const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[c]);
@@ -346,28 +401,110 @@
             img.alt = item.label;
             img.draggable = false;
             apply(img, item);
-            let start = null;
-            img.addEventListener('pointerdown', event => {
-                start = { x: event.clientX - item.dx, y: event.clientY - item.dy };
-                img.setPointerCapture(event.pointerId);
-                img.classList.add('dragging');
-            });
-            img.addEventListener('pointermove', event => {
-                if (!start) return;
-                item.dx = event.clientX - start.x;
-                item.dy = event.clientY - start.y;
-                apply(img, item);
-            });
-            const stop = () => { start = null; img.classList.remove('dragging'); };
-            img.addEventListener('pointerup', stop);
-            img.addEventListener('pointercancel', stop);
             frame.append(img);
 
+            // Corner handles: drag any corner to resize (the picture keeps its shape).
+            const handles = ['nw', 'ne', 'sw', 'se'].map(corner => {
+                const handle = document.createElement('span');
+                handle.className = 'handle ' + corner;
+                handle.title = 'Drag to resize';
+                frame.append(handle);
+                return handle;
+            });
+            const size = document.createElement('span');
+            size.className = 'size-badge';
+            frame.append(size);
+            const place = () => {
+                const f = frame.getBoundingClientRect();
+                const r = img.getBoundingClientRect();
+                if (!r.width) return;
+                const clampX = x => Math.min(Math.max(x - f.left, 6), f.width - 6);
+                const clampY = y => Math.min(Math.max(y - f.top, 6), f.height - 6);
+                [[r.left, r.top], [r.right, r.top], [r.left, r.bottom], [r.right, r.bottom]].forEach(([x, y], i) => {
+                    handles[i].style.left = clampX(x) + 'px';
+                    handles[i].style.top = clampY(y) + 'px';
+                });
+                size.textContent = Math.round(item.scale * 100) + '%';
+            };
+            const resize = scale => {
+                item.scale = Math.min(4, Math.max(0.2, +scale.toFixed(3)));
+                apply(img, item);
+                place();
+            };
+            img.addEventListener('load', place);
+            if (img.complete) requestAnimationFrame(place);
+            placers.push(place);
+
+            handles.forEach(handle => {
+                let from = null;
+                handle.addEventListener('pointerdown', event => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    const r = img.getBoundingClientRect();
+                    const cx = r.left + r.width / 2;
+                    const cy = r.top + r.height / 2;
+                    from = { cx, cy, scale: item.scale, dist: Math.max(10, Math.hypot(event.clientX - cx, event.clientY - cy)) };
+                    handle.setPointerCapture(event.pointerId);
+                    frame.classList.add('resizing');
+                });
+                handle.addEventListener('pointermove', event => {
+                    if (from) resize(from.scale * Math.hypot(event.clientX - from.cx, event.clientY - from.cy) / from.dist);
+                });
+                const end = () => { from = null; frame.classList.remove('resizing'); };
+                handle.addEventListener('pointerup', end);
+                handle.addEventListener('pointercancel', end);
+            });
+
+            // Ctrl + scroll (or a touchpad pinch) resizes; a plain scroll still scrolls the page.
+            img.addEventListener('wheel', event => {
+                if (!event.ctrlKey && !event.metaKey) return;
+                event.preventDefault();
+                resize(item.scale * (event.deltaY < 0 ? 1.06 : 1 / 1.06));
+            }, { passive: false });
+
+            // One finger or the mouse moves the picture; two fingers pinch to resize.
+            const pointers = new Map();
+            let start = null;
+            let pinch = null;
+            const spread = () => { const [a, b] = [...pointers.values()]; return Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)); };
+            img.addEventListener('pointerdown', event => {
+                select(item);
+                pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+                img.setPointerCapture(event.pointerId);
+                if (pointers.size === 2) {
+                    start = null;
+                    pinch = { dist: spread(), scale: item.scale };
+                } else if (pointers.size === 1) {
+                    start = { x: event.clientX - item.dx, y: event.clientY - item.dy };
+                    img.classList.add('dragging');
+                }
+            });
+            img.addEventListener('pointermove', event => {
+                if (!pointers.has(event.pointerId)) return;
+                pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+                if (pinch && pointers.size === 2) {
+                    resize(pinch.scale * spread() / pinch.dist);
+                } else if (start) {
+                    item.dx = event.clientX - start.x;
+                    item.dy = event.clientY - start.y;
+                    apply(img, item);
+                    place();
+                }
+            });
+            const stop = event => {
+                pointers.delete(event.pointerId);
+                if (pointers.size < 2) pinch = null;
+                if (!pointers.size) { start = null; img.classList.remove('dragging'); }
+            };
+            img.addEventListener('pointerup', stop);
+            img.addEventListener('pointercancel', stop);
+
             tools.append(
-                tool('bi-zoom-out', 'Smaller', () => { item.scale = Math.max(0.2, +(item.scale - 0.1).toFixed(2)); apply(img, item); }),
-                tool('bi-zoom-in', 'Bigger', () => { item.scale = Math.min(3, +(item.scale + 0.1).toFixed(2)); apply(img, item); }),
-                tool('bi-arrow-clockwise', 'Turn', () => { item.rotate = (item.rotate + 90) % 360; apply(img, item); }),
-                tool('bi-bullseye', 'Center again', () => { Object.assign(item, { scale: 1, rotate: 0, dx: 0, dy: 0 }); apply(img, item); })
+                tool('bi-zoom-out', 'Smaller', () => resize(item.scale - 0.1)),
+                tool('bi-zoom-in', 'Bigger', () => resize(item.scale + 0.1)),
+                tool('bi-arrow-clockwise', 'Turn', () => { item.rotate = (item.rotate + 90) % 360; apply(img, item); place(); }),
+                tool('bi-bullseye', 'Center again', () => { Object.assign(item, { scale: 1, rotate: 0, dx: 0, dy: 0 }); apply(img, item); place(); }),
+                tool('bi-copy', 'Duplicate (or Ctrl+C, Ctrl+V)', () => pasteCopy(item))
             );
         }
         tools.append(
@@ -382,10 +519,13 @@
         caption.innerHTML = item.caption || '';
         caption.addEventListener('input', () => { item.caption = caption.innerHTML; });
         slot.append(tools, frame, caption);
+        if (item === selected) slot.classList.add('selected');
+        slot.dataset.index = index;
         return slot;
     }
 
     function render() {
+        placers = [];
         pagesEl.innerHTML = '';
         if (!items.length) {
             pagesEl.innerHTML = '<div class="empty">Nothing to print. Add a text page or go back.</div>';
@@ -419,6 +559,7 @@
             pagesEl.append(page);
             i += group.length;
         }
+        placeAll();
     }
 
     document.querySelectorAll('[data-cmd]').forEach(button => {
@@ -437,6 +578,7 @@
         document.getElementById('pageSizeStyle').textContent = '@page { size: ' + size + '; margin: 0; }';
         document.querySelectorAll('.page').forEach(page => { page.style.aspectRatio = ratio; });
         pagesEl.dataset.ratio = ratio;
+        placeAll();
     });
     document.getElementById('addText').addEventListener('click', () => {
         items.push({ kind: 'text', html: '<p><b>Notes</b></p><p>Type here...</p>' });

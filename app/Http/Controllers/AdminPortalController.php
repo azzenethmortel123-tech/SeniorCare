@@ -2917,12 +2917,8 @@ class AdminPortalController extends Controller
     public function afterPensionScheduled(int $releaseId)
     {
         $release = DB::table('allowance_releases')->where('id', $releaseId)->first();
-        $recipients = DB::table('allowances')
-            ->join('seniors', 'allowances.senior_id', '=', 'seniors.id')
-            ->where('allowances.allowance_release_id', $releaseId)
-            ->get();
-        $emailReport = app(SeniorEmailNotificationService::class)->sendToSeniorsWithReport(
-            $recipients,
+        $emailReport = app(\App\Services\AllowanceReleaseNotices::class)->announce(
+            $releaseId,
             'Social Pension Release',
             'May nakalaang Social Pension release para sa iyo.',
             [
@@ -2930,7 +2926,7 @@ class AdminPortalController extends Controller
                 'Halaga bawat senior' => '₱' . number_format((float) $release->equal_amount, 2),
                 'Buwanang stipend' => '₱' . number_format((float) $release->social_pension_monthly_amount, 2),
                 'Saklaw na buwan' => (string) $release->social_pension_coverage_months,
-                'Petsa ng release' => $release->date_released,
+                'Petsa ng release' => \App\Services\AllowanceReleaseNotices::date($release->date_released),
                 'Funding source' => config('portal_content.allowance_funding_levels.' . $release->funding_level)
                     . ($release->funding_agency ? ' — ' . $release->funding_agency : ''),
             ]
@@ -3228,10 +3224,8 @@ class AdminPortalController extends Controller
             ])->withInput();
         }
 
-        $recipientIds = $selected->pluck('id');
-        $recipients = DB::table('seniors')->whereIn('id', $recipientIds)->get();
-        $emailReport = app(SeniorEmailNotificationService::class)->sendToSeniorsWithReport(
-            $recipients,
+        $emailReport = app(\App\Services\AllowanceReleaseNotices::class)->announce(
+            $releaseId,
             'Allowance Release',
             'May allowance release na nakalaan para sa iyo.',
             [
@@ -3244,7 +3238,7 @@ class AdminPortalController extends Controller
                     'Buwanang stipend' => '₱' . number_format((float) $validated['social_pension_monthly_amount'], 2),
                     'Saklaw na buwan' => (string) $validated['social_pension_coverage_months'],
                 ] : []),
-                'Petsa ng release' => $validated['date_released'],
+                'Petsa ng release' => \App\Services\AllowanceReleaseNotices::date($validated['date_released']),
                 'Detalye' => ($validated['remarks'] ?? null) ?: 'Makipag-ugnayan sa OSCA office para sa karagdagang detalye.',
             ]
         );
@@ -3386,58 +3380,57 @@ class AdminPortalController extends Controller
         return view('admin.head.allowances.print_release', compact('release', 'beneficiaries', 'claimSummary'));
     }
 
-    public function editAllowance($id)
+    /** Moves the payout date of a release that has not happened yet. Needs a reason; everyone still waiting is told. */
+    public function changePayoutDate(Request $request, int $id)
     {
-        $allowance = DB::table('allowances')
-            ->join(
-                'seniors',
-                'allowances.senior_id',
-                '=',
-                'seniors.id'
-            )
-            ->join(
-                'barangays',
-                'seniors.barangay_id',
-                '=',
-                'barangays.id'
-            )
-            ->select(
-                'allowances.*',
-                'seniors.first_name',
-                'seniors.last_name',
-                'barangays.name as barangay'
-            )
-            ->where(
-                'allowances.id',
-                $id
-            )
-            ->first();
+        $validated = $request->validate([
+            'date_released' => 'required|date|after:today',
+            'reason' => 'required|string|min:5|max:300',
+        ], [
+            'date_released.after' => 'The new payout date must be tomorrow or later.',
+            'reason.required' => 'Write why the payout date is moved.',
+            'reason.min' => 'Write why the payout date is moved.',
+        ]);
 
-        return view(
-            'admin.head.allowances.edit',
-            compact('allowance')
-        );
-    }
+        $result = DB::transaction(function () use ($id, $validated) {
+            $release = DB::table('allowance_releases')->where('id', $id)->lockForUpdate()->first();
+            abort_if(!$release, 404);
+            if ($release->archived || ($release->approval_status && $release->approval_status !== 'approved')) {
+                return 'This release is already ended.';
+            }
+            if (\Carbon\Carbon::parse($release->date_released)->lt(today())) {
+                return 'The payout date has passed; this release can no longer be moved.';
+            }
+            if (\Carbon\Carbon::parse($release->date_released)->isSameDay(\Carbon\Carbon::parse($validated['date_released']))) {
+                return 'That is already the payout date.';
+            }
 
-    public function updateAllowance(
-        Request $request,
-        $id
-    ) {
-        DB::table('allowances')
-            ->where('id', $id)
-            ->update([
-                'date_released' => $request->date_released,
-                'remarks'       => $request->remarks,
-                'status'        => $request->status,
-                'updated_at'    => now(),
-            ]);
+            $oldDate = $release->date_released;
+            $update = ['date_released' => $validated['date_released'], 'updated_at' => now()];
+            if (\Illuminate\Support\Facades\Schema::hasColumn('allowance_releases', 'reminder_sent_at')) {
+                $update['reminder_sent_at'] = null; // the reminder goes out again the day before the new date
+            }
+            DB::table('allowance_releases')->where('id', $id)->update($update);
+            DB::table('allowances')->where('allowance_release_id', $id)->where('status', 'Not Yet Claimed')
+                ->update(['date_released' => $validated['date_released'], 'updated_at' => now()]);
 
-        return redirect()
-            ->route('admin.head.allowances')
-            ->with(
-                'success',
-                'Allowance updated.'
-            );
+            if (Schema::hasTable('system_activity_logs')) app(\App\Services\AuditLogService::class)->log('allowance_payout_moved', 'allowance_release', $id, $release->title,
+                'Payout moved from ' . \App\Services\AllowanceReleaseNotices::date($oldDate) . ' to '
+                . \App\Services\AllowanceReleaseNotices::date($validated['date_released']) . '. Reason: ' . trim($validated['reason']));
+
+            return [DB::table('allowance_releases')->where('id', $id)->first(), $oldDate];
+        });
+
+        if (is_string($result)) {
+            return back()->withErrors(['date_released' => $result])->withInput();
+        }
+
+        [$release, $oldDate] = $result;
+        $told = app(\App\Services\AllowanceReleaseNotices::class)->moved($release, $oldDate, trim($validated['reason']));
+
+        return redirect()->route('admin.head.allowances.view', $id)->with('success',
+            'Payout moved to ' . \App\Services\AllowanceReleaseNotices::date($release->date_released)
+            . ". {$told} senior(s) who have not claimed yet, the Barangays and the Federation were told.");
     }
 
     public function archiveAllowance($id)

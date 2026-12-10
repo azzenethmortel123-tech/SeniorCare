@@ -147,6 +147,7 @@ body.sc-body {
 .sc-org-label::after { content: ""; flex: 1 1 auto; height: 1px; background: #edf2ee; }
 .sc-org-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 10px; }
 .sc-org-card { display: flex; gap: 12px; align-items: center; height: 100%; padding: 10px 12px; border: 1px solid #e3ebe5; border-radius: 10px; background: #fff; }
+.sc-org-photo { flex: 0 0 56px; width: 56px; height: 56px; border-radius: 50%; object-fit: cover; border: 2px solid var(--sc-green-soft); background: var(--sc-green-soft); }
 .sc-org-tier.is-top .sc-org-grid { grid-template-columns: minmax(min(280px, 100%), 360px); justify-content: center; }
 .sc-org-tier.is-top .sc-org-card { border-color: var(--sc-gold, #c9a227); box-shadow: 0 2px 8px rgba(0,0,0,.05); }
 .sc-empty { display: flex; gap: 10px; align-items: center; justify-content: center; padding: 10px; color: var(--sc-muted); font-size: .94rem; text-align: left; }

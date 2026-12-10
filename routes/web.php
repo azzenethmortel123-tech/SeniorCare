@@ -58,33 +58,8 @@ Route::get('/about', function () {
 })->middleware('portal.guest')->name('about');
 
 Route::get('/osca', function () {
-    $officeMembers = DB::table('osca_members')
-        ->whereIn('group_key', ['executive', 'office_leader', 'office_staff'])
-        ->whereNull('archived_at')
-        ->orderBy('group_key')
-        ->orderBy('sort_order')
-        ->orderBy('id')
-        ->get()
-        ->groupBy('group_key');
-
-    $barangayPresidents = DB::table('barangays')
-        ->leftJoin('barangay_admin_accounts', function ($join) {
-            $join->on('barangays.id', '=', 'barangay_admin_accounts.barangay_id')
-                ->where('barangay_admin_accounts.status', '=', 'Active')
-                ->whereNull('barangay_admin_accounts.archived_at');
-        })
-        ->leftJoin('osca_members', function ($join) {
-            $join->on('barangays.id', '=', 'osca_members.barangay_id')
-                ->where('osca_members.group_key', '=', 'barangay')
-                ->whereNull('osca_members.archived_at');
-        })
-        ->select(
-            'barangays.name as barangay',
-            'barangay_admin_accounts.brgy_staff_name as name',
-            'osca_members.photo_path'
-        )
-        ->orderBy('barangays.name')
-        ->get();
+    $officeMembers = \App\Services\OscaDirectory::officeMembers();
+    $barangayPresidents = \App\Services\OscaDirectory::barangayPresidents();
 
     return view('osca', compact('officeMembers', 'barangayPresidents'));
 })->middleware('portal.guest');
@@ -875,6 +850,11 @@ Route::middleware('admin.role:head_admin')->group(function () {
 
     Route::get('/admin/allowances/release/{id}', [AdminPortalController::class, 'viewAllowanceRelease'])
         ->name('admin.head.allowances.view');
+
+    Route::post('/admin/allowances/release/{id}/payout-date', [AdminPortalController::class, 'changePayoutDate'])
+        ->whereNumber('id')
+        ->middleware('throttle:10,1')
+        ->name('admin.head.allowances.payout_date');
 
     Route::get('/admin/allowances/release/{id}/print', [AdminPortalController::class, 'printAllowanceRelease'])
         ->name('admin.head.allowances.print_release');
