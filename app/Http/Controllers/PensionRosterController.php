@@ -26,7 +26,11 @@ class PensionRosterController extends Controller
     public function upload(Request $request, SocialPensionRosterService $roster)
     {
         $validated = $request->validate([
-            'roster_file' => 'required|file|mimes:xlsx|max:10240',
+            // Excel (.xlsx) or CSV; a CSV is often sent as plain text.
+            'roster_file' => 'required|file|extensions:xlsx,csv|mimes:xlsx,csv,txt|max:10240',
+        ], [
+            'roster_file.extensions' => 'Upload an Excel (.xlsx) or CSV file.',
+            'roster_file.mimes' => 'Upload an Excel (.xlsx) or CSV file.',
         ]);
 
         try {
@@ -35,12 +39,47 @@ class PensionRosterController extends Controller
             return back()->withErrors(['roster_file' => $exception->getMessage()]);
         }
 
+        return $this->counted($roster, $batchId, 'Roster uploaded');
+    }
+
+    /** The seniors the Head can tick for a list (approved, active, living), in the roster columns. */
+    public function pickList(SocialPensionRosterService $roster)
+    {
+        return response()->json(['seniors' => $roster->pickableSeniors()->map(fn ($senior) => [
+            'id' => (int) $senior->id,
+            'osca' => (string) ($senior->osca_id_no ?? ''),
+            'first' => (string) $senior->first_name,
+            'middle' => (string) ($senior->middle_name ?? ''),
+            'last' => (string) $senior->last_name,
+            'birthdate' => $senior->birthdate ? \Illuminate\Support\Carbon::parse($senior->birthdate)->toDateString() : '',
+            'barangay' => (string) ($senior->barangay_name ?? ''),
+        ])->values()]);
+    }
+
+    /** The ticked seniors become a roster, counted and matched exactly like an uploaded file. */
+    public function pick(Request $request, SocialPensionRosterService $roster)
+    {
+        // One comma-separated field: a long list of ids[] would pass PHP's max_input_vars.
+        $request->validate(['senior_ids' => 'required|string|max:400000'], ['senior_ids.required' => 'Tick at least one senior.']);
+        $ids = array_filter(array_map('intval', explode(',', (string) $request->input('senior_ids'))));
+
+        try {
+            $batchId = $roster->previewFromSeniors($ids, (int) session('admin_id'));
+        } catch (RuntimeException $exception) {
+            return back()->withErrors(['senior_ids' => $exception->getMessage()]);
+        }
+
+        return $this->counted($roster, $batchId, 'List ready');
+    }
+
+    private function counted(SocialPensionRosterService $roster, int $batchId, string $what)
+    {
         $batch = $roster->previewBatch($batchId);
         $toFix = (int) $batch->row_count - (int) $batch->matched_count;
 
         return redirect()->route('admin.head.allowances.create', ['roster_import_id' => $batchId])
-            ->with('success', sprintf('Roster uploaded: %d senior(s) on the list, %d matched to OSCA records%s.',
-                $batch->row_count, $batch->matched_count, $toFix > 0 ? ", {$toFix} to fix" : ''));
+            ->with('success', sprintf('%s: %d senior(s) on the list, %d matched to OSCA records%s.',
+                $what, $batch->row_count, $batch->matched_count, $toFix > 0 ? ", {$toFix} to fix" : ''));
     }
 
     public function updateEntry(Request $request, int $batchId, int $entryId, SocialPensionRosterService $roster)
@@ -97,8 +136,17 @@ class PensionRosterController extends Controller
         return app(AdminPortalController::class)->afterPensionScheduled($releaseId);
     }
 
-    public function downloadTemplate()
+    public function downloadTemplate(?Request $request = null)
     {
+        if (($request ?? request())->query('format') === 'csv') {
+            // UTF-8 with BOM so Excel opens ñ correctly.
+            $csv = "\u{FEFF}" . implode(',', SocialPensionRosterService::COLUMNS) . "\r\n";
+
+            return response($csv, 200, [
+                'Content-Type' => 'text/csv; charset=UTF-8',
+                'Content-Disposition' => 'attachment; filename="social-pension-roster-template.csv"',
+            ]);
+        }
         abort_unless(class_exists(\ZipArchive::class), 500, 'The XLSX template requires the PHP ZipArchive extension.');
 
         $path = tempnam(sys_get_temp_dir(), 'pension-roster-template-');

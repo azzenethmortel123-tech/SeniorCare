@@ -269,19 +269,39 @@ class SeniorReferenceImportService
 
     private function readCsv(string $path): array
     {
-        $handle = fopen($path, 'r');
-        if ($handle === false) {
+        $content = @file_get_contents($path);
+        if ($content === false) {
             throw new RuntimeException('The uploaded file could not be read.');
         }
+        // Excel saves CSV as UTF-8 (with or without BOM), UTF-16, or the Windows code page (ñ, é).
+        if (str_starts_with($content, "\xFF\xFE") || str_starts_with($content, "\xFE\xFF")) {
+            $content = mb_convert_encoding(substr($content, 2), 'UTF-8', str_starts_with($content, "\xFF\xFE") ? 'UTF-16LE' : 'UTF-16BE');
+        } elseif (!mb_check_encoding($content, 'UTF-8')) {
+            $content = mb_convert_encoding($content, 'UTF-8', 'Windows-1252');
+        }
+        $content = preg_replace('/^\xEF\xBB\xBF/', '', $content);
+        if (trim($content) === '') {
+            throw new RuntimeException('The uploaded file is empty.');
+        }
 
+        // Comma, semicolon (Excel in some regions) or tab: whichever splits the header line most.
+        $firstLine = strtok($content, "\r\n");
+        $delimiter = collect([',', ';', "\t"])->sortByDesc(fn ($d) => substr_count((string) $firstLine, $d))->first();
+
+        $handle = fopen('php://temp', 'r+');
+        fwrite($handle, $content);
+        rewind($handle);
         try {
-            $headers = fgetcsv($handle);
-            if ($headers === false) {
+            $headers = fgetcsv($handle, null, $delimiter, '"', '\\');
+            if ($headers === false || $headers === [null]) {
                 throw new RuntimeException('The uploaded file is empty.');
             }
             $headers = $this->normalizeHeaders($headers);
             $rows = [];
-            while (($row = fgetcsv($handle)) !== false) {
+            while (($row = fgetcsv($handle, null, $delimiter, '"', '\\')) !== false) {
+                if ($row === [null]) {
+                    continue; // a blank line
+                }
                 $rows[] = $row;
             }
         } finally {

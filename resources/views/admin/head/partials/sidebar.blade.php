@@ -257,7 +257,7 @@
             @if(session('role') === 'head_admin')
                 {{-- Five groups by kind of work. Every page and permission is the same as before; only the menu is regrouped. --}}
                 @php
-                    $recordsActive = request()->routeIs('admin.head.seniors*', 'admin.seniors.show', 'admin.health-profile.show', 'admin.head.senior_id_issuance', 'admin.senior_account_claims.*', 'admin.head.archive_requests*', 'admin.head.archived', 'admin.reports.health', 'admin.health_referrals.*');
+                    $recordsActive = request()->routeIs('admin.head.seniors*', 'admin.seniors.show', 'admin.health-profile.show', 'admin.head.senior_id_issuance', 'admin.senior_account_claims.*', 'admin.head.archive_requests*', 'admin.head.validation*', 'admin.head.archived', 'admin.reports.health', 'admin.health_referrals.*');
                     $benefitsActive = request()->routeIs('admin.head.services*', 'admin.head.allowances*', 'admin.allowances.*', 'admin.head.pension_no_show_schedules', 'admin.reports.incentives*');
                     $communityActive = request()->routeIs('admin.head.events*', 'admin.events.*', 'admin.head.announcements*', 'admin.announcements*', 'admin.chat.*');
                     $reportsActive = !request()->routeIs('admin.reports.health', 'admin.reports.incentives*')
@@ -278,6 +278,9 @@
                         <a class="{{ $navLink(request()->routeIs('admin.senior_account_claims.*')) }}" href="{{ route('admin.senior_account_claims.index') }}"><i class="bi bi-person-check-fill"></i> Account Verification</a>
                         @endif
                         <a class="{{ $navLink(request()->routeIs('admin.head.archive_requests*')) }}" href="{{ route('admin.head.archive_requests') }}"><i class="bi bi-inbox-fill"></i> Archive / Restore Requests</a>
+                        @if(\Illuminate\Support\Facades\Route::has('admin.head.validation'))
+                        <a class="{{ $navLink(request()->routeIs('admin.head.validation*')) }}" href="{{ route('admin.head.validation') }}"><i class="bi bi-clipboard2-check-fill"></i> Yearly Validation</a>
+                        @endif
                         <a class="{{ $navLink(request()->routeIs('admin.reports.health', 'admin.health-profile.show')) }}" href="{{ route('admin.reports.health') }}"><i class="bi bi-heart-pulse-fill"></i> Health Monitoring</a>
                         <a class="{{ $navLink(request()->routeIs('admin.health_referrals.*')) }}" href="{{ route('admin.health_referrals.index') }}"><i class="bi bi-clipboard2-pulse-fill"></i> Health Referrals</a>
                         <a class="{{ $navLink(request()->routeIs('admin.head.archived')) }}" href="{{ route('admin.head.archived') }}"><i class="bi bi-archive-fill"></i> Archived Records</a>

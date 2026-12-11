@@ -4,12 +4,13 @@
     only what is still missing is asked for. Expects $service, $slug and $documentItems.
 --}}
 @php
-    $plan = \App\Services\RequirementDocuments::plan($service['requirements'] ?? [], (int) session('senior_id'), $documentItems ?? []);
+    $plan = \App\Services\RequirementDocuments::plan($service['requirements'] ?? [], (int) session('senior_id'), $documentItems ?? [], $service['requirement_rows'] ?? null);
     $slots = $plan['slots'];
     $byIndex = collect($slots)->keyBy('index');
     $officeOriginals = collect($slots)->where('office_original', true)->values();
     $idGroups = \App\Services\RequirementDocuments::idGroups();
     $secondaryIds = array_merge(\App\Services\RequirementDocuments::SECONDARY_IDS, \App\Services\RequirementDocuments::OTHER_IDS);
+    $oneSidedIds = \App\Services\RequirementDocuments::ONE_SIDED_IDS;
 @endphp
 
 <div class="sc-doc-summary">
@@ -65,6 +66,13 @@
             $standsInFor = $slot['alternative_to'] !== null ? $byIndex[$slot['alternative_to']] : null;
             $saved = (bool) $options;
             $hidePick = $saved || $coveredBy;
+            // Only the IDs this service accepts (chosen by the OSCA Head in Add service).
+            $accepted = \App\Services\RequirementDocuments::acceptedIds($slot);
+            $slotGroups = array_filter(array_map(fn ($types) => array_values(array_intersect($types, $accepted)), $idGroups));
+            $slotSecondary = array_values(array_intersect($secondaryIds, $accepted));
+            $hasPrimary = (bool) array_intersect(\App\Services\RequirementDocuments::PRIMARY_IDS, $accepted);
+            // The kind of ID comes first; the camera and upload buttons show once it is chosen.
+            $askTypeFirst = $slot['any_id'];
         @endphp
         <div class="sc-doc-group">
             <div class="sc-doc-slot" data-doc-slot data-doc-label="{{ $slot['short'] }}" data-doc-photo="{{ $slot['photo'] ? '1' : '0' }}"
@@ -89,7 +97,12 @@
                 @if($slot['id_type'])
                     <p class="sc-doc-note mb-1"><i class="bi bi-person-vcard"></i> {{ __('Only this ID is accepted') }}: <strong>{{ $slot['id_type'] }}</strong></p>
                 @elseif($slot['any_id'])
-                    <p class="sc-doc-note mb-1"><i class="bi bi-person-vcard"></i> {{ __('One primary ID, or two different secondary IDs.') }}</p>
+                    <p class="sc-doc-note mb-1"><i class="bi bi-person-vcard"></i>
+                        @if(!$slotSecondary) {{ __('One ID from the list.') }}
+                        @elseif(!$hasPrimary) {{ __('Two different IDs from the list.') }}
+                        @else {{ __('One primary ID, or two different secondary IDs.') }}
+                        @endif
+                    </p>
                 @endif
 
                 @if($saved)
@@ -118,28 +131,32 @@
                 @endif
 
                 <div class="sc-doc-pick" @if($hidePick) hidden @endif data-doc-pick>
-                    <button type="button" class="sc-btn small" data-doc-camera-btn><i class="bi bi-camera"></i> {{ __('Take a photo') }}</button>
-                    <input type="file" accept="image/*" capture="environment" class="visually-hidden" tabindex="-1" aria-hidden="true" data-doc-camera>
-                    <label class="sc-btn outline small" for="{{ $fieldId }}"><i class="bi bi-upload"></i> {{ __('Upload file') }}</label>
-                    <input type="file" id="{{ $fieldId }}" name="requirement_files[{{ $slot['index'] }}]" accept=".pdf,.jpg,.jpeg,.png,image/*" class="visually-hidden" data-doc-input>
-                    <input type="hidden" name="requirement_quality[{{ $slot['index'] }}]" value="" data-doc-quality>
                     @if($slot['any_id'] || ($slot['kind'] === 'Valid ID' && !$slot['id_type']))
-                        {{-- Which ID this is: a secondary ID asks for a second one below (optional on a "Kung walang ..." slot). --}}
-                        <select name="requirement_id_type[{{ $slot['index'] }}]" class="form-select form-select-sm mt-2" data-doc-id-type
+                        {{-- 1. Which ID: only the accepted ones. A secondary ID asks for a second one below. --}}
+                        <select name="requirement_id_type[{{ $slot['index'] }}]" class="form-select form-select-sm" data-doc-id-type
                                 @unless($slot['any_id']) data-doc-id-optional @endunless
-                                data-doc-secondary='@json($slot['any_id'] ? $secondaryIds : [])' aria-label="{{ __('What ID is this?') }}">
-                            <option value="">{{ $slot['any_id'] ? __('What ID is this?') : __('What document or ID is this? (optional)') }}</option>
-                            @foreach($idGroups as $group => $types)
-                                <optgroup label="{{ $group }}">
+                                data-doc-secondary='@json($slot['any_id'] ? $slotSecondary : [])' data-doc-one-sided='@json($oneSidedIds)' aria-label="{{ __('What ID is this?') }}">
+                            <option value="">{{ $slot['any_id'] ? __('Choose your ID first') : __('What document or ID is this? (optional)') }}</option>
+                            @foreach($slot['any_id'] ? $slotGroups : $idGroups as $group => $types)
+                                <optgroup label="{{ __($group) }}">
                                     @foreach($types as $type)<option value="{{ $type }}">{{ $type }}</option>@endforeach
                                 </optgroup>
                             @endforeach
                         </select>
                     @endif
+                    {{-- 2. Then the picture: camera or a file. --}}
+                    <div class="sc-doc-buttons" data-doc-buttons @if($askTypeFirst) data-doc-after-type hidden @endif>
+                        <button type="button" class="sc-btn small" data-doc-camera-btn><i class="bi bi-camera"></i> {{ __('Take a photo') }}</button>
+                        <input type="file" accept="image/*" capture="environment" class="visually-hidden" tabindex="-1" aria-hidden="true" data-doc-camera>
+                        <label class="sc-btn outline small" for="{{ $fieldId }}"><i class="bi bi-upload"></i> {{ __('Upload file') }}</label>
+                        <input type="file" id="{{ $fieldId }}" name="requirement_files[{{ $slot['index'] }}]" accept=".pdf,.jpg,.jpeg,.png,image/*" class="visually-hidden" data-doc-input>
+                    </div>
+                    <input type="hidden" name="requirement_quality[{{ $slot['index'] }}]" value="" data-doc-quality>
                     @if($slot['kind'] === 'Valid ID')
                         {{-- Read from the ID by the check; the senior corrects it if wrong. One ID number, one account. --}}
-                        <input type="text" name="requirement_id_number[{{ $slot['index'] }}]" class="form-control form-control-sm mt-2" maxlength="40" autocomplete="off"
-                               placeholder="{{ __('ID number (read from the ID; correct it if wrong)') }}" aria-label="{{ __('ID number') }}" data-doc-id-number>
+                        <input type="text" name="requirement_id_number[{{ $slot['index'] }}]" class="form-control form-control-sm" maxlength="40" autocomplete="off"
+                               placeholder="{{ __('ID number (read from the ID; correct it if wrong)') }}" aria-label="{{ __('ID number') }}" data-doc-id-number
+                               @if($askTypeFirst) data-doc-after-type hidden @endif>
                         <input type="hidden" name="requirement_id_expiry[{{ $slot['index'] }}]" value="" data-doc-id-expiry>
                     @endif
                 </div>
@@ -155,17 +172,19 @@
                         <label for="{{ $fieldId }}-second">{{ __('Second secondary ID') }}</label>
                         <span class="sc-doc-tag is-required">{{ __('Required') }}</span>
                     </div>
-                    <select name="requirement_second_type[{{ $slot['index'] }}]" class="form-select form-select-sm mb-2" data-doc-second-type aria-label="{{ __('What ID is this?') }}">
-                        <option value="">{{ __('What ID is this?') }}</option>
-                        @foreach($secondaryIds as $type)<option value="{{ $type }}">{{ $type }}</option>@endforeach
-                    </select>
                     <div class="sc-doc-pick" data-doc-pick>
-                        <button type="button" class="sc-btn small" data-doc-camera-btn><i class="bi bi-camera"></i> {{ __('Take a photo') }}</button>
-                        <input type="file" accept="image/*" capture="environment" class="visually-hidden" tabindex="-1" aria-hidden="true" data-doc-camera>
-                        <label class="sc-btn outline small" for="{{ $fieldId }}-second"><i class="bi bi-upload"></i> {{ __('Upload file') }}</label>
-                        <input type="file" id="{{ $fieldId }}-second" name="requirement_second[{{ $slot['index'] }}]" accept=".pdf,.jpg,.jpeg,.png,image/*" class="visually-hidden" data-doc-input>
-                        <input type="text" name="requirement_second_number[{{ $slot['index'] }}]" class="form-control form-control-sm mt-2" maxlength="40" autocomplete="off"
-                               placeholder="{{ __('ID number (read from the ID; correct it if wrong)') }}" aria-label="{{ __('ID number') }}" data-doc-id-number>
+                        <select name="requirement_second_type[{{ $slot['index'] }}]" class="form-select form-select-sm" data-doc-second-type aria-label="{{ __('What ID is this?') }}">
+                            <option value="">{{ __('Choose your second ID') }}</option>
+                            @foreach($slotSecondary as $type)<option value="{{ $type }}">{{ $type }}</option>@endforeach
+                        </select>
+                        <div class="sc-doc-buttons" data-doc-buttons data-doc-after-type hidden>
+                            <button type="button" class="sc-btn small" data-doc-camera-btn><i class="bi bi-camera"></i> {{ __('Take a photo') }}</button>
+                            <input type="file" accept="image/*" capture="environment" class="visually-hidden" tabindex="-1" aria-hidden="true" data-doc-camera>
+                            <label class="sc-btn outline small" for="{{ $fieldId }}-second"><i class="bi bi-upload"></i> {{ __('Upload file') }}</label>
+                            <input type="file" id="{{ $fieldId }}-second" name="requirement_second[{{ $slot['index'] }}]" accept=".pdf,.jpg,.jpeg,.png,image/*" class="visually-hidden" data-doc-input>
+                        </div>
+                        <input type="text" name="requirement_second_number[{{ $slot['index'] }}]" class="form-control form-control-sm" maxlength="40" autocomplete="off"
+                               placeholder="{{ __('ID number (read from the ID; correct it if wrong)') }}" aria-label="{{ __('ID number') }}" data-doc-id-number data-doc-after-type hidden>
                         <input type="hidden" name="requirement_second_expiry[{{ $slot['index'] }}]" value="" data-doc-id-expiry>
                     </div>
                     <div class="sc-doc-status is-idle" data-doc-status role="status" aria-live="polite"></div>
@@ -177,12 +196,13 @@
                 {{-- The back is needed only with a new front upload; a saved card brings its own back. --}}
                 <div class="sc-doc-slot is-back" data-doc-slot data-doc-side="back" data-doc-label="{{ $slot['short'] }} ({{ __('back') }})"
                      data-doc-required="0" data-doc-back-required="{{ $slot['back_required'] ? '1' : '0' }}" data-doc-back-of="{{ $slot['index'] }}"
-                     @if($hidePick) hidden @endif>
+                     @if($slot['id_type'] && in_array($slot['id_type'], $oneSidedIds, true)) data-doc-never @endif
+                     @if($hidePick || $askTypeFirst || ($slot['id_type'] && in_array($slot['id_type'], $oneSidedIds, true))) hidden @endif>
                     <div class="sc-doc-head">
                         <label for="{{ $fieldId }}-back">{{ __('Back of the card') }}</label>
                         <span class="sc-doc-tag {{ $slot['back_required'] ? 'is-required' : '' }}">{{ $slot['back_required'] ? __('Required') : __('If it is a card') }}</span>
                     </div>
-                    <div class="sc-doc-pick" data-doc-pick>
+                    <div class="sc-doc-pick sc-doc-buttons" data-doc-pick>
                         <button type="button" class="sc-btn small" data-doc-camera-btn><i class="bi bi-camera"></i> {{ __('Take a photo') }}</button>
                         <input type="file" accept="image/*" capture="environment" class="visually-hidden" tabindex="-1" aria-hidden="true" data-doc-camera>
                         <label class="sc-btn outline small" for="{{ $fieldId }}-back"><i class="bi bi-upload"></i> {{ __('Upload file') }}</label>
@@ -199,6 +219,22 @@
 <p class="sc-help mt-2 mb-0">{{ __('PDF, JPG or PNG, up to 10 MB each. Your valid ID, birth certificate and ID pictures are saved to your documents so you do not upload them again next time. A Barangay Residency is never reused: bring a new one with the dry seal.') }}</p>
 
 @once
+<script>
+// ID first, then the picture: the camera and upload buttons (and the back of the card) show once the kind of ID is
+// chosen. A paper ID (one side) has no back to take.
+document.addEventListener('change', event => {
+    const select = event.target.closest('[data-doc-id-type], [data-doc-second-type]');
+    if (!select) return;
+    const slot = select.closest('[data-doc-slot]');
+    slot.querySelectorAll('[data-doc-after-type]').forEach(el => { el.hidden = !select.value; });
+    if (!select.matches('[data-doc-id-type]') || select.hasAttribute('data-doc-id-optional')) return;
+    const back = document.querySelector('[data-doc-back-of="' + slot.dataset.docIndex + '"]');
+    if (back && !back.hasAttribute('data-doc-never')) {
+        const oneSided = JSON.parse(select.dataset.docOneSided || '[]');
+        back.hidden = !select.value || oneSided.includes(select.value) || slot.querySelector('[data-doc-pick]').hidden;
+    }
+});
+</script>
 <style>
     .sc-doc-summary-row.is-office { border-color: #e6c98a; background: #fff8e6; color: #6b4e10; }
     .sc-doc-slot.is-office { border-style: dashed; background: #fffaf0; }

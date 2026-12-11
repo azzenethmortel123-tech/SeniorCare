@@ -197,27 +197,15 @@ class ServiceCatalog
     }
 
     /**
-     * What the Head chose for each requirement: label => [kind, required, copy_type, copies].
-     * RequirementDocuments uses it before guessing from the words of the label.
+     * What the Head chose for each requirement label, across all services: label => [kind, required, copy_type, copies].
+     * Only a fallback for code that has no service at hand: a service's own settings are its
+     * requirement_rows (RequirementDocuments::metaFromRows). Accepted IDs are never shared.
      */
     public static function requirementMeta(): array
     {
-        return self::memo('meta', function () {
-            $meta = [];
-            if (self::ready()) {
-                $hasCopy = Schema::hasColumn('osca_service_requirements', 'copy_type');
-                foreach (DB::table('osca_service_requirements')->get() as $row) {
-                    $meta[trim($row->label)] = [
-                        'kind' => $row->document_kind ?: null,
-                        'required' => (bool) $row->is_required,
-                        'copy_type' => $hasCopy ? ($row->copy_type ?: 'photocopy') : null,
-                        'copies' => $hasCopy ? max(1, (int) $row->copies) : 1,
-                    ];
-                }
-            }
-
-            return $meta;
-        });
+        return self::memo('meta', fn () => self::ready()
+            ? \App\Services\RequirementDocuments::metaFromRows(DB::table('osca_service_requirements')->orderBy('id')->get(), false)
+            : []);
     }
 
     /** Who can apply by age, in words: "All ages", "80, 85", "70-79". */

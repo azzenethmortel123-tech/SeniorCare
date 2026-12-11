@@ -941,7 +941,7 @@ public function seniorChatReply(Request $request, $id)
                 // Checked before anything is stored; new IDs and certificates also go to the library.
                 [$storedFiles, $storedNames, $documentFlags] = $hasActive
                     ? [[], [], []]
-                    : \App\Services\RequirementDocuments::collect($request, (int) $senior_id, $service['requirements'] ?? []);
+                    : \App\Services\RequirementDocuments::collect($request, (int) $senior_id, $service['requirements'] ?? [], $service['requirement_rows'] ?? null);
 
                 $applicationId = DB::transaction(function () use ($senior_id, $slug, $service, $doneStatuses) {
                     // Locked so a double submit cannot send the same application twice.
@@ -970,7 +970,7 @@ public function seniorChatReply(Request $request, $id)
                     $message_type = "warning";
                 } else {
                     // Required originals are handed in at the office; each stays on the list until received.
-                    $officeOriginals = \App\Services\RequirementDocuments::officeOriginals($service['requirements'] ?? []);
+                    $officeOriginals = \App\Services\RequirementDocuments::officeOriginals($service['requirements'] ?? [], $service['requirement_rows'] ?? null);
                     $applicationUpdate = [
                         'requirement_file_path' => count($storedFiles) === 1 ? $storedFiles[0] : json_encode($storedFiles),
                         'requirement_file_name' => count($storedNames) === 1 ? $storedNames[0] : json_encode($storedNames),
@@ -1109,10 +1109,11 @@ public function seniorChatReply(Request $request, $id)
 
                 $match = $serviceSlug && isset($catalog[$serviceSlug]) ? $catalog[$serviceSlug] : SeniorIncentives::service($serviceSlug);
                 $app->requirements = $match['requirements'] ?? [];
+                $app->requirement_rows = $match['requirement_rows'] ?? null;
                 $app->office = $match['office'] ?? null;
                 $app->service_title = $match['title'] ?? ($app->service_name ?? 'Service');
                 $app->service_slug = $serviceSlug;
-                $app->progress = \App\Services\SeniorApplicationProgress::for($app, $app->requirements);
+                $app->progress = \App\Services\SeniorApplicationProgress::for($app, $app->requirements, $app->requirement_rows);
                 return $app;
             });
 

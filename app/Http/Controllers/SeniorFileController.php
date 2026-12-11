@@ -25,6 +25,8 @@ class SeniorFileController extends Controller
 
         $disk = SeniorFiles::diskFor($path);
         abort_unless($disk, 404);
+        // Data Privacy Act: who opened it (officers only).
+        \App\Services\DocumentAccessLog::record($path, $ownerId);
 
         return Storage::disk($disk)->response($path, basename($path), [
             'Cache-Control' => 'private, no-store',

@@ -930,6 +930,35 @@ class SystemAdminController extends Controller
         return view('admin.system.activity.index', compact('logs'));
     }
 
+    /** Data Privacy Act: who opened which senior's documents, and when. */
+    public function documentAccess(Request $request)
+    {
+        $filters = $request->validate([
+            'q' => 'nullable|string|max:100',
+            'role' => 'nullable|string|max:40',
+            'from' => 'nullable|date',
+            'to' => 'nullable|date',
+        ]);
+        $ready = \App\Services\DocumentAccessLog::ready();
+        $logs = $ready
+            ? DB::table('document_access_logs')
+                ->leftJoin('seniors', 'seniors.id', '=', 'document_access_logs.senior_id')
+                ->when($filters['q'] ?? null, function ($query, $q) {
+                    $term = '%' . $q . '%';
+                    $query->where(fn ($w) => $w->where('seniors.first_name', 'like', $term)->orWhere('seniors.last_name', 'like', $term)
+                        ->orWhere('seniors.osca_id_no', 'like', $term)->orWhere('document_access_logs.viewer_name', 'like', $term));
+                })
+                ->when($filters['role'] ?? null, fn ($query, $role) => $query->where('document_access_logs.viewer_role', $role))
+                ->when($filters['from'] ?? null, fn ($query, $from) => $query->whereDate('document_access_logs.viewed_at', '>=', $from))
+                ->when($filters['to'] ?? null, fn ($query, $to) => $query->whereDate('document_access_logs.viewed_at', '<=', $to))
+                ->orderByDesc('document_access_logs.viewed_at')->orderByDesc('document_access_logs.id')
+                ->select('document_access_logs.*', 'seniors.first_name', 'seniors.last_name', 'seniors.osca_id_no')
+                ->paginate(30)->withQueryString()
+            : null;
+
+        return view('admin.system.document_access', compact('logs', 'ready'));
+    }
+
     // ==========================================================
     // 4. SETTINGS & MAINTENANCE
     // ==========================================================

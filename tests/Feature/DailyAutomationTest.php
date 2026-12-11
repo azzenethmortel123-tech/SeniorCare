@@ -197,7 +197,7 @@ class DailyAutomationTest extends TestCase
     {
         $results = $this->automation()->run();
 
-        $this->assertSame(['secure_uploads', 'backup', 'broadcast_reminders', 'monthly_report', 'incentive_list', 'id_expiry'], array_keys($results));
+        $this->assertSame(['secure_uploads', 'backup', 'broadcast_reminders', 'monthly_report', 'incentive_list', 'id_expiry', 'validation_reminder', 'access_log'], array_keys($results));
         $this->assertNotNull(SystemSettingsService::get('automation_last_run_at'));
     }
 }

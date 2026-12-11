@@ -273,6 +273,9 @@ class ServiceSetupController extends Controller
             'requirements.*.required' => ['nullable', 'in:0,1'],
             'requirements.*.copy_type' => ['nullable', Rule::in(['photocopy', 'original'])],
             'requirements.*.copies' => ['nullable', 'integer', 'min:1', 'max:10'],
+            'requirements.*.accepted_ids' => ['nullable', 'array'],
+            'requirements.*.ids_sent' => ['nullable', 'in:1'],
+            'requirements.*.accepted_ids.*' => ['string', Rule::in(RequirementDocuments::idTypes())],
             // Cash age incentive: brackets and amounts.
             'tiers' => ['nullable', 'array', 'max:30'],
             'tiers.*.age_from' => ['nullable', 'integer', 'min:50', 'max:130'],
@@ -306,11 +309,23 @@ class ServiceSetupController extends Controller
                 continue;
             }
             $seen[self::sameName($label)] = true;
+            // "Any valid ID": the IDs the office accepts for this service (all of them when every box is checked).
+            $accepted = null;
+            if ($label === RequirementDocuments::ANY_VALID_ID) {
+                // The form marks that the list was shown; an older form without it means every ID.
+                $sent = !empty($row['ids_sent']) ? (array) ($row['accepted_ids'] ?? []) : (array) ($row['accepted_ids'] ?? RequirementDocuments::idTypes());
+                $checked = array_values(array_intersect(RequirementDocuments::idTypes(), $sent));
+                if (!$checked) {
+                    throw ValidationException::withMessages(["requirements.{$index}.accepted_ids" => 'Check at least one ID the office accepts for "Any valid ID".']);
+                }
+                $accepted = count($checked) < count(RequirementDocuments::idTypes()) ? $checked : null;
+            }
             $requirements[] = [
                 'label' => $label,
                 'required' => ($row['required'] ?? '1') === '1',
                 'copy_type' => $row['copy_type'] ?? 'photocopy',
                 'copies' => (int) ($row['copies'] ?? 1) ?: 1,
+                'accepted_ids' => $accepted,
             ];
         }
         $data['requirements'] = $requirements;
@@ -460,6 +475,7 @@ class ServiceSetupController extends Controller
     private function saveDetails(int $serviceId, array $data): void
     {
         $hasCopy = Schema::hasColumn('osca_service_requirements', 'copy_type');
+        $hasAccepted = Schema::hasColumn('osca_service_requirements', 'accepted_ids');
         foreach ($data['requirements'] as $order => $requirement) {
             DB::table('osca_service_requirements')->insert([
                 'service_id' => $serviceId,
@@ -469,7 +485,8 @@ class ServiceSetupController extends Controller
                 'sort_order' => $order,
                 'created_at' => now(),
                 'updated_at' => now(),
-            ] + ($hasCopy ? ['copy_type' => $requirement['copy_type'], 'copies' => $requirement['copies']] : []));
+            ] + ($hasCopy ? ['copy_type' => $requirement['copy_type'], 'copies' => $requirement['copies']] : [])
+              + ($hasAccepted ? ['accepted_ids' => $requirement['accepted_ids'] ? json_encode($requirement['accepted_ids']) : null] : []));
         }
         if (Schema::hasTable('osca_service_tiers')) {
             $hasTo = Schema::hasColumn('osca_service_tiers', 'age_to');

@@ -629,5 +629,14 @@
     "Expired": "Expired na",
     "Not used for applications. Save your renewed ID.": "Hindi na ito gagamitin sa pag-apply. I-save ang na-renew mong ID.",
     "Expires on": "Mag-e-expire sa",
-    "Valid until": "May bisa hanggang"
+    "Valid until": "May bisa hanggang",
+    "Choose your ID first": "Piliin muna ang iyong ID",
+    "Choose your second ID": "Piliin ang pangalawang ID",
+    "One ID from the list.": "Isang ID mula sa listahan.",
+    "Two different IDs from the list.": "Dalawang magkaibang ID mula sa listahan.",
+    "One primary ID, or two different secondary IDs.": "Isang primary ID, o dalawang magkaibang secondary ID.",
+    "Text size": "Laki ng letra",
+    "Normal text": "Karaniwang laki ng letra",
+    "Large text": "Malaking letra",
+    "Larger text": "Mas malaking letra"
 }

@@ -14,7 +14,12 @@
         .sc-doc-status { margin-top: 6px; font-size: .88rem; }
         .sc-doc-status.is-ok { color: #1f6b2a; } .sc-doc-status.is-bad { color: #b42318; font-weight: 600; } .sc-doc-status.is-busy { color: #7a5c00; } .sc-doc-status.is-idle { color: var(--sc-muted); }
         .sc-doc-preview { display: block; max-width: 160px; max-height: 120px; margin-top: 8px; border: 1px solid var(--sc-line); border-radius: 4px; object-fit: contain; }
-        @media (max-width: 575px) { .sc-doc-pick .sc-btn { flex: 1 1 100%; justify-content: center; } }
+        /* Kind of ID first (full width), then the two smaller buttons side by side, then the ID number. */
+        .sc-doc-pick > select, .sc-doc-pick > input.form-control { flex: 1 1 100%; }
+        .sc-doc-buttons { display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: 8px; }
+        .sc-doc-buttons .sc-btn { flex: 0 1 auto; min-height: 36px; padding: 4px 12px; font-size: .88rem; }
+        @media (max-width: 575px) { .sc-doc-buttons .sc-btn { flex: 1 1 0; justify-content: center; white-space: nowrap; } }
+        .sc-doc-buttons[hidden], .sc-doc-pick > [hidden] { display: none !important; }
         .sc-doc-group { display: grid; gap: 8px; }
         .sc-doc-slot.is-back { margin-left: 14px; border-style: dashed; }
         .sc-doc-slot.is-back .sc-doc-head label { font-weight: 600; color: #475569; }

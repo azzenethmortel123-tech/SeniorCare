@@ -54,6 +54,8 @@ class DailyAutomation
             'monthly_report' => fn () => $this->monthlyReportReady(),
             'incentive_list' => fn () => $this->monthlyIncentiveList(),
             'id_expiry' => fn () => $this->idExpiryReminders(),
+            'validation_reminder' => fn () => \App\Services\SeniorValidation::ready() ? \App\Services\SeniorValidation::remindDue() : 'not set up',
+            'access_log' => fn () => \App\Services\DocumentAccessLog::prune() . ' old document access record(s) removed',
         ] as $task => $callback) {
             try {
                 $results[$task] = (string) $callback();

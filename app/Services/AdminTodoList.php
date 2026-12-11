@@ -133,6 +133,9 @@ class AdminTodoList
             $this->item('barangay_account_verifications', 'Senior accounts to verify', 'Seniors with an OSCA ID asking for an online account. Link the request to their record.', 'bi-person-check-fill', 'teal', 'Verify',
                 fn () => \App\Services\AccountVerifications::openCountFor($barangayId),
                 'barangay.account_verifications', [], ['senior_account_claims']),
+            $this->item('barangay_validation', 'Seniors to validate this year', 'Confirm each senior is living and still lives in the barangay.', 'bi-clipboard2-check-fill', 'gold', 'Validate',
+                fn () => \App\Services\SeniorValidation::remainingCount($barangayId),
+                'barangay.validation', [], ['senior_validation_rounds', 'senior_validations']),
             $this->birthdaysToday('barangay_birthdays', 'barangay.seniors', $barangayId),
         ];
     }

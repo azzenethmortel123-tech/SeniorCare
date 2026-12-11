@@ -42,6 +42,25 @@
     </nav>
 
     <div class="sc-sidebar-foot">
+        {{-- Bigger letters for seniors who need them; kept on this device. --}}
+        <span class="sc-lang-label" id="scTextLabel"><i class="bi bi-fonts" aria-hidden="true"></i> {{ __('Text size') }}</span>
+        <div class="sc-lang sc-textsize" role="group" aria-labelledby="scTextLabel">
+            <button type="button" data-sc-text="" aria-pressed="true" aria-label="{{ __('Normal text') }}" title="{{ __('Normal text') }}">A</button>
+            <button type="button" data-sc-text="lg" aria-pressed="false" aria-label="{{ __('Large text') }}" title="{{ __('Large text') }}">A+</button>
+            <button type="button" data-sc-text="xl" aria-pressed="false" aria-label="{{ __('Larger text') }}" title="{{ __('Larger text') }}">A++</button>
+        </div>
+        <script>
+            (() => {
+                const root = document.documentElement;
+                const sync = () => document.querySelectorAll('[data-sc-text]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.scText === (root.dataset.scText || ''))));
+                sync();
+                document.querySelectorAll('[data-sc-text]').forEach((b) => b.addEventListener('click', () => {
+                    if (b.dataset.scText) { root.dataset.scText = b.dataset.scText; } else { delete root.dataset.scText; }
+                    try { localStorage.setItem('sc_text', b.dataset.scText); } catch (e) {}
+                    sync();
+                }));
+            })();
+        </script>
         <form method="POST" action="{{ route('portal.language') }}">
             @csrf
             <span class="sc-lang-label" id="scLangLabel"><i class="bi bi-translate" aria-hidden="true"></i> {{ __('Language') }}</span>

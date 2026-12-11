@@ -220,7 +220,7 @@
                         $reqNotes = collect($service['requirement_rows'] ?? [])->mapWithKeys(fn ($row) => [trim(((object) $row)->label) => \App\Services\ServiceCatalog::copyNote($row)]);
                         $originals = array_values(array_unique(array_merge(
                             \App\Services\ServiceCatalog::originalsOf($service['requirement_rows'] ?? []),
-                            \App\Services\RequirementDocuments::officeOriginals($service['requirements'] ?? [])
+                            \App\Services\RequirementDocuments::officeOriginals($service['requirements'] ?? [], $service['requirement_rows'] ?? null)
                         )));
                     @endphp
                     <ul class="mb-3">@foreach(collect($service['requirements'])->unique() as $req)<li>{{ $req }}@if($reqNotes->get(trim($req))) <span class="sc-pill {{ str_starts_with($reqNotes->get(trim($req)), 'original') ? 'tone-gold' : 'tone-green' }}">{{ $reqNotes->get(trim($req)) }}</span>@endif</li>@endforeach</ul>

@@ -175,20 +175,27 @@
         background: #eef8f0;
     }
 
+    /* The question box and a small round send button on one line. */
     .senior-assistant-form {
         flex: 0 0 auto;
+        display: flex;
+        gap: 6px;
+        align-items: flex-end;
         padding: 8px 10px 10px;
         background: #fff;
     }
 
     .senior-assistant-form textarea {
+        flex: 1 1 auto;
         width: 100%;
-        min-height: 56px;
+        min-height: 36px;
+        max-height: 96px;
         border: 1px solid #d5dfe6;
-        border-radius: 12px;
-        padding: 7px 9px;
-        resize: vertical;
+        border-radius: 18px;
+        padding: 7px 12px;
+        resize: none;
         font-size: 0.85rem;
+        line-height: 1.35;
     }
 
     .senior-assistant-form textarea:focus {
@@ -199,16 +206,17 @@
 
     .assistant-send-btn {
         display: inline-flex;
+        flex: 0 0 36px;
         align-items: center;
         justify-content: center;
-        width: 100%;
-        margin-top: 7px;
+        width: 36px;
+        height: 36px;
+        padding: 0;
         background: #225026;
         color: #fff;
         border: none;
-        border-radius: 10px;
-        font-weight: 700;
-        padding: 8px 12px;
+        border-radius: 50%;
+        font-size: .95rem;
         cursor: pointer;
     }
 
@@ -263,9 +271,9 @@
         </div>
 
         <form id="assistantQuestionForm" class="senior-assistant-form">
-            <textarea id="assistantBodyInput" rows="3" placeholder="{{ __('Type your question to get an answer...') }}"></textarea>
-            <button type="submit" class="assistant-send-btn">
-                <i class="bi bi-chat-left-text-fill me-1"></i> {{ __('Get an Answer') }}
+            <textarea id="assistantBodyInput" rows="1" placeholder="{{ __('Type your question to get an answer...') }}"></textarea>
+            <button type="submit" class="assistant-send-btn" aria-label="{{ __('Get an Answer') }}" title="{{ __('Get an Answer') }}">
+                <i class="bi bi-send-fill"></i>
             </button>
         </form>
     </div>
@@ -504,10 +512,23 @@
             });
         });
 
+        // Enter sends; Shift+Enter starts a new line. The box grows with the question.
+        bodyInput?.addEventListener('keydown', event => {
+            if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+                event.preventDefault();
+                questionForm.requestSubmit();
+            }
+        });
+        bodyInput?.addEventListener('input', () => {
+            bodyInput.style.height = 'auto';
+            bodyInput.style.height = Math.min(bodyInput.scrollHeight + 2, 96) + 'px';
+        });
+
         questionForm?.addEventListener('submit', function (event) {
             event.preventDefault();
             const question = bodyInput.value.trim();
             if (!question) return;
+            bodyInput.style.height = '';
             addAssistantMessage(question, 'user');
             if (usesDecisionSupport(question)) {
                 requestDecisionSupport(question);

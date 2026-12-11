@@ -18,9 +18,52 @@ class SocialPensionRosterService
     {
     }
 
+    /** The columns of a roster file, in order. A list picked in the system uses the same ones. */
+    public const COLUMNS = ['osca_id_no' => 'OSCA ID No', 'first_name' => 'First Name', 'middle_name' => 'Middle Name', 'last_name' => 'Last Name', 'birthdate' => 'Birthdate'];
+
     public function preview(UploadedFile $file, ?int $actorId): int
     {
         [$headers, $sourceRows] = $this->spreadsheetReader->readSpreadsheet($file);
+
+        return $this->previewRows($headers, $sourceRows, $file->getClientOriginalName(), $actorId);
+    }
+
+    /**
+     * Seniors ticked one by one in the system become the same rows a roster file has
+     * (OSCA ID No, First Name, Middle Name, Last Name, Birthdate) and are counted and matched the same way.
+     */
+    public function previewFromSeniors(array $seniorIds, ?int $actorId): int
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $seniorIds))));
+        if (!$ids) {
+            throw new RuntimeException('Tick at least one senior.');
+        }
+        if (count($ids) > self::MAX_ROWS) {
+            throw new RuntimeException('The list exceeds the 20,000-row limit.');
+        }
+        $rows = DB::table('seniors')->whereIn('id', $ids)
+            ->orderBy('last_name')->orderBy('first_name')
+            ->get(['osca_id_no', 'first_name', 'middle_name', 'last_name', 'birthdate'])
+            ->map(fn ($senior) => [
+                (string) ($senior->osca_id_no ?? ''), (string) $senior->first_name, (string) ($senior->middle_name ?? ''),
+                (string) $senior->last_name, $senior->birthdate ? \Illuminate\Support\Carbon::parse($senior->birthdate)->toDateString() : '',
+            ])->all();
+
+        return $this->previewRows(array_keys(self::COLUMNS), $rows, 'Picked in the system: ' . count($rows) . ' senior(s)', $actorId);
+    }
+
+    /** Seniors who can be put on a pension list: approved, active and living. */
+    public function pickableSeniors(): Collection
+    {
+        return DB::table('seniors')
+            ->leftJoin('barangays', 'seniors.barangay_id', '=', 'barangays.id')
+            ->where('seniors.status', 'Approved')->where('seniors.active', 1)->where('seniors.is_deceased', 0)
+            ->orderBy('seniors.last_name')->orderBy('seniors.first_name')
+            ->get(['seniors.id', 'seniors.osca_id_no', 'seniors.first_name', 'seniors.middle_name', 'seniors.last_name', 'seniors.birthdate', 'barangays.name as barangay_name']);
+    }
+
+    private function previewRows(array $headers, array $sourceRows, string $fileName, ?int $actorId): int
+    {
         $headers = array_map(fn ($header) => $this->canonicalHeader($header), $headers);
         if (count(array_unique($headers)) !== count($headers)) {
             throw new RuntimeException('Duplicate column names were found after OSCA header normalization.');
@@ -28,7 +71,7 @@ class SocialPensionRosterService
         $required = ['osca_id_no', 'first_name', 'last_name', 'birthdate'];
         $missing = array_values(array_diff($required, $headers));
         if ($missing) {
-            throw new RuntimeException('Required Excel columns: OSCA ID No, First Name, Last Name, Birthdate. Leave OSCA ID blank only when matching by name and birthdate.');
+            throw new RuntimeException('Required columns: OSCA ID No, First Name, Last Name, Birthdate (Middle Name is optional). Leave OSCA ID blank only when matching by name and birthdate.');
         }
         if (count($sourceRows) > self::MAX_ROWS) {
             throw new RuntimeException('The roster exceeds the 20,000-row limit.');
@@ -167,12 +210,12 @@ class SocialPensionRosterService
         }
 
         if (!$entries) {
-            throw new RuntimeException('The Excel roster contains no recipient rows.');
+            throw new RuntimeException('The roster contains no recipient rows.');
         }
 
-        return DB::transaction(function () use ($file, $actorId, $entries) {
+        return DB::transaction(function () use ($fileName, $actorId, $entries) {
             $batchId = DB::table('social_pension_roster_imports')->insertGetId([
-                'file_name' => mb_substr($file->getClientOriginalName(), 0, 255),
+                'file_name' => mb_substr($fileName, 0, 255),
                 'created_by' => $actorId,
                 'status' => 'preview',
                 'row_count' => count($entries),
@@ -565,11 +608,17 @@ class SocialPensionRosterService
         });
     }
 
+    /** "OSCA ID No.", "osca_id", "Surname", "Date of Birth"...: read by letters and numbers only. */
     private function canonicalHeader(string $header): string
     {
-        return match ($header) {
-            'o_s_c_a_i_d', 'o_s_c_a_i_d_no', 'osca_id', 'osca_id_number', 'osca_id_no' => 'osca_id_no',
-            'birth_date', 'date_of_birth' => 'birthdate',
+        $key = preg_replace('/[^a-z0-9]/', '', strtolower($header));
+
+        return match ($key) {
+            'oscaid', 'oscaidno', 'oscaidnumber', 'oscano', 'oscanumber', 'idno' => 'osca_id_no',
+            'firstname', 'givenname', 'fname' => 'first_name',
+            'middlename', 'mname' => 'middle_name',
+            'lastname', 'surname', 'familyname', 'lname' => 'last_name',
+            'birthdate', 'birthday', 'dateofbirth', 'dob' => 'birthdate',
             default => $header,
         };
     }

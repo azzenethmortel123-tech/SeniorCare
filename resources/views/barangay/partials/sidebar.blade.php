@@ -17,7 +17,7 @@
             <i class="bi bi-grid-1x2-fill"></i> Dashboard
         </a>
         @php
-            $peopleNavActive = request()->routeIs('barangay.health_referrals.*', 'barangay.health_flags', 'barangay.account_verifications*', 'barangay.members*', 'barangay.seniors*', 'barangay.id_notifications');
+            $peopleNavActive = request()->routeIs('barangay.health_referrals.*', 'barangay.health_flags', 'barangay.account_verifications*', 'barangay.members*', 'barangay.seniors*', 'barangay.id_notifications', 'barangay.validation*');
             $programNavActive = request()->routeIs('barangay.allowances*', 'barangay.applications*', 'barangay.pension_no_show_schedules');
             $communityNavActive = request()->routeIs('barangay.events*', 'barangay.announcements*', 'barangay.broadcasts*');
             $reportsNavActive = request()->routeIs('barangay.reports*');
@@ -40,6 +40,11 @@
                 <a class="enc-link {{ request()->routeIs('barangay.seniors.archive_requests') ? 'active' : '' }}" href="{{ route('barangay.seniors.archive_requests') }}">
                     <i class="bi bi-inbox-fill"></i> Archive Requests
                 </a>
+                @if(\Illuminate\Support\Facades\Route::has('barangay.validation'))
+                <a class="enc-link {{ request()->routeIs('barangay.validation*') ? 'active' : '' }}" href="{{ route('barangay.validation') }}">
+                    <i class="bi bi-clipboard2-check-fill"></i> Yearly Validation
+                </a>
+                @endif
                 @if(\Illuminate\Support\Facades\Route::has('barangay.account_verifications') && config('osca_features.manual_account_verification'))
                     @php $accountRequests = \App\Services\AccountVerifications::openCountFor((int) (session('barangay_id') ?? 0)); @endphp
                     <a class="enc-link {{ request()->routeIs('barangay.account_verifications*') ? 'active' : '' }}" href="{{ route('barangay.account_verifications') }}">

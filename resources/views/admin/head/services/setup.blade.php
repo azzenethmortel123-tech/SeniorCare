@@ -39,6 +39,18 @@
     .svc-req-row2 { display: grid; grid-template-columns: minmax(180px, 2fr) minmax(100px, 1fr) minmax(110px, 1fr) 76px auto; gap: 6px; align-items: start; padding: 8px; border: 1px solid #e3ebe5; border-radius: 8px; }
     .svc-req-row2 + .svc-req-row2 { margin-top: 6px; }
     .svc-req-row2 [data-req-other] { grid-column: 1 / -1; }
+    .svc-ids { grid-column: 1 / -1; padding: 8px 10px; border: 1px dashed #c9d8cc; border-radius: 8px; background: #f8fbf8; }
+    .svc-ids[hidden] { display: none; }
+    .svc-ids-head { display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: space-between; align-items: center; font-size: .85rem; color: #225026; }
+    .svc-ids-quick { color: #94a3b8; font-size: .8rem; }
+    .svc-ids-quick .btn-link { font-size: .8rem; color: #225026; text-decoration: none; }
+    .svc-ids-rule { margin: 2px 0 6px; color: #6b7a6e; font-size: .78rem; }
+    .svc-ids-group { margin: 0 0 6px; padding: 0; border: 0; }
+    .svc-ids-group legend { float: none; width: auto; margin: 0 0 2px; color: #4f5f52; font-size: .72rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+    .svc-ids-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 2px 12px; }
+    .svc-ids-group legend { grid-column: 1 / -1; }
+    .svc-ids-item { display: flex; gap: 6px; align-items: flex-start; font-size: .82rem; line-height: 1.3; cursor: pointer; }
+    .svc-ids-item input { margin-top: 2px; }
     .svc-tier-row, .svc-tier-head { display: grid; grid-template-columns: var(--tier-cols, 1fr 1.3fr 40px); gap: 6px; align-items: center; }
     .svc-tier-head { margin-bottom: 4px; color: #4f5f52; font-size: .78rem; font-weight: 700; }
     [data-tier-rows] { --tier-cols: inherit; }
@@ -405,6 +417,27 @@
         <input type="number" class="form-control form-control-sm" data-req-copies min="1" max="10" value="1" aria-label="Number of copies" title="Copies">
         <button type="button" class="btn btn-sm btn-outline-danger" data-req-remove aria-label="Remove requirement"><i class="bi bi-x-lg"></i></button>
         <input type="text" class="form-control form-control-sm" data-req-other maxlength="255" placeholder="Type the requirement" hidden>
+        {{-- "Any valid ID": which IDs the office accepts for this service. Seniors see only these. --}}
+        <div class="svc-ids" data-req-ids hidden>
+            <input type="hidden" value="1" data-req-ids-sent>
+            <div class="svc-ids-head">
+                <strong>Accepted IDs</strong>
+                <span class="svc-ids-quick">
+                    <button type="button" class="btn btn-link btn-sm p-0" data-req-ids-set="all">All</button> ·
+                    <button type="button" class="btn btn-link btn-sm p-0" data-req-ids-set="primary">Primary only</button> ·
+                    <button type="button" class="btn btn-link btn-sm p-0" data-req-ids-set="none">None</button>
+                </span>
+            </div>
+            <div class="svc-ids-rule" data-req-ids-rule></div>
+            @foreach(\App\Services\RequirementDocuments::idGroups() as $group => $types)
+                <fieldset class="svc-ids-group">
+                    <legend>{{ $group }}</legend>
+                    @foreach($types as $type)
+                        <label class="svc-ids-item"><input type="checkbox" value="{{ $type }}" data-req-id data-primary="{{ in_array($type, \App\Services\RequirementDocuments::PRIMARY_IDS, true) ? '1' : '0' }}" checked> {{ $type }}</label>
+                    @endforeach
+                </fieldset>
+            @endforeach
+        </div>
     </div>
 </template>
 <template id="tierRowTemplate">
@@ -436,6 +469,10 @@
             row.querySelector('[data-req-required]').name = `requirements[${i}][required]`;
             row.querySelector('[data-req-copy]').name = `requirements[${i}][copy_type]`;
             row.querySelector('[data-req-copies]').name = `requirements[${i}][copies]`;
+            // Sent only for "Any valid ID"; a hidden list is left out.
+            const ids = row.querySelector('[data-req-ids]');
+            row.querySelectorAll('[data-req-id]').forEach(box => { box.name = ids.hidden ? '' : `requirements[${i}][accepted_ids][]`; });
+            row.querySelector('[data-req-ids-sent]').name = ids.hidden ? '' : `requirements[${i}][ids_sent]`;
         });
         tierRows.querySelectorAll('[data-tier-row]').forEach((row, i) => {
             row.querySelector('[data-tier-age]').name = `tiers[${i}][age_from]`;
@@ -454,9 +491,26 @@
         row.querySelector('[data-req-required]').value = data.required ?? '1';
         row.querySelector('[data-req-copy]').value = data.copy_type || 'photocopy';
         row.querySelector('[data-req-copies]').value = data.copies || 1;
+        if (Array.isArray(data.accepted_ids)) {
+            row.querySelectorAll('[data-req-id]').forEach(box => { box.checked = data.accepted_ids.includes(box.value); });
+        }
+        syncIds(row);
         reqRows.appendChild(row);
         renumber();
         return row;
+    }
+    const ANY_ID = @json(\App\Services\RequirementDocuments::ANY_VALID_ID);
+    // Shows the accepted-ID list for "Any valid ID" and says what seniors will need.
+    function syncIds(row) {
+        const ids = row.querySelector('[data-req-ids]');
+        ids.hidden = row.querySelector('[data-req-choice]').value !== ANY_ID;
+        const boxes = [...row.querySelectorAll('[data-req-id]')];
+        const primary = boxes.filter(box => box.checked && box.dataset.primary === '1').length;
+        const secondary = boxes.filter(box => box.checked && box.dataset.primary !== '1').length;
+        row.querySelector('[data-req-ids-rule]').textContent = !primary && !secondary ? 'Check at least one ID.'
+            : !secondary ? 'Seniors need 1 of the checked IDs.'
+            : !primary ? 'Seniors need 2 different checked IDs.'
+            : 'Seniors need 1 checked primary ID, or 2 different checked secondary IDs.';
     }
     function addTier(data = {}) {
         const row = document.getElementById('tierRowTemplate').content.firstElementChild.cloneNode(true);
@@ -551,13 +605,24 @@
     $('[data-tier-add]').addEventListener('click', () => addTier().querySelector('[data-tier-age]').focus());
     form.addEventListener('change', (event) => {
         if (event.target.matches('[name="service_type"], #svcAgeRule')) refresh();
+        if (event.target.matches('[data-req-id]')) syncIds(event.target.closest('[data-req-row]'));
         if (event.target.matches('[data-req-choice]')) {
+            syncIds(event.target.closest('[data-req-row]'));
+            renumber();
             const other = event.target.closest('[data-req-row]').querySelector('[data-req-other]');
             other.hidden = event.target.value !== '__other';
             if (!other.hidden) other.focus();
         }
     });
     form.addEventListener('click', (event) => {
+        const quick = event.target.closest('[data-req-ids-set]');
+        if (quick) {
+            const row = quick.closest('[data-req-row]');
+            row.querySelectorAll('[data-req-id]').forEach(box => {
+                box.checked = quick.dataset.reqIdsSet === 'all' || (quick.dataset.reqIdsSet === 'primary' && box.dataset.primary === '1');
+            });
+            syncIds(row);
+        }
         const removeReq = event.target.closest('[data-req-remove]');
         if (removeReq && reqRows.children.length > 1) { removeReq.closest('[data-req-row]').remove(); renumber(); }
         const removeTier = event.target.closest('[data-tier-remove]');

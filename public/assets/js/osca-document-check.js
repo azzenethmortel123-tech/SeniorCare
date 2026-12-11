@@ -519,7 +519,9 @@
                 setState(slot, 'idle', idleText(slot));
                 // A new front needs its back too.
                 const back = form.querySelector('[data-doc-back-of="' + slot.dataset.docIndex + '"]');
-                if (back) back.hidden = false;
+                // Not for a paper ID, and not before the kind of ID is chosen (the slot shows it then).
+                const kind = slot.querySelector('[data-doc-id-type]:not([data-doc-id-optional])');
+                if (back && !back.hasAttribute('data-doc-never') && (!kind || kind.value)) back.hidden = false;
                 // A requirement this saved document stood in for is needed again.
                 form.querySelectorAll('[data-doc-covered-by="' + slot.dataset.docIndex + '"]').forEach(other => {
                     other.dataset.docRequired = other.dataset.docOrigRequired || '0';

@@ -830,6 +830,80 @@ class PresidentRoleWorkflowTest extends TestCase
         $this->assertSame(0, DB::table('allowance_releases')->count());
     }
 
+    public function test_a_ticked_list_reaches_each_barangay_with_only_its_own_seniors(): void
+    {
+        Mail::fake();
+        DB::table('barangays')->insert([['id' => 1, 'name' => 'Alcantara'], ['id' => 2, 'name' => 'Bago'], ['id' => 3, 'name' => 'Cuta']]);
+        $senior = fn (int $id, string $osca, string $first, string $last, int $barangay, array $extra = []) => $extra + [
+            'id' => $id, 'osca_id_no' => $osca, 'first_name' => $first, 'last_name' => $last, 'birthdate' => '1940-01-0' . $id,
+            'barangay_id' => $barangay, 'status' => 'Approved', 'active' => 1, 'is_deceased' => 0,
+        ];
+        DB::table('seniors')->insert([
+            $senior(1, 'OSCA-001', 'Ana', 'Zulu', 1),
+            $senior(2, 'OSCA-002', 'Ben', 'Able', 1),
+            $senior(3, 'OSCA-003', 'Mia', 'Brown', 2),
+            $senior(4, 'OSCA-004', 'Tess', 'Cruz', 3),
+            $senior(5, 'OSCA-005', 'Lito', 'Dee', 2, ['is_deceased' => 1]),
+        ]);
+        DB::table('admins')->insert([
+            ['id' => 1, 'username' => 'head', 'full_name' => 'Head Admin', 'password' => Hash::make('secret'), 'role' => 'head_admin', 'active' => 1],
+            ['id' => 4, 'username' => 'federation', 'full_name' => 'Federation President', 'password' => Hash::make('secret'), 'role' => 'federation_president', 'active' => 1],
+        ]);
+        foreach ([1, 2, 3] as $barangay) {
+            DB::table('barangay_admin_accounts')->insert(['id' => 10 + $barangay, 'barangay_id' => $barangay, 'role' => 'barangay_admin', 'status' => 'Active']);
+        }
+        $head = fn () => $this->withSession(['admin_id' => 1, 'role' => 'head_admin', 'account_source' => 'admins']);
+
+        // The picker offers approved, active, living seniors only, in the roster columns.
+        $offered = $head()->getJson(route('admin.head.pension_roster.pick_list'))->assertOk()->json('seniors');
+        $this->assertSame(['Able', 'Brown', 'Cruz', 'Zulu'], array_column($offered, 'last'));
+        $this->assertSame(['id', 'osca', 'first', 'middle', 'last', 'birthdate', 'barangay'], array_keys($offered[0]));
+
+        // Ticked little by little: Ana and Ben (Alcantara), Mia (Bago). Cuta has no one.
+        $head()->post(route('admin.head.pension_roster.pick'), ['senior_ids' => '2,1,3'])->assertRedirect()->assertSessionHas('success');
+        $batch = DB::table('social_pension_roster_imports')->latest('id')->first();
+        $this->assertSame(['preview', 3, 3, 1], [$batch->status, (int) $batch->row_count, (int) $batch->matched_count, (int) $batch->created_by]);
+        // Same rows a file gives: OSCA ID, names and birthdate, matched by OSCA ID.
+        $entries = DB::table('social_pension_roster_entries')->where('import_id', $batch->id)->orderBy('row_number')->get();
+        $this->assertSame(['OSCA-002', 'OSCA-003', 'OSCA-001'], $entries->pluck('provided_osca_id')->all());
+        $this->assertSame(['osca_id', 'osca_id', 'osca_id'], $entries->pluck('match_method')->all());
+
+        $head()->post(route('admin.head.pension_roster.release', $batch->id), [
+            'release_title' => 'Q1 Social Pension', 'funding_level' => 'government_agency', 'funding_agency' => 'DSWD',
+            'social_pension_coverage_months' => 3, 'social_pension_monthly_amount' => 1000, 'total_budget' => 9000,
+            'date_released' => today()->addDays(7)->toDateString(),
+        ])->assertRedirect();
+        $releaseId = (int) DB::table('allowance_releases')->value('id');
+        $this->assertSame([1, 2, 3], DB::table('allowances')->where('allowance_release_id', $releaseId)->orderBy('senior_id')->pluck('senior_id')->map(fn ($id) => (int) $id)->all());
+
+        // Each Barangay is told its own count; Cuta is not told at all.
+        $told = DB::table('notifications')->where('recipient_role', 'barangay_admin')->pluck('message', 'recipient_barangay_id');
+        $this->assertSame([1, 2], $told->keys()->map(fn ($id) => (int) $id)->sort()->values()->all());
+        $this->assertStringContainsString('2 senior(s)', $told[1]);
+        $this->assertStringContainsString('1 senior(s)', $told[2]);
+
+        // Each Barangay Admin sees only its own seniors; Cuta does not see the list.
+        $list = function (int $barangay) use ($releaseId) {
+            $this->withSession(['role' => 'barangay_admin', 'admin_id' => 10 + $barangay, 'account_source' => 'barangay_admin']);
+            $data = app(\App\Http\Controllers\BarangayController::class)
+                ->allowances(Request::create('/barangay/allowances', 'GET'), app(\App\Services\SocialPensionRosterService::class))->getData();
+
+            return [collect($data['releases']->items())->pluck('id')->map(fn ($id) => (int) $id)->all(), collect($data['releases']->items())->pluck('eligible_count')->map(fn ($n) => (int) $n)->all()];
+        };
+        $this->assertSame([[$releaseId], [2]], $list(1));
+        $this->assertSame([[$releaseId], [1]], $list(2));
+        $this->assertSame([[], []], $list(3));
+        $this->withSession(['role' => 'barangay_admin', 'admin_id' => 11, 'account_source' => 'barangay_admin']);
+        $own = app(\App\Http\Controllers\BarangayController::class)
+            ->allowances(Request::create('/barangay/allowances', 'GET', ['release_id' => $releaseId]), app(\App\Services\SocialPensionRosterService::class))->getData();
+        $this->assertSame(['Able', 'Zulu'], $own['beneficiaries']->pluck('last_name')->all());
+
+        // The Federation gets the whole list, grouped per Barangay.
+        $this->withSession(['admin_id' => 4, 'role' => 'federation_president', 'account_source' => 'admins']);
+        $grouped = app(\App\Http\Controllers\FederationPresidentController::class)->pensionReleases()->getData()['beneficiariesByRelease'][$releaseId];
+        $this->assertSame(['Alcantara' => ['Able', 'Zulu'], 'Bago' => ['Brown']], $grouped->map(fn ($rows) => $rows->pluck('last_name')->all())->all());
+    }
+
     public function test_barangay_allowance_beneficiary_list_is_scoped_and_sorted_for_its_barangay(): void
     {
         DB::table('barangays')->insert([

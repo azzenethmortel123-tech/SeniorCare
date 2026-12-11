@@ -341,6 +341,7 @@
         <a href="{{ route('admin.system.health') }}" class="{{ $saLink('admin.system.health') }}"><i class="bi bi-heart-pulse"></i> System Health</a>
         <a href="{{ route('admin.system.errors') }}" class="{{ $saLink('admin.system.errors') }}"><i class="bi bi-bug"></i> Error Log</a>
         <a href="{{ route('admin.system.activity') }}" class="{{ $saLink('admin.system.activity*') }}"><i class="bi bi-clipboard-data"></i> Monitoring &amp; Audit</a>
+        <a href="{{ route('admin.system.document_access') }}" class="{{ $saLink('admin.system.document_access') }}"><i class="bi bi-file-earmark-lock"></i> Document Access Log</a>
         <a href="{{ route('admin.system.forms') }}" class="{{ $saLink('admin.system.forms*') }}"><i class="bi bi-printer"></i> Printable Forms</a>
 
         <div class="sa-nav-section-label">Settings</div>

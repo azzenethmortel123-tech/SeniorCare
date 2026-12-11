@@ -30,6 +30,12 @@
 }
 
 html { font-size: 16px; }
+/* Text size chosen by the senior (sidebar): everything in rem grows with it. */
+html[data-sc-text="lg"] { font-size: 18px; }
+html[data-sc-text="xl"] { font-size: 20px; }
+.sc-lang.sc-textsize { grid-template-columns: repeat(3, 1fr); }
+.sc-textsize button:nth-child(2) { font-size: 1.05rem; }
+.sc-textsize button:nth-child(3) { font-size: 1.15rem; }
 body.sc-body {
     margin: 0;
     min-height: 100vh;

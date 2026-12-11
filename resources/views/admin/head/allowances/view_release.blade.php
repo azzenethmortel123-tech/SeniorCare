@@ -630,10 +630,11 @@
                                     </td>
                                     <td class="small">
                                         @if($b->representative_name)
-                                            <i class="bi bi-person-badge text-primary me-1"></i>{{ $b->representative_name }}
+                                            <i class="bi bi-person-badge text-primary me-1"></i>{{ $b->representative_name }}@if(!empty($b->representative_relation)) <span class="text-muted">({{ $b->representative_relation }})</span>@endif
                                         @else
                                             <span class="text-muted">—</span>
                                         @endif
+                                        @if(!empty($b->marked_by_name))<div class="text-muted" style="font-size:.75rem">Recorded by {{ $b->marked_by_name }}</div>@endif
                                     </td>
                                     <td class="small">
                                         @if($b->proof_document_path)

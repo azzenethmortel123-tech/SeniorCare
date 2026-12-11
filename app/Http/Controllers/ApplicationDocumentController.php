@@ -23,7 +23,7 @@ class ApplicationDocumentController extends Controller
         $files = RequirementDocuments::filesOf($application->requirement_file_path, $application->requirement_file_name);
         $service = SeniorIncentives::service($application->service_slug) ?? \App\Services\ServiceCatalog::find($application->service_slug) ?? [];
         $requirements = $service['requirements'] ?? [];
-        $originals = RequirementDocuments::originalsToFollowUp($requirements);
+        $originals = RequirementDocuments::originalsToFollowUp($requirements, $service['requirement_rows'] ?? null);
         // Required originals handed in at the office, with the date each was received (followed up until then).
         $officeOriginals = self::officeOriginals($application);
 

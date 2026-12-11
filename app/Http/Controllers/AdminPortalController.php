@@ -2428,46 +2428,6 @@ class AdminPortalController extends Controller
         );
     }
 
-    public function updateEvent(Request $request, $id)
-    {
-        $eventCategories = array_keys(config('portal_content.event_categories'));
-        $request->validate([
-            'title'             => 'required|string|max:255',
-            'category'          => 'required|in:' . implode(',', $eventCategories),
-            'date'              => 'required|date',
-            'description'       => 'nullable|string',
-            'target_audience'   => 'required|array|min:1',
-            'target_audience.*' => 'string|in:Officers,Seniors,Panglahatan',
-            'barangay_ids'      => 'nullable|array',
-            'barangay_ids.*'    => 'integer|exists:barangays,id',
-        ]);
-
-        DB::table('events')
-            ->where('id', $id)
-            ->update([
-                'title'           => $request->title,
-                'category'        => $request->category,
-                'date'            => $request->date,
-                'description'     => $request->description,
-                'target_audience' => implode(
-                    ',',
-                    $request->target_audience
-                ),
-                'federation_forwarded_by' => null,
-                'federation_forwarded_at' => null,
-                'updated_at'      => now(),
-            ]);
-
-        $this->syncEventBarangays(
-            $id,
-            $request->input('barangay_ids', [])
-        );
-
-        return redirect()
-            ->route('admin.head.events')
-            ->with('success', 'Event updated.');
-    }
-
     public function deleteEvent($id)
     {
         DB::table('event_participants')
@@ -3591,29 +3551,6 @@ class AdminPortalController extends Controller
             'admin.head.announcements.edit',
             compact('announcement')
         );
-    }
-
-    public function updateAnnouncement(
-        Request $request,
-        $id
-    ) {
-        DB::table('announcements')
-            ->where('id', $id)
-            ->update([
-                'title'    => $request->title,
-                'purpose'  => $request->purpose,
-                'place'    => $request->place,
-                'date'     => $request->date,
-                'time'     => $request->time,
-                'audience' => $request->audience,
-            ]);
-
-        return redirect()
-            ->route('admin.head.announcements')
-            ->with(
-                'success',
-                'Announcement updated.'
-            );
     }
 
     public function archiveAnnouncement($id)

@@ -156,7 +156,12 @@ class CalendarFeed
         return DB::table('allowance_releases')
             ->whereBetween('date_released', [$start->toDateString(), $end->toDateString()])
             ->when(Schema::hasColumn('allowance_releases', 'approval_status'), fn ($q) => $q->where(fn ($w) => $w->whereNull('approval_status')->orWhere('approval_status', '!=', 'rejected')))
-            ->when($barangayId !== null, fn ($q) => $q->where(fn ($w) => $w->whereNull('barangay_id')->orWhere('barangay_id', $barangayId)))
+            ->when($barangayId !== null, fn ($q) => $q->where(fn ($w) => $w->whereNull('barangay_id')->orWhere('barangay_id', $barangayId))
+                // Only payouts with seniors of this Barangay on the list.
+                ->when(Schema::hasTable('allowances'), fn ($q) => $q->whereExists(fn ($exists) => $exists->from('allowances')
+                    ->join('seniors', 'allowances.senior_id', '=', 'seniors.id')
+                    ->whereColumn('allowances.allowance_release_id', 'allowance_releases.id')
+                    ->where('seniors.barangay_id', $barangayId))))
             ->get(['title', 'date_released', 'release_type'])
             ->map(fn ($row) => self::item($row->date_released, null, 'release', $row->title, 'Allowance / pension release', 'Officers', null));
     }

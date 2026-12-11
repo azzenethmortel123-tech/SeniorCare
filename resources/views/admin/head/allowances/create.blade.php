@@ -371,6 +371,18 @@
             .content-card { padding: 10px; }
         }
     </style>
+    <style>
+        .roster-modes { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid #d9e2d6; border-radius: 10px; background: #f4f7f2; }
+        .roster-modes button { border: 0; border-radius: 7px; padding: 6px 12px; background: transparent; color: #225026; font-size: .85rem; font-weight: 600; }
+        .roster-modes button.is-on { background: #225026; color: #fff; }
+        .roster-pick-tools { display: grid; grid-template-columns: minmax(0, 1fr) 200px auto; gap: 8px; align-items: center; }
+        .roster-pick-table { max-height: 420px; overflow: auto; border: 1px solid #e2e8f0; border-radius: 8px; }
+        .roster-pick-table thead th { position: sticky; top: 0; z-index: 1; background: #f8fafc; font-size: .78rem; white-space: nowrap; }
+        .roster-pick-table td { font-size: .85rem; }
+        .roster-pick-table tr.is-ticked td { background: #eef7ee; }
+        .roster-pick-table tr { cursor: pointer; }
+        @media (max-width: 767px) { .roster-pick-tools { grid-template-columns: 1fr; } }
+    </style>
 </head>
 <body>
 
@@ -426,19 +438,62 @@
                             <h6 class="fw-bold mb-1" id="pensionRosterHeading"><i class="bi bi-people-fill text-success me-1"></i> Social Pension Roster</h6>
                             <p class="small text-muted mb-0">Upload the official list. The system counts the seniors right away and matches each one to an OSCA record. Set the amounts and the payout date: the list goes straight to the Federation (sorted per Barangay) and to each Barangay Admin.</p>
                         </div>
-                        <a class="btn btn-sm btn-outline-success" href="{{ route('admin.head.pension_roster.template') }}"><i class="bi bi-download me-1"></i> Excel template</a>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a class="btn btn-sm btn-outline-success" href="{{ route('admin.head.pension_roster.template') }}"><i class="bi bi-download me-1"></i> Excel template</a>
+                            <a class="btn btn-sm btn-outline-success" href="{{ route('admin.head.pension_roster.template', ['format' => 'csv']) }}"><i class="bi bi-filetype-csv me-1"></i> CSV template</a>
+                        </div>
                     </div>
 
-                    <form method="POST" action="{{ route('admin.head.pension_roster.upload') }}" enctype="multipart/form-data" class="row g-2 align-items-end mb-3">
-                        @csrf
-                        <div class="col-12 col-md-8">
-                            <label class="form-label small fw-semibold mb-1" for="rosterFile">Official pension list (.xlsx: OSCA ID No, First Name, Middle Name, Last Name, Birthdate)</label>
-                            <input class="form-control form-control-sm" type="file" id="rosterFile" name="roster_file" accept=".xlsx" required>
+                    {{-- Two ways to make the list: a file, or ticking seniors in the system. Both give the same columns and checks. --}}
+                    @php $pickFirst = $errors->has('senior_ids'); @endphp
+                    <div class="roster-modes mb-3" role="tablist" aria-label="How to make the list">
+                        <button type="button" role="tab" data-roster-mode="file" aria-selected="{{ $pickFirst ? 'false' : 'true' }}" @class(['is-on' => !$pickFirst])><i class="bi bi-file-earmark-spreadsheet me-1"></i> Upload Excel / CSV</button>
+                        <button type="button" role="tab" data-roster-mode="pick" aria-selected="{{ $pickFirst ? 'true' : 'false' }}" @class(['is-on' => $pickFirst])><i class="bi bi-ui-checks me-1"></i> Tick seniors in the system</button>
+                    </div>
+
+                    <div data-roster-pane="file" @if($pickFirst) hidden @endif>
+                        <form method="POST" action="{{ route('admin.head.pension_roster.upload') }}" enctype="multipart/form-data" class="row g-2 align-items-end mb-3">
+                            @csrf
+                            <div class="col-12 col-md-8">
+                                <label class="form-label small fw-semibold mb-1" for="rosterFile">Official pension list (.xlsx or .csv: OSCA ID No, First Name, Middle Name, Last Name, Birthdate)</label>
+                                <input class="form-control form-control-sm @error('roster_file') is-invalid @enderror" type="file" id="rosterFile" name="roster_file" accept=".xlsx,.csv" required>
+                                @error('roster_file')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <button class="btn btn-success btn-sm w-100" type="submit"><i class="bi bi-upload me-1"></i> Upload and count</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div data-roster-pane="pick" class="roster-pick mb-3" @unless($pickFirst) hidden @endunless>
+                        <p class="small text-muted mb-2">Search and tick the seniors little by little; your ticks are kept even if you leave the page. The list uses the same columns as the file and is counted and matched the same way.</p>
+                        <div class="roster-pick-tools">
+                            <input type="search" class="form-control form-control-sm" placeholder="Search name or OSCA ID" data-pick-search aria-label="Search name or OSCA ID">
+                            <select class="form-select form-select-sm" data-pick-barangay aria-label="Barangay"><option value="">All barangays</option></select>
+                            <label class="form-check small mb-0"><input type="checkbox" class="form-check-input" data-pick-only> <span class="form-check-label">Ticked only</span></label>
                         </div>
-                        <div class="col-12 col-md-4">
-                            <button class="btn btn-success btn-sm w-100" type="submit"><i class="bi bi-upload me-1"></i> Upload and count</button>
+                        <div class="d-flex flex-wrap align-items-center gap-2 my-2 small">
+                            <strong><span data-pick-count>0</span> ticked</strong>
+                            <span class="text-muted" data-pick-shown></span>
+                            <button type="button" class="btn btn-link btn-sm p-0" data-pick-all>Tick all shown</button>
+                            <button type="button" class="btn btn-link btn-sm p-0" data-pick-none>Untick all shown</button>
+                            <button type="button" class="btn btn-link btn-sm p-0 text-danger" data-pick-clear>Clear all ticks</button>
                         </div>
-                    </form>
+                        <div class="table-responsive roster-pick-table">
+                            <table class="table table-sm table-hover align-middle mb-0">
+                                <thead><tr><th style="width:34px"></th><th>OSCA ID No</th><th>First Name</th><th>Middle Name</th><th>Last Name</th><th>Birthdate</th><th>Barangay</th></tr></thead>
+                                <tbody data-pick-rows><tr><td colspan="7" class="text-center text-muted py-3">Loading seniors…</td></tr></tbody>
+                            </table>
+                        </div>
+                        <button type="button" class="btn btn-outline-secondary btn-sm mt-2" data-pick-more hidden>Show more</button>
+                        @error('senior_ids')<div class="alert alert-danger small py-2 mt-2 mb-0">{{ $message }}</div>@enderror
+                        <form method="POST" action="{{ route('admin.head.pension_roster.pick') }}" class="d-flex flex-wrap gap-2 justify-content-end mt-3" data-pick-form>
+                            @csrf
+                            <input type="hidden" name="senior_ids" data-pick-ids>
+                            <button type="button" class="btn btn-outline-success btn-sm" data-pick-csv disabled><i class="bi bi-download me-1"></i> Download ticked as CSV</button>
+                            <button type="submit" class="btn btn-success btn-sm" data-pick-submit disabled><i class="bi bi-check2-square me-1"></i> Count and match <span data-pick-count>0</span> senior(s)</button>
+                        </form>
+                    </div>
 
                     @if($pendingRosterImports->isNotEmpty())
                         <div class="table-responsive">
@@ -829,6 +884,118 @@
     fundingAgency.addEventListener('input', updateAllowancePreview);
     fundingAgency.required = fundingLevel.value === 'government_agency';
     updateAllowancePreview();
+</script>
+<script>
+// Roster: upload a file, or tick seniors in the system (same columns as the file).
+(() => {
+    const modes = document.querySelectorAll('[data-roster-mode]');
+    const pick = document.querySelector('[data-roster-pane="pick"]');
+    if (!pick) return;
+    let loaded = false;
+    modes.forEach((btn) => btn.addEventListener('click', () => {
+        modes.forEach((b) => { const on = b === btn; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+        document.querySelectorAll('[data-roster-pane]').forEach((pane) => { pane.hidden = pane.dataset.rosterPane !== btn.dataset.rosterMode; });
+        if (btn.dataset.rosterMode === 'pick') load();
+    }));
+
+    const KEY = 'osca.rosterPick.v1';
+    const listUrl = @json(route('admin.head.pension_roster.pick_list'));
+    const $ = (sel) => pick.querySelector(sel);
+    const rowsEl = $('[data-pick-rows]');
+    const search = $('[data-pick-search]');
+    const brgy = $('[data-pick-barangay]');
+    const only = $('[data-pick-only]');
+    const more = $('[data-pick-more]');
+    const PAGE = 200;
+    let seniors = [];
+    let shown = [];
+    let limit = PAGE;
+    let ticked = new Set();
+    try { ticked = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (e) {}
+
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...ticked])); } catch (e) {} };
+
+    function counts() {
+        pick.querySelectorAll('[data-pick-count]').forEach((el) => { el.textContent = ticked.size; });
+        $('[data-pick-submit]').disabled = ticked.size === 0;
+        $('[data-pick-csv]').disabled = ticked.size === 0;
+        $('[data-pick-ids]').value = [...ticked].join(',');
+    }
+
+    function render() {
+        const q = norm(search.value.trim());
+        shown = seniors.filter((s) => (!brgy.value || s.barangay === brgy.value)
+            && (!only.checked || ticked.has(s.id))
+            && (!q || s._key.includes(q)));
+        rowsEl.innerHTML = shown.length ? shown.slice(0, limit).map((s) => `<tr data-id="${s.id}" class="${ticked.has(s.id) ? 'is-ticked' : ''}">
+            <td><input type="checkbox" class="form-check-input" ${ticked.has(s.id) ? 'checked' : ''} aria-label="Tick ${esc(s.last)}, ${esc(s.first)}"></td>
+            <td>${esc(s.osca) || '<span class="text-muted">—</span>'}</td><td>${esc(s.first)}</td><td>${esc(s.middle)}</td><td>${esc(s.last)}</td><td>${esc(s.birthdate)}</td><td class="text-muted">${esc(s.barangay)}</td></tr>`).join('')
+            : `<tr><td colspan="7" class="text-center text-muted py-3">${seniors.length ? 'No senior matches.' : 'No approved, active seniors found.'}</td></tr>`;
+        $('[data-pick-shown]').textContent = shown.length > limit ? `Showing ${limit} of ${shown.length}` : `${shown.length} shown`;
+        more.hidden = shown.length <= limit;
+        counts();
+    }
+
+    async function load() {
+        if (loaded) return;
+        loaded = true;
+        try {
+            const res = await fetch(listUrl, { headers: { Accept: 'application/json' } });
+            if (!res.ok) throw new Error();
+            seniors = (await res.json()).seniors.map((s) => ({ ...s, _key: norm([s.osca, s.first, s.middle, s.last, s.last + ', ' + s.first, s.first + ' ' + s.last].join(' ')) }));
+            // Ticks of seniors no longer on the list (archived, deceased) are dropped.
+            const ids = new Set(seniors.map((s) => s.id));
+            ticked = new Set([...ticked].filter((id) => ids.has(id)));
+            save();
+            [...new Set(seniors.map((s) => s.barangay).filter(Boolean))].sort().forEach((name) => brgy.add(new Option(name, name)));
+            render();
+        } catch (e) {
+            loaded = false;
+            rowsEl.innerHTML = '<tr><td colspan="7" class="text-center text-danger py-3">Could not load the seniors. Check the connection and open this tab again.</td></tr>';
+        }
+    }
+
+    rowsEl.addEventListener('click', (event) => {
+        const tr = event.target.closest('tr[data-id]');
+        if (!tr) return;
+        const id = +tr.dataset.id;
+        ticked.has(id) ? ticked.delete(id) : ticked.add(id);
+        tr.classList.toggle('is-ticked', ticked.has(id));
+        tr.querySelector('input').checked = ticked.has(id);
+        save();
+        if (only.checked) render(); else counts();
+    });
+    let timer;
+    search.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { limit = PAGE; render(); }, 150); });
+    brgy.addEventListener('change', () => { limit = PAGE; render(); });
+    only.addEventListener('change', () => { limit = PAGE; render(); });
+    more.addEventListener('click', () => { limit += PAGE; render(); });
+    $('[data-pick-all]').addEventListener('click', () => { shown.forEach((s) => ticked.add(s.id)); save(); render(); });
+    $('[data-pick-none]').addEventListener('click', () => { shown.forEach((s) => ticked.delete(s.id)); save(); render(); });
+    $('[data-pick-clear]').addEventListener('click', () => { ticked.clear(); save(); render(); });
+
+    // The same columns as the roster file, so it can be kept or edited in Excel and uploaded later.
+    $('[data-pick-csv]').addEventListener('click', () => {
+        const cell = (v) => /[",\r\n]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
+        const lines = [['OSCA ID No', 'First Name', 'Middle Name', 'Last Name', 'Birthdate'].join(',')];
+        seniors.filter((s) => ticked.has(s.id)).forEach((s) => lines.push([s.osca, s.first, s.middle, s.last, s.birthdate].map(cell).join(',')));
+        const blob = new Blob(['\ufeff' + lines.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'social-pension-roster.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+    });
+
+    // Once sent, the list lives on as a roster; the ticks start fresh.
+    $('[data-pick-form]').addEventListener('submit', () => { try { localStorage.removeItem(KEY); } catch (e) {} });
+
+    if (!pick.hidden) load();
+    counts();
+})();
 </script>
 </body>
 </html>

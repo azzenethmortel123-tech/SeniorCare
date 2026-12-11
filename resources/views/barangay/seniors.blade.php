@@ -357,7 +357,7 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Date (optional)</label>
-                        <input type="date" name="event_date" class="form-control">
+                        <input type="date" name="event_date" class="form-control" max="{{ today()->toDateString() }}">
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="archiveProof">Photo of the document (optional)</label>

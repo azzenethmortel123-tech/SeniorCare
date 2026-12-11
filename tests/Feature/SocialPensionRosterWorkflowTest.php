@@ -218,7 +218,7 @@ class SocialPensionRosterWorkflowTest extends TestCase
                 $this->rosterService()->preview($file, 7);
                 $this->fail('A header-only template must not create a roster batch.');
             } catch (\RuntimeException $exception) {
-                $this->assertSame('The Excel roster contains no recipient rows.', $exception->getMessage());
+                $this->assertSame('The roster contains no recipient rows.', $exception->getMessage());
             }
         } finally {
             unlink($path);
@@ -362,6 +362,41 @@ class SocialPensionRosterWorkflowTest extends TestCase
             'social_pension_monthly_amount' => 1000,
             'social_pension_coverage_months' => 1,
         ];
+    }
+
+    public function test_csv_files_saved_by_excel_are_read_whatever_the_separator_or_encoding(): void
+    {
+        DB::table('seniors')->insert([
+            'id' => 9, 'osca_id_no' => null, 'osca_id_normalized' => null, 'first_name' => 'Rosa', 'middle_name' => null,
+            'last_name' => 'Peña', 'birthdate' => '1945-02-02', 'barangay_id' => 1, 'status' => 'Approved', 'active' => 1, 'is_deceased' => 0,
+        ]);
+        $service = $this->rosterService();
+        $rows = ['OSCA-001;Amelia;Santos;Reyes;04/20/1940', ';Rosa;;Peña;1945-02-02', ';;;;'];
+
+        $files = [
+            // Excel "CSV (semicolon)" in the Windows code page, header with dots and other names for the columns.
+            'ansi-semicolon.csv' => mb_convert_encoding("OSCA ID No.;First Name;Middle Name;Surname;Date of Birth\r\n" . implode("\r\n", $rows), 'Windows-1252', 'UTF-8'),
+            // Excel "CSV UTF-8": a BOM and commas.
+            'utf8-bom.csv' => "\u{FEFF}OSCA ID No,First Name,Middle Name,Last Name,Birthdate\n" . str_replace(';', ',', implode("\n", $rows)) . "\n",
+            // Excel "Unicode Text": UTF-16 with tabs.
+            'unicode.csv' => "\xFF\xFE" . mb_convert_encoding("OSCA ID No\tFirst Name\tMiddle Name\tLast Name\tBirthdate\r\n" . str_replace(';', "\t", implode("\r\n", $rows)), 'UTF-16LE', 'UTF-8'),
+        ];
+        foreach ($files as $name => $content) {
+            $batch = $service->previewBatch($service->preview(UploadedFile::fake()->createWithContent($name, $content), 8));
+            $this->assertSame(['matched', 'matched'], $batch->entries->pluck('status')->all(), $name);
+            $this->assertEqualsCanonicalizing(['Reyes', 'Peña'], $batch->entries->pluck('last_name')->all(), $name);
+        }
+
+        // The Head uploads a CSV on the page (no longer only .xlsx); other files are refused.
+        $head = fn () => $this->withoutMiddleware()->withSession(['admin_id' => 8, 'role' => 'head_admin', 'account_source' => 'admins']);
+        $head()->post(route('admin.head.pension_roster.upload'), ['roster_file' => UploadedFile::fake()->createWithContent('list.csv', $files['utf8-bom.csv'])])
+            ->assertRedirect()->assertSessionHas('success')->assertSessionHasNoErrors();
+        $head()->post(route('admin.head.pension_roster.upload'), ['roster_file' => UploadedFile::fake()->createWithContent('list.pdf', '%PDF-1.4')])
+            ->assertSessionHasErrors('roster_file');
+
+        // The CSV template opens in Excel with the same columns.
+        $template = $head()->get(route('admin.head.pension_roster.template', ['format' => 'csv']))->assertOk();
+        $this->assertSame("\u{FEFF}OSCA ID No,First Name,Middle Name,Last Name,Birthdate\r\n", $template->getContent());
     }
 
     private function rosterService(): SocialPensionRosterService

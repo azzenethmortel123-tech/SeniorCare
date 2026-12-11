@@ -582,6 +582,9 @@ Route::middleware('admin.role:system_admin')
     // System Activity
     Route::get('/activity', [SystemAdminController::class, 'activityIndex'])
         ->name('activity');
+    // Data Privacy Act: who opened which senior's documents.
+    Route::get('/document-access', [SystemAdminController::class, 'documentAccess'])
+        ->name('document_access');
 
     Route::get('/errors', [SystemAdminController::class, 'errorLog'])
         ->name('errors');
@@ -744,6 +747,13 @@ Route::middleware('admin.role:head_admin')->group(function () {
 
     Route::get('/head_admin/archive-requests', [HeadArchiveRequestController::class, 'index'])
         ->name('admin.head.archive_requests');
+    Route::get('/head_admin/validation', [\App\Http\Controllers\SeniorValidationController::class, 'headIndex'])
+        ->name('admin.head.validation');
+    Route::post('/head_admin/validation/start', [\App\Http\Controllers\SeniorValidationController::class, 'start'])
+        ->name('admin.head.validation.start');
+    Route::post('/head_admin/validation/{roundId}/close', [\App\Http\Controllers\SeniorValidationController::class, 'close'])
+        ->whereNumber('roundId')
+        ->name('admin.head.validation.close');
     Route::get('/head_admin/pension-no-show-schedules', [PensionNoShowScheduleController::class, 'headIndex'])
         ->name('admin.head.pension_no_show_schedules');
     Route::post('/head_admin/pension-releases/{releaseId}/review', [PensionNoShowScheduleController::class, 'reviewReleaseReport'])
@@ -762,6 +772,12 @@ Route::middleware('admin.role:head_admin')->group(function () {
         ->name('admin.head.pension_roster.template');
     Route::post('/head_admin/pension-roster', [\App\Http\Controllers\PensionRosterController::class, 'upload'])
         ->name('admin.head.pension_roster.upload');
+    // Or tick the seniors in the system: same columns and checks as a file.
+    Route::get('/head_admin/pension-roster/pick-list', [\App\Http\Controllers\PensionRosterController::class, 'pickList'])
+        ->name('admin.head.pension_roster.pick_list');
+    Route::post('/head_admin/pension-roster/pick', [\App\Http\Controllers\PensionRosterController::class, 'pick'])
+        ->middleware('throttle:20,1')
+        ->name('admin.head.pension_roster.pick');
     Route::post('/head_admin/pension-roster/{batchId}/entries/{entryId}', [\App\Http\Controllers\PensionRosterController::class, 'updateEntry'])
         ->whereNumber(['batchId', 'entryId'])
         ->name('admin.head.pension_roster.entries.update');
@@ -1163,6 +1179,18 @@ Route::middleware('admin.role:barangay_admin')
     Route::post('/allowances/{id}/claim-status', [BarangayController::class, 'updateAllowanceClaim'])
         ->whereNumber('id')
         ->name('allowances.claim_status');
+    // Payout day: record claims at the venue from a phone.
+    Route::get('/allowances/release/{releaseId}/payout-day', [\App\Http\Controllers\PayoutDayController::class, 'show'])
+        ->whereNumber('releaseId')
+        ->name('allowances.payout_day');
+    Route::post('/allowances/{id}/payout-claim', [\App\Http\Controllers\PayoutDayController::class, 'claim'])
+        ->whereNumber('id')
+        ->middleware('throttle:120,1')
+        ->name('allowances.payout_claim');
+    Route::post('/allowances/{id}/payout-undo', [\App\Http\Controllers\PayoutDayController::class, 'undo'])
+        ->whereNumber('id')
+        ->middleware('throttle:30,1')
+        ->name('allowances.payout_undo');
 
     Route::get('/applications', [BarangayController::class, 'applications'])
         ->name('applications');
@@ -1215,6 +1243,15 @@ Route::middleware('admin.role:barangay_admin')
 
     Route::get('/seniors/archive-requests', [BarangayController::class, 'archiveRequests'])
         ->name('seniors.archive_requests');
+
+    Route::get('/validation', [\App\Http\Controllers\SeniorValidationController::class, 'barangayIndex'])
+        ->name('validation');
+    Route::post('/validation/living', [\App\Http\Controllers\SeniorValidationController::class, 'markLiving'])
+        ->name('validation.living');
+    Route::post('/validation/report', [\App\Http\Controllers\SeniorValidationController::class, 'report'])
+        ->name('validation.report');
+    Route::post('/validation/undo', [\App\Http\Controllers\SeniorValidationController::class, 'undo'])
+        ->name('validation.undo');
 
     Route::get('/seniors/register', [BarangayController::class, 'registerSenior'])
         ->name('seniors.register');

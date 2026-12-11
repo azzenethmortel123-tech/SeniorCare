@@ -630,6 +630,12 @@ class BarangayController extends Controller
             $query->where(function ($scope) use ($barangayId) {
                 $scope->whereNull('allowance_releases.barangay_id')
                     ->orWhere('allowance_releases.barangay_id', $barangayId);
+            })->where(function ($scope) use ($barangayId) {
+                // A Barangay sees a list only when one of its seniors is on it.
+                $scope->whereExists(fn ($exists) => $exists->from('allowances')
+                    ->join('seniors', 'allowances.senior_id', '=', 'seniors.id')
+                    ->whereColumn('allowances.allowance_release_id', 'allowance_releases.id')
+                    ->where('seniors.barangay_id', $barangayId));
             })->where(function ($scope) {
                 $scope->whereNull('allowance_releases.social_pension_roster_import_id')
                     ->orWhereNotNull('allowance_releases.federation_distributed_at');
@@ -878,12 +884,14 @@ class BarangayController extends Controller
             'senior_ids.*' => 'integer|distinct',
             'reason'       => 'required_if:request_type,archive|nullable|in:Deceased,Transferred',
             'notes'        => 'nullable|string|max:255',
-            'event_date'   => 'nullable|date',
+            // When the senior passed away or moved: today at the latest.
+            'event_date'   => 'nullable|date|before_or_equal:today',
             // A photo or scan of the death certificate or transfer document (optional).
             'proof'        => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:10240',
         ], [
             'proof.mimes' => 'The document must be a photo (JPG or PNG) or a PDF.',
             'proof.max' => 'The document must be 10 MB or smaller.',
+            'event_date.before_or_equal' => 'The date cannot be in the future.',
         ]);
         $proofPath = $request->hasFile('proof') ? \App\Services\SeniorFiles::store($request->file('proof'), 'documents') : null;
 

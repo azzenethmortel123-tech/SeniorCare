@@ -27,10 +27,10 @@ class SeniorApplicationProgress
      * @return array{steps: string[], index: int|null, label: string, office_step: string,
      *               requirements: string, submitted: string[], missing: string[], rejected: bool}
      */
-    public static function for(object $application, array $requirements): array
+    public static function for(object $application, array $requirements, ?array $rows = null): array
     {
         $office = (string) ($application->step_status ?? self::PENDING);
-        [$submitted, $missing] = self::requirementLists($application, $requirements);
+        [$submitted, $missing] = self::requirementLists($application, $requirements, $rows);
 
         // Once the office accepted the papers (any step after Pending), the requirements are complete,
         // unless the Federation asked for another document that is not sent yet.
@@ -71,13 +71,13 @@ class SeniorApplicationProgress
      *
      * @return array{0: string[], 1: string[]}
      */
-    public static function requirementLists(object $application, array $requirements): array
+    public static function requirementLists(object $application, array $requirements, ?array $rows = null): array
     {
         $sent = collect(RequirementDocuments::filesOf($application->requirement_file_path ?? null, $application->requirement_file_name ?? null))
             ->map(fn (array $file) => trim((string) preg_replace('/\s*\(likod\)$/u', '', $file['label'])))
             ->unique()
             ->values();
-        $slots = RequirementDocuments::slots($requirements);
+        $slots = RequirementDocuments::slots($requirements, $rows);
         $has = fn (array $slot) => $sent->contains($slot['short']);
 
         $submitted = [];

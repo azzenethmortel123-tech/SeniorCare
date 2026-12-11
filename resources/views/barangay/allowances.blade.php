@@ -93,7 +93,10 @@
                     Automatically sorted by Barangay and beneficiary surname
                 </small>
             </div>
-            <a href="{{ route('barangay.allowances', request()->except(['page', 'release_id'])) }}" class="btn btn-sm btn-outline-secondary">Close list</a>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ route('barangay.allowances.payout_day', $selectedRelease->id) }}" class="btn btn-sm btn-success"><i class="bi bi-cash-coin me-1"></i>Payout day</a>
+                <a href="{{ route('barangay.allowances', request()->except(['page', 'release_id'])) }}" class="btn btn-sm btn-outline-secondary">Close list</a>
+            </div>
         </div>
         @unless($claimWindowOpen)
             <div class="alert alert-info mx-3 mt-3 mb-0">

@@ -230,6 +230,86 @@ class OscaServicesCatalogTest extends TestCase
         $this->assertContains('documents/osca.jpg', json_decode($application->requirement_file_path, true));
     }
 
+    public function test_the_head_picks_which_ids_any_valid_id_accepts_and_the_senior_is_held_to_it(): void
+    {
+        $any = RequirementDocuments::ANY_VALID_ID;
+        $primary = ['PhilSys / National ID', 'UMID', 'Passport'];
+
+        // Nothing checked is refused; the list is kept per service.
+        $this->addService(['requirements' => [['choice' => $any, 'required' => '1', 'ids_sent' => '1']]])
+            ->assertSessionHasErrors('requirements.0.accepted_ids');
+        $this->addService(['requirements' => [['choice' => $any, 'required' => '1', 'ids_sent' => '1', 'accepted_ids' => $primary]]])
+            ->assertRedirect(route('admin.head.services'));
+        $this->addService(['title' => 'Medical Aid', 'requirements' => [['choice' => $any, 'required' => '1']]])
+            ->assertRedirect(route('admin.head.services'));
+
+        $strict = ServiceCatalog::find('service-' . DB::table('osca_services')->where('title', 'Burial Assistance')->value('id'));
+        $open = ServiceCatalog::find('service-' . DB::table('osca_services')->where('title', 'Medical Aid')->value('id'));
+        $this->assertEqualsCanonicalizing($primary, RequirementDocuments::slots($strict['requirements'], $strict['requirement_rows'])[0]['accepted_ids']);
+        $this->assertNull(RequirementDocuments::slots($open['requirements'], $open['requirement_rows'])[0]['accepted_ids'], 'Every ID: nothing stored.');
+
+        $seniorId = DB::table('seniors')->insertGetId(['first_name' => 'Ana', 'last_name' => 'Santos', 'birthdate' => now()->subYears(70), 'age' => 70]);
+        foreach (['Postal ID' => 'postal', 'NBI Clearance' => 'nbi'] as $type => $file) {
+            Storage::disk('senior_files')->put("documents/{$file}.jpg", $file);
+            DB::table('senior_documents')->insert(['senior_id' => $seniorId, 'doc_type' => 'Valid ID - ' . $type, 'file_path' => "documents/{$file}.jpg"]);
+        }
+
+        // Two secondary IDs on file: fine for the open service, not offered where only primary IDs count.
+        $this->assertCount(1, RequirementDocuments::plan($open['requirements'], $seniorId, null, $open['requirement_rows'])['slots'][0]['options']);
+        $this->assertSame([], RequirementDocuments::plan($strict['requirements'], $seniorId, null, $strict['requirement_rows'])['slots'][0]['options']);
+
+        // A saved PhilSys is attached on its own.
+        Storage::disk('senior_files')->put('documents/philsys.jpg', 'philsys');
+        $philsys = DB::table('senior_documents')->insertGetId(['senior_id' => $seniorId, 'doc_type' => 'Valid ID - PhilSys / National ID', 'file_path' => 'documents/philsys.jpg']);
+        $options = RequirementDocuments::plan($strict['requirements'], $seniorId, null, $strict['requirement_rows'])['slots'][0]['options'];
+        $this->assertSame([$philsys], array_map(fn ($option) => (int) $option->id, $options));
+
+        // A new upload of an ID the office does not take is refused.
+        $request = \Illuminate\Http\Request::create('/', 'POST', ['requirement_id_type' => [0 => "Driver's License"]], [], [
+            'requirement_files' => [0 => UploadedFile::fake()->createWithContent('license.pdf', 'license')],
+        ]);
+        try {
+            RequirementDocuments::collect($request, $seniorId, $strict['requirements'], $strict['requirement_rows']);
+            $this->fail('A license should be refused.');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $this->assertStringContainsString('Hindi tinatanggap', $e->errors()['requirement_id_type.0'][0]);
+        }
+
+        // The same through the apply form: only the accepted IDs are listed, and a license is refused.
+        $slug = 'service-' . $strict['id'];
+        $page = $this->withoutMiddleware()->withSession(['senior_id' => $seniorId])->get(route('senior.services'))->assertOk()->getContent();
+        $dialog = \Illuminate\Support\Str::before(\Illuminate\Support\Str::after($page, 'id="serviceApply-' . $slug . '"'), '</dialog>');
+        $this->assertStringContainsString('<option value="UMID"', $dialog);
+        $this->assertStringNotContainsString('License', $dialog);
+        $this->withoutMiddleware()->withSession(['senior_id' => $seniorId])->post(route('senior.services'), [
+            'service_slug' => $slug,
+            'requirement_id_type' => [0 => "Driver's License"],
+            'requirement_files' => [0 => UploadedFile::fake()->createWithContent('license.pdf', 'license')],
+        ])->assertSessionHasErrors('requirement_id_type.0');
+        $this->assertSame(0, DB::table('service_applications')->count());
+    }
+
+    public function test_two_services_with_the_same_requirement_keep_their_own_settings(): void
+    {
+        $certification = fn (string $required, string $copy) => [['choice' => '__other', 'label' => 'Barangay Certification', 'required' => $required, 'copy_type' => $copy]];
+        $this->addService(['title' => 'Burial Assistance', 'requirements' => $certification('1', 'original')])->assertRedirect(route('admin.head.services'));
+        $this->addService(['title' => 'Medical Aid', 'requirements' => $certification('0', 'photocopy')])->assertRedirect(route('admin.head.services'));
+
+        $slot = function (string $title) {
+            $service = ServiceCatalog::find('service-' . DB::table('osca_services')->where('title', $title)->value('id'));
+
+            return RequirementDocuments::slots($service['requirements'], $service['requirement_rows'])[0];
+        };
+        // Burial: a required original, handed in at the office. Medical Aid: an optional photocopy.
+        $this->assertSame([true, true, false], [$slot('Burial Assistance')['original'], $slot('Burial Assistance')['office_original'], $slot('Burial Assistance')['required']]);
+        $this->assertSame([false, false, false], [$slot('Medical Aid')['original'], $slot('Medical Aid')['office_original'], $slot('Medical Aid')['required']]);
+
+        $burial = ServiceCatalog::find('service-' . DB::table('osca_services')->where('title', 'Burial Assistance')->value('id'));
+        $medical = ServiceCatalog::find('service-' . DB::table('osca_services')->where('title', 'Medical Aid')->value('id'));
+        $this->assertSame(['Barangay Certification'], RequirementDocuments::officeOriginals($burial['requirements'], $burial['requirement_rows']));
+        $this->assertSame([], RequirementDocuments::officeOriginals($medical['requirements'], $medical['requirement_rows']));
+    }
+
     public function test_services_are_grouped_by_classification_and_the_form_can_be_downloaded(): void
     {
         Storage::fake('local');

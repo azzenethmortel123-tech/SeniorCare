@@ -78,6 +78,8 @@ class ServiceSetupView
                             'required' => $req->is_required ? '1' : '0',
                             'copy_type' => $req->copy_type ?? 'photocopy',
                             'copies' => (int) ($req->copies ?? 1),
+                            // Every ID when nothing was narrowed down.
+                            'accepted_ids' => RequirementDocuments::acceptedIdsFrom($req->accepted_ids ?? null) ?? RequirementDocuments::idTypes(),
                         ])->values()->all(),
                     ],
                     'requirements' => collect($requirements->get($row->id, []))->values()->all(),
