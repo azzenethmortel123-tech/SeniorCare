@@ -7,8 +7,7 @@ use Illuminate\Http\Request;
 /**
  * Registration identity checks run in the browser: OCR of the valid ID (name and birthday, and
  * the age from the ID's birthday) and an aliveness check on the camera selfie (the person turns
- * their head). The results are advisory except one: an ID that shows the person is under 60
- * stops the registration. Staff still verify the original ID at the interview. No face data is stored.
+ * their head). Staff still verify the original ID at the interview. No face data is stored.
  */
 class SeniorIdentityVerification
 {
@@ -59,24 +58,31 @@ class SeniorIdentityVerification
     }
 
     /**
-     * A senior registering on their own must photograph the valid ID and it must pass the check:
-     * BOTH the name and the birthday match the form, and an ID card is the chosen kind of ID
+     * The valid ID must pass the check: BOTH the name and the birthday match the form,
+     * and an ID card is the chosen kind of ID
      * (paper documents like a PSA certificate only need the name and birthday). There is no
      * "after three tries" way around it; a senior whose ID does not pass registers in person.
+     * When $requireLive is true, the live camera aliveness result is also required.
      */
-    public static function assertIdChecked(Request $request): void
+    public static function assertIdChecked(Request $request, bool $requireLive = false): void
     {
-        if ($request->input('id_ocr_status') === 'matched'
-            && $request->boolean('id_ocr_name_match') && $request->boolean('id_ocr_birthdate_match')) {
-            return;
+        if ($request->input('id_ocr_status') !== 'matched'
+            || !$request->boolean('id_ocr_name_match')
+            || !$request->boolean('id_ocr_birthdate_match')) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'valid_id_document' => match ($request->input('id_ocr_status')) {
+                    'wrong_type' => 'Hindi ito ang napiling ID. Kunan ang mismong ID na pinili (hal. National ID kung National ID ang pinili).',
+                    'partial', 'mismatch' => 'Dapat tugma ang pangalan at birthday sa valid ID at sa form. Kunan ulit ang ID nang malinaw, o mag-register nang personal sa Barangay o OSCA office.',
+                    default => 'Kunan ng larawan ang iyong valid ID gamit ang camera at hintaying pumasa ang pagsusuri.',
+                },
+            ]);
         }
-        throw \Illuminate\Validation\ValidationException::withMessages([
-            'valid_id_document' => match ($request->input('id_ocr_status')) {
-                'wrong_type' => 'Hindi ito ang napiling ID. Kunan ang mismong ID na pinili (hal. National ID kung National ID ang pinili).',
-                'partial', 'mismatch' => 'Dapat tugma ang pangalan at birthday sa valid ID at sa form. Kunan ulit ang ID nang malinaw, o mag-register nang personal sa Barangay o OSCA office.',
-                default => 'Kunan ng larawan ang iyong valid ID gamit ang camera at hintaying pumasa ang pagsusuri.',
-            },
-        ]);
+
+        if ($requireLive && $request->input('face_match_status') !== 'live') {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'id_photo' => 'Kailangan pumasa sa face aliveness check gamit ang camera bago gumawa ng account. Kunan ulit ang selfie o magpatulong sa Barangay.',
+            ]);
+        }
     }
 
     /** True when the record should be checked carefully at the interview. */

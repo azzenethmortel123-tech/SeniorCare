@@ -386,7 +386,7 @@
         document.head.appendChild(style);
     }
 
-    /** requirePass: the form is not sent until the valid ID passed the check (senior self-registration). */
+    /** requirePass: the form is not sent until the ID and camera aliveness checks pass. */
     function attachRegistrationCheck({ form, photoInput, idInput, panel, person, requirePass = false }) {
         if (!form || !photoInput || !idInput) return null;
         ensureStyles();
@@ -507,7 +507,7 @@
             hidden.id_ocr_status.value = state.ocr;
             hidden.face_match_status.value = state.face;
             render();
-            form.dispatchEvent(new CustomEvent('osca:idcheck', { detail: { ocr: state.ocr, attempts: state.attempts, ok: idOk() } }));
+            form.dispatchEvent(new CustomEvent('osca:idcheck', { detail: { ocr: state.ocr, face: state.face, attempts: state.attempts, ok: identityOk() } }));
         }
 
         /**
@@ -527,6 +527,18 @@
             return state.ocr === 'matched';
         }
 
+        function identityOk() {
+            return idOk()
+                && state.face === 'live'
+                && state.live === 'live'
+                && Boolean(photoInput.files && photoInput.files.length);
+        }
+
+        function identityFailMessage() {
+            if (!idOk()) return idFailMessage();
+            return 'Kailangan pumasa sa face aliveness check gamit ang camera. Sundan ang galaw na hinihingi, saka kunan muli ang selfie.';
+        }
+
         function recheck() {
             state.running = run().finally(() => { state.running = null; });
             return state.running;
@@ -534,11 +546,11 @@
 
         photoInput.addEventListener('change', recheck);
         idInput.addEventListener('change', recheck);
-        // A corrected birthday on the form is compared again with the ID already read.
+        // Edited identity fields are compared again with the ID already read.
         form.addEventListener('change', (event) => {
-            if ((event.target.name === 'birthdate' || event.target.name === 'valid_id_type') && state.idText) {
+            if (['first_name', 'last_name', 'birthdate', 'valid_id_type'].includes(event.target.name) && state.idText) {
                 compare(); render();
-                form.dispatchEvent(new CustomEvent('osca:idcheck', { detail: { ocr: state.ocr, attempts: state.attempts, ok: idOk() } }));
+                form.dispatchEvent(new CustomEvent('osca:idcheck', { detail: { ocr: state.ocr, face: state.face, attempts: state.attempts, ok: identityOk() } }));
             }
         });
         if (panel) {
@@ -555,6 +567,8 @@
 
         // Give a running check time to finish; an ID birthday under 60 stops the registration.
         form.addEventListener('submit', (event) => {
+            if (event.submitter && event.submitter.name === 'otp_action') return;
+
             if (state.running && !form.dataset.identityWaited) {
                 event.preventDefault();
                 event.stopImmediatePropagation();
@@ -574,11 +588,11 @@
                 showMessage(STATUS_TEXT.ocr[state.ocr][1]);
                 return;
             }
-            if (requirePass && !idOk()) {
+            if (requirePass && !identityOk()) {
                 event.preventDefault();
                 event.stopImmediatePropagation();
                 render();
-                showMessage(idFailMessage());
+                showMessage(identityFailMessage());
             }
         }, true);
 
@@ -588,9 +602,11 @@
 
         return {
             recheck,
-            /** Whether the valid ID passed the check (or may go on for OSCA staff to check). */
+            /** Whether the valid ID and live camera aliveness check passed. */
             idOk,
             idFailMessage,
+            identityOk,
+            identityFailMessage,
             idStatus() { return { ocr: state.ocr, attempts: state.attempts, running: !!state.running }; },
             /** The camera aliveness result for the next photo ('live', 'not_live', ...), or null for a picked file. */
             setLive(status) { state.live = status || null; },

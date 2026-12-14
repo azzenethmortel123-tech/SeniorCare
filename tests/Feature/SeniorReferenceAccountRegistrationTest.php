@@ -216,19 +216,21 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
             ->assertSee('<input type="hidden" name="registration_type" value="transfer">', false);
     }
 
-    public function test_registration_keeps_one_uniform_form_with_conditional_fields_and_photo_upload(): void
+    public function test_registration_keeps_one_uniform_form_with_camera_identity_check(): void
     {
         $this->get('http://localhost/senior/register?type=new')
             ->assertOk()
             ->assertSee('auth-shell', false)
             ->assertSee('progressFill', false)
-            ->assertSee('1/4', false)
-            ->assertSee('const totalSteps = 4;', false)
+            ->assertSee('1/5', false)
+            ->assertSee('const totalSteps = 5;', false)
             ->assertSee('id="summaryContent"', false)
             ->assertSee('name="osca_id_no"', false)
             ->assertSee('name="sitio_zone_id"', false)
             ->assertSee('id="cameraVideo"', false)
             ->assertSee('name="id_photo"', false)
+            ->assertSee('face aliveness check', false)
+            ->assertDontSee('Mag-upload ng Larawan')
             ->assertSee('name="valid_id_document"', false)
             ->assertSee('name="claim_otp"', false)
             ->assertSee('name="ip_status"', false)
@@ -303,6 +305,7 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
             'id_photo' => UploadedFile::fake()->create('photo.png', 100, 'image/png'),
             'valid_id_type' => 'PhilSys / National ID',
             'id_ocr_status' => 'matched', 'id_ocr_name_match' => '1', 'id_ocr_birthdate_match' => '1',
+            'face_match_status' => 'live',
             'valid_id_document' => UploadedFile::fake()->create('valid-id.jpg', 100, 'image/jpeg'),
             'valid_id_back' => UploadedFile::fake()->create('valid-id-back.jpg', 100, 'image/jpeg'),
         ], $overrides);
@@ -454,6 +457,7 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
             'id_photo' => UploadedFile::fake()->create('photo.png', 100, 'image/png'),
             'valid_id_type' => 'PhilSys / National ID',
             'id_ocr_status' => 'matched', 'id_ocr_name_match' => '1', 'id_ocr_birthdate_match' => '1',
+            'face_match_status' => 'live',
             'valid_id_document' => UploadedFile::fake()->create('valid-id.jpg', 100, 'image/jpeg'),
             'valid_id_back' => UploadedFile::fake()->create('valid-id-back.jpg', 100, 'image/jpeg'),
         ];
@@ -481,6 +485,7 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
             'id_photo' => UploadedFile::fake()->create('photo.png', 100, 'image/png'),
             'valid_id_type' => 'PhilSys / National ID',
             'id_ocr_status' => 'matched', 'id_ocr_name_match' => '1', 'id_ocr_birthdate_match' => '1',
+            'face_match_status' => 'live',
             'valid_id_document' => UploadedFile::fake()->create('valid-id.jpg', 100, 'image/jpeg'),
             'valid_id_back' => UploadedFile::fake()->create('valid-id-back.jpg', 100, 'image/jpeg'),
         ]);
@@ -525,6 +530,7 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
             'id_photo' => UploadedFile::fake()->create('photo.png', 100, 'image/png'),
             'valid_id_type' => 'PhilSys / National ID',
             'id_ocr_status' => 'matched', 'id_ocr_name_match' => '1', 'id_ocr_birthdate_match' => '1',
+            'face_match_status' => 'live',
             'valid_id_document' => UploadedFile::fake()->create('valid-id.jpg', 100, 'image/jpeg'),
             'valid_id_back' => UploadedFile::fake()->create('valid-id-back.jpg', 100, 'image/jpeg'),
         ];
@@ -545,14 +551,14 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
             ->assertSessionHasErrors('email');
     }
 
-    public function test_registration_uses_same_origin_urls_and_four_steps_on_https_tunnel_hosts(): void
+    public function test_registration_uses_same_origin_urls_and_five_steps_on_https_tunnel_hosts(): void
     {
         $this->get('https://seniorcare-example.ngrok-free.app/senior/register?type=new')
             ->assertOk()
             ->assertSee('action="/senior/register"', false)
             ->assertSee('formaction="/senior/register/verify-reference"', false)
             ->assertSee('check-osca-id', false)
-            ->assertSee('const totalSteps = 4;', false)
+            ->assertSee('const totalSteps = 5;', false)
             ->assertDontSee('seniorcare-example.ngrok-free.app', false)
             ->assertDontSee('http://seniorcare-example.ngrok-free.app/senior/register/check-osca-id', false);
     }
@@ -615,7 +621,9 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
             ->assertOk()
             ->assertSee('Dela Cruz')
             ->assertSee('maria.record@example.test')
-            ->assertSee('data-password-rules', false);
+            ->assertSee('data-password-rules', false)
+            ->assertSee('id="recordAccountSection" hidden', false)
+            ->assertSee('id="recordCapturePhoto"', false);
 
         $this->post('http://localhost/senior/register/record/review', [
             'last_name' => 'Dela Cruz',
@@ -634,6 +642,7 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
             'id_photo' => UploadedFile::fake()->create('selfie.jpg', 120, 'image/jpeg'),
             'valid_id_type' => 'UMID',
             'id_ocr_status' => 'matched', 'id_ocr_name_match' => '1', 'id_ocr_birthdate_match' => '1',
+            'face_match_status' => 'live',
             'valid_id_document' => UploadedFile::fake()->create('umid-front.jpg', 120, 'image/jpeg'),
             'valid_id_back' => UploadedFile::fake()->create('umid-back.jpg', 120, 'image/jpeg'),
         ])->assertRedirect('/senior/login')->assertSessionHas('status');
@@ -680,17 +689,31 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
         ])->assertSessionHasErrors(['id_photo', 'valid_id_back']);
         $this->assertSame('unclaimed', DB::table('seniors')->value('account_claim_status'));
 
+        $this->post('http://localhost/senior/register/record/review', array_merge($base, [
+            'id_photo' => UploadedFile::fake()->create('selfie.jpg', 120, 'image/jpeg'),
+            'valid_id_type' => 'PhilSys / National ID',
+            'id_ocr_status' => 'matched',
+            'id_ocr_name_match' => '1',
+            'id_ocr_birthdate_match' => '1',
+            'face_match_status' => 'uploaded',
+            'valid_id_document' => UploadedFile::fake()->create('national-id.jpg', 120, 'image/jpeg'),
+            'valid_id_back' => UploadedFile::fake()->create('national-id-back.jpg', 120, 'image/jpeg'),
+        ]))->assertSessionHasErrors('id_photo');
+        $this->assertSame('unclaimed', DB::table('seniors')->value('account_claim_status'));
+
         // A passport is a secondary ID (one page, no back): a second secondary ID is needed.
         $passport = $base + [
             'id_photo' => UploadedFile::fake()->create('selfie.jpg', 120, 'image/jpeg'),
             'valid_id_type' => 'Passport',
             'id_ocr_status' => 'matched', 'id_ocr_name_match' => '1', 'id_ocr_birthdate_match' => '1',
+            'face_match_status' => 'live',
             'valid_id_document' => UploadedFile::fake()->create('passport.jpg', 120, 'image/jpeg'),
         ];
         $this->post('http://localhost/senior/register/record/review', $passport)->assertSessionHasErrors(['valid_id_type_2', 'valid_id_document_2']);
         $this->post('http://localhost/senior/register/record/review', $passport + [
             'id_photo' => UploadedFile::fake()->create('selfie.jpg', 120, 'image/jpeg'),
             'id_ocr_status' => 'matched', 'id_ocr_name_match' => '1', 'id_ocr_birthdate_match' => '1',
+            'face_match_status' => 'live',
             'valid_id_document' => UploadedFile::fake()->create('passport.jpg', 120, 'image/jpeg'),
             'valid_id_type_2' => 'Marriage Certificate',
             'valid_id_document_2' => UploadedFile::fake()->createWithContent('marriage.jpg', "\xFF\xD8\xFF\xE0marriage-certificate"),
@@ -718,6 +741,18 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
         // Name and birthday both match: registered.
         $this->post('http://localhost/senior/register', $this->transferPayload(['id_ocr_status' => 'matched', 'id_ocr_name_match' => '1', 'id_ocr_birthdate_match' => '1']))
             ->assertRedirect(route('senior.login.form', [], false));
+    }
+
+    public function test_self_registration_requires_live_face_aliveness_before_creating_record(): void
+    {
+        $this->addTransferColumns();
+
+        foreach (['uploaded', 'not_live'] as $faceStatus) {
+            $this->post('http://localhost/senior/register', $this->transferPayload(['face_match_status' => $faceStatus]))
+                ->assertSessionHasErrors('id_photo');
+        }
+
+        $this->assertFalse(DB::table('seniors')->where('username', 'rosatransfer')->exists());
     }
 
     public function test_registration_saves_the_kind_and_both_sides_of_the_valid_id(): void
@@ -901,7 +936,10 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
             ->assertOk()
             ->assertSee('data-password-toggle="password"', false)
             ->assertSee('data-password-toggle="password_confirmation"', false)
-            ->assertSee('id="passwordMatchStatus"', false);
+            ->assertSee('id="passwordMatchStatus"', false)
+            ->assertSee('const totalSteps = 5;', false)
+            ->assertSee('<li data-stepper="3"><span>3</span><small>ID &amp; Selfie</small>', false)
+            ->assertSee('<li data-stepper="4"><span>4</span><small>Account</small>', false);
     }
 
     public function test_osca_id_missing_from_import_can_request_manual_review_without_creating_a_record_or_account(): void
@@ -991,7 +1029,7 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
         // The code goes to the email on the OSCA record, not one typed in the form.
         $this->assertSame('maria.record@example.test', $this->otpRecipient);
 
-        $payload = $this->claimPayload();
+        $payload = array_merge($this->claimPayload(), $this->passedIdentityPayload());
         $payload['has_osca_id'] = '1';
         $payload['osca_id_no'] = ' osca-001 23 ';
         $payload['claim_otp'] = $code;
@@ -1065,10 +1103,10 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
         $this->post('http://localhost/senior/register', $this->otpRequestPayload())
             ->assertRedirect(route('senior.register', [], false));
 
-        $this->from('http://localhost/senior/register')->post('http://localhost/senior/register', $this->claimPayload([
+        $this->from('http://localhost/senior/register')->post('http://localhost/senior/register', array_merge($this->claimPayload([
             'osca_id_no' => 'OSCA-00123',
             'claim_otp' => '000000',
-        ]))->assertRedirect(route('senior.register', [], false))
+        ]), $this->passedIdentityPayload()))->assertRedirect(route('senior.register', [], false))
             ->assertSessionHasErrors('claim_otp')
             ->assertSessionMissing('_old_input.claim_otp');
 
@@ -1138,7 +1176,10 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
         $this->withSession(['_token' => 'duplicate-claim-test-session-token']);
         $this->post('http://localhost/senior/register', $this->otpRequestPayload())
             ->assertRedirect(route('senior.register', [], false));
-        $payload = $this->claimPayload(['has_osca_id' => '1', 'osca_id_no' => 'OSCA-00123']);
+        $payload = array_merge(
+            $this->claimPayload(['has_osca_id' => '1', 'osca_id_no' => 'OSCA-00123']),
+            $this->passedIdentityPayload()
+        );
         $payload['claim_otp'] = $code;
         $this->post('http://localhost/senior/register', $payload)
             ->assertRedirect(route('senior.login.form', [], false))
@@ -1596,6 +1637,20 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
             'password_confirmation' => 'Secure-pass2026',
             'info_certified' => '1',
         ], $overrides);
+    }
+
+    private function passedIdentityPayload(): array
+    {
+        return [
+            'id_photo' => UploadedFile::fake()->create('selfie.jpg', 100, 'image/jpeg'),
+            'valid_id_type' => 'PhilSys / National ID',
+            'id_ocr_status' => 'matched',
+            'id_ocr_name_match' => '1',
+            'id_ocr_birthdate_match' => '1',
+            'face_match_status' => 'live',
+            'valid_id_document' => UploadedFile::fake()->create('valid-id.jpg', 100, 'image/jpeg'),
+            'valid_id_back' => UploadedFile::fake()->create('valid-id-back.jpg', 100, 'image/jpeg'),
+        ];
     }
 
     private function otpRequestPayload(array $overrides = []): array

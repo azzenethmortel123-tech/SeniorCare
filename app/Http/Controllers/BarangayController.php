@@ -198,6 +198,16 @@ class BarangayController extends Controller
         return view('barangay.senior_show', compact('senior', 'barangayName'));
     }
 
+    public function printRegistrationForm(int $id)
+    {
+        [$barangayId, $barangayName] = $this->barangayContext();
+        $senior = Senior::with(['barangay', 'sitioZone'])
+            ->where('barangay_id', $barangayId)
+            ->findOrFail($id);
+
+        return view('barangay.senior_print', compact('senior', 'barangayName'));
+    }
+
         public function seniors(Request $request)
     {
         [$barangayId, $barangayName] = $this->barangayContext();

@@ -126,16 +126,28 @@
                     <p class="rc-hint mb-2">Mase-save ang mga ito sa iyong My Documents, kaya hindi mo na kailangang i-upload ulit tuwing mag-a-apply.</p>
                     <div class="rc-field">
                         <label for="id_photo">1x1 ID picture o selfie</label>
-                        <input type="file" id="id_photo" name="id_photo" class="form-control" accept="image/jpeg,image/png" capture="user" required>
-                        <div class="rc-hint">Malinaw na mukha, nakaharap sa camera. JPG o PNG, hanggang 3 MB.</div>
+                        <div class="d-flex flex-wrap gap-2 mb-2">
+                            <button type="button" id="recordStartCamera" class="btn btn-outline-success">Buksan ang camera</button>
+                            <button type="button" id="recordCapturePhoto" class="btn btn-success" hidden>Suriin at kunan ng selfie</button>
+                            <button type="button" id="recordRetakePhoto" class="btn btn-outline-secondary" hidden>Kunan ulit</button>
+                        </div>
+                        <video id="recordCameraVideo" autoplay playsinline style="display:none;width:100%;max-width:420px;background:#111;border-radius:12px"></video>
+                        <canvas id="recordCameraCanvas" hidden></canvas>
+                        <img id="recordPhotoPreview" alt="Selfie preview" style="display:none;width:160px;height:160px;object-fit:cover;border-radius:12px">
+                        <input type="file" id="id_photo" name="id_photo" accept="image/jpeg,image/png" hidden>
+                        <div id="recordCameraStatus" class="rc-hint" role="status" aria-live="polite">Kailangan pumasa sa live camera check. Kung walang camera, magpatulong sa Barangay.</div>
                         @error('id_photo')<div class="rc-error">{{ $message }}</div>@enderror
                     </div>
                     @include('partials.valid_id_fields', ['field' => 'rc-field', 'control' => 'form-control', 'hint' => 'rc-hint', 'camera' => true])
-                    {{-- Same automatic ID check as the registration form: name and birthday on the ID vs the record. --}}
+                    {{-- Same ID OCR and live camera check as the new-registration form. --}}
                     <div class="osca-idcheck mt-2" id="recordIdentityPanel" aria-live="polite"></div>
                 </div>
 
-                <div class="rc-box">
+                <div id="recordAccountGate" class="alert alert-info" role="status">
+                    Kumpletuhin muna ang ID check at face aliveness check bago ilagay ang account details.
+                </div>
+
+                <div class="rc-box" id="recordAccountSection" hidden>
                     <h3><i class="bi bi-shield-lock me-1"></i> Your Account</h3>
                     <div class="rc-field">
                         <label for="username">Username</label>
@@ -159,7 +171,7 @@
                     @error('privacy_consent')<div class="rc-error">{{ $message }}</div>@enderror
                 </div>
 
-                <button type="submit" class="rc-btn mt-3"><i class="bi bi-check-lg"></i> I-save at gawin ang account</button>
+                <button type="submit" id="recordAccountSubmit" class="rc-btn mt-3" disabled><i class="bi bi-check-lg"></i> I-save at gawin ang account</button>
             </form>
         </section>
     </main>
@@ -169,9 +181,15 @@
         (function () {
             var form = document.querySelector('form[action*="register/record"]');
             if (!form || !window.OscaIdentity) return;
-            window.OscaIdentity.attachRegistrationCheck({
+            var accountSection = document.getElementById('recordAccountSection');
+            var accountGate = document.getElementById('recordAccountGate');
+            var submitButton = document.getElementById('recordAccountSubmit');
+            var video = document.getElementById('recordCameraVideo');
+            var photoInput = document.getElementById('id_photo');
+            var cameraStream = null;
+            var identityCheck = window.OscaIdentity.attachRegistrationCheck({
                 form: form,
-                photoInput: document.getElementById('id_photo'),
+                photoInput: photoInput,
                 idInput: document.getElementById('valid_id_document'),
                 panel: document.getElementById('recordIdentityPanel'),
                 requirePass: true,
@@ -182,6 +200,115 @@
                         birthdate: @json($senior->birthdate ? \Carbon\Carbon::parse($senior->birthdate)->toDateString() : ''),
                     };
                 },
+            });
+
+            function updateAccountGate() {
+                var passed = identityCheck.identityOk();
+                accountSection.hidden = !passed;
+                accountGate.hidden = passed;
+                submitButton.disabled = !passed;
+                if (passed) {
+                    document.getElementById('recordCameraStatus').textContent =
+                        'Pumasa ang ID at face aliveness check. Maaari nang ilagay ang account details.';
+                }
+            }
+
+            function stopCamera() {
+                if (cameraStream) {
+                    cameraStream.getTracks().forEach(function (track) { track.stop(); });
+                    cameraStream = null;
+                }
+                video.srcObject = null;
+            }
+
+            form.addEventListener('osca:idcheck', updateAccountGate);
+            form.addEventListener('submit', function (event) {
+                if (!identityCheck.identityOk()) {
+                    event.preventDefault();
+                    document.getElementById('recordCameraStatus').textContent =
+                        identityCheck.identityFailMessage();
+                }
+            });
+
+            document.getElementById('recordStartCamera').addEventListener('click', async function () {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    document.getElementById('recordCameraStatus').textContent = 'Hindi available ang camera sa device na ito. Magpatulong sa Barangay para magawa ang account.';
+                    return;
+                }
+                try {
+                    stopCamera();
+                    cameraStream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } },
+                        audio: false,
+                    });
+                    video.srcObject = cameraStream;
+                    video.style.display = 'block';
+                    await video.play();
+                    document.getElementById('recordStartCamera').hidden = true;
+                    document.getElementById('recordCapturePhoto').hidden = false;
+                    document.getElementById('recordCameraStatus').textContent = 'Ilingon ang ulo ayon sa tagubilin sa screen, saka humarap muli.';
+                } catch (error) {
+                    console.error('Unable to access the registration camera.', error);
+                    document.getElementById('recordCameraStatus').textContent = 'Hindi ma-access ang camera. Payagan ang camera access at subukan muli; kailangan ang live check.';
+                }
+            });
+
+            document.getElementById('recordCapturePhoto').addEventListener('click', async function () {
+                var button = this;
+                var status = document.getElementById('recordCameraStatus');
+                button.disabled = true;
+                identityCheck.setLive(null);
+                try {
+                    var result = await window.OscaIdentity.runLiveness(video, function (text) {
+                        status.textContent = text;
+                    });
+                    if (result.status !== 'live') {
+                        status.textContent = result.status === 'no_face'
+                            ? 'Walang nakitang mukha. Ayusin ang ilaw at posisyon, saka subukan muli.'
+                            : 'Hindi pumasa ang face aliveness check. Sundan ang galaw na hinihingi at subukan muli.';
+                        return;
+                    }
+                    var canvas = document.getElementById('recordCameraCanvas');
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+                    canvas.toBlob(function (blob) {
+                        if (!blob) {
+                            status.textContent = 'Hindi makuha ang larawan. Subukan muli.';
+                            return;
+                        }
+                        var file = new File([blob], 'id_photo.jpg', { type: 'image/jpeg' });
+                        var transfer = new DataTransfer();
+                        transfer.items.add(file);
+                        photoInput.files = transfer.files;
+                        identityCheck.setLive('live');
+                        photoInput.dispatchEvent(new Event('change', { bubbles: true }));
+                        var preview = document.getElementById('recordPhotoPreview');
+                        preview.src = URL.createObjectURL(blob);
+                        preview.style.display = 'block';
+                        video.style.display = 'none';
+                        stopCamera();
+                        document.getElementById('recordCapturePhoto').hidden = true;
+                        document.getElementById('recordRetakePhoto').hidden = false;
+                        status.textContent = 'Pumasa ang aliveness check. Tinatapos ang ID at selfie verification...';
+                    }, 'image/jpeg', 0.92);
+                } catch (error) {
+                    console.error('Unable to complete the face aliveness check.', error);
+                    status.textContent = 'Hindi makumpleto ang face aliveness check. Subukan muli o magpatulong sa Barangay.';
+                } finally {
+                    button.disabled = false;
+                }
+            });
+
+            document.getElementById('recordRetakePhoto').addEventListener('click', function () {
+                identityCheck.setLive(null);
+                photoInput.value = '';
+                updateAccountGate();
+                document.getElementById('recordPhotoPreview').style.display = 'none';
+                document.getElementById('recordRetakePhoto').hidden = true;
+                document.getElementById('recordStartCamera').hidden = false;
+                stopCamera();
+                document.getElementById('recordStartCamera').click();
             });
         })();
     </script>

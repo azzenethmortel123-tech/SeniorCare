@@ -204,7 +204,7 @@ trait RegistersSeniors
         \App\Services\RequirementDocuments::assertValidIdNumbers($request, null, $registeredByType !== 'senior');
         // A senior registering on their own photographs the valid ID, and it has to pass the check.
         if ($registeredByType === 'senior') {
-            SeniorIdentityVerification::assertIdChecked($request);
+            SeniorIdentityVerification::assertIdChecked($request, true);
         }
 
         $age = Carbon::parse($request->birthdate)->age;

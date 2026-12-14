@@ -73,4 +73,30 @@ class SeniorIdentityVerificationTest extends TestCase
         $this->assertFalse($passes(['id_ocr_status' => 'wrong_type', 'id_ocr_name_match' => '1', 'id_ocr_birthdate_match' => '1', 'id_check_attempts' => '9']));
         $this->assertFalse($passes(['id_ocr_status' => 'unreadable', 'id_check_attempts' => '9']));
     }
+
+    public function test_online_account_creation_also_requires_a_live_camera_check(): void
+    {
+        $matchedId = [
+            'id_ocr_status' => 'matched',
+            'id_ocr_name_match' => '1',
+            'id_ocr_birthdate_match' => '1',
+        ];
+        $passes = function (array $input) use ($matchedId): bool {
+            try {
+                SeniorIdentityVerification::assertIdChecked(
+                    Request::create('/', 'POST', array_merge($matchedId, $input)),
+                    true
+                );
+
+                return true;
+            } catch (\Illuminate\Validation\ValidationException) {
+                return false;
+            }
+        };
+
+        $this->assertTrue($passes(['face_match_status' => 'live']));
+        $this->assertFalse($passes([]));
+        $this->assertFalse($passes(['face_match_status' => 'not_live']));
+        $this->assertFalse($passes(['face_match_status' => 'uploaded']));
+    }
 }

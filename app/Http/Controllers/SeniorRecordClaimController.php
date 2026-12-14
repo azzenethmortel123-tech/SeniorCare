@@ -136,7 +136,7 @@ class SeniorRecordClaimController extends Controller
         ]);
 
         // The valid ID is photographed with the camera and has to pass the check.
-        \App\Services\SeniorIdentityVerification::assertIdChecked($request);
+        \App\Services\SeniorIdentityVerification::assertIdChecked($request, true);
         // One ID number, one senior; an expired ID is refused.
         RequirementDocuments::assertValidIdNumbers($request, $senior->id);
         // The mobile number (or email) given here is confirmed with a code.

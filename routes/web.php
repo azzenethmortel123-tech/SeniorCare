@@ -1279,6 +1279,9 @@ Route::middleware('admin.role:barangay_admin')
     Route::get('/seniors/{id}', [BarangayController::class, 'showSenior'])
         ->whereNumber('id')
         ->name('seniors.show');
+    Route::get('/seniors/{id}/print', [BarangayController::class, 'printRegistrationForm'])
+        ->whereNumber('id')
+        ->name('seniors.print');
 
     Route::post('/seniors/{id}/allow-resubmission', [BarangayController::class, 'allowResubmission'])
         ->whereNumber('id')

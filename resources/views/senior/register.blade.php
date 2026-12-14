@@ -1048,8 +1048,9 @@ html body .alert-custom { border-radius: 16px; }
     <ol class="reg-stepper" aria-label="Mga hakbang">
         <li data-stepper="1"><span>1</span><small>{{ !empty($carriedOscaId) ? 'OSCA ID' : ['new' => 'Start', 'transfer' => 'OSCA ID', 'existing' => 'OSCA ID'][$registrationType] }}</small><em>{{ !empty($carriedOscaId) ? 'OSCA ID number' : ['new' => 'Bago magsimula', 'transfer' => 'OSCA ID mula sa dating bayan', 'existing' => 'OSCA ID o reference'][$registrationType] }}</em></li>
         <li data-stepper="2"><span>2</span><small>Personal &amp; Address</small><em>Pangalan, kaarawan at tirahan</em></li>
-        <li data-stepper="3"><span>3</span><small>Account &amp; Documents</small><em>Account, valid ID at litrato</em></li>
-        <li data-stepper="4"><span>4</span><small>Review</small><em>Suriin at ipadala</em></li>
+        <li data-stepper="3"><span>3</span><small>ID &amp; Selfie</small><em>Valid ID at face aliveness check</em></li>
+        <li data-stepper="4"><span>4</span><small>Account</small><em>Gumawa ng username at password</em></li>
+        <li data-stepper="5"><span>5</span><small>Review</small><em>Suriin at ipadala</em></li>
     </ol>
         <div class="rg-help">
             <span class="rg-kicker">Kailangan ng tulong?</span>
@@ -1105,8 +1106,8 @@ html body .alert-custom { border-radius: 16px; }
             <div class="progress-bar-fill" id="progressFill" style="width: 25%;"></div>
         </div>
         <div class="step-status">
-            <span id="stepText">1/4</span>
-            <span id="stepName">ID at mga Dokumento</span>
+            <span id="stepText">1/5</span>
+            <span id="stepName">Uri ng registration</span>
         </div>
     </div>
 
@@ -1398,7 +1399,7 @@ html body .alert-custom { border-radius: 16px; }
         </div>
 
         <!-- ==================== STEP 6: Account + Contact ==================== -->
-        <div class="form-step" data-step="3">
+        <div class="form-step" data-step="4">
             <h3 class="section-title">Account and Contact</h3>
             <div id="manualReviewOnlyNotice" class="alert alert-info" hidden>
                 Ipapadala ang request sa iyong Barangay para itugma sa OSCA record mo. Gawin na ang username at password dito; magagamit mo ito kapag na-verify na ng Barangay. Aabisuhan ka sa email.
@@ -1436,7 +1437,7 @@ html body .alert-custom { border-radius: 16px; }
         </div>
 
         <!-- ==================== STEP 7: Photo + Documents ==================== -->
-        <div class="form-step" data-step="3" data-no-id-only>
+        <div class="form-step" data-step="3">
             <h3 class="section-title">Photo and Valid ID</h3>
 
             <div class="form-group">
@@ -1444,12 +1445,9 @@ html body .alert-custom { border-radius: 16px; }
                 <small class="text-muted d-block mb-2">Ito ang magiging profile photo mo sa system. Humarap nang diretso sa camera.</small>
                 <div class="photo-upload-box">
                     <div class="photo-tabs">
-                        <button type="button" class="photo-tab active" id="tabCameraBtn" onclick="switchPhotoTab('camera')">
+                        <div class="photo-tab active">
                             <i class="bi bi-camera-fill me-1"></i> Gamitin ang Camera
-                        </button>
-                        <button type="button" class="photo-tab" id="tabUploadBtn" onclick="switchPhotoTab('upload')" hidden>
-                            <i class="bi bi-upload me-1"></i> Mag-upload ng Larawan
-                        </button>
+                        </div>
                     </div>
 
                     <div id="cameraPane">
@@ -1478,10 +1476,6 @@ html body .alert-custom { border-radius: 16px; }
                         </div>
                     </div>
 
-                    <div id="uploadPane" style="display:none;">
-                        <input type="file" id="photoFileInput" accept="image/*" onchange="previewUploadedPhoto(this)">
-                    </div>
-
                     <div id="photoPreviewWrap" style="display:none;" class="mt-3 text-center">
                         <img id="photoPreviewImg" alt="ID Photo Preview">
                         <div class="small text-success fw-bold mt-2"><i class="bi bi-check-circle-fill me-1"></i>Handa na ang larawan</div>
@@ -1505,7 +1499,7 @@ html body .alert-custom { border-radius: 16px; }
         </div>
 
         <!-- ==================== STEP 8: SUMMARY / REVIEW ==================== -->
-        <div class="form-step" data-step="4">
+        <div class="form-step" data-step="5">
             <h3 class="section-title">Review Your Information</h3>
             <p class="text-muted small mb-3">Pakitingnan muna ang lahat ng inilagay mo. Puwede mong i-edit kung may mali.</p>
 
@@ -1553,15 +1547,16 @@ html body .alert-custom { border-radius: 16px; }
 <script src="/assets/js/osca-identity-check.js?v=20261216"></script>
 <script src="/assets/js/osca-password-rules.js"></script>
 <script>
-const totalSteps = 4;
+const totalSteps = 5;
 const registrationType = {{ \Illuminate\Support\Js::from($registrationType) }};
 let currentStep = 1;
 
 const stepNames = {
     1: {{ \Illuminate\Support\Js::from(!empty($carriedOscaId) ? 'OSCA ID' : ['new' => 'Bago magsimula', 'transfer' => 'OSCA ID mula sa dating bayan', 'existing' => 'OSCA ID / Reference'][$registrationType]) }},
     2: 'Personal at Tirahan',
-    3: 'Account at Dokumento',
-    4: 'Review at Pagpapadala'
+    3: 'ID at Face Aliveness Check',
+    4: 'Account at Contact',
+    5: 'Review at Pagpapadala'
 };
 
 function updateProgress() {
@@ -1593,6 +1588,10 @@ function updateProgress() {
 }
 
 function showStep(step) {
+    if (step >= 4 && (!window.oscaIdentityCheck || !window.oscaIdentityCheck.identityOk())) {
+        step = 3;
+        oscaMessage('Kailangan munang pumasa ang valid ID at face aliveness check bago gumawa ng account.');
+    }
     document.querySelectorAll('.form-step').forEach(el => {
         el.classList.toggle('active', el.dataset.step === String(step));
     });
@@ -1600,7 +1599,7 @@ function showStep(step) {
     updateProgress();
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
-    if (step === 4) buildSummary();
+    if (step === 5) buildSummary();
 }
 
 function nextStep() {
@@ -1678,7 +1677,7 @@ function validateCurrentStep() {
         }
     }));
 
-    if (currentStep === 3 && !document.getElementById('accountSetupFields').hidden) {
+    if (currentStep === 4 && !document.getElementById('accountSetupFields').hidden) {
         const pass = document.getElementById('password').value;
         const confirm = document.getElementById('password_confirmation').value;
         if (window.OscaPasswordRules && !window.OscaPasswordRules.check(pass)) {
@@ -1692,24 +1691,22 @@ function validateCurrentStep() {
         }
     }
 
-    // The valid ID must pass the automatic check (or be passed on to OSCA staff after three tries).
-    if (currentStep === 3 && valid && document.getElementById('has_osca_id').value === '0' && window.oscaIdentityCheck) {
+    if (currentStep === 3 && valid && window.oscaIdentityCheck) {
         const status = window.oscaIdentityCheck.idStatus();
         if (status.running) {
-            oscaMessage('Sinusuri pa ang valid ID. Hintayin sandali, tapos pindutin ulit ang Susunod.');
+            oscaMessage('Sinusuri pa ang ID at selfie. Hintayin sandali, tapos pindutin ulit ang Susunod.');
             return false;
         }
-        if (!window.oscaIdentityCheck.idOk()) {
-            oscaMessage(window.oscaIdentityCheck.idFailMessage());
+        if (!window.oscaIdentityCheck.identityOk()) {
+            oscaMessage(window.oscaIdentityCheck.identityFailMessage());
             return false;
         }
     }
 
     if (currentStep === 3) {
         const idPhotoInput = document.getElementById('id_photo');
-        if (document.getElementById('has_osca_id').value === '0'
-            && (!idPhotoInput.files || idPhotoInput.files.length === 0)) {
-            oscaMessage('Kailangan muna ng 1x1 ID Picture — kumuha gamit ang camera o mag-upload ng larawan.');
+        if (!idPhotoInput.files || idPhotoInput.files.length === 0) {
+            oscaMessage('Kailangan muna ng selfie na pumasa sa face aliveness check gamit ang camera.');
             valid = false;
         }
     }
@@ -1811,17 +1808,7 @@ function buildSummary() {
         <div class="summary-row"><span class="summary-label">PhilHealth</span><span class="summary-value">${escapeHtml(getVal('has_philhealth'))}${getVal('philhealth_no') && getVal('philhealth_no') !== '—' ? ' (' + escapeHtml(getVal('philhealth_no')) + ')' : ''}</span></div>
     </div>`;
 
-    // Account
-    html += `
-    <div class="summary-section">
-        <h4>Account and Contact <button type="button" onclick="goToStep(3)">I-edit</button></h4>
-        <div class="summary-row"><span class="summary-label">Username</span><span class="summary-value">${escapeHtml(getVal('username'))}</span></div>
-        <div class="summary-row"><span class="summary-label">Email</span><span class="summary-value">${escapeHtml(getVal('email'))}</span></div>
-        <div class="summary-row"><span class="summary-label">Phone</span><span class="summary-value">${escapeHtml(getVal('phone'))}</span></div>
-        <div class="summary-row"><span class="summary-label">Password</span><span class="summary-value">${document.getElementById('password').disabled ? 'Hindi kailangan para sa manual review' : 'Naitakda (hindi ipinapakita)'}</span></div>
-    </div>`;
-
-    // Photo
+    // Identity documents
     const hasPhoto = document.getElementById('id_photo').files?.length > 0;
     const hasValidId = form.querySelector('[name="valid_id_document"]').files?.length > 0;
     html += `
@@ -1829,6 +1816,16 @@ function buildSummary() {
         <h4>Photo and Documents <button type="button" onclick="goToStep(3)">I-edit</button></h4>
         <div class="summary-row"><span class="summary-label">1x1 Photo</span><span class="summary-value">${hasPhoto ? '✓ Mayroon' : 'Wala pa'}</span></div>
         <div class="summary-row"><span class="summary-label">Valid ID</span><span class="summary-value">${hasValidId ? '✓ Mayroon' : 'Wala pa'}</span></div>
+    </div>`;
+
+    // Account
+    html += `
+    <div class="summary-section">
+        <h4>Account and Contact <button type="button" onclick="goToStep(4)">I-edit</button></h4>
+        <div class="summary-row"><span class="summary-label">Username</span><span class="summary-value">${escapeHtml(getVal('username'))}</span></div>
+        <div class="summary-row"><span class="summary-label">Email</span><span class="summary-value">${escapeHtml(getVal('email'))}</span></div>
+        <div class="summary-row"><span class="summary-label">Phone</span><span class="summary-value">${escapeHtml(getVal('phone'))}</span></div>
+        <div class="summary-row"><span class="summary-label">Password</span><span class="summary-value">${document.getElementById('password').disabled ? 'Hindi kailangan para sa manual review' : 'Naitakda (hindi ipinapakita)'}</span></div>
     </div>`;
 
     document.getElementById('summaryContent').innerHTML = html;
@@ -2070,27 +2067,12 @@ function toggleEducationFields() {
 /* Photo / Camera */
 let cameraStream = null;
 
-function switchPhotoTab(tab) {
-    const camBtn = document.getElementById('tabCameraBtn');
-    const upBtn = document.getElementById('tabUploadBtn');
-    const camPane = document.getElementById('cameraPane');
-    const upPane = document.getElementById('uploadPane');
-
-    if (tab === 'camera') {
-        camBtn.classList.add('active');
-        upBtn.classList.remove('active');
-        camPane.style.display = 'block';
-        upPane.style.display = 'none';
-    } else {
-        camBtn.classList.remove('active');
-        upBtn.classList.add('active');
-        camPane.style.display = 'none';
-        upPane.style.display = 'block';
-        stopCamera();
-    }
-}
-
 function startCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        oscaMessage('Hindi available ang camera sa device na ito. Magpatulong sa Barangay para makumpleto ang face aliveness check.');
+        return;
+    }
+
     // A sharper picture: ask the front camera for HD.
     navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false })
         .then(function (stream) {
@@ -2102,9 +2084,7 @@ function startCamera() {
             document.getElementById('photoPreviewWrap').style.display = 'none';
         })
         .catch(function () {
-            // Only when the camera cannot be used is a picked photo allowed.
-            document.getElementById('tabUploadBtn').hidden = false;
-            oscaMessage('Hindi ma-access ang camera. Siguraduhing pinayagan ang camera access, o gamitin na lang ang "Mag-upload ng Larawan".');
+            oscaMessage('Hindi ma-access ang camera. Payagan ang camera access at subukan muli; kailangan ang live aliveness check bago gumawa ng account.');
         });
 }
 
@@ -2134,13 +2114,13 @@ async function capturePhoto() {
         captureBtn.disabled = false;
         hint.textContent = 'Ilagay ang mukha sa loob ng oval';
     }
-    if (liveness.status === 'not_live' || liveness.status === 'no_face') {
+    if (liveness.status !== 'live') {
         oscaMessage(liveness.status === 'no_face'
             ? 'Walang nakitang mukha sa camera. Siguraduhing maliwanag at nasa loob ng oval ang mukha, tapos pindutin ulit ang Kunan ng Larawan.'
-            : 'Hindi natapos ang aliveness check. Pindutin ulit ang Kunan ng Larawan at sundan ang nakasulat: ilingon ang ulo sa isang gilid, sa kabila, tapos humarap muli.');
+            : 'Hindi pumasa ang face aliveness check. Sundan ang galaw na hinihingi sa camera; kung hindi ma-access ang camera, magpatulong sa Barangay.');
         return;
     }
-    if (window.oscaIdentityCheck) window.oscaIdentityCheck.setLive(liveness.status === 'live' ? 'live' : null);
+    if (window.oscaIdentityCheck) window.oscaIdentityCheck.setLive('live');
 
     // 3-second countdown after the aliveness check, so the senior can face the camera and keep still.
     captureBtn.disabled = true;
@@ -2187,24 +2167,6 @@ function retakePhoto() {
     document.getElementById('id_photo').value = '';
     document.getElementById('captureBtn').style.display = 'inline-block';
     document.getElementById('retakeBtn').style.display = 'none';
-}
-
-function previewUploadedPhoto(input) {
-    if (!input.files || !input.files[0]) return;
-    const file = input.files[0];
-    if (window.oscaIdentityCheck) window.oscaIdentityCheck.setLive(null);
-
-    const dt = new DataTransfer();
-    dt.items.add(file);
-    document.getElementById('id_photo').files = dt.files;
-    document.getElementById('id_photo').dispatchEvent(new Event('change'));
-
-    const reader = new FileReader();
-    reader.onload = function (e) {
-        document.getElementById('photoPreviewImg').src = e.target.result;
-        document.getElementById('photoPreviewWrap').style.display = 'block';
-    };
-    reader.readAsDataURL(file);
 }
 
 function loadSitios(selectedSitioId = null) {
@@ -2296,15 +2258,14 @@ document.getElementById('seniorRegisterForm').addEventListener('submit', functio
     if (pass !== confirm) {
         e.preventDefault();
         oscaMessage('Ang password at confirm password ay hindi magkatugma.');
-        goToStep(3);
+        goToStep(4);
         return;
     }
 
     const idPhotoInput = document.getElementById('id_photo');
-    if (document.getElementById('has_osca_id').value === '0'
-        && (!idPhotoInput.files || idPhotoInput.files.length === 0)) {
+    if (!idPhotoInput.files || idPhotoInput.files.length === 0) {
         e.preventDefault();
-        oscaMessage('Kailangan muna ng 1x1 ID Picture.');
+        oscaMessage('Kailangan muna ng selfie na pumasa sa face aliveness check gamit ang camera.');
         goToStep(3);
     }
 });
@@ -2459,8 +2420,8 @@ const errorStepByField = {
     barangay_id: 2, sitio_zone_id: 2, address_line: 2,
     annual_income: 2, education_level: 2, education_completed: 2, course_taken: 2, vocational: 2,
     receives_pension: 2, pension_source: 2,
-    username: 3, email: 3, phone: 3, password: 3, password_confirmation: 3, claim_otp: 2,
-    info_certified: 4, privacy_consent: 4, mobility_status: 2
+    username: 4, email: 4, phone: 4, password: 4, password_confirmation: 4, claim_otp: 2,
+    info_certified: 5, privacy_consent: 5, mobility_status: 2
 };
 const identityForm = document.getElementById('seniorRegisterForm');
 window.oscaIdentityCheck = window.OscaIdentity && window.OscaIdentity.attachRegistrationCheck({

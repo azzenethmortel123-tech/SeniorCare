@@ -109,11 +109,14 @@ class SeniorAccountClaimController extends Controller
             'password' => \App\Services\SeniorPassword::rules(),
             'info_certified' => ['required', 'accepted'],
             'claim_otp' => ['required', 'regex:/^\d{6}$/'],
-        ] + (Schema::hasColumn('seniors', 'privacy_consent_at') ? ['privacy_consent' => ['required', 'accepted']] : []), \App\Services\SeniorPassword::messages() + [
+            'id_photo' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:3072'],
+        ] + \App\Services\RequirementDocuments::validIdRules($request, true)
+            + (Schema::hasColumn('seniors', 'privacy_consent_at') ? ['privacy_consent' => ['required', 'accepted']] : []), \App\Services\SeniorPassword::messages() + \App\Services\RequirementDocuments::validIdMessages() + [
             'privacy_consent.accepted' => 'Kailangan ang pahintulot sa Data Privacy para maiproseso ang registration.',
             'privacy_consent.required' => 'Kailangan ang pahintulot sa Data Privacy para maiproseso ang registration.',
         ]);
 
+        \App\Services\SeniorIdentityVerification::assertIdChecked($request, true);
         $this->ensureSeniorEmailIsAvailable($data['email'] ?? null);
 
         if (Carbon::parse($data['birthdate'])->age < 60) {
@@ -139,11 +142,15 @@ class SeniorAccountClaimController extends Controller
         $payload = Crypt::encryptString(json_encode($identity, JSON_THROW_ON_ERROR));
         $candidates = $this->eligibleCandidates($identity);
         $exactMatches = $candidates->filter(fn ($senior) => $this->matchesIdentity($senior, $identity))->values();
+        if ($exactMatches->count() === 1) {
+            \App\Services\RequirementDocuments::assertValidIdNumbers($request, (int) $exactMatches->first()->id);
+        }
         if (!$this->completeOtpClaim($data, $identity, $fingerprint, $payload, $exactMatches)) {
             throw ValidationException::withMessages([
                 'claim_otp' => 'Hindi wasto o expired ang verification code. Humingi ng bagong code o makipag-ugnayan sa OSCA Bansud para sa manual verification.',
             ]);
         }
+        $this->storeClaimIdentityDocuments($exactMatches->first(), $request);
 
         return redirect()->to(route('senior.login.form', [], false))->with(
             'status',
@@ -820,6 +827,31 @@ class SeniorAccountClaimController extends Controller
 
             return true;
         });
+    }
+
+    private function storeClaimIdentityDocuments(Senior $senior, Request $request): void
+    {
+        if (Schema::hasColumn('seniors', 'id_ocr_status')) {
+            foreach (app(\App\Services\SeniorIdentityVerification::class)->registrationAttributes($request) as $column => $value) {
+                $senior->{$column} = $value;
+            }
+            $senior->save();
+        }
+
+        $senior->documents()->create([
+            'doc_type' => 'ID Photo',
+            'file_path' => \App\Services\SeniorFiles::store($request->file('id_photo'), 'documents/photos'),
+            'uploaded_at' => now(),
+        ]);
+
+        $withIdNumber = Schema::hasColumn('senior_documents', 'id_number');
+        foreach (\App\Services\RequirementDocuments::validIdUploads($request) as $field => $docType) {
+            $senior->documents()->create([
+                'doc_type' => $docType,
+                'file_path' => \App\Services\SeniorFiles::store($request->file($field), 'documents/valid_ids'),
+                'uploaded_at' => now(),
+            ] + ($withIdNumber ? \App\Services\RequirementDocuments::validIdNumberOf($request, $field) : []));
+        }
     }
 
     private function eligibleCandidates(array $identity)

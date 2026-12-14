@@ -3,6 +3,7 @@
     $ipVerified = ($senior->ip_status ?? null) === 'Yes' && !empty($senior->ip_verified_at);
     $ipClaimed = ($senior->ip_status ?? null) === 'Yes' && !$ipVerified;
     $ipUnknown = empty($senior->ip_status);
+    $canUpdateIp = ($showActions ?? true) && in_array(session('role'), ['barangay_admin', 'encoder'], true);
 @endphp
 <div class="alert {{ $ipVerified ? 'alert-success' : ($ipClaimed || $ipUnknown ? 'alert-warning' : 'alert-light border') }} d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
     <span>
@@ -17,7 +18,7 @@
             No
         @endif
     </span>
-    @if(in_array(session('role'), ['barangay_admin', 'encoder'], true))
+    @if($canUpdateIp)
         @if($ipVerified)
             {{-- Taking back a verified IP needs a reason; the OSCA Head is told. --}}
             <button type="button" class="btn btn-sm btn-outline-danger" data-ip-revoke-open @if($errors->has('ip_reason')) hidden @endif>Take back IP</button>
@@ -31,7 +32,7 @@
             </form>
         @endif
     @endif
-    @if($ipVerified && in_array(session('role'), ['barangay_admin', 'encoder'], true))
+    @if($ipVerified && $canUpdateIp)
         <form method="POST" action="{{ route('seniors.ip_status', $senior->id) }}" class="w-100 m-0" data-ip-revoke @unless($errors->has('ip_reason')) hidden @endunless>
             @csrf
             <input type="hidden" name="decision" value="not_ip">

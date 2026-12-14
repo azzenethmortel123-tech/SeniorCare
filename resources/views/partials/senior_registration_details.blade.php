@@ -13,15 +13,28 @@
         ?? ($senior->barangay_id ? \Illuminate\Support\Facades\DB::table('barangays')->where('id', $senior->barangay_id)->value('name') : null);
     $regSitioName = data_get($senior, 'sitioZone.name')
         ?? ($senior->sitio_zone_id ? \Illuminate\Support\Facades\DB::table('sitio_zones')->where('id', $senior->sitio_zone_id)->value('name') : null);
-    $regDocuments = $regSeniorId
+    $regDocuments = $regSeniorId && \Illuminate\Support\Facades\Schema::hasTable('senior_documents')
         ? \Illuminate\Support\Facades\DB::table('senior_documents')
             ->where('senior_id', $regSeniorId)
-            ->whereIn('doc_type', ['ID Photo', 'Valid ID'])
-            ->orderByDesc('id')
+            ->orderBy('id')
             ->get()
-            ->unique('doc_type')
-            ->keyBy('doc_type')
+            ->filter(fn ($document) => filled($document->file_path))
+            ->values()
         : collect();
+    $regSubmittedDocuments = \App\Services\RequirementDocuments::pairSides($regDocuments);
+    $regRegistrationTypes = [
+        'new' => 'New OSCA member',
+        'transfer' => 'Transfer from another town',
+        'existing' => 'Existing OSCA record',
+        'import' => 'Imported OSCA record',
+    ];
+    $regValidIdDocuments = $regSubmittedDocuments->filter(
+        fn ($document) => in_array(
+            \App\Services\RequirementDocuments::kindOfDocType((string) $document->doc_type),
+            ['OSCA ID', 'Valid ID'],
+            true
+        )
+    )->values();
 
     $regBlank = '—';
     $regYesNo = fn ($value, $unknown = 'No answer recorded') => match (true) {
@@ -51,8 +64,7 @@
         default => 'No answer recorded',
     };
     $regFile = fn ($doc) => $doc ? \App\Services\SeniorFiles::url($doc->file_path) : null;
-    $regPhoto = $regDocuments->get('ID Photo');
-    $regValidId = $regDocuments->get('Valid ID');
+    $regPhoto = $regDocuments->where('doc_type', 'ID Photo')->sortByDesc('id')->first();
     $regPhotoIsImage = $regPhoto && preg_match('/\.(jpe?g|png|gif|webp)$/i', $regPhoto->file_path);
 
     $regOcrStatus = $senior->id_ocr_status ?? null;
@@ -83,8 +95,17 @@
     <section class="osca-reg-section">
         <h3 class="osca-reg-title"><span class="osca-reg-step">1</span> OSCA ID Information</h3>
         <dl class="osca-reg-grid">
+            @if($senior->registration_type)
+                <div><dt>Registration Type</dt><dd>{{ $regRegistrationTypes[$senior->registration_type] ?? $senior->registration_type }}</dd></div>
+            @endif
             <div><dt>Has an OSCA ID?</dt><dd>{{ $senior->has_osca_id === null ? $regBlank : ($senior->has_osca_id ? 'Yes' : 'No') }}</dd></div>
             <div><dt>OSCA ID No.</dt><dd>{{ $senior->osca_id_no ?: 'No OSCA ID recorded yet' }}</dd></div>
+            @if($senior->transferred_from)
+                <div><dt>Transferred from</dt><dd>{{ $senior->transferred_from }}</dd></div>
+            @endif
+            @if($senior->transfer_osca_id_no)
+                <div><dt>Previous OSCA ID No.</dt><dd>{{ $senior->transfer_osca_id_no }}</dd></div>
+            @endif
         </dl>
     </section>
 
@@ -174,11 +195,20 @@
             </div>
             <div class="osca-reg-file">
                 <span class="osca-reg-file-label">Valid ID copy</span>
-                @if($regValidId)
-                    <a href="{{ $regFile($regValidId) }}" target="_blank" rel="noopener" class="osca-reg-file-link"><i class="bi bi-file-earmark-person"></i> View Valid ID</a>
-                @else
+                @forelse($regValidIdDocuments as $regValidId)
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{{ $regFile($regValidId) }}" target="_blank" rel="noopener" class="osca-reg-file-link">
+                            <i class="bi bi-file-earmark-person"></i> View {{ $regValidId->doc_type }}
+                        </a>
+                        @if($regValidId->back)
+                            <a href="{{ $regFile($regValidId->back) }}" target="_blank" rel="noopener" class="osca-reg-file-link">
+                                <i class="bi bi-file-earmark-person"></i> View back
+                            </a>
+                        @endif
+                    </div>
+                @empty
                     <span class="osca-reg-file-missing"><i class="bi bi-file-earmark-x"></i> Not uploaded</span>
-                @endif
+                @endforelse
             </div>
         </div>
         @if($regOcrStatus !== null || $regFaceStatus !== null)
@@ -234,6 +264,41 @@
                             @endforeach
                         </tbody>
                     </table>
+                </div>
+            @endif
+        </div>
+    </section>
+
+    <section class="osca-reg-section osca-reg-section--documents">
+        <h3 class="osca-reg-title"><span class="osca-reg-step">9</span> Documents Submitted</h3>
+        <div class="osca-reg-body p-3">
+            @if($regSubmittedDocuments->isEmpty())
+                <p class="text-muted small mb-0">No documents uploaded yet.</p>
+            @else
+                <div class="d-grid gap-2">
+                    @foreach($regSubmittedDocuments as $document)
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 border rounded-3 p-2">
+                            <div>
+                                <strong>{{ $document->doc_type ?: 'Document' }}</strong>
+                                @if(!empty($document->id_number))
+                                    <span class="text-muted small"> · ID No. {{ $document->id_number }}</span>
+                                @endif
+                                @if(!empty($document->id_expiry))
+                                    <span class="text-muted small"> · Expires {{ \Carbon\Carbon::parse($document->id_expiry)->format('M d, Y') }}</span>
+                                @endif
+                            </div>
+                            <div class="d-flex flex-wrap gap-2">
+                                <a href="{{ $regFile($document) }}" target="_blank" rel="noopener" class="osca-reg-file-link">
+                                    <i class="bi bi-box-arrow-up-right"></i> {{ basename($document->file_path) }}
+                                </a>
+                                @if($document->back)
+                                    <a href="{{ $regFile($document->back) }}" target="_blank" rel="noopener" class="osca-reg-file-link">
+                                        <i class="bi bi-box-arrow-up-right"></i> Back: {{ basename($document->back->file_path) }}
+                                    </a>
+                                @endif
+                            </div>
+                        </div>
+                    @endforeach
                 </div>
             @endif
         </div>
