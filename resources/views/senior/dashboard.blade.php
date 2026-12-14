@@ -43,8 +43,6 @@
         <span class="sh-id-status {{ $isActive ? '' : 'is-wait' }}">{{ $isActive ? __('Active') : __($senior->status ?? 'Pending') }}</span>
     </section>
 
-    {{-- What the senior has to do comes first. --}}
-    @include('senior.partials.todo', ['todo' => $progress['todo'] ?? []])
     @include('senior.partials.philhealth_advice')
 
     <nav class="sh-actions" aria-label="{{ __('Quick Access') }}">

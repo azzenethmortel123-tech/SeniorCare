@@ -53,6 +53,29 @@ class WebPush
         if ($public && $private) {
             return ['public' => $public, 'private' => $private];
         }
+        // Only one request may make the keys (two pages opened at once would otherwise make two pairs).
+        try {
+            $lock = \Illuminate\Support\Facades\Cache::lock('webpush-keys', 15);
+            if (!$lock->block(10)) {
+                return [];
+            }
+        } catch (Throwable) {
+            return self::makeKeys(); // no lock available: make them anyway
+        }
+        try {
+            \Illuminate\Support\Facades\Cache::forget('system_setting:webpush_public_key');
+            \Illuminate\Support\Facades\Cache::forget('system_setting:webpush_private_key');
+            $public = SystemSettingsService::get('webpush_public_key');
+            $private = SystemSettingsService::get('webpush_private_key');
+
+            return $public && $private ? ['public' => $public, 'private' => $private] : self::makeKeys();
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private static function makeKeys(): array
+    {
         $options = ['curve_name' => 'prime256v1', 'private_key_type' => OPENSSL_KEYTYPE_EC];
         $key = openssl_pkey_new($options);
         if (!$key) {

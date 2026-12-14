@@ -1,6 +1,6 @@
 {{-- "My Progress" on the senior Home: requests waiting on the senior, OSCA ID steps, active applications. --}}
 @if(!empty($progress))
-    {{-- Document requests and pending contact changes are in "Things to do" (partials/todo). --}}
+    {{-- Document requests are shown on the application cards (My Applications) and sent as notifications. --}}
     <div class="sc-grid-2 mb-2">
         @php($id = $progress['id'])
         <section class="sc-card" aria-labelledby="idProgressTitle">

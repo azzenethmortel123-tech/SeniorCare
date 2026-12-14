@@ -165,7 +165,19 @@
                     navigator.serviceWorker.ready,
                     new Promise((resolve, reject) => setTimeout(() => reject(new Error('service worker not ready')), 15000)),
                 ]);
-                const subscription = existing || await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(pushKey) });
+                const options = { userVisibleOnly: true, applicationServerKey: keyBytes(pushKey) };
+                let subscription = existing;
+                if (!subscription) {
+                    try {
+                        subscription = await registration.pushManager.subscribe(options);
+                    } catch (first) {
+                        // A half-made or old subscription can block a new one: clear it and try once more.
+                        const stale = await registration.pushManager.getSubscription().catch(() => null);
+                        if (stale) await stale.unsubscribe().catch(() => {});
+                        await new Promise((resolve) => setTimeout(resolve, 1500));
+                        subscription = await registration.pushManager.subscribe(options);
+                    }
+                }
                 const saved = await post(me.dataset.pushSubscribe, subscription);
                 if (!saved.ok) throw new Error('save failed (' + saved.status + ')');
                 sessionStorage.setItem('oscaPush', me.dataset.pushOwner || '');
