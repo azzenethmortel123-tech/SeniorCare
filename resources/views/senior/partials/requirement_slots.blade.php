@@ -72,10 +72,14 @@
             $slotSecondary = array_values(array_intersect($secondaryIds, $accepted));
             $hasPrimary = (bool) array_intersect(\App\Services\RequirementDocuments::PRIMARY_IDS, $accepted);
             // The kind of ID comes first; the camera and upload buttons show once it is chosen.
-            $askTypeFirst = $slot['any_id'];
+            $asksType = $slot['any_id'] || ($slot['kind'] === 'Valid ID' && !$slot['id_type']);
+            $askTypeFirst = $asksType;
+            // Camera frame: a card lies down (front and back), paper stands up (one whole page).
+            $fixedPaper = $slot['id_type'] && in_array($slot['id_type'], $oneSidedIds, true) && $slot['id_type'] !== 'Passport';
+            $shape = $slot['photo'] || $slot['kind'] === 'OSCA ID' || ($slot['back'] && !$fixedPaper) || $slot['id_type'] === 'Passport' ? 'card' : 'page';
         @endphp
         <div class="sc-doc-group">
-            <div class="sc-doc-slot" data-doc-slot data-doc-label="{{ $slot['short'] }}" data-doc-photo="{{ $slot['photo'] ? '1' : '0' }}"
+            <div class="sc-doc-slot" data-doc-slot data-doc-label="{{ $slot['short'] }}" data-doc-photo="{{ $slot['photo'] ? '1' : '0' }}" data-doc-shape="{{ $shape }}" data-doc-card-name="{{ $slot['id_type'] ?: $slot['short'] }}"
                  data-doc-required="{{ $slot['required'] && !$coveredBy ? '1' : '0' }}" data-doc-index="{{ $slot['index'] }}" data-doc-match="{{ $slot['match'] ? '1' : '0' }}"
                  @if($slot['alternative_to'] !== null) data-doc-alt="{{ $slot['alternative_to'] }}" @endif
                  @if($slot['id_type']) data-doc-id-kind="{{ $slot['id_type'] }}" @endif
@@ -131,12 +135,12 @@
                 @endif
 
                 <div class="sc-doc-pick" @if($hidePick) hidden @endif data-doc-pick>
-                    @if($slot['any_id'] || ($slot['kind'] === 'Valid ID' && !$slot['id_type']))
+                    @if($asksType)
                         {{-- 1. Which ID: only the accepted ones. A secondary ID asks for a second one below. --}}
                         <select name="requirement_id_type[{{ $slot['index'] }}]" class="form-select form-select-sm" data-doc-id-type
                                 @unless($slot['any_id']) data-doc-id-optional @endunless
                                 data-doc-secondary='@json($slot['any_id'] ? $slotSecondary : [])' data-doc-one-sided='@json($oneSidedIds)' aria-label="{{ __('What ID is this?') }}">
-                            <option value="">{{ $slot['any_id'] ? __('Choose your ID first') : __('What document or ID is this? (optional)') }}</option>
+                            <option value="">{{ $slot['any_id'] ? __('Choose your ID first') : __('Choose first: what document or ID is this?') }}</option>
                             @foreach($slot['any_id'] ? $slotGroups : $idGroups as $group => $types)
                                 <optgroup label="{{ __($group) }}">
                                     @foreach($types as $type)<option value="{{ $type }}">{{ $type }}</option>@endforeach
@@ -173,7 +177,7 @@
                         <span class="sc-doc-tag is-required">{{ __('Required') }}</span>
                     </div>
                     <div class="sc-doc-pick" data-doc-pick>
-                        <select name="requirement_second_type[{{ $slot['index'] }}]" class="form-select form-select-sm" data-doc-second-type aria-label="{{ __('What ID is this?') }}">
+                        <select name="requirement_second_type[{{ $slot['index'] }}]" class="form-select form-select-sm" data-doc-second-type data-doc-one-sided='@json($oneSidedIds)' aria-label="{{ __('What ID is this?') }}">
                             <option value="">{{ __('Choose your second ID') }}</option>
                             @foreach($slotSecondary as $type)<option value="{{ $type }}">{{ $type }}</option>@endforeach
                         </select>
@@ -194,7 +198,7 @@
 
             @if($slot['back'])
                 {{-- The back is needed only with a new front upload; a saved card brings its own back. --}}
-                <div class="sc-doc-slot is-back" data-doc-slot data-doc-side="back" data-doc-label="{{ $slot['short'] }} ({{ __('back') }})"
+                <div class="sc-doc-slot is-back" data-doc-slot data-doc-side="back" data-doc-label="{{ $slot['short'] }} ({{ __('back') }})" data-doc-card-name="{{ $slot['id_type'] ?: $slot['short'] }}"
                      data-doc-required="0" data-doc-back-required="{{ $slot['back_required'] ? '1' : '0' }}" data-doc-back-of="{{ $slot['index'] }}"
                      @if($slot['id_type'] && in_array($slot['id_type'], $oneSidedIds, true)) data-doc-never @endif
                      @if($hidePick || $askTypeFirst || ($slot['id_type'] && in_array($slot['id_type'], $oneSidedIds, true))) hidden @endif>
@@ -227,10 +231,14 @@ document.addEventListener('change', event => {
     if (!select) return;
     const slot = select.closest('[data-doc-slot]');
     slot.querySelectorAll('[data-doc-after-type]').forEach(el => { el.hidden = !select.value; });
-    if (!select.matches('[data-doc-id-type]') || select.hasAttribute('data-doc-id-optional')) return;
+    // The chosen ID names the camera ("Harap: UMID") and decides the frame: card lying down or paper standing up.
+    const oneSided = JSON.parse((slot.querySelector('[data-doc-id-type]') || select).dataset.docOneSided || '[]');
+    const paper = !!select.value && oneSided.includes(select.value) && select.value !== 'Passport';
+    if (select.value) { slot.dataset.docCardName = select.value; slot.dataset.docShape = paper ? 'page' : 'card'; }
+    if (!select.matches('[data-doc-id-type]')) return;
     const back = document.querySelector('[data-doc-back-of="' + slot.dataset.docIndex + '"]');
     if (back && !back.hasAttribute('data-doc-never')) {
-        const oneSided = JSON.parse(select.dataset.docOneSided || '[]');
+        back.dataset.docCardName = select.value || back.dataset.docCardName;
         back.hidden = !select.value || oneSided.includes(select.value) || slot.querySelector('[data-doc-pick]').hidden;
     }
 });

@@ -119,6 +119,16 @@
             return !!option && option.getAttribute('data-one-sided') === '1' && !/passport/i.test(option.value);
         };
 
+        // The button and hint follow the chosen kind: a card has a front and back, paper is one whole page.
+        const label = () => {
+            const paper = isPaper();
+            openBtn.innerHTML = '<i class="bi bi-camera-fill"></i> ' + (paper ? 'Kunan ang buong pahina' : 'Kunan ang ID (' + (side === 'back' ? 'likod' : 'harap') + ')');
+            stage.querySelector('.idcam-hint').textContent = paper ? 'Ilagay ang buong pahina sa loob ng kahon, nakatayo. Maliwanag, walang anino.' : 'Ilagay ang buong ID sa loob ng kahon. Maliwanag, walang anino.';
+        };
+        const select = typeSelect();
+        if (select) select.addEventListener('change', () => { label(); guide.classList.toggle('portrait', isPaper()); });
+        label();
+
         function fallback(reason) {
             stopStream();
             openBtn.hidden = true;

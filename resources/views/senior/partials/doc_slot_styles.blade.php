@@ -26,6 +26,8 @@
         .sc-doc-camera { width: min(720px, calc(100vw - 24px)); }
         .sc-doc-camera-frame { position: relative; overflow: hidden; border-radius: 6px; background: #0f172a; aspect-ratio: 4 / 3; }
         .sc-doc-camera-frame video { width: 100%; height: 100%; object-fit: cover; }
+        .sc-doc-camera-frame.is-page { aspect-ratio: 3 / 4; max-height: 62vh; margin: 0 auto; }
+        .sc-doc-camera-frame.is-page .sc-doc-camera-guide { inset: 5% 12%; }
         .sc-doc-camera-guide { position: absolute; inset: 12% 8%; border: 3px dashed #f4d03f; border-radius: 10px; box-shadow: 0 0 0 999px rgba(0, 0, 0, .28); pointer-events: none; }
         .sc-doc-table { width: 100%; border-collapse: collapse; font-size: .95rem; }
         .sc-doc-table th { padding: 8px 10px; border-bottom: 2px solid var(--sc-line); background: var(--sc-green-tint); color: var(--sc-green-dark); font-size: .8rem; font-weight: 600; text-align: left; text-transform: uppercase; }

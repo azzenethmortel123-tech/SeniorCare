@@ -34,8 +34,10 @@
     <small class="{{ $hint }} d-block mt-1">{{ __('One primary ID is required. Without a primary ID, two secondary IDs.') }}</small>
     @error('valid_id_type')<div class="field-error rc-error text-danger small">{{ $message }}</div>@enderror
 </div>
-<div class="{{ $field }}">
-    <label for="valid_id_document">{{ __('Valid ID (front)') }} <span class="required-mark">*</span></label>
+{{-- The picture and number of the ID are asked once the kind of ID is chosen. --}}
+<p class="{{ $hint }} small mb-2" data-valid-id-choose-first><i class="bi bi-hand-index-thumb me-1"></i>{{ __('Choose the kind of ID first. Then you can take a photo or upload it.') }}</p>
+<div class="{{ $field }}" data-valid-id-after-type hidden>
+    <label for="valid_id_document"><span data-valid-id-front-label>{{ __('Valid ID (front)') }}</span> <span class="required-mark">*</span></label>
     <input type="file" name="valid_id_document" id="valid_id_document" class="{{ $control }}" accept="{{ $accept }}" @if($camera) data-id-camera="front" @endif required data-valid-id-front>
     <small class="{{ $hint }} d-block mt-1">{{ $camera ? __('Take a picture of the ID with the camera. It is checked right away.') : __('JPG, PNG, or PDF. Max 3 MB.') }}</small>
     @if($camera)
@@ -43,7 +45,7 @@
     @endif
     @error('valid_id_document')<div class="field-error rc-error text-danger small">{{ $message }}</div>@enderror
 </div>
-<div class="{{ $field }}">
+<div class="{{ $field }}" data-valid-id-after-type hidden>
     <label for="valid_id_number">{{ __('ID number') }}</label>
     <input type="text" name="valid_id_number" id="valid_id_number" class="{{ $control }}" value="{{ old('valid_id_number') }}" maxlength="40" autocomplete="off"
            placeholder="{{ $camera ? __('ID number (read from the ID; correct it if wrong)') : __('As printed on the ID') }}" data-valid-id-number>
@@ -69,12 +71,12 @@
         </select>
         @error('valid_id_type_2')<div class="field-error rc-error text-danger small">{{ $message }}</div>@enderror
     </div>
-    <div class="{{ $field }}">
-        <label for="valid_id_document_2">{{ __('Second ID (front)') }} <span class="required-mark">*</span></label>
+    <div class="{{ $field }}" data-valid-id-after-type-2 hidden>
+        <label for="valid_id_document_2"><span data-valid-id-front-label-2>{{ __('Second ID (front)') }}</span> <span class="required-mark">*</span></label>
         <input type="file" name="valid_id_document_2" id="valid_id_document_2" class="{{ $control }}" accept="{{ $accept }}" @if($camera) data-id-camera="front" @endif data-valid-id-front-2>
         @error('valid_id_document_2')<div class="field-error rc-error text-danger small">{{ $message }}</div>@enderror
     </div>
-    <div class="{{ $field }}">
+    <div class="{{ $field }}" data-valid-id-after-type-2 hidden>
         <label for="valid_id_number_2">{{ __('Second ID number') }}</label>
         <input type="text" name="valid_id_number_2" id="valid_id_number_2" class="{{ $control }}" value="{{ old('valid_id_number_2') }}" maxlength="40" autocomplete="off"
                placeholder="{{ $camera ? __('ID number (read from the ID; correct it if wrong)') : __('As printed on the ID') }}" data-valid-id-number-2>
@@ -90,5 +92,5 @@
 </div>
 @include('partials.valid_id_sides_script')
 @if($camera)
-    @once<script src="/assets/js/osca-id-camera.js?v=2" defer></script>@endonce
+    @once<script src="/assets/js/osca-id-camera.js?v=3" defer></script>@endonce
 @endif

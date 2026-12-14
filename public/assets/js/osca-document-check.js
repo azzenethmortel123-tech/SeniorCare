@@ -271,6 +271,7 @@
     let cameraStream = null;
     let cameraFailed = false;   // the last capture() could not open the camera (not: the senior closed it)
     const DEFAULT_HINT = 'Ilagay ang buong ID o dokumento sa loob ng kahon. Maliwanag na lugar, walang flash.';
+    const PAGE_HINT = 'Ilagay ang buong pahina ng dokumento sa loob ng kahon, nakatayo. Maliwanag na lugar, walang flash.';
 
     function stopCamera() {
         if (cameraStream) cameraStream.getTracks().forEach(track => track.stop());
@@ -311,14 +312,16 @@
     }
 
     /** Opens the camera and gives back the photo as a File; null when the camera cannot be used. */
-    async function capture(title, hint) {
+    // shape: 'card' (ID card, lying down) or 'page' (certificate or other paper, standing up).
+    async function capture(title, hint, shape) {
         cameraFailed = true;
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.isSecureContext) return null;
         cameraDialog = cameraDialog || buildCameraDialog();
         const dialog = cameraDialog;
         const video = dialog.querySelector('video');
         dialog.querySelector('[data-cam-title]').textContent = title || 'Kunan ng litrato';
-        dialog.querySelector('[data-cam-hint]').textContent = hint || DEFAULT_HINT;
+        dialog.querySelector('[data-cam-hint]').textContent = hint || (shape === 'page' ? PAGE_HINT : DEFAULT_HINT);
+        dialog.querySelector('.sc-doc-camera-frame').classList.toggle('is-page', shape === 'page');
         let facing = 'environment';
         try {
             await startStream(video, facing);
@@ -472,9 +475,11 @@
         async function shoot() {
             const back = isBackSlot ? null : backOf(slot, form);
             const file = await capture(
-                isBackSlot ? 'Likod ng ID' : (back ? 'Harap ng ID' : slot.dataset.docLabel),
+                isBackSlot ? (slot.dataset.docCardName ? 'Likod: ' + slot.dataset.docCardName : 'Likod ng ID')
+                    : (back ? (slot.dataset.docCardName ? 'Harap: ' + slot.dataset.docCardName : 'Harap ng ID') : slot.dataset.docLabel),
                 isBackSlot ? 'Baligtarin ang ID at ilagay ang buong LIKOD sa loob ng kahon. Kung walang likod (hal. passport), isara lang ito.'
-                    : (back ? 'Ilagay ang buong HARAP ng ID sa loob ng kahon. Pagkatapos, ang likod naman ang kukunan.' : null)
+                    : (back ? 'Ilagay ang buong HARAP ng ID sa loob ng kahon. Pagkatapos, ang likod naman ang kukunan.' : null),
+                !back && !isBackSlot && slot.dataset.docShape === 'page' ? 'page' : 'card'
             );
             if (file) {
                 autoBack = Boolean(back);

@@ -214,6 +214,7 @@
 
                 {{-- The camera and upload buttons appear only after the kind of document (and of ID) is chosen. --}}
                 <p class="sc-notice tone-gold mb-0" id="docChooseFirst"><i class="bi bi-hand-index-thumb" aria-hidden="true"></i><span>{{ __('Choose first what document this is. Then you can take a photo or upload the file.') }}</span></p>
+                <p class="sc-help fw-semibold mb-2" id="docSides" hidden></p>
                 <div class="sc-doc-group" id="docPickArea" hidden>
                     <div class="sc-doc-slot" data-doc-slot data-doc-required="1" data-doc-index="0" data-doc-label="{{ __('Document') }}" data-doc-match="0" data-doc-photo="0" id="docFront">
                         <div class="sc-doc-head"><label for="docFile" data-front-label>{{ __('Document') }}</label><span class="sc-doc-tag is-required">{{ __('Required') }}</span></div>
@@ -282,9 +283,22 @@
             back.hidden = !card;
             front.dataset.docPhoto = option && option.dataset.photo === '1' ? '1' : '0';
             front.dataset.docMatch = matched.includes(kind.value) ? '1' : '0';
-            const name = option && option.value ? option.text : docText;
+            // The label names the actual ID ("Marriage Certificate", "UMID"), not just "Valid ID".
+            const idName = isId && idType.value ? idType.options[idType.selectedIndex].text : '';
+            const name = idName || (option && option.value ? option.text : docText);
             front.dataset.docLabel = name;
             frontLabel.textContent = card ? name + ' (' + frontText + ')' : name;
+            back.dataset.docCardName = front.dataset.docCardName = name;
+            back.querySelector('label').textContent = back.dataset.docLabel = @json(__('Back of')) + ' ' + name;
+            // Papers (certificates, clearances) are photographed standing up; cards lying down.
+            front.dataset.docShape = card || idName === 'Passport' ? 'card' : 'page';
+            const sides = document.getElementById('docSides');
+            sides.hidden = !(kind.value !== '' && (!isId || idType.value !== ''));
+            sides.innerHTML = '';
+            const icon = document.createElement('i');
+            icon.className = 'bi ' + (card ? 'bi-credit-card-2-front' : 'bi-file-earmark-text');
+            sides.append(icon, ' ', card ? @json(__('ID card: take a photo of the FRONT, then the BACK.'))
+                : (idName === 'Passport' ? @json(__('Passport: one photo of the page with your picture.')) : @json(__('Paper document: one photo of the whole page.'))));
             // Nothing to photograph until it is known what it is (for an ID: which ID).
             const ready = kind.value !== '' && (!isId || idType.value !== '');
             document.getElementById('docPickArea').hidden = !ready;
