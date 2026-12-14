@@ -1024,6 +1024,7 @@ class BarangayController extends Controller
                 'seniors.last_name',
                 'service_applications.service_name as service_title'
             )
+            ->tap(fn ($query) => \App\Services\ApplicationDeadlines::prioritize($query))
             ->orderByDesc('service_applications.created_at')
             ->paginate(15)
             ->withQueryString();

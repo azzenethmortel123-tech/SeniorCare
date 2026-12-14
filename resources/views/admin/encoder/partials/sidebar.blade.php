@@ -142,6 +142,11 @@
             <i class="bi bi-inbox-fill"></i> Archive Requests
         </a>
 
+        <a class="enc-link {{ request()->routeIs('admin.applications.track*') ? 'active' : '' }}"
+           href="{{ route('admin.applications.track') }}">
+            <i class="bi bi-search"></i> Track Application
+        </a>
+
         <a class="enc-link {{ request()->routeIs('admin.encoder.archived') ? 'active' : '' }}"
            href="{{ route('admin.encoder.archived') }}">
             <i class="bi bi-archive"></i> Archived Records

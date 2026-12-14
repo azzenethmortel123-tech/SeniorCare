@@ -201,6 +201,59 @@ class OscaServicesCatalogTest extends TestCase
             ->assertSee('Livelihood Help')->assertSee('id="classModal-' . $classId . '"', false)->assertSee('id="serviceModal"', false);
     }
 
+    public function test_processing_time_sets_a_due_date_flags_overdue_once_and_lists_the_most_urgent_first(): void
+    {
+        $this->addService(['processing_amount' => 2, 'processing_unit' => 'days'])->assertSessionHasNoErrors();
+        $serviceId = DB::table('osca_services')->where('title', 'Burial Assistance')->value('id');
+        $slug = 'service-' . $serviceId;
+        $this->assertSame(48, (int) DB::table('osca_services')->where('id', $serviceId)->value('processing_hours'));
+
+        $seniorId = DB::table('seniors')->insertGetId(['first_name' => 'Ana', 'last_name' => 'Santos', 'birthdate' => now()->subYears(70), 'age' => 70]);
+        $this->withoutMiddleware()->withSession(['senior_id' => $seniorId])->get(route('senior.services'))
+            ->assertOk()->assertSee('Processing time')->assertSee('2 days');
+
+        $row = fn ($status, $filed) => DB::table('service_applications')->insertGetId([
+            'senior_id' => $seniorId, 'service_slug' => $slug, 'service_name' => 'Burial Assistance',
+            'step_status' => $status, 'applied_at' => $filed, 'created_at' => $filed, 'updated_at' => $filed,
+        ]);
+        $late = $row('Received', now()->subDays(3));
+        $fresh = $row('Pending', now()->subHours(2));
+        $done = $row('Claimed', now()->subDays(5));
+        $noTime = DB::table('service_applications')->insertGetId(['senior_id' => $seniorId, 'service_slug' => 'id_replacement', 'service_name' => 'ID Replacement', 'step_status' => 'Pending', 'applied_at' => now(), 'created_at' => now()]);
+        foreach ([$late, $fresh, $done, $noTime] as $id) {
+            \App\Services\ApplicationDeadlines::stamp($id);
+        }
+        $this->assertNull(DB::table('service_applications')->where('id', $noTime)->value('due_at'));
+        $this->assertEquals(now()->subHours(2)->addHours(48)->format('Y-m-d H:i'), \Carbon\Carbon::parse(DB::table('service_applications')->where('id', $fresh)->value('due_at'))->format('Y-m-d H:i'));
+
+        // The overdue one is told once to the Federation President, who handles regular services.
+        $this->assertSame(1, \App\Services\ApplicationDeadlines::notifyOverdue());
+        $this->assertSame(0, \App\Services\ApplicationDeadlines::notifyOverdue());
+        $notice = DB::table('notifications')->where('type', 'application_overdue')->first();
+        $this->assertSame('federation_president', $notice->recipient_role);
+        $this->assertStringContainsString(\App\Services\ApplicationTracking::number(DB::table('service_applications')->find($late)), $notice->title);
+
+        // Most urgent first: overdue, then due soonest; finished and no-deadline ones after.
+        $order = \App\Services\ApplicationDeadlines::prioritize(DB::table('service_applications'))->orderByDesc('id')->pluck('id')->all();
+        $this->assertSame([$late, $fresh], array_slice($order, 0, 2));
+        $this->assertSame('overdue', \App\Services\ApplicationDeadlines::state(DB::table('service_applications')->find($late))['tone']);
+        $this->assertNull(\App\Services\ApplicationDeadlines::state(DB::table('service_applications')->find($done)));
+
+        // The Head gives it more time: open applications follow, and a new miss is told again later.
+        // The Head's list puts it on top with a red "Overdue" mark.
+        Schema::create('barangays', function ($table) { $table->id(); $table->string('name'); });
+        $this->asHead()->get(route('admin.head.services'))->assertOk()->assertSee('Overdue by 1 day');
+        $this->asHead()->post(route('admin.services.update', $serviceId), [
+            'subclass_id' => DB::table('osca_services')->where('id', $serviceId)->value('subclass_id'), 'service_type' => 'standard', 'title' => 'Burial Assistance', 'office' => 'OSCA Office',
+            'age_rule' => 'all', 'processing_amount' => 5, 'processing_unit' => 'days',
+            'requirements' => [['choice' => 'OSCA ID', 'required' => '1', 'copy_type' => 'photocopy', 'copies' => 1]],
+        ])->assertSessionHasNoErrors();
+        $lateRow = DB::table('service_applications')->find($late);
+        $this->assertNull($lateRow->overdue_notified_at);
+        $this->assertTrue(\Carbon\Carbon::parse($lateRow->due_at)->isFuture());
+        $this->assertNull(\App\Services\ApplicationDeadlines::state(DB::table('service_applications')->find($done)));
+    }
+
     public function test_senior_sees_the_new_service_and_their_saved_osca_id_is_attached(): void
     {
         $this->addService();
@@ -220,13 +273,16 @@ class OscaServicesCatalogTest extends TestCase
             ->assertOk()->assertSee('Burial Assistance')->assertSee('name="library_doc[0]"', false)
             ->assertSee('Hand in the original at the office');
 
-        $this->withoutMiddleware()->withSession(['senior_id' => $seniorId])->post(route('senior.services'), [
+        $applied = $this->withoutMiddleware()->withSession(['senior_id' => $seniorId])->post(route('senior.services'), [
             'service_slug' => $slug,
             'library_doc' => [0 => $osca, 2 => $umid],
         ])->assertOk()->assertSee('ORIHINAL ng: Death Certificate');
 
         $application = DB::table('service_applications')->first();
         $this->assertSame('Burial Assistance', $application->service_name);
+        // The tracking number is in the success message and on the application card, with Copy.
+        $tracking = sprintf('OSCA-%d-%05d', now()->year, $application->id);
+        $applied->assertSee('Ang iyong tracking number: ' . $tracking)->assertSee('data-sc-copy="' . $tracking . '"', false);
         $this->assertContains('documents/osca.jpg', json_decode($application->requirement_file_path, true));
     }
 

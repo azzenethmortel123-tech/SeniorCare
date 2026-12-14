@@ -2165,6 +2165,8 @@ class AdminPortalController extends Controller
             ->when(in_array($request->input('outcome'), self::SERVICE_OUTCOMES, true), function ($query) use ($request) {
                 $this->applyServiceOutcomeFilter($query, $request->input('outcome'));
             })
+            // Most urgent first: open applications nearest to (or past) their processing time.
+            ->tap(fn ($query) => \App\Services\ApplicationDeadlines::prioritize($query))
             ->orderByDesc(
                 'service_applications.created_at'
             )

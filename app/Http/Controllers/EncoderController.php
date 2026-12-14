@@ -873,7 +873,7 @@ public function applicationShow($id)
             }
         }
 
-        DB::table('notifications')->insert([
+        \App\Models\Notification::create([
             'recipient_type' => 'admin',
             'recipient_role' => 'head_admin',
             'recipient_id'   => null,

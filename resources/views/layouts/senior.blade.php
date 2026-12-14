@@ -18,7 +18,7 @@
     <title>@yield('title', __('Senior Citizen Portal')) - OSCA SeniorCare</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('assets/css/senior-ui.css') }}?v=20261223">
+    <link rel="stylesheet" href="{{ asset('assets/css/senior-ui.css') }}?v=20261228">
     @include('senior.partials.text_size_boot')
     @stack('styles')
 </head>
@@ -88,6 +88,15 @@
 <script>
     // Simple pop-ups for [data-sc-open="dialogId"] buttons (service details, apply, etc.).
     document.querySelectorAll('[data-sc-open]').forEach((btn) => btn.addEventListener('click', () => document.getElementById(btn.dataset.scOpen)?.showModal()));
+    // Copy buttons, e.g. the tracking number of an application.
+    document.querySelectorAll('[data-sc-copy]').forEach((btn) => btn.addEventListener('click', async () => {
+        const text = btn.dataset.scCopy;
+        try { await navigator.clipboard.writeText(text); }
+        catch (e) { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+        const old = btn.innerHTML;
+        btn.innerHTML = '<i class="bi bi-check2"></i> ' + (btn.dataset.scCopied || 'Copied');
+        setTimeout(() => { btn.innerHTML = old; }, 1600);
+    }));
     document.querySelectorAll('dialog.sc-dialog').forEach((dialog) => {
         dialog.querySelectorAll('[data-sc-dismiss]').forEach((btn) => btn.addEventListener('click', () => dialog.close()));
         dialog.addEventListener('click', (event) => { if (event.target === dialog && !dialog.hasAttribute('data-sc-locked')) dialog.close(); });

@@ -30,6 +30,12 @@ class Notification extends Model
         'created_at' => 'datetime',
     ];
 
+    protected static function booted(): void
+    {
+        // Wakes the phones / computers of whoever may see this notice (push notifications).
+        static::created(fn (self $notification) => \App\Services\WebPush::forNotification($notification->getAttributes()));
+    }
+
     public static function notifyAdminsForRole(string $role, string $type, string $title, string $message, ?string $link = null): void
     {
         $data = [
@@ -104,6 +110,9 @@ class Notification extends Model
 
         foreach ($rows->chunk(500) as $chunk) {
             static::query()->insert($chunk->values()->all());
+        }
+        if (!$isRead) {
+            \App\Services\WebPush::forSeniors($rows->pluck('recipient_id'));
         }
 
         return $rows->count();

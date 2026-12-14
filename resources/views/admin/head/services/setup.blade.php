@@ -330,6 +330,17 @@
                         <label class="form-label fw-semibold small" for="svcDescription">Description</label>
                         <textarea id="svcDescription" name="description" class="form-control" rows="2" maxlength="2000" placeholder="What it is, where it comes from, and who can apply"></textarea>
                     </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold small" for="svcProcessing">Processing time <span class="text-muted fw-normal">(optional)</span></label>
+                        <div class="input-group">
+                            <input type="number" id="svcProcessing" name="processing_amount" class="form-control" min="1" max="999" placeholder="e.g. 3">
+                            <select name="processing_unit" class="form-select" style="max-width: 120px;" aria-label="Unit">
+                                <option value="days">day(s)</option>
+                                <option value="hours">hour(s)</option>
+                            </select>
+                        </div>
+                        <div class="form-text">Counted from the day the senior applies until it is ready for pickup. Late ones are flagged and listed first.</div>
+                    </div>
                     <div class="col-12">
                         <label class="form-label fw-semibold small" for="svcLocation">Where to apply / claim <span class="text-muted fw-normal">(optional, e.g. OSCA Office, Municipal Hall)</span></label>
                         <input type="text" id="svcLocation" name="location" class="form-control" maxlength="255">
@@ -573,7 +584,7 @@
         form.querySelector('[name="_edit_id"]').value = data.id || '';
         modalEl.querySelector('[data-svc-heading]').textContent = editing ? 'Edit service' : 'Add service';
         const set = (name, value) => { const el = form.querySelector(`[name="${name}"]`); if (el && value !== undefined && value !== null) el.value = value; };
-        ['subclass_id', 'title', 'office', 'description', 'source', 'location', 'claim_frequency', 'flat_amount', 'until_age', 'yearly_from', 'yearly_amount', 'apply_months_before'].forEach(name => set(name, data[name]));
+        ['subclass_id', 'title', 'office', 'description', 'source', 'location', 'processing_amount', 'processing_unit', 'claim_frequency', 'flat_amount', 'until_age', 'yearly_from', 'yearly_amount', 'apply_months_before'].forEach(name => set(name, data[name]));
         (data.service_type === 'age_incentive' ? $('#svcTypeCash') : $('#svcTypeStandard')).checked = true;
         ruleSelect.value = data.age_rule || 'all';
         refresh();
@@ -648,6 +659,7 @@
             $oldService = [
                 'id' => old('_edit_id'), 'subclass_id' => old('subclass_id'), 'title' => old('title'), 'office' => old('office'),
                 'description' => old('description'), 'source' => old('source'), 'location' => old('location'), 'service_type' => old('service_type'),
+                'processing_amount' => old('processing_amount'), 'processing_unit' => old('processing_unit'),
                 'age_rule' => old('age_rule'), 'claim_frequency' => old('claim_frequency'),
                 'flat_amount' => old('flat_amount'), 'until_age' => old('until_age'), 'yearly_from' => old('yearly_from'),
                 'yearly_amount' => old('yearly_amount'), 'apply_months_before' => old('apply_months_before'),

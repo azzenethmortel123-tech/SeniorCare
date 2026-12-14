@@ -198,7 +198,8 @@
                 <dt>Senior</dt><dd>{{ trim($application->last_name . ', ' . $application->first_name . ' ' . $application->middle_name) }}</dd>
                 <dt>OSCA ID</dt><dd>{{ $application->osca_id_no ?: '—' }}</dd>
                 <dt>Barangay</dt><dd>{{ $application->barangay_name ?: '—' }}</dd>
-                @unless(isset($pageTitle))<dt>Service</dt><dd>{{ $application->service_name }}</dd>@endunless
+                @unless(isset($pageTitle))<dt>Service</dt><dd>{{ $application->service_name }}</dd>
+                <dt>Tracking no.</dt><dd><a href="{{ route('admin.applications.track.show', $application->id) }}">{{ \App\Services\ApplicationTracking::number($application) }}</a></dd>@endunless
                 <dt>Status</dt><dd>{{ $application->step_status ?? $application->status }}</dd>
             </dl>
         </section>

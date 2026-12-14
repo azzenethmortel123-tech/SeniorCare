@@ -74,6 +74,7 @@
             @endforelse
         </div>
 
+        <button type="button" class="osca-bell-push" data-push-toggle hidden><i class="bi bi-phone-vibrate"></i> <span data-push-label>Turn on notifications</span></button>
         <a href="{{ route('admin.notifications.index') }}" class="osca-bell-footer">View all notifications <i class="bi bi-arrow-right"></i></a>
     </div>
 </div>
@@ -140,6 +141,11 @@
     .osca-bell-dot { flex: 0 0 9px; width: 9px; height: 9px; margin-top: 6px; border-radius: 50%; background: #d97706; }
     .osca-bell-empty { padding: 34px 16px; color: #64748b; font-size: .86rem; text-align: center; }
     .osca-bell-empty i { display: block; margin-bottom: 6px; color: #94a3b8; font-size: 1.6rem; }
+    .osca-bell-push { display: flex; width: 100%; gap: 8px; align-items: center; justify-content: center; padding: 10px 16px; border: 0; border-top: 1px solid #e6ede7; background: #fffaf0; color: #7a5a00; font-size: .82rem; font-weight: 700; cursor: pointer; }
+    .osca-bell-push[hidden] { display: none; }
+    .osca-bell-push:hover { background: #fdf1d6; }
+    .osca-bell-push.is-on { background: #f3faf4; color: #1e4d23; }
+    .osca-bell-push:disabled { cursor: default; opacity: .75; }
     .osca-bell-footer { display: block; padding: 11px 16px; background: #f8faf8; color: #1e4d23; font-size: .82rem; font-weight: 700; text-align: center; text-decoration: none; }
     .osca-bell-footer:hover { background: #eaf5ec; color: #123015; }
 

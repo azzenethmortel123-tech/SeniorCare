@@ -63,6 +63,8 @@ class ServiceSetupView
                         'service_type' => $isIncentive ? ServiceCatalog::TYPE_AGE_INCENTIVE : ServiceCatalog::TYPE_STANDARD,
                         'source' => $row->source ?? '',
                         'location' => $row->location ?? '',
+                        'processing_amount' => !empty($row->processing_hours) ? ($row->processing_hours % 24 === 0 ? $row->processing_hours / 24 : $row->processing_hours) : '',
+                        'processing_unit' => !empty($row->processing_hours) && $row->processing_hours % 24 !== 0 ? 'hours' : 'days',
                         'age_rule' => $rule,
                         'specific_ages' => $row->specific_ages ?? '',
                         'flat_amount' => $rule === 'all' && $tierRows ? $tierRows[0]['amount'] : '',

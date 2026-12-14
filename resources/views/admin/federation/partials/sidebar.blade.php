@@ -30,6 +30,9 @@
                 <a class="fed-link {{ $applicationsActive ? 'active' : '' }}" href="{{ route('admin.federation.service_applications.index') }}">
                     <i class="bi bi-file-earmark-text-fill"></i> Service Applications
                 </a>
+                <a class="fed-link {{ request()->routeIs('admin.applications.track*') ? 'active' : '' }}" href="{{ route('admin.applications.track') }}">
+                    <i class="bi bi-search"></i> Track Application
+                </a>
                 <a class="fed-link" href="{{ route('admin.forms.library') }}">
                     <i class="bi bi-printer-fill"></i> Forms Library
                 </a>

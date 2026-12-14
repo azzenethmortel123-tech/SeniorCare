@@ -239,6 +239,8 @@ class FederationPresidentController extends Controller
             // Follow-up list: required originals not yet handed in at the office.
             ->when($request->input('originals') === 'pending' && Schema::hasColumn('service_applications', 'originals_pending'),
                 fn ($query) => $query->where('service_applications.originals_pending', '>', 0))
+            // Most urgent first: open applications nearest to (or past) their processing time.
+            ->tap(fn ($query) => \App\Services\ApplicationDeadlines::prioritize($query))
             ->orderByDesc('service_applications.created_at')
             ->get();
 

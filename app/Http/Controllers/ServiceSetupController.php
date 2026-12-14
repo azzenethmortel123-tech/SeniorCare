@@ -199,6 +199,7 @@ class ServiceSetupController extends Controller
             return $id;
         });
         ServiceCatalog::flush();
+        \App\Services\ApplicationDeadlines::refreshOpen();
         app(AuditLogService::class)->log('service_created', 'osca_service', $id, trim($data['title']), 'Added a service with ' . count($data['requirements'] ?? []) . ' requirement(s).');
 
         return $this->back(!empty($data['subclass_id']) ? 'subclassModal-' . $data['subclass_id'] : '', 'Service added. Seniors can now see it on their Services page.');
@@ -220,6 +221,8 @@ class ServiceSetupController extends Controller
             $this->saveDetails($id, $data);
         });
         ServiceCatalog::flush();
+        // Open applications follow the new processing time.
+        \App\Services\ApplicationDeadlines::refreshOpen();
         app(AuditLogService::class)->log('service_updated', 'osca_service', $id, trim($data['title']), 'Updated the service.');
 
         return $this->back(!empty($data['subclass_id']) ? 'subclassModal-' . $data['subclass_id'] : '', 'Service saved.');
@@ -266,6 +269,9 @@ class ServiceSetupController extends Controller
             'source' => ['nullable', 'string', 'max:255'],
             'location' => ['nullable', 'string', 'max:255'],
             'claim_frequency' => ['nullable', Rule::in(array_keys(ServiceCatalog::FREQUENCIES))],
+            // How long the office should take, e.g. 3 days or 8 hours (blank = no deadline).
+            'processing_amount' => ['nullable', 'integer', 'min:1', 'max:999'],
+            'processing_unit' => ['nullable', Rule::in(['hours', 'days'])],
             'form' => ['nullable', 'file', 'mimes:pdf,doc,docx,jpg,jpeg,png', 'max:10240'],
             'requirements' => ['required', 'array', 'min:1', 'max:20'],
             'requirements.*.choice' => ['nullable', 'string', 'max:255'],
@@ -463,6 +469,10 @@ class ServiceSetupController extends Controller
                 $row['age_to'] = $data['age_to'];
                 $row['specific_ages'] = $data['specific_ages'];
             }
+        }
+        if ($has('processing_hours')) {
+            $amount = (int) ($data['processing_amount'] ?? 0);
+            $row['processing_hours'] = $amount > 0 ? $amount * (($data['processing_unit'] ?? 'days') === 'hours' ? 1 : 24) : null;
         }
         if ($formPath && $has('form_path')) {
             $row['form_path'] = $formPath;

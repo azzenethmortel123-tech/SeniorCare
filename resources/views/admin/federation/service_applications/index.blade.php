@@ -143,7 +143,8 @@
                                 <div class="mt-1">@include('partials.document_flag_badge', ['app' => $application])</div>
                             </td>
                             <td>{{ $application->barangay_name ?? 'N/A' }}</td>
-                            <td><span class="badge text-bg-secondary">{{ $application->step_status }}</span></td>
+                            <td><span class="badge text-bg-secondary">{{ $application->step_status }}</span>
+                                <div>@include('partials.due_badge', ['application' => $application])</div></td>
                             <td class="text-nowrap">
                                 {{ \Carbon\Carbon::parse($application->created_at)->format('M d, Y g:i A') }}
                             </td>

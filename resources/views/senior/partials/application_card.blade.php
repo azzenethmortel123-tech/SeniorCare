@@ -10,6 +10,16 @@
         <div>
             <h3>{{ $app->service_name }}</h3>
             <small>{{ __('Applied on') }} {{ \Carbon\Carbon::parse($app->applied_at ?? $app->created_at)->format('M d, Y') }}</small>
+            @php $trackingNo = \App\Services\ApplicationTracking::number($app); @endphp
+            <div class="sc-track">
+                <span class="sc-track-label">{{ __('Tracking number') }}</span>
+                <strong class="sc-track-no">{{ $trackingNo }}</strong>
+                <button type="button" class="sc-btn outline small" data-sc-copy="{{ $trackingNo }}" data-sc-copied="{{ __('Copied') }}"><i class="bi bi-copy"></i> {{ __('Copy') }}</button>
+                <button type="button" class="sc-btn outline small" data-sc-open="historyDialog-{{ $app->id }}"><i class="bi bi-clock-history"></i> {{ __('View history') }}</button>
+            </div>
+            @if(!empty($app->due_at) && \App\Services\ApplicationDeadlines::isOpen($app))
+                <small class="d-block mt-1"><i class="bi bi-hourglass-split" aria-hidden="true"></i> {{ __('Expected to be done by') }} <strong>{{ \Carbon\Carbon::parse($app->due_at)->format('M d, Y g:i A') }}</strong></small>
+            @endif
         </div>
         @include('senior.partials.status_badge', ['status' => $p['label'], 'label' => null])
     </div>

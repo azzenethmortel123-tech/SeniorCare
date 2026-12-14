@@ -18,7 +18,7 @@
         </a>
         @php
             $peopleNavActive = request()->routeIs('barangay.health_referrals.*', 'barangay.health_flags', 'barangay.account_verifications*', 'barangay.members*', 'barangay.seniors*', 'barangay.id_notifications', 'barangay.validation*');
-            $programNavActive = request()->routeIs('barangay.allowances*', 'barangay.applications*', 'barangay.pension_no_show_schedules');
+            $programNavActive = request()->routeIs('barangay.allowances*', 'barangay.applications*', 'barangay.pension_no_show_schedules', 'admin.applications.track*');
             $communityNavActive = request()->routeIs('barangay.events*', 'barangay.announcements*', 'barangay.broadcasts*');
             $reportsNavActive = request()->routeIs('barangay.reports*');
         @endphp
@@ -62,6 +62,9 @@
                 </a>
                 <a class="enc-link {{ request()->routeIs('barangay.applications*') ? 'active' : '' }}" href="{{ route('barangay.applications') }}">
                     <i class="bi bi-inbox-fill"></i> Applications
+                </a>
+                <a class="enc-link {{ request()->routeIs('admin.applications.track*') ? 'active' : '' }}" href="{{ route('admin.applications.track') }}">
+                    <i class="bi bi-search"></i> Track Application
                 </a>
                 <a class="enc-link {{ request()->routeIs('barangay.pension_no_show_schedules') ? 'active' : '' }}" href="{{ route('barangay.pension_no_show_schedules') }}">
                     <i class="bi bi-calendar2-check"></i> Pension Follow-up

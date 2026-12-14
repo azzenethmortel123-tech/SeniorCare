@@ -6,7 +6,7 @@
 @push('styles')
 <style>
     .stage-tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:16px; padding:12px 16px 0; }
-    .stage-tab { display:flex; align-items:center; min-width:138px; padding:12px 14px; border:1px solid var(--card-border); border-radius:4px; background:#fff; color:var(--text-muted); font-weight:600; font-size:.82rem; text-decoration:none; }.stage-tab:hover { border-color:var(--primary); color:var(--primary); }.stage-tab.active { background:var(--primary); border-color:var(--primary); color:#fff!important; }.stage-copy { display:flex; flex-direction:column; gap:2px; line-height:1.1; }.stage-label { font-size:.75rem; font-weight:700; }.stage-count { font-size:.68rem; opacity:.72; }
+    .stage-tab { display:flex; align-items:center; min-width:138px; padding:12px 14px; border:1px solid var(--card-border); border-radius:4px; background:#fff; color:var(--text-muted); font-weight:600; font-size:.82rem; text-decoration:none; }.stage-tab:hover { border-color:var(--primary, #2f7d3a); color:var(--primary, #2f7d3a); }.stage-tab.active { background:var(--primary, #2f7d3a); border-color:var(--primary, #2f7d3a); color:#fff!important; }.stage-copy { display:flex; flex-direction:column; gap:2px; line-height:1.1; }.stage-label { font-size:.75rem; font-weight:700; }.stage-count { font-size:.68rem; opacity:.72; }
     .incentive-claim-form { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-top:6px; }
     .incentive-claim-form .form-select, .incentive-claim-form .form-control { width:auto; min-width:170px; }
     .incentive-rep { display:flex; flex-wrap:wrap; gap:6px; }
@@ -55,7 +55,8 @@
                 @forelse($applications as $app)
                     <tr>
                         @php $applicationStatus = $app->step_status ?? $app->status ?? 'Pending'; @endphp
-                        <td class="fw-semibold">{{ $app->first_name ?? '' }} {{ $app->last_name ?? '' }}</td>
+                        <td class="fw-semibold">{{ $app->first_name ?? '' }} {{ $app->last_name ?? '' }}
+                            <a class="d-block small fw-normal font-monospace text-success" href="{{ route('admin.applications.track.show', $app->id) }}">{{ \App\Services\ApplicationTracking::number($app) }}</a></td>
                         <td class="text-secondary">{{ $app->service_title ?? $app->service_name ?? '—' }}</td>
                         <td>{{ $barangayName }}</td>
                         <td>
@@ -67,6 +68,7 @@
                             @else
                                 <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill">{{ $applicationStatus }}</span>
                             @endif
+                            <div>@include('partials.due_badge', ['application' => $app])</div>
                         </td>
                         <td class="small text-muted">
                             {{ isset($app->created_at) ? \Carbon\Carbon::parse($app->created_at)->format('M d, Y') : '—' }}

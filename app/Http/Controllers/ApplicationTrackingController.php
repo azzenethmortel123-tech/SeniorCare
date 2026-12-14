@@ -1,0 +1,98 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Services\ApplicationTracking;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * "Track application" for the Head, Encoder, Federation and Barangay: type a tracking number
+ * (OSCA-2026-00123) or a senior's name and see where the application is and how long each step took.
+ * A Barangay only finds applications of its own seniors.
+ */
+class ApplicationTrackingController extends Controller
+{
+    public function index(Request $request)
+    {
+        $barangayId = $this->barangayId();
+        $search = trim((string) $request->input('q', ''));
+        $results = collect();
+
+        if ($search !== '') {
+            $found = ApplicationTracking::find($search, $barangayId);
+            if ($found) {
+                return redirect()->route('admin.applications.track.show', $found->id);
+            }
+            $results = mb_strlen($search) >= 2 ? ApplicationTracking::search($search, $barangayId) : collect();
+        }
+
+        return view('admin.applications.track', [
+            'layout' => $this->layout(),
+            'search' => $search,
+            'results' => $results,
+            'application' => null,
+        ]);
+    }
+
+    public function show(int $id)
+    {
+        $application = ApplicationTracking::query($this->barangayId())->where('service_applications.id', $id)->first();
+        abort_unless($application, 404, 'No application with this tracking number was found.');
+
+        $service = \App\Services\SeniorIncentives::service($application->service_slug)
+            ?? \App\Services\ServiceCatalog::find($application->service_slug) ?? [];
+        $history = ApplicationTracking::history((int) $application->id);
+        $start = \Carbon\Carbon::parse($application->applied_at ?? $application->created_at);
+        $finished = in_array($application->step_status, ['Claimed', 'Rejected'], true) && $history
+            ? end($history)['at'] : null;
+
+        return view('admin.applications.track', [
+            'layout' => $this->layout(),
+            'search' => '',
+            'results' => collect(),
+            'application' => $application,
+            'office' => $service['office'] ?? null,
+            'history' => $history,
+            'totalTime' => ApplicationTracking::duration($start, $finished ?? now()),
+            'finished' => (bool) $finished,
+            'openInList' => $this->listLink($application),
+        ]);
+    }
+
+    private function layout(): string
+    {
+        return match (session('role')) {
+            'barangay_admin' => 'layouts.barangay',
+            'encoder' => 'admin.encoder.layout',
+            'federation_president' => 'admin.federation.layout',
+            default => 'admin.head.layout',
+        };
+    }
+
+    private function barangayId(): ?int
+    {
+        if (session('role') !== 'barangay_admin') {
+            return null;
+        }
+        $barangayId = DB::table('barangay_admin_accounts')->where('id', session('admin_id'))->value('barangay_id');
+        abort_unless($barangayId, 403, 'This account is not linked to a Barangay.');
+
+        return (int) $barangayId;
+    }
+
+    /** Where this role normally works on the application. */
+    private function listLink(object $application): ?array
+    {
+        $isIncentive = \App\Services\SeniorIncentives::isIncentive($application->service_slug);
+
+        return match (session('role')) {
+            'barangay_admin' => ['Open in Applications', route('barangay.applications', ['stage' => $application->step_status, 'q' => $application->last_name])],
+            'federation_president' => $isIncentive ? null : ['Open application', route('admin.federation.service_applications.show', $application->id)],
+            'head_admin' => $isIncentive
+                ? ['Open in Senior Incentives', route('admin.reports.incentives')]
+                : ['Open in Service Applications', route('admin.head.services', ['search' => $application->last_name])],
+            default => null,
+        };
+    }
+}

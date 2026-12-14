@@ -42,14 +42,17 @@
                 <div class="sc-dialog-box">
                     <div class="sc-dialog-head">
                         <h2 id="historyTitle-{{ $applicationId }}"><i class="bi bi-clock-history text-success me-1"></i>{{ $logs->first()->service_name }}</h2>
+                        <small class="d-block text-muted">{{ __('Tracking number') }}: <strong>{{ \App\Services\ApplicationTracking::number((object) ['id' => $applicationId, 'applied_at' => $logs->first()->applied_at ?? null, 'created_at' => $logs->sortBy('created_at')->first()->created_at]) }}</strong></small>
                     </div>
                     <div class="sc-dialog-body">
                         <ol class="sc-timeline">
-                            @foreach($logs->sortByDesc('created_at') as $log)
+                            @php $steps = $logs->sortBy('created_at')->values(); @endphp
+                            @foreach($steps->reverse() as $index => $log)
+                                @php $before = $index > 0 ? $steps[$index - 1] : null; @endphp
                                 <li>
                                     <strong>{{ $log->from_step_status ? __($log->from_step_status) . ' → ' : '' }}{{ __($log->to_step_status) }}</strong>
                                     @if(!empty($log->note))<div>{{ $log->note }}</div>@endif
-                                    <small>{{ \Carbon\Carbon::parse($log->created_at)->format('M d, Y g:i A') }}</small>
+                                    <small>{{ \Carbon\Carbon::parse($log->created_at)->format('M d, Y g:i A') }}@if($before) · {{ __('after') }} {{ \App\Services\ApplicationTracking::duration(\Carbon\Carbon::parse($before->created_at), \Carbon\Carbon::parse($log->created_at)) }}@endif</small>
                                 </li>
                             @endforeach
                         </ol>

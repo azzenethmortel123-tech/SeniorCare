@@ -161,6 +161,7 @@ class ServiceCatalog
                     'description' => (string) $row->description,
                     'office' => $row->office ?: 'OSCA Office',
                     'location' => $row->location ?? null,
+                    'processing_hours' => isset($row->processing_hours) ? (int) $row->processing_hours : null,
                     'classification_id' => $class['id'] ?? null,
                     'classification' => $class['name'] ?? null,
                     'subclass_id' => $sub['id'] ?? null,

@@ -668,6 +668,7 @@
                                         @else
                                             <span class="badge bg-secondary status-badge">{{ $app->step_status }}</span>
                                         @endif
+                                        <div>@include('partials.due_badge', ['application' => $app])</div>
                                     </td>
                                     <td>{{ $app->created_at }}</td>
                                     <td>

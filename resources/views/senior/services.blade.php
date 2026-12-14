@@ -197,6 +197,7 @@
                     <dl class="sc-dl mb-3">
                         <div><dt>{{ __('Office') }}</dt><dd>{{ $service['office'] }}</dd></div>
                         @if(!empty($service['location']))<div><dt>{{ __('Place') }}</dt><dd>{{ $service['location'] }}</dd></div>@endif
+                        @if(!empty($service['processing_hours']))<div><dt>{{ __('Processing time') }}</dt><dd>{{ \App\Services\ApplicationDeadlines::label((int) $service['processing_hours']) }}</dd></div>@endif
                         @if(empty($service['program']))
                             <div><dt>{{ __('How often') }}</dt><dd>{{ app()->getLocale() === 'tl' ? (\App\Services\ServiceCatalog::FREQUENCY_TL[$service['claim_frequency'] ?? 'unlimited'] ?? '') : (\App\Services\ServiceCatalog::FREQUENCIES[$service['claim_frequency'] ?? 'unlimited'] ?? '') }}</dd></div>
                             @if(!empty($service['age_label']) && ($service['age_rule'] ?? 'all') !== 'all')<div><dt>{{ __('Age') }}</dt><dd>{{ $service['age_label'] }}</dd></div>@endif

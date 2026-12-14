@@ -168,6 +168,12 @@ Route::post('/seniors/{id}/philhealth', [\App\Http\Controllers\SeniorPhilhealthC
 
 // Uploaded requirements of an application, laid out for printing by the admins who handle it.
 Route::middleware('admin.role:head_admin,encoder,federation_president,barangay_admin')->group(function () {
+    // Find an application by tracking number (OSCA-2026-00123) or senior name.
+    Route::get('/admin/applications/track', [\App\Http\Controllers\ApplicationTrackingController::class, 'index'])
+        ->name('admin.applications.track');
+    Route::get('/admin/applications/{id}/track', [\App\Http\Controllers\ApplicationTrackingController::class, 'show'])
+        ->whereNumber('id')
+        ->name('admin.applications.track.show');
     Route::get('/admin/applications/{id}/documents', [\App\Http\Controllers\ApplicationDocumentController::class, 'show'])
         ->whereNumber('id')
         ->name('admin.applications.documents');
@@ -462,6 +468,11 @@ Route::middleware('admin.role:encoder,system_admin')->group(function () {
 });
 Route::post('/admin/unlock', [AdminAuthController::class, 'unlock'])->middleware('throttle:20,1')->name('admin.unlock');
 Route::post('/admin/activity', [AdminAuthController::class, 'activity'])->middleware('throttle:30,1')->name('admin.activity');
+
+// Push notifications on phones and computers (senior and admin accounts).
+Route::post('/push/subscribe', [\App\Http\Controllers\PushController::class, 'subscribe'])->middleware('throttle:20,1')->name('push.subscribe');
+Route::post('/push/unsubscribe', [\App\Http\Controllers\PushController::class, 'unsubscribe'])->middleware('throttle:20,1')->name('push.unsubscribe');
+Route::get('/push/latest', [\App\Http\Controllers\PushController::class, 'latest'])->middleware('throttle:60,1')->name('push.latest');
 
 Route::post('/admin/logout', [AdminAuthController::class, 'logout'])
     ->name('admin.logout');

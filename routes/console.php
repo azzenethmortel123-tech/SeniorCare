@@ -33,6 +33,11 @@ Artisan::command('federation:broadcast-reminders', function () {
 })->purpose('Remind Barangays on the day of a scheduled Federation broadcast');
 
 
+Artisan::command('applications:overdue', function () {
+    $count = \App\Services\ApplicationDeadlines::notifyOverdue();
+    $this->info("Flagged {$count} application(s) past their processing time.");
+})->purpose('Tell the office once about each application that went past its processing time');
+
 Artisan::command('allowances:payout-reminders', function () {
     $count = app(\App\Services\AllowanceReleaseNotices::class)->remindDue();
     $this->info("Reminded {$count} senior(s) about tomorrow's payout.");
@@ -67,6 +72,12 @@ Schedule::call($inProcess('federation:broadcast-reminders'))
 Schedule::call($inProcess('queue:work', ['--stop-when-empty' => true, '--tries' => 3, '--max-time' => 50]))
     ->name('queue:work')
     ->everyMinute()
+    ->withoutOverlapping();
+
+// Processing times can be in hours, so overdue applications are checked every hour.
+Schedule::call($inProcess('applications:overdue'))
+    ->name('applications:overdue')
+    ->hourly()
     ->withoutOverlapping();
 
 Schedule::call($inProcess('allowances:payout-reminders'))

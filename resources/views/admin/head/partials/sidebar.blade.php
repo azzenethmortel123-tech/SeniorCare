@@ -258,7 +258,7 @@
                 {{-- Five groups by kind of work. Every page and permission is the same as before; only the menu is regrouped. --}}
                 @php
                     $recordsActive = request()->routeIs('admin.head.seniors*', 'admin.seniors.show', 'admin.health-profile.show', 'admin.head.senior_id_issuance', 'admin.senior_account_claims.*', 'admin.head.archive_requests*', 'admin.head.validation*', 'admin.head.archived', 'admin.reports.health', 'admin.health_referrals.*');
-                    $benefitsActive = request()->routeIs('admin.head.services*', 'admin.head.allowances*', 'admin.allowances.*', 'admin.head.pension_no_show_schedules', 'admin.reports.incentives*');
+                    $benefitsActive = request()->routeIs('admin.head.services*', 'admin.head.allowances*', 'admin.allowances.*', 'admin.head.pension_no_show_schedules', 'admin.reports.incentives*', 'admin.applications.track*');
                     $communityActive = request()->routeIs('admin.head.events*', 'admin.events.*', 'admin.head.announcements*', 'admin.announcements*', 'admin.chat.*');
                     $reportsActive = !request()->routeIs('admin.reports.health', 'admin.reports.incentives*')
                         && request()->routeIs('admin.head.reports*', 'admin.reports.*', 'admin.head.beneficiary_ranking*', 'admin.head.dss_policy*', 'admin.head.dss_reports');
@@ -291,6 +291,7 @@
                     <summary><i class="bi bi-cash-coin"></i> Services &amp; Benefits <i class="bi bi-chevron-down sidebar-group-chevron"></i></summary>
                     <div class="sidebar-nav-group-links">
                         <a class="{{ $navLink(request()->routeIs('admin.head.services*')) }}" href="{{ route('admin.head.services') }}"><i class="bi bi-clipboard2-check-fill"></i> Service Applications</a>
+                        <a class="{{ $navLink(request()->routeIs('admin.applications.track*')) }}" href="{{ route('admin.applications.track') }}"><i class="bi bi-search"></i> Track Application</a>
                         <a class="{{ $navLink(request()->routeIs('admin.forms.library')) }}" href="{{ route('admin.forms.library') }}"><i class="bi bi-printer-fill"></i> Forms Library</a>
                         <span class="sidebar-nav-sublabel">Pensions</span>
                         <a class="{{ $navLink(request()->routeIs('admin.head.allowances.create')) }}" href="{{ route('admin.head.allowances.create') }}"><i class="bi bi-building"></i> Roster &amp; Release Setup</a>
@@ -335,6 +336,9 @@
                         <a class="nav-link {{ request()->routeIs('admin.federation.archive_reports') ? 'active' : '' }}" href="{{ route('admin.federation.archive_reports') }}"><i class="bi bi-inbox-fill"></i> Incoming Reports</a>
                         <a class="nav-link {{ request()->routeIs('admin.federation.id_handoffs') ? 'active' : '' }}" href="{{ route('admin.federation.id_handoffs') }}"><i class="bi bi-person-vcard-fill"></i> OSCA ID Handoffs</a>
                         <a class="nav-link {{ request()->routeIs('admin.federation.service_applications.*') ? 'active' : '' }}" href="{{ route('admin.federation.service_applications.index') }}"><i class="bi bi-file-earmark-text-fill"></i> Service Applications</a>
+                        @if(session('role') !== 'head_admin')
+                        <a class="nav-link {{ request()->routeIs('admin.applications.track*') ? 'active' : '' }}" href="{{ route('admin.applications.track') }}"><i class="bi bi-search"></i> Track Application</a>
+                        @endif
                         <a class="nav-link {{ request()->routeIs('admin.federation.pension_no_show_schedules*') ? 'active' : '' }}" href="{{ route('admin.federation.pension_no_show_schedules') }}"><i class="bi bi-calendar2-check"></i> Pension No-Show Schedules</a>
                         <a class="nav-link {{ request()->routeIs('admin.federation.pension_releases') ? 'active' : '' }}" href="{{ route('admin.federation.pension_releases') }}"><i class="bi bi-cash-stack"></i> Pension Releases</a>
                     </div>

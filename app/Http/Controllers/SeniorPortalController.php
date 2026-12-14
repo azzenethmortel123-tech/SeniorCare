@@ -73,6 +73,7 @@ class SeniorPortalController extends Controller
                 'description' => $service['description'] ?? '',
                 'office' => $service['office'] ?? 'OSCA Office',
                 'location' => $service['location'] ?? null,
+                'processing_hours' => $service['processing_hours'] ?? null,
                 'requirements' => $service['requirements'] ?? [],
                 'age_rule' => $service['age_rule'] ?? 'all',
                 'age_from' => $service['age_from'] ?? null,
@@ -988,6 +989,8 @@ public function seniorChatReply(Request $request, $id)
                         $applicationUpdate['originals_pending'] = count($officeOriginals);
                     }
                     DB::table('service_applications')->where('id', $applicationId)->update($applicationUpdate);
+                    // Due date from the service's processing time (if the Head set one).
+                    \App\Services\ApplicationDeadlines::stamp((int) $applicationId);
 
                     DB::table('service_application_status_logs')->insert([
                         'application_id' => $applicationId,
@@ -1025,7 +1028,8 @@ public function seniorChatReply(Request $request, $id)
                         'Pending',
                         \App\Services\EmailTemplates::text('service_steps', $isIncentive ? 'msg_submitted_incentive' : 'msg_submitted') . $bringOriginals
                     );
-                    $message = "Matagumpay na naipadala ang iyong aplikasyon! Pumunta sa tanggapan ({$service['office']}) dala ang mga kinakailangang requirements." . $bringOriginals;
+                    $trackingNo = \App\Services\ApplicationTracking::number((object) ['id' => $applicationId, 'applied_at' => now()]);
+                    $message = "Matagumpay na naipadala ang iyong aplikasyon! Ang iyong tracking number: {$trackingNo}. Pumunta sa tanggapan ({$service['office']}) dala ang mga kinakailangang requirements." . $bringOriginals;
                     $message_type = "success";
                 }
             }
@@ -1039,7 +1043,7 @@ public function seniorChatReply(Request $request, $id)
         $applicationHistory = DB::table('service_application_status_logs')
             ->join('service_applications', 'service_application_status_logs.application_id', '=', 'service_applications.id')
             ->where('service_applications.senior_id', $senior_id)
-            ->select('service_application_status_logs.*', 'service_applications.service_name')
+            ->select('service_application_status_logs.*', 'service_applications.service_name', 'service_applications.applied_at')
             ->orderByDesc('service_application_status_logs.created_at')
             ->get();
 

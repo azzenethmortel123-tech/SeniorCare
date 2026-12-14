@@ -42,6 +42,20 @@ class InjectPageLoader
         $path = fn (string $file) => (string) parse_url(asset($file), PHP_URL_PATH);
         $script = '<script src="'.e($path('assets/js/osca-loader.js')).'?v=1" data-logo="'
             .e($path('assets/img/osca-logo.png').'?'.parse_url(osca_logo(), PHP_URL_QUERY)).'" data-lang="'.$lang.'" defer></script>';
+        // Installable app (PWA): service worker, install button, and the Android APK when it is on the server.
+        $apk = is_file(public_path('downloads/osca-seniorcare.apk')) ? $path('downloads/osca-seniorcare.apk').'?v='.filemtime(public_path('downloads/osca-seniorcare.apk')) : '';
+        // Push notifications for whoever is signed in (senior or admin account).
+        $pushOwner = session('senior_id') ? 'senior:'.session('senior_id')
+            : (session('admin_id') && in_array(session('account_source'), ['admins', 'barangay_admin'], true) ? session('account_source').':'.session('admin_id').':'.session('role') : null);
+        $push = '';
+        if ($pushOwner && \App\Services\WebPush::ready() && ($pushKey = rescue(fn () => \App\Services\WebPush::publicKey(), null, false))) {
+            $push = ' data-push-key="'.e($pushKey).'" data-push-owner="'.e($pushOwner).'"'
+                .' data-push-subscribe="'.e((string) parse_url(route('push.subscribe'), PHP_URL_PATH)).'"'
+                .' data-push-unsubscribe="'.e((string) parse_url(route('push.unsubscribe'), PHP_URL_PATH)).'"'
+                .' data-push-token="'.e(csrf_token()).'"';
+        }
+        $script .= '<script src="'.e($path('assets/js/osca-pwa.js')).'?v=2" data-sw="'.e($path('sw.js')).'" data-scope="'
+            .e(rtrim($path('/'), '/').'/').'" data-apk="'.e($apk).'" data-lang="'.($lang === 'tl' && session('portal_locale') === 'en' ? 'en' : $lang).'"'.$push.' defer></script>';
         // Signed-in admin pages lock after some minutes without activity; the PIN opens them again.
         $idle = session('admin_id') && in_array(session('account_source'), ['admins', 'barangay_admin'], true)
             && ! $request->is('admin/login*', 'admin/locked', 'admin/pin') ? \App\Services\AdminPin::idleMinutes() : 0;
@@ -103,6 +117,18 @@ class InjectPageLoader
         $head = stripos($content, '</head>');
         if ($head !== false && !str_contains($content, 'osca-motion.css')) {
             $content = substr($content, 0, $head).'<link rel="stylesheet" href="'.e($path('assets/css/osca-motion.css')).'?v=2">'.substr($content, $head);
+        }
+        // App manifest, phone bar colour and the iPhone home-screen icon.
+        $head = stripos($content, '</head>');
+        if ($head !== false && !str_contains($content, 'rel="manifest"')) {
+            $content = substr($content, 0, $head)
+                .'<link rel="manifest" href="'.e($path('manifest.webmanifest')).'">'
+                .'<meta name="theme-color" content="#183324">'
+                .'<meta name="mobile-web-app-capable" content="yes">'
+                .'<meta name="apple-mobile-web-app-capable" content="yes">'
+                .'<meta name="apple-mobile-web-app-title" content="OSCA SeniorCare">'
+                .'<link rel="apple-touch-icon" href="'.e($path('assets/img/pwa/apple-touch-icon.png')).'">'
+                .substr($content, $head);
         }
         $response->setContent($content);
         $response->headers->remove('Content-Length');

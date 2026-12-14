@@ -44,6 +44,8 @@
     .lp-btn.is-primary { border-color: var(--pub-green); background: var(--pub-green); color: var(--pub-cream); }
     .lp-btn.is-primary i { color: var(--pub-gold); }
     .lp-btn.is-primary:hover { background: #12271b; color: var(--pub-cream); }
+    .lp-btn[hidden] { display: none !important; }
+    button.lp-btn { font-family: inherit; cursor: pointer; }
     .lp-rule { height: 1px; margin-top: 8px; background: #e2d6b8; }
     .lp-trust { display: flex; flex-wrap: wrap; gap: 28px; color: #3a463c; font-size: 15px; font-weight: 500; }
     .lp-trust span { display: flex; gap: 8px; align-items: center; }
@@ -152,6 +154,9 @@
                     <a href="{{ route('senior.register') }}" class="lp-btn is-primary"><i class="bi bi-person-plus" aria-hidden="true"></i>Register Now</a>
                     <a href="{{ route('login.choice') }}" class="lp-btn">Log In</a>
                     <a href="#assist" class="lp-btn">Ask a Question</a>
+                    {{-- Shown only when this phone or computer can install the site as an app (assets/js/osca-pwa.js). --}}
+                    <button type="button" class="lp-btn" data-pwa-install hidden><i class="bi bi-phone" aria-hidden="true"></i>Install the App</button>
+                    <a href="#" class="lp-btn" data-pwa-apk hidden><i class="bi bi-android2" aria-hidden="true"></i>Android App (APK)</a>
                 </div>
                 <div class="lp-rule"></div>
                 <div class="lp-trust">

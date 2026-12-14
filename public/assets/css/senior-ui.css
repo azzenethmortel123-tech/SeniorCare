@@ -597,3 +597,16 @@ html { font-variant-numeric: lining-nums; }
 .sc-appreq-list > span:first-child { color: var(--sc-muted); font-size: .88rem; margin-right: 2px; }
 .sc-appreq-item { display: inline-flex; gap: 4px; align-items: center; padding: 3px 10px; border: 1px solid #e0d6bd; border-radius: 999px; background: #fff; font-size: .86rem; }
 .sc-appreq-item.done { border-color: #b9d9bf; color: var(--sc-green); }
+
+/* Tracking number on each application (My Applications). */
+.sc-track { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; }
+.sc-track-label { font-size: .75rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--sc-muted, #6b7280); }
+.sc-track-no { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 1.05rem; letter-spacing: .03em; color: var(--sc-green-dark, #183324); }
+
+/* Install as an app (sidebar foot); the buttons stay hidden until the device can install. */
+.sc-app-install { display: grid; gap: 6px; margin-bottom: 12px; }
+.sc-app-install:not(:has(> :not([hidden]))) { display: none; }
+.sc-app-install .sc-btn { justify-content: center; }
+.sc-app-install .sc-btn[hidden] { display: none !important; }
+.sc-app-install .sc-push-toggle.is-on { background: #eaf5ec; border-color: #2f7d3a; color: #1e4d23; }
+.sc-app-install .sc-push-toggle:disabled { opacity: .8; cursor: default; }
