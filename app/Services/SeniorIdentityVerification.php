@@ -64,15 +64,20 @@ class SeniorIdentityVerification
      * "after three tries" way around it; a senior whose ID does not pass registers in person.
      * When $requireLive is true, the live camera aliveness result is also required.
      */
+    public const OSCA_ID_TYPE = 'Senior Citizens ID (OSCA)';
+
     public static function assertIdChecked(Request $request, bool $requireLive = false): void
     {
+        // An OSCA ID is issued after OSCA verified the birthday (old cards print it with the age of that year),
+        // so only the name has to match on it.
+        $oscaId = $request->input('valid_id_type') === self::OSCA_ID_TYPE;
         if ($request->input('id_ocr_status') !== 'matched'
             || !$request->boolean('id_ocr_name_match')
-            || !$request->boolean('id_ocr_birthdate_match')) {
+            || (!$oscaId && !$request->boolean('id_ocr_birthdate_match'))) {
             throw \Illuminate\Validation\ValidationException::withMessages([
                 'valid_id_document' => match ($request->input('id_ocr_status')) {
                     'wrong_type' => 'Hindi ito ang napiling ID. Kunan ang mismong ID na pinili (hal. National ID kung National ID ang pinili).',
-                    'partial', 'mismatch' => 'Dapat tugma ang pangalan at birthday sa valid ID at sa form. Kunan ulit ang ID nang malinaw, o mag-register nang personal sa Barangay o OSCA office.',
+                    'partial', 'mismatch' => $oscaId ? 'Dapat tugma ang pangalan sa OSCA ID at sa form. Kunan ulit ang ID nang malinaw, o mag-register nang personal sa Barangay o OSCA office.' : 'Dapat tugma ang pangalan at birthday sa valid ID at sa form. Kunan ulit ang ID nang malinaw, o mag-register nang personal sa Barangay o OSCA office.',
                     default => 'Kunan ng larawan ang iyong valid ID gamit ang camera at hintaying pumasa ang pagsusuri.',
                 },
             ]);

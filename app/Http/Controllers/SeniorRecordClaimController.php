@@ -135,6 +135,9 @@ class SeniorRecordClaimController extends Controller
             'privacy_consent.accepted' => 'Kailangan ang pahintulot sa Data Privacy.',
         ]);
 
+        // The name may only be corrected (a typo), not replaced: the ID check compares the ID with the
+        // name on this form, so a new name would let someone else's ID open this senior's record.
+        self::assertNameIsOnlyCorrected($senior, $data);
         // The valid ID is photographed with the camera and has to pass the check.
         \App\Services\SeniorIdentityVerification::assertIdChecked($request, true);
         // One ID number, one senior; an expired ID is refused.
@@ -208,6 +211,26 @@ class SeniorRecordClaimController extends Controller
 
         return redirect()->to(route('senior.login.form', [], false))->with('status',
             'Handa na ang iyong account. Mag-sign in gamit ang username at password na ginawa mo.');
+    }
+
+    /**
+     * First and last name: the same, or a small correction (up to 2 letters, spaces and case ignored).
+     * A bigger change is done at the Barangay or OSCA office.
+     */
+    public static function assertNameIsOnlyCorrected(Senior $senior, array $data): void
+    {
+        $names = app(\App\Services\SeniorIdentityDuplicateChecker::class);
+        $errors = [];
+        foreach (['first_name' => 'pangalan', 'last_name' => 'apelyido'] as $field => $label) {
+            $old = $names->joined($senior->{$field});
+            $new = $names->joined($data[$field] ?? '');
+            if ($old !== '' && $old !== $new && levenshtein($old, $new) > 2) {
+                $errors[$field] = "Maliit na pagtatama lang ng {$label} ang puwede rito. Para palitan ang {$label}, pumunta sa inyong Barangay o sa OSCA office dala ang valid ID.";
+            }
+        }
+        if ($errors) {
+            throw ValidationException::withMessages($errors);
+        }
     }
 
     /** A record can get an online account once: no username yet, or still waiting for the old Barangay activation. */

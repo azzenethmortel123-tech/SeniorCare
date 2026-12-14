@@ -693,6 +693,31 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
             ->assertSessionHasErrors('osca_id_no');
     }
 
+    public function test_record_claim_cannot_replace_the_name_to_fit_another_persons_id(): void
+    {
+        $seniorId = $this->createVerifiedReference('2024-00123');
+        $this->post('http://localhost/senior/register/record', ['osca_id_no' => '202400123', 'birthdate' => '1940-01-15'])
+            ->assertRedirect('/senior/register/record/review');
+
+        // Someone who knows the OSCA ID and birthday types their own name to match their own ID.
+        $this->from('http://localhost/senior/register/record/review')->post('http://localhost/senior/register/record/review', [
+            'last_name' => 'Villanueva', 'first_name' => 'Roberto', 'middle_name' => '',
+            'barangay_id' => 1, 'sitio_zone_id' => 2, 'address_line' => '12 Rizal Street',
+            'phone' => '09170000000', 'username' => 'takeover', 'password' => 'Test-pass-123', 'password_confirmation' => 'Test-pass-123',
+            'info_certified' => '1', 'privacy_consent' => '1',
+            'id_photo' => UploadedFile::fake()->create('selfie.jpg', 120, 'image/jpeg'),
+            'valid_id_type' => 'UMID',
+            'id_ocr_status' => 'matched', 'id_ocr_name_match' => '1', 'id_ocr_birthdate_match' => '1',
+            'face_match_status' => 'live',
+            'valid_id_document' => UploadedFile::fake()->create('umid-front.jpg', 120, 'image/jpeg'),
+            'valid_id_back' => UploadedFile::fake()->create('umid-back.jpg', 120, 'image/jpeg'),
+        ])->assertSessionHasErrors(['first_name', 'last_name']);
+
+        $senior = DB::table('seniors')->find($seniorId);
+        $this->assertNull($senior->username);
+        $this->assertSame('Dela Cruz', $senior->last_name);
+    }
+
     public function test_record_review_needs_the_photo_and_both_sides_of_a_card_id(): void
     {
         $this->createVerifiedReference('2024-00123');
@@ -761,6 +786,34 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
 
         // Name and birthday both match: registered.
         $this->post('http://localhost/senior/register', $this->transferPayload(['id_ocr_status' => 'matched', 'id_ocr_name_match' => '1', 'id_ocr_birthdate_match' => '1']))
+            ->assertRedirect(route('senior.login.form', [], false));
+    }
+
+    public function test_an_osca_id_only_needs_the_name_to_match(): void
+    {
+        $this->addTransferColumns();
+        $osca = [
+            'valid_id_type' => 'Senior Citizens ID (OSCA)',
+            'valid_id_document' => UploadedFile::fake()->create('osca-front.jpg', 120, 'image/jpeg'),
+            'valid_id_back' => UploadedFile::fake()->create('osca-back.jpg', 120, 'image/jpeg'),
+            // A secondary ID, so a second one goes with it.
+            'valid_id_type_2' => 'PhilHealth ID',
+            'valid_id_document_2' => UploadedFile::fake()->create('philhealth-front.jpg', 120, 'image/jpeg'),
+            'valid_id_back_2' => UploadedFile::fake()->create('philhealth-back.jpg', 120, 'image/jpeg'),
+        ];
+        // Any other ID still needs the birthday too.
+        $this->post('http://localhost/senior/register', $this->transferPayload(['valid_id_type' => 'UMID', 'id_ocr_status' => 'matched', 'id_ocr_name_match' => '1', 'id_ocr_birthdate_match' => '0',
+            'valid_id_document' => UploadedFile::fake()->create('umid-front.jpg', 120, 'image/jpeg'),
+            'valid_id_back' => UploadedFile::fake()->create('umid-back.jpg', 120, 'image/jpeg')]))
+            ->assertSessionHasErrors('valid_id_document');
+        // The OSCA ID: the name has to match.
+        $this->post('http://localhost/senior/register', $this->transferPayload($osca + ['id_ocr_status' => 'mismatch', 'id_ocr_name_match' => '0', 'id_ocr_birthdate_match' => '0']))
+            ->assertSessionHasErrors('valid_id_document');
+        $this->assertFalse(DB::table('seniors')->where('username', 'rosatransfer')->exists());
+
+        // Old OSCA cards print the birthday with the age of the issue year; the birthday is not compared.
+        $this->post('http://localhost/senior/register', $this->transferPayload($osca + ['id_ocr_status' => 'matched', 'id_ocr_name_match' => '1', 'id_ocr_birthdate_match' => '0']))
+            ->assertSessionHasNoErrors()
             ->assertRedirect(route('senior.login.form', [], false));
     }
 

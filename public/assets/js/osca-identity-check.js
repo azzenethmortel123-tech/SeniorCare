@@ -16,6 +16,10 @@
     const MAX_ID_TRIES = 3;
     const PLAUSIBLE_BIRTH_AGE = 40;
     const LIVENESS_SECONDS = 20;
+    // An OSCA ID was issued after OSCA already verified the birthday, so only the name is compared.
+    // Old OSCA cards print the birthday and the age together ("NOV. 04, 1954/64"), and the age is from the issue year.
+    const OSCA_ID_TYPE = 'Senior Citizens ID (OSCA)';
+    const nameOnlyId = (idType) => idType === OSCA_ID_TYPE;
 
     const MONTHS = {
         JAN: 1, JANUARY: 1, ENE: 1, ENERO: 1,
@@ -143,11 +147,25 @@
     }
 
     // ── Reading the valid ID ──────────────────────────────────────────
-    async function readIdText(file) {
+    async function readIdText(file, turn = 0) {
         if (!isImage(file)) return null;
         await loadScript(TESSERACT_URL);
-        const { data } = await window.Tesseract.recognize(file, 'eng');
+        const { data } = await window.Tesseract.recognize(turn ? await turned(file, turn) : file, 'eng');
         return data && data.text ? data.text : '';
+    }
+
+    /** The picture turned a quarter (90 or 270 degrees), for an ID photographed sideways. */
+    async function turned(file, degrees) {
+        const image = await fileToImage(file);
+        const canvas = document.createElement('canvas');
+        canvas.width = image.naturalHeight;
+        canvas.height = image.naturalWidth;
+        const context = canvas.getContext('2d');
+        context.translate(canvas.width / 2, canvas.height / 2);
+        context.rotate(degrees * Math.PI / 180);
+        context.drawImage(image, -image.naturalWidth / 2, -image.naturalHeight / 2);
+        URL.revokeObjectURL(image.src);
+        return canvas;
     }
 
     const normalize = (value) => String(value || '')
@@ -198,7 +216,8 @@
             if (a.length === 4) add(a, b, c);              // YYYY MM DD
             else if (c.length === 4) { add(c, a, b); add(c, b, a, Number(a) !== Number(b)); } // MM DD YYYY first, DD MM YYYY second
         }
-        const monthFirst = /\b([A-Z]{3,9}) (\d{1,2}) (\d{4})\b/g;
+        // The year may run into an age printed after it ("1954/64" read as "1954164"): the first 4 digits are the year.
+        const monthFirst = /\b([A-Z]{3,9}) (\d{1,2}) (\d{4})(?:\d{1,3})?\b/g;
         while ((match = monthFirst.exec(upper))) if (MONTHS[match[1]]) add(match[3], MONTHS[match[1]], match[2]);
         const dayFirst = /\b(\d{1,2}) ([A-Z]{3,9}) (\d{4})\b/g;
         while ((match = dayFirst.exec(upper))) if (MONTHS[match[2]]) add(match[3], MONTHS[match[2]], match[1]);
@@ -352,6 +371,8 @@
     const STATUS_TEXT = {
         ocr: {
             matched: ['success', 'Tugma ang pangalan at birthday sa valid ID.'],
+            name_matched: ['success', 'Tugma ang pangalan sa OSCA ID.'],
+            name_mismatch: ['danger', 'Hindi tugma ang pangalan sa OSCA ID at sa form. Isulat ang pangalan gaya ng nasa OSCA ID.'],
             partial: ['danger', 'Isa lang ang tugma sa pangalan at birthday. Dapat tugma ang PAREHONG pangalan at birthday sa ID at sa form.'],
             mismatch: ['danger', 'Hindi tugma ang pangalan at birthday sa valid ID.'],
             unreadable: ['warning', 'Hindi malinaw na mabasa ang valid ID.'],
@@ -413,11 +434,14 @@
                 panel.innerHTML = line('info', escape(extra));
                 return;
             }
-            let html = line(...STATUS_TEXT.ocr[state.ocr]);
+            const nameOnly = nameOnlyId(personWithType().idType);
+            const ocrLine = nameOnly && state.ocr === 'matched' ? 'name_matched'
+                : (nameOnly && state.ocr === 'mismatch' ? 'name_mismatch' : state.ocr);
+            let html = line(...STATUS_TEXT.ocr[ocrLine]);
             if (state.id && state.id.expiry) {
                 html += line(state.id.expiry.expired ? 'danger' : 'success', `Expiry ng ID: ${escape(state.id.expiry.label)}`);
             }
-            if (state.id && state.id.idBirthdate) {
+            if (state.id && state.id.idBirthdate && !nameOnly) {
                 const differs = !state.id.birthdateMatch && state.id.idAge >= MINIMUM_AGE;
                 html += line(state.id.idAge >= MINIMUM_AGE ? 'success' : 'danger',
                     `Birthday sa ID: ${escape(state.id.idBirthdateLabel)} (${state.id.idAge} taong gulang)`
@@ -444,7 +468,11 @@
                 numberField.value = number;
                 numberField.dataset.read = number;
             }
-            if (state.id.idAge !== null && state.id.idAge < MINIMUM_AGE) {
+            if (nameOnlyId(type)) {
+                // OSCA ID: the card itself is the proof of age; the name has to match. No expiry on it.
+                if (expiryField) expiryField.value = '';
+                state.ocr = state.id.typeMatch === false ? 'wrong_type' : (state.id.nameMatch ? 'matched' : 'mismatch');
+            } else if (state.id.idAge !== null && state.id.idAge < MINIMUM_AGE) {
                 state.ocr = 'underage';
             } else if (state.id.expiry && state.id.expiry.expired) {
                 state.ocr = 'expired';
@@ -474,7 +502,17 @@
                 if (isImage(idFile)) {
                     state.attempts++;
                     hidden.id_check_attempts.value = String(state.attempts);
-                    const text = await readIdText(idFile);
+                    let text = await readIdText(idFile);
+                    // A sideways picture reads as noise: try it turned both ways and keep the reading that has the name.
+                    const p = person();
+                    const hasName = (value) => value && nameAppears(value, p.lastName) && nameAppears(value, p.firstName);
+                    if (!hasName(text)) {
+                        for (const degrees of [90, 270]) {
+                            const other = await readIdText(idFile, degrees);
+                            if (hasName(other) || normalize(other).length > normalize(text).length * 1.5) text = other;
+                            if (hasName(text)) break;
+                        }
+                    }
                     if (!text || normalize(text).length < 20) {
                         state.ocr = 'unreadable';
                         hidden.id_ocr_name_match.value = '0';
@@ -516,7 +554,8 @@
          */
         function idFailMessage() {
             if (state.ocr === 'not_checked' || !state.attempts) return 'Kunan muna ng larawan ang iyong valid ID gamit ang camera.';
-            const reason = STATUS_TEXT.ocr[state.ocr] ? STATUS_TEXT.ocr[state.ocr][1] : 'Hindi pa pumasa ang valid ID.';
+            const key = nameOnlyId(personWithType().idType) && state.ocr === 'mismatch' ? 'name_mismatch' : state.ocr;
+            const reason = STATUS_TEXT.ocr[key] ? STATUS_TEXT.ocr[key][1] : 'Hindi pa pumasa ang valid ID.';
             if (state.attempts >= MAX_ID_TRIES) {
                 return reason + ' Kung hindi pa rin pumapasa, pumunta sa inyong Barangay o sa OSCA office dala ang orihinal na ID para ma-register nang personal.';
             }

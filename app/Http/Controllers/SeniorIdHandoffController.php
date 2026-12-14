@@ -37,7 +37,7 @@ class SeniorIdHandoffController extends Controller
             ->leftJoin('barangays', 'seniors.barangay_id', '=', 'barangays.id')
             ->whereNull('senior_id_handoffs.id_ready_at')
             ->select(
-                'senior_id_handoffs.id as osca_id_no',
+                'seniors.osca_id_no',
                 'senior_id_handoffs.senior_id',
                 'senior_id_handoffs.created_at as issued_at',
                 'seniors.first_name',
@@ -115,6 +115,35 @@ class SeniorIdHandoffController extends Controller
     }
 
     /**
+     * The next OSCA ID number: the highest number-only OSCA ID on record plus one (5678 → 5679).
+     * IDs with letters or dashes (older formats) are not counted; leading zeros keep their width (0099 → 0100).
+     */
+    public static function nextOscaIdNumber(): string
+    {
+        $highest = '0';
+        DB::table('seniors')->whereNotNull('osca_id_no')->orderBy('id')->select('osca_id_no')
+            ->chunk(2000, function ($rows) use (&$highest) {
+                foreach ($rows as $row) {
+                    $number = trim((string) $row->osca_id_no);
+                    if ($number !== '' && ctype_digit($number) && self::numericCompare($number, $highest) > 0) {
+                        $highest = $number;
+                    }
+                }
+            });
+        $next = (string) ((int) ltrim($highest, '0') + 1);
+
+        return str_pad($next, strlen($highest) > 1 && $highest[0] === '0' ? strlen($highest) : 0, '0', STR_PAD_LEFT);
+    }
+
+    private static function numericCompare(string $a, string $b): int
+    {
+        $a = ltrim($a, '0') ?: '0';
+        $b = ltrim($b, '0') ?: '0';
+
+        return strlen($a) <=> strlen($b) ?: strcmp($a, $b);
+    }
+
+    /**
      * Gives one senior the next numeric OSCA ID. In a batch ($strict false) a senior who no longer
      * qualifies is skipped (null) instead of stopping the whole batch.
      */
@@ -138,13 +167,13 @@ class SeniorIdHandoffController extends Controller
             return null;
         }
 
-        $handoffId = DB::table('senior_id_handoffs')->insertGetId([
+        DB::table('senior_id_handoffs')->insert([
             'senior_id' => $seniorId,
             'federation_notified_at' => now(),
             'created_at' => now(),
             'updated_at' => now(),
         ]);
-        $idNumber = (string) $handoffId;
+        $idNumber = self::nextOscaIdNumber();
         abort_if(
             DB::table('seniors')->where('osca_id_no', $idNumber)
                 ->orWhere('osca_id_normalized', strtoupper($idNumber))
@@ -206,6 +235,7 @@ class SeniorIdHandoffController extends Controller
             ->lockForUpdate()
             ->select(
                 'senior_id_handoffs.id',
+                'seniors.osca_id_no',
                 'senior_id_handoffs.id_ready_at',
                 'senior_id_handoffs.collected_at',
                 'seniors.barangay_id',
@@ -234,7 +264,7 @@ class SeniorIdHandoffController extends Controller
             'updated_at' => now(),
         ]);
 
-        $message = "OSCA ID {$handoff->id} for {$handoff->last_name}, {$handoff->first_name} is ready for pickup.";
+        $message = "OSCA ID {$handoff->osca_id_no} for {$handoff->last_name}, {$handoff->first_name} is ready for pickup.";
         Notification::notifyAdminsForRole(
             'federation_president',
             'senior_id_ready_for_pickup',
@@ -253,7 +283,7 @@ class SeniorIdHandoffController extends Controller
             $seniorId,
             'osca_id_ready',
             'Your OSCA ID Is Ready for Pickup',
-            "Your OSCA ID number {$handoff->id} is ready. Please coordinate with your Barangay Admin to collect it."
+            "Your OSCA ID number {$handoff->osca_id_no} is ready. Please coordinate with your Barangay Admin to collect it."
         );
 
         return true;
@@ -277,7 +307,7 @@ class SeniorIdHandoffController extends Controller
             ->leftJoin('barangays', 'seniors.barangay_id', '=', 'barangays.id')
             ->whereNotNull('senior_id_handoffs.federation_notified_at')
             ->select(
-                'senior_id_handoffs.id as osca_id_no',
+                'seniors.osca_id_no',
                 'senior_id_handoffs.senior_id',
                 'senior_id_handoffs.federation_notified_at',
                 'senior_id_handoffs.id_ready_at',
@@ -306,7 +336,7 @@ class SeniorIdHandoffController extends Controller
             ->whereNotNull('senior_id_handoffs.id_ready_at')
             ->whereNull('senior_id_handoffs.collected_at')
             ->select(
-                'senior_id_handoffs.id as osca_id_no',
+                'seniors.osca_id_no',
                 'senior_id_handoffs.senior_id',
                 'senior_id_handoffs.barangay_notified_at',
                 'senior_id_handoffs.id_ready_at',
@@ -333,6 +363,7 @@ class SeniorIdHandoffController extends Controller
                 ->lockForUpdate()
                 ->select(
                     'senior_id_handoffs.id',
+                    'seniors.osca_id_no',
                     'senior_id_handoffs.id_ready_at',
                     'senior_id_handoffs.collected_at',
                     'seniors.first_name',
@@ -354,9 +385,9 @@ class SeniorIdHandoffController extends Controller
                 $seniorId,
                 'osca_id_collected',
                 'OSCA ID Collected',
-                "Your OSCA ID number {$handoff->id} has been recorded as collected."
+                "Your OSCA ID number {$handoff->osca_id_no} has been recorded as collected."
             );
-            $message = "OSCA ID {$handoff->id} for {$handoff->last_name}, {$handoff->first_name} has been collected at the Barangay.";
+            $message = "OSCA ID {$handoff->osca_id_no} for {$handoff->last_name}, {$handoff->first_name} has been collected at the Barangay.";
             Notification::notifyAdminsForRole(
                 'federation_president',
                 'senior_id_collected',
