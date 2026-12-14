@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.aaeproject.oscabansud",
+      "sha256_cert_fingerprints": ["CD:70:54:A9:1C:31:BD:9B:62:3B:52:B8:CE:8D:47:17:F8:18:2D:77:59:21:27:62:D2:B3:6B:8D:EF:89:52:97"]
+    }
+  }
+]
