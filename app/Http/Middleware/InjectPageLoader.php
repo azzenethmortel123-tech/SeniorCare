@@ -40,7 +40,7 @@ class InjectPageLoader
         $lang = $request->is('admin', 'admin/*', 'barangay', 'barangay/*') ? 'en' : 'tl';
         // Same-origin paths, so the page also works behind tunnels and other host names.
         $path = fn (string $file) => (string) parse_url(asset($file), PHP_URL_PATH);
-        $script = '<script src="'.e($path('assets/js/osca-loader.js')).'?v=1" data-logo="'
+        $script = '<script src="'.e($path('assets/js/osca-loader.js')).'?v=2" data-logo="'
             .e($path('assets/img/osca-logo.png').'?'.parse_url(osca_logo(), PHP_URL_QUERY)).'" data-lang="'.$lang.'" defer></script>';
         // Installable app (PWA): service worker, install button, and the Android APK when it is on the server.
         $apk = is_file(public_path('downloads/osca-seniorcare.apk')) ? $path('downloads/osca-seniorcare.apk').'?v='.filemtime(public_path('downloads/osca-seniorcare.apk')) : '';
@@ -72,6 +72,8 @@ class InjectPageLoader
             && session()->has('role') && ! $request->is('admin/login')) {
             $script .= '<script src="'.e($path('assets/js/osca-search-suggest.js')).'?v=1" data-endpoint="'
                 .e((string) parse_url(route('admin.search.seniors'), PHP_URL_PATH)).'" defer></script>';
+            // Tables become tidy cards on phones (no sideways scrolling).
+            $script .= '<script src="'.e($path('assets/js/osca-mobile-tables.js')).'?v=3" defer></script>';
             // Filter forms refresh only their results while typing (no page reload, no blinking).
             $script .= '<script src="'.e($path('assets/js/osca-live-filter.js')).'?v=1" defer></script>';
             // The small profile box under the avatar at the upper right.
@@ -111,12 +113,32 @@ class InjectPageLoader
                 }
             }
         }
+        // The next page starts loading the moment a link is pressed (Chrome / Edge), so it opens sooner.
+        // Downloads, exports, sign-out and "open notification" links are left alone.
+        $script .= '<script type="speculationrules">'.json_encode(['prefetch' => [[
+            'where' => ['and' => [
+                ['href_matches' => '/*'],
+                ['not' => ['href_matches' => ['/*logout*', '/*export*', '/*download*', '/*print*', '/*/open*', '/*files*', '/*.pdf', '/*.apk', '/push/*', '/*delete*', '/*switch*']]],
+                ['not' => ['selector_matches' => '[download], [data-no-loader], [target="_blank"]']],
+            ]],
+            'eagerness' => 'conservative',
+        ]]], JSON_UNESCAPED_SLASHES).'</script>';
         $content = substr($content, 0, $at).$script.substr($content, $at);
+
+        // Connect early to the places the fonts and icons come from, so text and icons do not change look while loading.
+        if (preg_match('/<head[^>]*>/i', $content, $match, PREG_OFFSET_CAPTURE) && !str_contains($content, 'rel="preconnect" href="https://fonts.gstatic.com"')) {
+            $headEnd = $match[0][1] + strlen($match[0][0]);
+            $content = substr($content, 0, $headEnd)
+                .'<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>'
+                .'<link rel="preconnect" href="https://fonts.googleapis.com">'
+                .'<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+                .substr($content, $headEnd);
+        }
 
         // Smooth page changes and button feedback (assets/css/osca-motion.css), in the head so it applies from the start.
         $head = stripos($content, '</head>');
         if ($head !== false && !str_contains($content, 'osca-motion.css')) {
-            $content = substr($content, 0, $head).'<link rel="stylesheet" href="'.e($path('assets/css/osca-motion.css')).'?v=2">'.substr($content, $head);
+            $content = substr($content, 0, $head).'<link rel="stylesheet" href="'.e($path('assets/css/osca-motion.css')).'?v=3">'.substr($content, $head);
         }
         // App manifest, phone bar colour and the iPhone home-screen icon.
         $head = stripos($content, '</head>');

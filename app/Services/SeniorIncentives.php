@@ -422,7 +422,7 @@ class SeniorIncentives
             $status === self::CLAIMED => 'Claimed',
             $status === self::SCHEDULED => 'Scheduled',
             in_array($status, self::IN_PROCESS, true) => 'In progress',
-            $milestone > $age => 'Not yet',
+            $milestone > $age => 'Not eligible', // not old enough for this bracket yet
             default => 'Not claimed',
         };
 

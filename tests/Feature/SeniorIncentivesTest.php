@@ -335,7 +335,7 @@ class SeniorIncentivesTest extends TestCase
 
         $this->assertSame('Claimed', $provincial['85-89']);
         $this->assertSame('Available', $provincial['90-94']);
-        $this->assertSame('Not yet', $provincial['100']);
+        $this->assertSame('Not eligible', $provincial['100']);
         $this->assertArrayNotHasKey('101+', $provincial->all());
         $this->assertSame('Available', collect($ladders['national'])->pluck('state', 'age')['90']);
         $this->assertSame('Available', collect($ladders['municipal'])->pluck('state', 'age')['90-94']);

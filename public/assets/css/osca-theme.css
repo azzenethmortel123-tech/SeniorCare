@@ -1567,34 +1567,8 @@ html body .mswdo-main .badge {
     letter-spacing: .01em;
 }
 
-/* ── Gentle entrance so pages feel responsive ────────────────────── */
-@media (prefers-reduced-motion: no-preference) {
-    html body .dashboard-container > *,
-    html body .page-wrap > *,
-    html body .sa-body > *,
-    html body .fed-content > *,
-    html body .mswdo-content > * {
-        /* backwards: no lingering transform, so fixed modals inside stay relative to the viewport */
-        animation: osca-rise .35s ease backwards;
-    }
-
-    html body .dashboard-container > :nth-child(2),
-    html body .page-wrap > :nth-child(2),
-    html body .sa-body > :nth-child(2),
-    html body .fed-content > :nth-child(2),
-    html body .mswdo-content > :nth-child(2) { animation-delay: .04s; }
-
-    html body .dashboard-container > :nth-child(n+3),
-    html body .page-wrap > :nth-child(n+3),
-    html body .sa-body > :nth-child(n+3),
-    html body .fed-content > :nth-child(n+3),
-    html body .mswdo-content > :nth-child(n+3) { animation-delay: .08s; }
-}
-
-@keyframes osca-rise {
-    from { opacity: 0; transform: translateY(6px); }
-    to { opacity: 1; transform: none; }
-}
+/* Pages appear at once (no fade-in of the content): fading in on every page change looked like a blink.
+   The soft change between pages comes from assets/css/osca-motion.css. */
 
 @media print {
     html body .workspace-banner::after,

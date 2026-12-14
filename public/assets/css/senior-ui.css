@@ -610,3 +610,41 @@ html { font-variant-numeric: lining-nums; }
 .sc-app-install .sc-btn[hidden] { display: none !important; }
 .sc-app-install .sc-push-toggle.is-on { background: #eaf5ec; border-color: #2f7d3a; color: #1e4d23; }
 .sc-app-install .sc-push-toggle:disabled { opacity: .8; cursor: default; }
+
+/* ------------------------------------------------------------------ Phone polish
+   Clean, app-like look on phones: one font for headings and text, a compact header,
+   tidy cards with even spacing, nothing covered by the chat button. */
+@media (max-width: 991.98px) {
+    /* The closed side menu no longer throws a shadow along the right edge of every page. */
+    .sc-sidebar { box-shadow: none; }
+    .sc-sidebar.show { box-shadow: -12px 0 32px rgba(13, 36, 15, .35); }
+    /* Room at the bottom so the last card is never under the menu bar or the chat button. */
+    .sc-content { padding-bottom: calc(var(--sc-bottom) + 84px + env(safe-area-inset-bottom)); }
+    .senior-assistant-widget:not([style*="top"]) { bottom: calc(var(--sc-bottom) + 14px + env(safe-area-inset-bottom)) !important; right: 14px !important; }
+    .senior-assistant-toggle { width: 54px !important; height: 54px !important; font-size: 1.35rem !important; }
+}
+@media (max-width: 767.98px) {
+    /* One clear font on phones (like Facebook): bold sans headings instead of the decorative serif. */
+    .sc-body :is(h1, h2, h3, .sc-card-head h2, .sc-page-title, .sc-hello h2, .sh-card-head h2, .sh-id-name, .sh-action strong) {
+        font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif !important;
+        font-weight: 700 !important;
+        letter-spacing: -.01em;
+    }
+    /* Compact header: title only, the long subtitle is left out on phones. */
+    .sc-topbar { position: sticky; top: 0; z-index: 1200; min-height: 58px; padding: 8px 12px; background: rgba(255, 255, 255, .96); backdrop-filter: saturate(1.4) blur(8px); -webkit-backdrop-filter: saturate(1.4) blur(8px); border-bottom: 1px solid var(--sc-line); }
+    .sc-topbar-title h1 { font-size: 1.15rem; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sc-topbar-title p { display: none; }
+    .sc-topbar .sc-icon-btn { width: 42px; height: 42px; }
+    .sc-topbar .sc-avatar { width: 40px !important; height: 40px !important; }
+    /* Cards: even 12px gaps, softer corners, a light line instead of heavy shadows. */
+    .sc-content { padding-top: 12px; padding-left: 12px; padding-right: 12px; }
+    .sc-card, .sh-card, .sc-body .profile-card { margin-bottom: 12px; padding: 16px 14px; border-radius: 14px; box-shadow: 0 1px 2px rgba(13, 36, 15, .06); }
+    .sc-card-head h2, .sh-card-head h2 { font-size: 1.12rem !important; line-height: 1.25; }
+    .sc-card-head, .sh-card-head { align-items: center; margin-bottom: 10px; }
+    .sh-link { font-size: .9rem; text-decoration: none; }
+    .sc-tile { border-radius: 14px; box-shadow: 0 1px 2px rgba(13, 36, 15, .06); }
+    .sc-tile:hover { transform: none; }
+    /* Tables never push the page sideways. */
+    .sc-body .table-responsive { border-radius: 12px; }
+    .sc-body table { font-size: .95rem; }
+}

@@ -7,23 +7,12 @@
 ::view-transition-old(root),
 ::view-transition-new(root) { animation-duration: .22s; animation-timing-function: ease-out; }
 
-/* 2. Cards, panels and tables rise in gently when the page opens.
-   "backwards" keeps no transform afterwards, so pop-ups and dropdowns inside them are not affected. */
-@keyframes oscaRise {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: none; }
-}
-:where(.card, .sc-card, .sa-card, .osca-panel, .content-card, .stat-card, .summary-card, .panel-card,
-       .sc-hello, .sc-tile, .sc-stat, .table-responsive, .rc-box, .choice-card) {
-    animation: oscaRise .38s cubic-bezier(.2, .7, .3, 1) backwards;
-}
-/* Cards side by side appear one after another. */
-:where(.card, .sc-card, .sa-card, .content-card, .stat-card, .summary-card, .sc-tile, .sc-stat, .choice-card):nth-child(2) { animation-delay: .04s; }
-:where(.card, .sc-card, .sa-card, .content-card, .stat-card, .summary-card, .sc-tile, .sc-stat, .choice-card):nth-child(3) { animation-delay: .08s; }
-:where(.card, .sc-card, .sa-card, .content-card, .stat-card, .summary-card, .sc-tile, .sc-stat, .choice-card):nth-child(4) { animation-delay: .12s; }
-:where(.card, .sc-card, .sa-card, .content-card, .stat-card, .summary-card, .sc-tile, .sc-stat, .choice-card):nth-child(n+5) { animation-delay: .16s; }
-/* Pop-ups keep their own animation. */
-:where(.modal, dialog, .dropdown-menu, .offcanvas) :where(.card, .sc-card, .sa-card, .content-card, .table-responsive) { animation: none; }
+/* 2. Pages appear at once: no fade-in of cards (that made every page change look like a blink).
+   The header, sidebar and bottom bar keep their place during the page change, so only the content changes. */
+#seniorSidebar { view-transition-name: osca-nav; }
+.sc-bottomnav { view-transition-name: osca-tabbar; }
+::view-transition-group(osca-nav), ::view-transition-group(osca-tabbar) { animation-duration: 0s; }
+::view-transition-old(osca-nav), ::view-transition-old(osca-tabbar) { display: none; }
 
 /* 3. Clear hover and press feedback on buttons, cards and menu links. */
 :where(.btn, button, [role="button"], a, .form-control, .form-select, .sc-tile, .choice-card, .card, .sa-card) {
@@ -47,8 +36,6 @@ html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) {
     @view-transition { navigation: none; }
     html { scroll-behavior: auto; }
-    :where(.card, .sc-card, .sa-card, .osca-panel, .content-card, .stat-card, .summary-card, .panel-card,
-           .sc-hello, .sc-tile, .sc-stat, .table-responsive, .rc-box, .choice-card) { animation: none; }
     :where(.btn, button, [role="button"], a, .form-control, .form-select, .sc-tile, .choice-card, .card, .sa-card) { transition: none; }
     :where(.btn, button, [role="button"], .rc-btn, .btn-sa-primary, .btn-sa-outline):active:not(:disabled) { transform: none; }
 }

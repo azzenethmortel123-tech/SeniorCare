@@ -211,11 +211,25 @@
             .sh-grid { grid-template-columns: 1fr; }
         }
         @media (max-width: 575.98px) {
-            .sh-id { padding: 20px; }
-            .sh-id-status { margin-left: 0; }
-            .sh-action { min-height: 130px; padding: 18px; }
-            .sh-action strong { font-size: 1.35rem; }
-            .sh-card { padding: 20px; }
+            /* Phone: a compact ID card (photo beside the name) and short action buttons in two rows. */
+            .sh-hello { margin-bottom: 12px; }
+            .sh-hello h1 { font-size: 1.5rem; }
+            .sh-kicker { font-size: 11px; letter-spacing: 2px; }
+            .sh-id { position: relative; flex-wrap: nowrap; gap: 14px; align-items: center; margin-bottom: 12px; padding: 16px; border-radius: 16px; }
+            .sh-id-photo .osca-avatar { width: 68px !important; height: 68px !important; font-size: 1.3rem !important; border-radius: 14px !important; }
+            .sh-id-kicker { padding-right: 62px; font-size: 10px; letter-spacing: 1.5px; }
+            .sh-grid, .sh-side { gap: 12px; }
+            .sh-id-name { font-size: 1.2rem; }
+            .sh-id-meta { flex-direction: column; gap: 2px; font-size: .9rem; }
+            .sh-id-note { font-size: .82rem; }
+            .sh-id-status { position: absolute; top: 12px; right: 12px; margin: 0; padding: 3px 10px; font-size: .78rem; }
+            .sh-actions { gap: 10px; margin: 12px 0; }
+            .sh-action { min-height: 0; flex-direction: row; justify-content: flex-start; align-items: center; gap: 10px; padding: 12px; border-radius: 14px; }
+            .sh-action strong { font-size: .98rem; line-height: 1.2; }
+            .sh-action-icon { width: 38px; height: 38px; flex: none; border-radius: 10px; font-size: 1.05rem; }
+            .sh-card { padding: 16px 14px; border-radius: 14px; }
+            .sh-next { padding: 14px; border-radius: 14px; gap: 12px; }
+            .sh-date { width: 58px; height: 64px; font-size: 1.6rem; border-radius: 12px; }
             .sh-steps { font-size: .74rem; }
         }
     </style>

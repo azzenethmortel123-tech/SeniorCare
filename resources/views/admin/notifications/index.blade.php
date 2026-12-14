@@ -6,7 +6,7 @@
     <title>Notifications - SeniorCare</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261212">
+    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261230">
     <style>
         body { background: var(--osca-surface); }
         .notif-page { max-width: 1040px; margin: 0 auto; padding: 24px 18px 40px; }
@@ -32,6 +32,8 @@
         .notif-actions { display: flex; flex: 0 0 auto; flex-direction: column; gap: 6px; align-items: flex-end; }
         .notif-bulkbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
         @media (max-width: 575.98px) { .notif-row { flex-wrap: wrap; } .notif-actions { flex-direction: row; width: 100%; justify-content: flex-end; } }
+        .notif-push.is-on { background: #eaf5ec; border-color: #eaf5ec; color: #1e4d23; }
+        .notif-push:disabled { opacity: .85; }
     </style>
 </head>
 <body>
@@ -43,6 +45,8 @@
             <p>{{ $unreadCount > 0 ? $unreadCount . ' unread' : 'All caught up' }} · {{ number_format($totalCount) }} in total</p>
         </div>
         <div class="d-flex flex-wrap gap-2">
+            {{-- Push notifications on this phone / computer (assets/js/osca-pwa.js shows it when the browser supports it). --}}
+            <button type="button" class="btn btn-warning btn-sm notif-push" data-push-toggle hidden><i class="bi bi-phone-vibrate"></i> <span data-push-label>Turn on notifications</span></button>
             @if($unreadCount > 0)
                 <form method="POST" action="{{ route('admin.notifications.mark_read') }}">
                     @csrf

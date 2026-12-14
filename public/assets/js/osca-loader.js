@@ -1,5 +1,8 @@
-/* OSCA loading screen: the OSCA logo spins while a form is saved or the next page loads.
-   Use from other scripts: OscaLoader.show('Sending...') / OscaLoader.hide().
+/* OSCA loading feedback.
+   - Saving a form (POST): the OSCA logo spins over a dimmed screen.
+   - Going to another page or searching: only a thin bar runs along the top (like Facebook / YouTube),
+     so the screen never darkens or blinks while the next page loads.
+   Use from other scripts: OscaLoader.show('Sending...') / OscaLoader.hide() / OscaLoader.bar().
    Skip it on a form or link with data-no-loader. */
 (function () {
   if (window.OscaLoader) return;
@@ -26,9 +29,14 @@
     '@media (prefers-reduced-motion:reduce){#oscaLoader .osca-loader-logo{animation:oscaLoaderPulse 1.4s ease-in-out infinite}' +
     '#oscaLoader .osca-loader-spin::before{animation-duration:2.5s}}' +
     '@keyframes oscaLoaderPulse{50%{transform:scale(.9);opacity:.7}}' +
-    '@media print{#oscaLoader{display:none!important}}';
+    '@media print{#oscaLoader,#oscaBar{display:none!important}}' +
+    '#oscaBar{position:fixed;top:0;left:0;height:3px;width:0;z-index:2147483001;pointer-events:none;opacity:0;' +
+    'background:linear-gradient(90deg,#c9a227,#e6c65a 40%,#2f7d3a);box-shadow:0 0 8px rgba(201,162,39,.6);' +
+    'transition:width 8s cubic-bezier(.1,.7,.2,1),opacity .25s ease}' +
+    '#oscaBar.is-on{opacity:1;width:85%}' +
+    '#oscaBar.is-start{transition:none;width:0;opacity:1}';
 
-  var el, textEl, timer, safety;
+  var el, textEl, timer, safety, barEl, barSafety;
 
   function build() {
     if (el) return;
@@ -56,13 +64,35 @@
     safety = setTimeout(hide, 20000);
   }
 
+  // Thin progress bar at the top while the next page loads.
+  function bar() {
+    build();
+    if (!barEl) {
+      barEl = document.createElement('div');
+      barEl.id = 'oscaBar';
+      barEl.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(barEl);
+    }
+    clearTimeout(barSafety);
+    barEl.className = 'is-start';
+    void barEl.offsetWidth; // restart the animation
+    barEl.className = 'is-on';
+    barSafety = setTimeout(hideBar, 20000);
+  }
+
+  function hideBar() {
+    clearTimeout(barSafety);
+    if (barEl) barEl.className = '';
+  }
+
   function hide() {
     clearTimeout(timer);
     clearTimeout(safety);
     if (el) el.classList.remove('is-on');
+    hideBar();
   }
 
-  window.OscaLoader = { show: show, hide: hide };
+  window.OscaLoader = { show: show, hide: hide, bar: bar };
 
   var noLoaderUrl = /(export|download|print|pdf|csv|excel|xlsx|\/files?\/)/i;
 
@@ -78,7 +108,8 @@
       var action = (e.submitter && e.submitter.getAttribute('formaction')) || form.getAttribute('action') || '';
       if (noLoaderUrl.test(action)) return;
       var method = (form.getAttribute('method') || 'get').toLowerCase();
-      show(method === 'get' ? null : (isTagalog ? 'Pinoproseso po...' : 'Processing...'), method === 'get' ? 250 : 0);
+      if (method === 'get') { bar(); return; } // searching / filtering: just the top bar
+      show(isTagalog ? 'Pinoproseso po...' : 'Processing...', 0);
     }, 0);
   });
 
@@ -97,7 +128,7 @@
     if (url.origin !== location.origin) return;
     if (url.pathname === location.pathname && url.search === location.search && url.hash) return;
     if (noLoaderUrl.test(url.pathname + url.search)) return;
-    setTimeout(function () { if (!e.defaultPrevented) show(null, 250); }, 0);
+    setTimeout(function () { if (!e.defaultPrevented) bar(); }, 0);
   });
 
   // Coming back with the browser Back button shows the old page from cache: clear the screen.
