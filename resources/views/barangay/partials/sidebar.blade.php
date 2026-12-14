@@ -18,7 +18,7 @@
         </a>
         @php
             $peopleNavActive = request()->routeIs('barangay.health_referrals.*', 'barangay.health_flags', 'barangay.account_verifications*', 'barangay.members*', 'barangay.seniors*', 'barangay.id_notifications', 'barangay.validation*');
-            $programNavActive = request()->routeIs('barangay.allowances*', 'barangay.applications*', 'barangay.pension_no_show_schedules', 'admin.applications.track*');
+            $programNavActive = request()->routeIs('barangay.allowances*', 'barangay.applications*', 'barangay.pension_no_show_schedules*', 'admin.applications.track*', 'admin.forms.library*');
             $communityNavActive = request()->routeIs('barangay.events*', 'barangay.announcements*', 'barangay.broadcasts*');
             $reportsNavActive = request()->routeIs('barangay.reports*');
         @endphp
@@ -55,19 +55,19 @@
             </div>
         </details>
         <details class="enc-nav-group" {{ $programNavActive ? 'open' : '' }}>
-            <summary><i class="bi bi-grid-fill"></i> Programs &amp; Services <i class="bi bi-chevron-down enc-chevron"></i></summary>
+            <summary><i class="bi bi-heart-pulse-fill"></i> Services &amp; Benefits <i class="bi bi-chevron-down enc-chevron"></i></summary>
             <div class="enc-nav-group-links">
-                <a class="enc-link {{ request()->routeIs('barangay.allowances*') ? 'active' : '' }}" href="{{ route('barangay.allowances') }}">
-                    <i class="bi bi-cash-stack"></i> Allowances
-                </a>
                 <a class="enc-link {{ request()->routeIs('barangay.applications*') ? 'active' : '' }}" href="{{ route('barangay.applications') }}">
-                    <i class="bi bi-inbox-fill"></i> Applications
+                    <i class="bi bi-file-earmark-text-fill"></i> Service Applications
+                </a>
+                <a class="enc-link {{ request()->routeIs('barangay.allowances*', 'barangay.pension_no_show_schedules*') ? 'active' : '' }}" href="{{ route('barangay.allowances') }}">
+                    <i class="bi bi-cash-stack"></i> Pensions &amp; Allowances
                 </a>
                 <a class="enc-link {{ request()->routeIs('admin.applications.track*') ? 'active' : '' }}" href="{{ route('admin.applications.track') }}">
                     <i class="bi bi-search"></i> Track Application
                 </a>
-                <a class="enc-link {{ request()->routeIs('barangay.pension_no_show_schedules') ? 'active' : '' }}" href="{{ route('barangay.pension_no_show_schedules') }}">
-                    <i class="bi bi-calendar2-check"></i> Pension Follow-up
+                <a class="enc-link {{ request()->routeIs('admin.forms.library*') ? 'active' : '' }}" href="{{ route('admin.forms.library') }}">
+                    <i class="bi bi-printer"></i> Forms Library
                 </a>
             </div>
         </details>
@@ -85,17 +85,9 @@
                 </a>
             </div>
         </details>
-        <details class="enc-nav-group" {{ $reportsNavActive ? 'open' : '' }}>
-            <summary><i class="bi bi-bar-chart-line-fill"></i> Reports <i class="bi bi-chevron-down enc-chevron"></i></summary>
-            <div class="enc-nav-group-links">
-                <a class="enc-link {{ $reportsNavActive ? 'active' : '' }}" href="{{ route('barangay.reports') }}">
-                    <i class="bi bi-bar-chart-line-fill"></i> View Reports
-                </a>
-                <a class="enc-link" href="{{ route('admin.forms.library') }}">
-                    <i class="bi bi-printer"></i> Forms Library
-                </a>
-            </div>
-        </details>
+        <a class="enc-link {{ $reportsNavActive ? 'active' : '' }}" href="{{ route('barangay.reports') }}">
+            <i class="bi bi-bar-chart-line-fill"></i> Reports
+        </a>
     </nav>
 
     <div class="enc-footer">

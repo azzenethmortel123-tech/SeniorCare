@@ -304,28 +304,11 @@ class SeniorPortalLogicTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        foreach ([new EncoderController(), new BarangayController()] as $controller) {
-            $this->assertTrue($this->invokeProtectedMethod(
-                $controller,
-                'seniorIdentityExists',
-                ['Vince Azzeneth', 'Bantique', null]
-            ));
-            $this->assertTrue($this->invokeProtectedMethod(
-                $controller,
-                'seniorIdentityExists',
-                ['Vince', 'BANTIQUE', 'Azzeneth']
-            ));
-            $this->assertTrue($this->invokeProtectedMethod(
-                $controller,
-                'seniorIdentityExists',
-                ['Azzeneth', 'Bantique', null]
-            ));
-            $this->assertFalse($this->invokeProtectedMethod(
-                $controller,
-                'seniorIdentityExists',
-                ['Maria', 'Santos', null]
-            ));
-        }
+        $checker = app(\App\Services\SeniorIdentityDuplicateChecker::class);
+        $this->assertTrue($checker->nameExists('Vince Azzeneth', 'Bantique', null));
+        $this->assertTrue($checker->nameExists('Vince', 'BANTIQUE', 'Azzeneth'));
+        $this->assertTrue($checker->nameExists('Azzeneth', 'Bantique', null));
+        $this->assertFalse($checker->nameExists('Maria', 'Santos', null));
     }
 
     public function test_service_catalog_comes_from_the_database_not_the_old_services_table(): void

@@ -31,6 +31,7 @@
 </div>
 
 @include('partials.senior_transfer_flag', ['senior' => $senior])
+@include('partials.senior_possible_duplicate_flag', ['senior' => $senior])
 @include('partials.senior_ip_status', ['senior' => $senior, 'showActions' => false])
 @include('partials.senior_philhealth', ['senior' => $senior])
 @include('partials.senior_registration_details', ['senior' => $senior])

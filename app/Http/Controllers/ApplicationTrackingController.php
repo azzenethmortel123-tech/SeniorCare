@@ -87,7 +87,7 @@ class ApplicationTrackingController extends Controller
         $isIncentive = \App\Services\SeniorIncentives::isIncentive($application->service_slug);
 
         return match (session('role')) {
-            'barangay_admin' => ['Open in Applications', route('barangay.applications', ['stage' => $application->step_status, 'q' => $application->last_name])],
+            'barangay_admin' => ['Open in Applications', route('barangay.applications.service', ['service' => 'all', 'stage' => \App\Services\ServiceApplicationBoard::stageOf($application->step_status), 'search' => $application->last_name])],
             'federation_president' => $isIncentive ? null : ['Open application', route('admin.federation.service_applications.show', $application->id)],
             'head_admin' => $isIncentive
                 ? ['Open in Service Applications', route('admin.reports.incentives', ['program' => \App\Services\SeniorIncentives::programOf($application->service_slug), 'search' => $application->last_name])]

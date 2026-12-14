@@ -52,6 +52,7 @@ class Senior extends Model
         'transferred_from',
         'transfer_osca_id_no',
         'osca_id_duplicate_of',
+        'possible_duplicate_of',
         'ip_verified_at',
         'ip_verified_by',
 

@@ -736,7 +736,7 @@ class SeniorIncentives
                     'incentive_ready',
                     self::rules($data['program'])['label'] . ' payout scheduled',
                     "{$group->count()} senior(s) from your barangay are in the payout on {$when} ({$data['venue']}). Confirm each claim once received.",
-                    route('barangay.applications', ['stage' => self::SCHEDULED])
+                    route('barangay.applications.service', ['service' => 'all', 'step' => self::SCHEDULED])
                 );
             }
         });

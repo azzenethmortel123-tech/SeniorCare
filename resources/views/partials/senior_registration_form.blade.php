@@ -95,6 +95,11 @@
                     <label class="form-label" for="age">Age (auto)</label>
                     <input type="number" id="age" class="form-control bg-light" readonly tabindex="-1">
                 </div>
+                <div class="col-12" id="{{ $formId }}DuplicateNote" role="status" aria-live="polite" hidden>
+                    <div class="alert mb-0 d-flex gap-2 align-items-start py-2">
+                        <i class="bi mt-1"></i><span data-duplicate-text></span>
+                    </div>
+                </div>
 
                 <div class="col-md-6">
                     <label class="form-label" for="weight_kg">Weight (kg) <span class="required-mark">*</span></label>
@@ -515,11 +520,56 @@
             }),
         });
 
+        // Early duplicate check: shows as soon as the name and birthday are filled in.
+        const duplicateNote = byId(@json($formId . 'DuplicateNote'));
+        let duplicateTimer = null;
+        let duplicateSequence = 0;
+        async function checkDuplicate() {
+            const payload = {
+                first_name: byId('first_name').value.trim(),
+                middle_name: byId('middle_name').value.trim(),
+                last_name: byId('last_name').value.trim(),
+                birthdate: byId('birthdate').value,
+                for: 'staff',
+            };
+            const sequence = ++duplicateSequence;
+            if (!payload.first_name || !payload.last_name) { duplicateNote.hidden = true; return; }
+            try {
+                const response = await fetch(@json(route('senior.register.check-identity', [], false)), {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': form.querySelector('[name="_token"]')?.value || '',
+                    },
+                    body: JSON.stringify(payload),
+                });
+                if (!response.ok || sequence !== duplicateSequence) return;
+                const result = await response.json();
+                const isDuplicate = result.level === 'duplicate';
+                duplicateNote.hidden = !result.level;
+                if (!result.level) return;
+                duplicateNote.querySelector('.alert').className = 'alert mb-0 d-flex gap-2 align-items-start py-2 ' + (isDuplicate ? 'alert-danger' : 'alert-warning');
+                duplicateNote.querySelector('.bi').className = 'bi mt-1 ' + (isDuplicate ? 'bi-person-x-fill' : 'bi-people-fill');
+                duplicateNote.querySelector('[data-duplicate-text]').textContent = result.message;
+            } catch (error) {
+                // The submit check still runs.
+            }
+        }
+        ['first_name', 'middle_name', 'last_name', 'birthdate'].forEach((id) => {
+            byId(id).addEventListener('change', () => {
+                clearTimeout(duplicateTimer);
+                duplicateTimer = setTimeout(checkDuplicate, 300);
+            });
+        });
+
         // Restore conditional fields after a failed submit.
         toggleOscaInput();
         computeAge();
         toggleSpouseInput();
         toggleEducationFields();
         togglePensionSource();
+        if (byId('first_name').value && byId('last_name').value) checkDuplicate();
     })();
 </script>

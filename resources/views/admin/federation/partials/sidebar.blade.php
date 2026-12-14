@@ -14,11 +14,31 @@
             $reportsActive = request()->routeIs('admin.federation.archive_reports');
             $idHandoffsActive = request()->routeIs('admin.federation.id_handoffs');
             $applicationsActive = request()->routeIs('admin.federation.service_applications.*');
-            $pensionSchedulesActive = request()->routeIs('admin.federation.pension_no_show_schedules*');
-            $pensionReleasesActive = request()->routeIs('admin.federation.pension_releases');
+            $pensionsActive = request()->routeIs('admin.federation.pension_no_show_schedules*', 'admin.federation.pension_releases*');
+            $trackActive = request()->routeIs('admin.applications.track*');
+            $formsActive = request()->routeIs('admin.forms.library*');
+            $servicesActive = $applicationsActive || $pensionsActive || $trackActive || $formsActive;
+            $coordinationActive = $reportsActive || $idHandoffsActive;
             $communicationActive = request()->routeIs('admin.federation.broadcasts', 'admin.federation.announcements', 'admin.federation.events');
         @endphp
-        <details class="fed-nav-group" {{ $reportsActive || $idHandoffsActive || $applicationsActive || $pensionSchedulesActive || $pensionReleasesActive ? 'open' : '' }}>
+        <details class="fed-nav-group" {{ $servicesActive ? 'open' : '' }}>
+            <summary><i class="bi bi-heart-pulse-fill"></i> Services &amp; Benefits <i class="bi bi-chevron-down fed-chevron"></i></summary>
+            <div class="fed-subnav">
+                <a class="fed-link {{ $applicationsActive ? 'active' : '' }}" href="{{ route('admin.federation.service_applications.index') }}">
+                    <i class="bi bi-file-earmark-text-fill"></i> Service Applications
+                </a>
+                <a class="fed-link {{ $pensionsActive ? 'active' : '' }}" href="{{ route('admin.federation.pension_releases') }}">
+                    <i class="bi bi-cash-stack"></i> Pensions &amp; Allowances
+                </a>
+                <a class="fed-link {{ $trackActive ? 'active' : '' }}" href="{{ route('admin.applications.track') }}">
+                    <i class="bi bi-search"></i> Track Application
+                </a>
+                <a class="fed-link {{ $formsActive ? 'active' : '' }}" href="{{ route('admin.forms.library') }}">
+                    <i class="bi bi-printer-fill"></i> Forms Library
+                </a>
+            </div>
+        </details>
+        <details class="fed-nav-group" {{ $coordinationActive ? 'open' : '' }}>
             <summary><i class="bi bi-arrow-left-right"></i> Barangay Coordination <i class="bi bi-chevron-down fed-chevron"></i></summary>
             <div class="fed-subnav">
                 <a class="fed-link {{ $reportsActive ? 'active' : '' }}" href="{{ route('admin.federation.archive_reports') }}">
@@ -26,21 +46,6 @@
                 </a>
                 <a class="fed-link {{ $idHandoffsActive ? 'active' : '' }}" href="{{ route('admin.federation.id_handoffs') }}">
                     <i class="bi bi-person-vcard-fill"></i> OSCA ID Handoffs
-                </a>
-                <a class="fed-link {{ $applicationsActive ? 'active' : '' }}" href="{{ route('admin.federation.service_applications.index') }}">
-                    <i class="bi bi-file-earmark-text-fill"></i> Service Applications
-                </a>
-                <a class="fed-link {{ request()->routeIs('admin.applications.track*') ? 'active' : '' }}" href="{{ route('admin.applications.track') }}">
-                    <i class="bi bi-search"></i> Track Application
-                </a>
-                <a class="fed-link" href="{{ route('admin.forms.library') }}">
-                    <i class="bi bi-printer-fill"></i> Forms Library
-                </a>
-                <a class="fed-link {{ $pensionSchedulesActive ? 'active' : '' }}" href="{{ route('admin.federation.pension_no_show_schedules') }}">
-                    <i class="bi bi-calendar2-check"></i> Pension No-Show Schedules
-                </a>
-                <a class="fed-link {{ $pensionReleasesActive ? 'active' : '' }}" href="{{ route('admin.federation.pension_releases') }}">
-                    <i class="bi bi-cash-stack"></i> Pension &amp; Allowance Releases
                 </a>
             </div>
         </details>

@@ -317,6 +317,7 @@
             @php $status = $senior->status ?? 'Pending'; @endphp
 
             @include('partials.senior_transfer_flag', ['senior' => $senior])
+            @include('partials.senior_possible_duplicate_flag', ['senior' => $senior])
             @include('partials.senior_ip_status', ['senior' => $senior])
             @include('partials.senior_philhealth', ['senior' => $senior])
 

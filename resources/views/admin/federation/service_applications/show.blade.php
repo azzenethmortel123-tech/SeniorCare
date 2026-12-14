@@ -5,7 +5,7 @@
 
 @section('content')
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <a href="{{ route('admin.federation.service_applications.index', ['stage' => $application->step_status]) }}" class="btn btn-outline-secondary">
+        <a href="{{ route('admin.federation.service_applications.service', ['service' => \App\Services\ServiceCatalog::find((string) $application->service_slug) ? $application->service_slug : 'all', 'stage' => \App\Services\ServiceApplicationBoard::stageOf($application->step_status)]) }}" class="btn btn-outline-secondary">
             <i class="bi bi-arrow-left me-1"></i>Back to applications
         </a>
         <span class="badge fs-6 text-bg-secondary">{{ $application->step_status }}</span>

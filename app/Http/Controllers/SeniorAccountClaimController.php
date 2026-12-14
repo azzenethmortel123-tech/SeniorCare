@@ -163,6 +163,39 @@ class SeniorAccountClaimController extends Controller
         return $this->requestClaimOtp($request);
     }
 
+    /**
+     * Early duplicate check while filling in Personal Information (the same check runs again at submit).
+     * Only says whether a match exists; it never shows the other person's details.
+     */
+    public function checkIdentity(Request $request)
+    {
+        $data = $request->validate([
+            'first_name' => ['required', 'string', 'max:100'],
+            'middle_name' => ['nullable', 'string', 'max:100'],
+            'last_name' => ['required', 'string', 'max:100'],
+            'birthdate' => ['nullable', 'date'],
+            'for' => ['nullable', 'in:senior,staff'],
+        ]);
+
+        $match = app(\App\Services\SeniorIdentityDuplicateChecker::class)->check(
+            $data['first_name'],
+            $data['middle_name'] ?? null,
+            $data['last_name'],
+            $data['birthdate'] ?? null
+        );
+        $forSenior = ($data['for'] ?? 'senior') !== 'staff';
+        $level = $match['level'] ?? null;
+
+        return response()->json([
+            'level' => $level,
+            'message' => match ($level) {
+                \App\Services\SeniorIdentityDuplicateChecker::DUPLICATE => \App\Services\SeniorIdentityDuplicateChecker::duplicateMessage($forSenior),
+                \App\Services\SeniorIdentityDuplicateChecker::POSSIBLE => \App\Services\SeniorIdentityDuplicateChecker::possibleMessage($forSenior),
+                default => null,
+            },
+        ]);
+    }
+
     public function checkOscaId(Request $request)
     {
         $data = $request->validate([

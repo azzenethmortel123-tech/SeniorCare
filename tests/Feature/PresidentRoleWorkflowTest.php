@@ -1544,7 +1544,7 @@ class PresidentRoleWorkflowTest extends TestCase
             ->get('http://localhost/barangay/events/1/attendance')
             ->assertOk()
             ->assertSee('Ana')
-            ->assertDontSee('Ben')
+            ->assertDontSee('Cruz') // Ben Cruz ("Ben" alone also matches "Benefits" in the menu)
             ->assertDontSee('Cara')
             ->assertDontSee('Dina');
         $this->assertSame(1, DB::table('event_participants')->where('event_id', 1)->count());
@@ -2445,7 +2445,8 @@ class PresidentRoleWorkflowTest extends TestCase
             'role' => 'federation_president',
         ])->get(route('admin.federation.pension_releases'))
             ->assertOk()
-            ->assertSee('Allowance Releases');
+            ->assertSee('Pensions & Allowances')
+            ->assertSee('No-Show Follow-up');
 
         $this->withSession([
             'admin_id' => $encoderId,

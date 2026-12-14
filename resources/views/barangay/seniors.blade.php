@@ -214,6 +214,9 @@
                         @if(!empty($senior->osca_id_duplicate_of))
                             <i class="bi bi-exclamation-octagon-fill ms-1 text-danger" title="Possible duplicate OSCA ID: {{ $senior->transfer_osca_id_no }}" aria-label="Possible duplicate OSCA ID"></i>
                         @endif
+                        @if(!empty($senior->possible_duplicate_of) && ($senior->status ?? null) !== 'Approved')
+                            <i class="bi bi-people-fill ms-1" style="color:#b45309;" title="Possible duplicate: same name as another record" aria-label="Possible duplicate"></i>
+                        @endif
                         @if(\App\Services\SeniorIdentityVerification::needsReview($senior->id_ocr_status ?? null, $senior->face_match_status ?? null))
                             <i class="bi bi-shield-exclamation ms-1" style="color:#b45309;" title="Verify the ID at the interview" aria-label="Verify the ID"></i>
                         @endif

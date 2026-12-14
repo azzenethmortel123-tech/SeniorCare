@@ -1602,8 +1602,59 @@ function showStep(step) {
     if (step === 5) buildSummary();
 }
 
-function nextStep() {
+// Early duplicate check when leaving Personal Information (the server checks again at submit).
+let identityWarnedFor = '';
+let identityChecking = false;
+async function checkIdentityBeforeNext() {
+    const field = (name) => (document.querySelector(`#seniorRegisterForm [name="${name}"]`)?.value || '').trim();
+    const payload = {
+        first_name: field('first_name'),
+        middle_name: field('middle_name'),
+        last_name: field('last_name'),
+        birthdate: field('birthdate'),
+        for: 'senior'
+    };
+    if (!payload.first_name || !payload.last_name) return true;
+    const key = JSON.stringify(payload);
+    try {
+        const response = await fetch(@json(route('senior.register.check-identity', [], false)), {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('#seniorRegisterForm [name="_token"]').value
+            },
+            body: JSON.stringify(payload)
+        });
+        if (!response.ok) return true; // never block on a network or rate-limit problem
+        const result = await response.json();
+        if (result.level === 'duplicate') {
+            window.oscaMessage(result.message, 'error');
+            return false;
+        }
+        if (result.level === 'possible' && identityWarnedFor !== key) {
+            identityWarnedFor = key;
+            window.oscaMessage(result.message, 'warning');
+        }
+    } catch (error) {
+        // Offline or blocked: the submit check still runs.
+    }
+    return true;
+}
+
+async function nextStep() {
+    if (identityChecking) return;
     if (!validateCurrentStep()) return;
+    if (currentStep === 2) {
+        const nextButton = document.getElementById('nextBtn');
+        identityChecking = true;
+        if (nextButton) nextButton.disabled = true;
+        const canContinue = await checkIdentityBeforeNext();
+        identityChecking = false;
+        if (nextButton) nextButton.disabled = false;
+        if (!canContinue) return;
+    }
     if (currentStep === 1 && document.getElementById('has_osca_id').value === '1') {
         showStep(2);
         return;

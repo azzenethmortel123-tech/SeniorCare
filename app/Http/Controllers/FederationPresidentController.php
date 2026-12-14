@@ -184,78 +184,57 @@ class FederationPresidentController extends Controller
             ->with('success', 'The pension lists were sent to the affected Barangay Admins.');
     }
 
+    /** Service Applications: every service by category with its counts (same layout as the OSCA Head). */
     public function serviceApplicationsIndex(Request $request)
     {
-        $stage = $request->input('stage', 'Pending');
-        $search = trim((string) $request->input('search', ''));
-        $barangayId = $request->input('barangay');
-        if (!in_array($stage, self::APP_STAGES, true)) {
-            $stage = 'Pending';
+        // Older links (dashboard, to-do list, notifications) filtered this page by step or outcome.
+        if ($request->hasAny(['stage', 'outcome', 'search', 'barangay', 'originals'])) {
+            $stage = $request->input('outcome') ?: $request->input('stage');
+            $step = in_array($request->input('stage'), \App\Services\ServiceApplicationBoard::STEPS, true) ? $request->input('stage') : null;
+
+            return redirect()->route('admin.federation.service_applications.service', array_filter([
+                'service' => 'all',
+                'stage' => \App\Services\ServiceApplicationBoard::stageFromLegacy($stage),
+                'step' => $step,
+                'search' => $request->input('search'),
+                'barangay' => $request->input('barangay'),
+                'originals' => $request->input('originals'),
+            ]));
         }
-        // Optional grouped view: pending = not yet claimed or rejected.
-        $outcome = in_array($request->input('outcome'), ['pending', 'completed', 'rejected'], true)
-            ? $request->input('outcome')
-            : null;
 
-        $counts = collect(self::APP_STAGES)->mapWithKeys(function ($status) {
-            return [$status => SeniorIncentives::excludeFrom(DB::table('service_applications'))->where('step_status', $status)->count()];
-        });
-        $applicationTotal = SeniorIncentives::excludeFrom(DB::table('service_applications'))->count();
-        $applicationSummary = [
-            'services' => count(\App\Services\ServiceCatalog::all()),
-            'pending' => $applicationTotal - ($counts['Claimed'] ?? 0) - ($counts['Rejected'] ?? 0),
-            'completed' => $counts['Claimed'] ?? 0,
-            'rejected' => $counts['Rejected'] ?? 0,
-        ];
+        $rows = \App\Services\ServiceApplicationBoard::serviceRows(
+            fn ($key) => route('admin.federation.service_applications.service', $key),
+            null,
+            false
+        );
 
-        $applications = SeniorIncentives::excludeFrom(DB::table('service_applications'), 'service_applications.service_slug')
-            ->join('seniors', 'service_applications.senior_id', '=', 'seniors.id')
-            ->leftJoin('barangays', 'seniors.barangay_id', '=', 'barangays.id')
-            ->select(
-                'service_applications.*',
-                'seniors.first_name',
-                'seniors.last_name',
-                'barangays.name as barangay_name'
-            )
-            ->when($outcome === null, fn ($query) => $query->where('service_applications.step_status', $stage))
-            ->when($outcome === 'completed', fn ($query) => $query->where('service_applications.step_status', 'Claimed'))
-            ->when($outcome === 'rejected', fn ($query) => $query->where('service_applications.step_status', 'Rejected'))
-            ->when($outcome === 'pending', fn ($query) => $query->where(function ($pendingQuery) {
-                $pendingQuery->whereNull('service_applications.step_status')
-                    ->orWhereNotIn('service_applications.step_status', ['Claimed', 'Rejected']);
-            }))
-            ->when($search !== '', function ($query) use ($search) {
-                $term = '%' . $search . '%';
-                $query->where(function ($searchQuery) use ($term) {
-                    $searchQuery->where('seniors.first_name', 'like', $term)
-                        ->orWhere('seniors.last_name', 'like', $term)
-                        ->orWhere('service_applications.service_name', 'like', $term)
-                        ->orWhere('barangays.name', 'like', $term);
-                });
-            })
-            ->when($barangayId !== null && $barangayId !== '', function ($query) use ($barangayId) {
-                $query->where('seniors.barangay_id', $barangayId);
-            })
-            // Follow-up list: required originals not yet handed in at the office.
-            ->when($request->input('originals') === 'pending' && Schema::hasColumn('service_applications', 'originals_pending'),
-                fn ($query) => $query->where('service_applications.originals_pending', '>', 0))
-            // Most urgent first: open applications nearest to (or past) their processing time.
-            ->tap(fn ($query) => \App\Services\ApplicationDeadlines::prioritize($query))
-            ->orderByDesc('service_applications.created_at')
-            ->get();
+        return view('admin.federation.service_applications.index', [
+            'mode' => 'list',
+            'rows' => $rows,
+            'categories' => \App\Services\ServiceApplicationBoard::categories($rows),
+            'totals' => \App\Services\ServiceApplicationBoard::stageCounts(\App\Services\ServiceApplicationBoard::base(null, false)),
+        ]);
+    }
 
-        $barangays = DB::table('barangays')->orderBy('name')->get(['id', 'name']);
+    /** Applicants of one service ("all" = every service) with the filters and the bulk next step. */
+    public function serviceApplicationsFor(Request $request, string $service)
+    {
+        $board = \App\Services\ServiceApplicationBoard::class;
+        $info = $board::describe($service);
+        abort_if($service !== 'all' && (!$info || $info['incentive']), 404);
 
-        return view('admin.federation.service_applications.index', compact(
-            'applications',
-            'stage',
-            'outcome',
-            'counts',
-            'applicationSummary',
-            'search',
-            'barangayId',
-            'barangays'
-        ));
+        [$applications, $stage, $step] = $board::applicants($request, $service, null, false);
+
+        return view('admin.federation.service_applications.index', [
+            'mode' => 'applicants',
+            'serviceKey' => $service,
+            'service' => $info,
+            'applications' => $applications,
+            'totals' => $board::stageCounts($board::forService($board::base(null, false), $service)),
+            'stage' => $stage,
+            'step' => $step,
+            'barangays' => DB::table('barangays')->orderBy('name')->get(['id', 'name']),
+        ]);
     }
 
     public function serviceApplicationShow(int $id)

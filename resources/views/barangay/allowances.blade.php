@@ -1,10 +1,11 @@
 @extends('layouts.barangay')
 
-@section('title', 'Allowances')
-@section('page_title', 'Allowances')
-@section('page_subtitle', 'Barangay allowance records')
+@section('title', 'Pensions & Allowances')
+@section('page_title', 'Pensions & Allowances')
+@section('page_subtitle', 'Releases and claims of your barangay')
 
 @section('content')
+@include('barangay.partials.pension_tabs', ['active' => 'releases'])
 <div class="content-card mb-4">
     <div class="p-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>

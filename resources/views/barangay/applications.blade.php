@@ -1,118 +1,132 @@
 @extends('layouts.barangay')
-@section('title', 'Service Applications')
-@section('page_title', 'Applications')
-@section('page_subtitle', 'Barangay service applications')
+@section('title', $mode === 'applicants' ? ($service['title'] ?? 'All Applications') : 'Service Applications')
+@section('page_title', $mode === 'applicants' ? ($service['title'] ?? 'All Applications') : 'Service Applications')
+@section('page_subtitle', 'Service applications of ' . $barangayName)
 
 @push('styles')
-<style>
-    .stage-tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:16px; padding:12px 16px 0; }
-    .stage-tab { display:flex; align-items:center; min-width:138px; padding:12px 14px; border:1px solid var(--card-border); border-radius:4px; background:#fff; color:var(--text-muted); font-weight:600; font-size:.82rem; text-decoration:none; }.stage-tab:hover { border-color:var(--primary, #2f7d3a); color:var(--primary, #2f7d3a); }.stage-tab.active { background:var(--primary, #2f7d3a); border-color:var(--primary, #2f7d3a); color:#fff!important; }.stage-copy { display:flex; flex-direction:column; gap:2px; line-height:1.1; }.stage-label { font-size:.75rem; font-weight:700; }.stage-count { font-size:.68rem; opacity:.72; }
-    .incentive-claim-form { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-top:6px; }
-    .incentive-claim-form .form-select, .incentive-claim-form .form-control { width:auto; min-width:170px; }
-    .incentive-rep { display:flex; flex-wrap:wrap; gap:6px; }
-    .incentive-rep[hidden] { display:none; }
-    .applications-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 16px 10px; }.applications-heading h5 { margin:0; font-size:1rem; }.applications-heading small { color:var(--text-muted); }
-    @media (max-width:767.98px) { .stage-tabs { gap:5px; }.stage-tab { min-width:calc(50% - 5px); padding:10px; }.applications-heading { align-items:flex-start; flex-direction:column; } }
-</style>
+    @include('partials.service_board.styles')
+    <style>
+        .incentive-claim-form { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; margin-top: 6px; }
+        .incentive-claim-form .form-select, .incentive-claim-form .form-control { width: auto; min-width: 170px; }
+        .incentive-rep { display: flex; flex-wrap: wrap; gap: 6px; }
+        .incentive-rep[hidden] { display: none; }
+    </style>
 @endpush
 
 @section('content')
-<div class="content-card">
-    <div class="alert alert-info mx-3 mt-3 mb-0">
-        This list is limited to your barangay. The Federation President accepts or rejects applications. For incentives that already have a payout schedule, you can record whether the senior or their representative has received it.
-    </div>
-    <div class="stage-tabs">
-        @foreach($stages as $currentStage)
-            <a href="{{ route('barangay.applications', ['stage' => $currentStage, 'q' => $search]) }}" class="stage-tab {{ $stage === $currentStage ? 'active' : '' }}">
-                <span class="stage-copy"><span class="stage-label">{{ $currentStage }}</span><span class="stage-count">{{ $counts[$currentStage] ?? 0 }} applications</span></span>
-            </a>
-        @endforeach
-    </div>
+    @include('partials.service_board.stats', ['totals' => $totals])
 
-    <form method="GET" action="{{ route('barangay.applications') }}" class="filter-container d-flex flex-wrap align-items-end gap-3">
-        <input type="hidden" name="stage" value="{{ $stage }}">
-        <div style="flex:1 1 auto; min-width:220px;"><label for="applicationSearch" class="filter-label">Search Applications</label><div class="input-group mb-0"><span class="input-group-text"><i class="bi bi-search"></i></span><input type="search" id="applicationSearch" name="q" class="form-control" value="{{ $search }}" placeholder="Senior name or service..."></div></div>
-        <button type="submit" class="btn btn-success"><i class="bi bi-funnel-fill me-1"></i> Filter</button>
-        @if($search !== '')<a href="{{ route('barangay.applications', ['stage' => $stage]) }}" class="btn btn-outline-secondary"><i class="bi bi-x-lg me-1"></i> Clear</a>@endif
-    </form>
-    <div class="applications-heading">
-        <div><h5>{{ $stage }} Applications</h5><small>Service applications currently at {{ $stage }}.</small></div>
-        <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle px-3 py-2">{{ $applications->count() }} applications</span>
-    </div>
-    <div class="table-responsive">
-        <table class="table custom-table align-middle mb-0">
-            <thead>
-                <tr>
-                    <th>Senior</th>
-                    <th>Service</th>
-                    <th>Barangay</th>
-                    <th>Status</th>
-                    <th>Date Applied</th>
-                    <th class="text-center">Action</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse($applications as $app)
-                    <tr>
-                        @php $applicationStatus = $app->step_status ?? $app->status ?? 'Pending'; @endphp
-                        <td class="fw-semibold">{{ $app->first_name ?? '' }} {{ $app->last_name ?? '' }}
-                            <a class="d-block small fw-normal font-monospace text-success" href="{{ route('admin.applications.track.show', $app->id) }}">{{ \App\Services\ApplicationTracking::number($app) }}</a></td>
-                        <td class="text-secondary">{{ $app->service_title ?? $app->service_name ?? '—' }}</td>
-                        <td>{{ $barangayName }}</td>
-                        <td>
-                            @php $st = strtolower($applicationStatus); @endphp
-                            @if(in_array($st, ['approved', 'completed']))
-                                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">{{ $applicationStatus }}</span>
-                            @elseif(in_array($st, ['rejected', 'cancelled']))
-                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill">{{ $applicationStatus }}</span>
-                            @else
-                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill">{{ $applicationStatus }}</span>
-                            @endif
-                            <div>@include('partials.due_badge', ['application' => $app])</div>
-                        </td>
-                        <td class="small text-muted">
-                            {{ isset($app->created_at) ? \Carbon\Carbon::parse($app->created_at)->format('M d, Y') : '—' }}
-                        </td>
-                        <td class="text-center"><button type="button" class="btn btn-outline-success btn-sm" data-bs-toggle="modal" data-bs-target="#applicationViewModal" data-senior="{{ $app->first_name }} {{ $app->last_name }}" data-service="{{ $app->service_title ?? $app->service_name ?? '—' }}" data-status="{{ $applicationStatus }}" data-date="{{ isset($app->created_at) ? \Carbon\Carbon::parse($app->created_at)->format('M d, Y') : '—' }}"><i class="bi bi-eye"></i> View</button>
-                            @if($app->requirement_file_path)
-                                <a href="{{ route('admin.applications.documents', $app->id) }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-printer"></i> Documents</a>
-                                @include('partials.document_flag_badge', ['app' => $app])
-                            @endif
-                            @if($applicationStatus === 'Scheduled' && \App\Services\SeniorIncentives::isIncentive($app->service_slug))
-                                <form method="POST" action="{{ route('barangay.applications.incentive_claimed', $app->id) }}" class="incentive-claim-form" data-confirm="Record that {{ $app->first_name }} {{ $app->last_name }} received this incentive?" data-confirm-ok="Record" data-confirm-tone="success">
-                                    @csrf
-                                    <select name="claimed_by" class="form-select form-select-sm" aria-label="Received by" onchange="this.form.querySelector('.incentive-rep').hidden = this.value !== 'representative'; this.form.querySelector('.incentive-rep input').required = this.value === 'representative';">
-                                        <option value="senior">Received by the senior</option>
-                                        <option value="representative">Received by a representative</option>
-                                    </select>
-                                    <span class="incentive-rep" hidden>
-                                        <input type="text" name="representative_name" class="form-control form-control-sm" maxlength="150" placeholder="Representative's name">
-                                        <input type="text" name="representative_relation" class="form-control form-control-sm" maxlength="80" placeholder="Relationship (e.g. Son)">
-                                    </span>
-                                    <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-check2-circle"></i> Record Received</button>
-                                </form>
-                            @endif
-                        </td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="6" class="text-center py-5 text-muted">
-                            <i class="bi bi-inbox fs-1 d-block mb-2 opacity-50"></i> No applications found.
-                        </td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-</div>
-<div class="modal fade" id="applicationViewModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title fw-bold"><i class="bi bi-inbox-fill text-success me-2"></i>Application Details</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><dl class="row small mb-0"><dt class="col-4">Senior</dt><dd class="col-8" id="applicationViewSenior"></dd><dt class="col-4">Service</dt><dd class="col-8" id="applicationViewService"></dd><dt class="col-4">Status</dt><dd class="col-8" id="applicationViewStatus"></dd><dt class="col-4">Date Applied</dt><dd class="col-8" id="applicationViewDate"></dd></dl></div></div></div></div>
-@if(method_exists($applications, 'links'))
-    <div class="mt-3">{{ $applications->links() }}</div>
-@endif
+    @if($mode === 'list')
+        @include('partials.service_board.list', [
+            'rows' => $rows,
+            'categories' => $categories,
+            'allUrl' => route('barangay.applications.service', 'all'),
+        ])
+        <p class="text-muted small"><i class="bi bi-info-circle me-1"></i>Only seniors of {{ $barangayName }} are counted. The Federation President accepts or rejects applications; you can record a scheduled incentive as received.</p>
+    @else
+        @php
+            $query = fn (array $change = []) => array_filter(array_merge([
+                'service' => $serviceKey, 'stage' => $stage, 'step' => $step, 'search' => request('search'),
+            ], $change), fn ($v) => $v !== null && $v !== '');
+        @endphp
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <small class="text-muted fw-semibold">Service Applications{{ !empty($service['classification']) ? ' · ' . $service['classification'] : '' }}</small>
+            <a href="{{ route('barangay.applications') }}" class="btn btn-sm btn-outline-success fw-bold"><i class="bi bi-arrow-left me-1"></i> Services</a>
+        </div>
+
+        <form method="GET" action="{{ route('barangay.applications.service', $serviceKey) }}" class="sb-card">
+            @if($stage)<input type="hidden" name="stage" value="{{ $stage }}">@endif
+            @if($step)<input type="hidden" name="step" value="{{ $step }}">@endif
+            <div class="row g-3 align-items-end">
+                <div class="col-md-8">
+                    <label class="sb-filter-label" for="filterSearch">Search Senior</label>
+                    <input type="search" name="search" id="filterSearch" value="{{ request('search') }}" class="form-control" placeholder="Search name..." autocomplete="off">
+                </div>
+                <div class="col-md-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-success flex-fill"><i class="bi bi-funnel me-1"></i>Filter</button>
+                    @if(request()->hasAny(['search', 'stage', 'step']))
+                        <a href="{{ route('barangay.applications.service', $serviceKey) }}" class="btn btn-outline-secondary flex-fill"><i class="bi bi-arrow-clockwise me-1"></i>Clear</a>
+                    @endif
+                </div>
+            </div>
+        </form>
+
+        <section class="sb-card">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h2 class="sb-card-title"><i class="bi bi-people text-success me-2"></i>Applicants</h2>
+                <span class="text-muted small">{{ number_format($applications->total()) }} records</span>
+            </div>
+            @include('partials.service_board.stage_tabs', [
+                'totals' => $totals,
+                'stage' => $stage,
+                'tabUrl' => fn ($tab) => route('barangay.applications.service', $query(['stage' => $tab, 'step' => null])),
+            ])
+            @if($step)
+                <div class="alert alert-light border py-2 d-flex justify-content-between align-items-center">
+                    <span>Step: <strong>{{ $step }}</strong></span>
+                    <a href="{{ route('barangay.applications.service', $query(['step' => null])) }}" class="btn btn-sm btn-outline-secondary">Show all steps</a>
+                </div>
+            @endif
+            <div class="table-responsive">
+                <table class="table sb-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Tracking No.</th>
+                            <th>Senior Citizen</th>
+                            @if($serviceKey === 'all')<th>Service</th>@endif
+                            <th>Stage</th>
+                            <th>Date Applied</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($applications as $app)
+                            <tr>
+                                <td><a class="fw-bold font-monospace text-success" href="{{ route('admin.applications.track.show', $app->id) }}">{{ \App\Services\ApplicationTracking::number($app) }}</a></td>
+                                <td class="fw-semibold">{{ $app->last_name }}, {{ $app->first_name }}</td>
+                                @if($serviceKey === 'all')
+                                    <td data-label="Service">{{ $app->service_name }}@if($app->section_name)<small class="d-block text-muted">{{ $app->section_name }}</small>@endif</td>
+                                @endif
+                                <td data-label="Stage">
+                                    <span class="svc-stage is-{{ $app->stage }}">{{ \App\Services\ServiceApplicationBoard::STAGES[$app->stage] }}</span>
+                                    @if($app->stage === 'processing' && $app->step_status)
+                                        <small class="d-block text-muted">{{ $app->step_status }}</small>
+                                    @endif
+                                    <div>@include('partials.due_badge', ['application' => $app])</div>
+                                </td>
+                                <td data-label="Applied">{{ \Carbon\Carbon::parse($app->created_at)->format('M d, Y') }}</td>
+                                <td class="text-end">
+                                    <a href="{{ route('admin.applications.track.show', $app->id) }}" class="btn btn-outline-success btn-sm"><i class="bi bi-eye"></i> View</a>
+                                    @if($app->requirement_file_path)
+                                        <a href="{{ route('admin.applications.documents', $app->id) }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-printer"></i> Documents</a>
+                                        @include('partials.document_flag_badge', ['app' => $app])
+                                    @endif
+                                    @if($app->step_status === 'Scheduled' && \App\Services\SeniorIncentives::isIncentive($app->service_slug))
+                                        <form method="POST" action="{{ route('barangay.applications.incentive_claimed', $app->id) }}" class="incentive-claim-form" data-confirm="Record that {{ $app->first_name }} {{ $app->last_name }} received this incentive?" data-confirm-ok="Record" data-confirm-tone="success">
+                                            @csrf
+                                            <select name="claimed_by" class="form-select form-select-sm" aria-label="Received by" onchange="this.form.querySelector('.incentive-rep').hidden = this.value !== 'representative'; this.form.querySelector('.incentive-rep input').required = this.value === 'representative';">
+                                                <option value="senior">Received by the senior</option>
+                                                <option value="representative">Received by a representative</option>
+                                            </select>
+                                            <span class="incentive-rep" hidden>
+                                                <input type="text" name="representative_name" class="form-control form-control-sm" maxlength="150" placeholder="Representative's name">
+                                                <input type="text" name="representative_relation" class="form-control form-control-sm" maxlength="80" placeholder="Relationship (e.g. Son)">
+                                            </span>
+                                            <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-check2-circle"></i> Record Received</button>
+                                        </form>
+                                    @endif
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="6" class="text-center py-5 text-muted"><i class="bi bi-inbox fs-1 d-block mb-2 opacity-50"></i>No applicants found.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+            @if($applications->hasPages())
+                <div class="mt-3 d-flex justify-content-end">{{ $applications->links() }}</div>
+            @endif
+        </section>
+    @endif
 @endsection
-
-@push('scripts')
-<script>
-    document.getElementById('applicationViewModal')?.addEventListener('show.bs.modal', event => { const button = event.relatedTarget; ['senior', 'service', 'status', 'date'].forEach(field => { document.getElementById(`applicationView${field.charAt(0).toUpperCase()}${field.slice(1)}`).textContent = button.dataset[field] || '—'; }); });
-</script>
-@endpush

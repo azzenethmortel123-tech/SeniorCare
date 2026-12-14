@@ -1002,44 +1002,55 @@ class BarangayController extends Controller
         return $this->requestSeniorRestore($request, $id);
     }
 
+    /** Service Applications of this barangay: every service by category (same layout as the OSCA Head). */
     public function applications(Request $request)
     {
         [$barangayId, $barangayName] = $this->barangayContext();
-        $search = trim((string) $request->input('q', ''));
-        $stages = ['Pending', 'Received', 'Verified', 'Endorsed', 'Forwarded', "At Mayor's Office", 'Scheduled', 'Ready for Pickup', 'Claimed', 'Rejected'];
-        $stage = in_array($request->input('stage', 'Pending'), $stages, true) ? $request->input('stage', 'Pending') : 'Pending';
+        $board = \App\Services\ServiceApplicationBoard::class;
 
-        $counts = collect($stages)->mapWithKeys(fn ($currentStage) => [$currentStage => DB::table('service_applications')
-            ->join('seniors', 'service_applications.senior_id', '=', 'seniors.id')
-            ->when($barangayId, fn ($q) => $q->where('seniors.barangay_id', $barangayId))
-            ->where('service_applications.step_status', $currentStage)
-            ->count()]);
+        // Older links filtered this page by step (?stage=Scheduled) or name (?q=).
+        if ($request->hasAny(['stage', 'q', 'search'])) {
+            $step = in_array($request->input('stage'), $board::STEPS, true) ? $request->input('stage') : null;
 
-        $applications = DB::table('service_applications')
-            ->leftJoin('seniors', 'service_applications.senior_id', '=', 'seniors.id')
-            ->when($barangayId, fn ($q) => $q->where('seniors.barangay_id', $barangayId))
-            ->where('service_applications.step_status', $stage)
-            ->when($search !== '', function ($query) use ($search) {
-                $term = '%' . $search . '%';
-                $query->where(function ($searchQuery) use ($term) {
-                    $searchQuery->where('seniors.first_name', 'like', $term)
-                        ->orWhere('seniors.last_name', 'like', $term)
-                        ->orWhere('service_applications.service_name', 'like', $term)
-                        ->orWhere('service_applications.service_slug', 'like', $term);
-                });
-            })
-            ->select(
-                'service_applications.*',
-                'seniors.first_name',
-                'seniors.last_name',
-                'service_applications.service_name as service_title'
-            )
-            ->tap(fn ($query) => \App\Services\ApplicationDeadlines::prioritize($query))
-            ->orderByDesc('service_applications.created_at')
-            ->paginate(15)
-            ->withQueryString();
+            return redirect()->route('barangay.applications.service', array_filter([
+                'service' => 'all',
+                'stage' => $board::stageFromLegacy($request->input('stage')),
+                'step' => $step,
+                'search' => $request->input('search', $request->input('q')),
+            ]));
+        }
 
-        return view('barangay.applications', compact('applications', 'barangayName', 'search', 'stage', 'stages', 'counts'));
+        $rows = $board::serviceRows(fn ($key) => route('barangay.applications.service', $key), $barangayId ?: null);
+
+        return view('barangay.applications', [
+            'mode' => 'list',
+            'rows' => $rows,
+            'categories' => $board::categories($rows),
+            'totals' => $board::stageCounts($board::base($barangayId ?: null)),
+            'barangayName' => $barangayName,
+        ]);
+    }
+
+    /** Applicants of one service ("all" = every service) from this barangay. */
+    public function applicationsFor(Request $request, string $service)
+    {
+        [$barangayId, $barangayName] = $this->barangayContext();
+        $board = \App\Services\ServiceApplicationBoard::class;
+        $info = $board::describe($service);
+        abort_if($service !== 'all' && !$info, 404);
+
+        [$applications, $stage, $step] = $board::applicants($request, $service, $barangayId ?: null, true, 15);
+
+        return view('barangay.applications', [
+            'mode' => 'applicants',
+            'serviceKey' => $service,
+            'service' => $info,
+            'applications' => $applications,
+            'totals' => $board::stageCounts($board::forService($board::base($barangayId ?: null), $service)),
+            'stage' => $stage,
+            'step' => $step,
+            'barangayName' => $barangayName,
+        ]);
     }
 
     /** The barangay records that its senior (or a representative) received a scheduled incentive. */

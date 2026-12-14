@@ -1,13 +1,14 @@
 @extends('layouts.barangay')
 
-@section('title', 'Pension Follow-up Schedule')
-@section('page_title', 'Pension Follow-up Schedule')
-@section('page_subtitle', 'Follow-up collections assigned to your Barangay')
+@section('title', 'Pensions & Allowances')
+@section('page_title', 'Pensions & Allowances')
+@section('page_subtitle', 'No-show follow-up collections of your barangay')
 
 @section('content')
+    @include('barangay.partials.pension_tabs', ['active' => 'noshow'])
     @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
     @if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
-    <div class="alert alert-info">These schedules were prepared by OSCA Head and forwarded by Federation. Beneficiaries remain assigned to the Barangay captured for each cycle, even if their current profile assignment later changes.</div>
+    <p class="text-muted small mb-3">Prepared by the OSCA Head and forwarded by the Federation. Beneficiaries stay with the barangay recorded for each cycle, even if their profile later moves.</p>
     @forelse($beneficiaries as $rows)
         @php($schedule = $rows->first())
         <section class="content-card mb-3 p-3">

@@ -154,19 +154,19 @@ class AdminTodoList
 
         return [
             $this->item('federation_new_applications', 'New service applications', 'Check the requirements, then mark Received or reject.', 'bi-file-earmark-plus-fill', 'gold', 'Review',
-                $stage('Pending'), 'admin.federation.service_applications.index', ['stage' => 'Pending'], ['service_applications']),
+                $stage('Pending'), 'admin.federation.service_applications.service', ['service' => 'all', 'step' => 'Pending'], ['service_applications']),
             $this->item('federation_received', 'Applications at "Received"', 'Forward them or mark Ready for Pickup.', 'bi-arrow-right-circle-fill', 'teal', 'Continue',
-                $stage('Received'), 'admin.federation.service_applications.index', ['stage' => 'Received'], ['service_applications']),
+                $stage('Received'), 'admin.federation.service_applications.service', ['service' => 'all', 'step' => 'Received'], ['service_applications']),
             $this->item('federation_stalled_forwarded', 'Forwarded ' . self::STALLED_DAYS . '+ days ago, no update', 'Follow up with the receiving office, then move it on.', 'bi-clock-history', 'gold', 'Follow up',
-                $stalled('Forwarded'), 'admin.federation.service_applications.index', ['stage' => 'Forwarded'], ['service_applications', 'service_application_status_logs']),
+                $stalled('Forwarded'), 'admin.federation.service_applications.service', ['service' => 'all', 'step' => 'Forwarded'], ['service_applications', 'service_application_status_logs']),
             $this->item('federation_stalled_mayor', "At the Mayor's Office " . self::STALLED_DAYS . '+ days', "Ask the Mayor's Office about these, then mark Ready for Pickup.", 'bi-building-exclamation', 'gold', 'Follow up',
-                $stalled("At Mayor's Office"), 'admin.federation.service_applications.index', ['stage' => "At Mayor's Office"], ['service_applications', 'service_application_status_logs']),
+                $stalled("At Mayor's Office"), 'admin.federation.service_applications.service', ['service' => 'all', 'step' => "At Mayor's Office"], ['service_applications', 'service_application_status_logs']),
             $this->item('federation_originals', 'Originals to follow up', 'Required originals not yet handed in at the office. Mark them received on the application documents page.', 'bi-building', 'gold', 'Follow up',
                 fn () => SeniorIncentives::excludeFrom(DB::table('service_applications'))->where('originals_pending', '>', 0)
                     ->whereNotIn('step_status', ['Rejected', 'Claimed'])->count(),
-                'admin.federation.service_applications.index', ['outcome' => 'pending', 'originals' => 'pending'], ['service_applications'], ['service_applications' => 'originals_pending']),
+                'admin.federation.service_applications.service', ['service' => 'all', 'stage' => 'processing', 'originals' => 'pending'], ['service_applications'], ['service_applications' => 'originals_pending']),
             $this->item('federation_pickup', 'Ready for pickup, not yet claimed', 'Mark Claimed once the senior collects it.', 'bi-bag-check-fill', 'green', 'Open',
-                $stage('Ready for Pickup'), 'admin.federation.service_applications.index', ['stage' => 'Ready for Pickup'], ['service_applications']),
+                $stage('Ready for Pickup'), 'admin.federation.service_applications.service', ['service' => 'all', 'step' => 'Ready for Pickup'], ['service_applications']),
             $this->item('federation_events_to_forward', 'Approved events to forward', 'Send them to the Barangays so they can prepare attendance.', 'bi-calendar-event-fill', 'gold', 'Forward',
                 fn () => DB::table('events')->where('approval_status', 'approved')->where('archived', 0)
                     ->whereNull('federation_forwarded_at')->whereDate('date', '>=', today())->count(),

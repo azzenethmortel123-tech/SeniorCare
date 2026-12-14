@@ -303,6 +303,10 @@ Route::post('/senior/register/check-osca-id', [SeniorAccountClaimController::cla
     ->middleware('throttle:30,1')
     ->name('senior.register.check-osca-id');
 
+Route::post('/senior/register/check-identity', [SeniorAccountClaimController::class, 'checkIdentity'])
+    ->middleware('throttle:30,1')
+    ->name('senior.register.check-identity');
+
 Route::post('/senior/register/verify-reference', [SeniorAccountClaimController::class, 'verifyReference'])
     ->middleware('throttle:5,1')
     ->name('senior.register.verify-reference');
@@ -685,6 +689,9 @@ Route::middleware('admin.role:federation_president')
 
         Route::get('/service-applications', [FederationPresidentController::class, 'serviceApplicationsIndex'])
             ->name('service_applications.index');
+        Route::get('/service-applications/service/{service}', [FederationPresidentController::class, 'serviceApplicationsFor'])
+            ->where('service', '[A-Za-z0-9_\-]+')
+            ->name('service_applications.service');
         Route::get('/service-applications/{id}', [FederationPresidentController::class, 'serviceApplicationShow'])
             ->whereNumber('id')
             ->name('service_applications.show');
@@ -1212,6 +1219,9 @@ Route::middleware('admin.role:barangay_admin')
 
     Route::get('/applications', [BarangayController::class, 'applications'])
         ->name('applications');
+    Route::get('/applications/service/{service}', [BarangayController::class, 'applicationsFor'])
+        ->where('service', '[A-Za-z0-9_\-]+')
+        ->name('applications.service');
     Route::get('/account-verifications', [SeniorAccountClaimController::class, 'barangayIndex'])
         ->name('account_verifications');
     Route::post('/account-verifications/{claimId}', [SeniorAccountClaimController::class, 'barangayReview'])

@@ -414,6 +414,27 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
         $this->assertFalse(DB::table('seniors')->where('username', 'rosatransfer')->exists());
     }
 
+    public function test_submit_blocks_the_same_person_and_flags_a_same_name(): void
+    {
+        $this->addTransferColumns();
+        Schema::table('seniors', fn ($table) => $table->unsignedBigInteger('possible_duplicate_of')->nullable());
+        $existing = DB::table('seniors')->insertGetId([
+            'first_name' => 'Rosa', 'last_name' => 'Transfer', 'birthdate' => '1950-05-10', 'barangay_id' => 1, 'status' => 'Approved',
+        ]);
+
+        // Same name and birthday (written another way): refused.
+        $this->from('http://localhost/senior/register')
+            ->post('http://localhost/senior/register', $this->transferPayload(['registration_type' => 'new', 'last_name' => 'TRANS FER']))
+            ->assertSessionHasErrors('last_name');
+        $this->assertSame(1, DB::table('seniors')->count());
+
+        // Same name, another birthday: saved and flagged for the interview.
+        $this->from('http://localhost/senior/register')
+            ->post('http://localhost/senior/register', $this->transferPayload(['registration_type' => 'new', 'birthdate' => '1952-01-15']))
+            ->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('seniors', ['username' => 'rosatransfer', 'possible_duplicate_of' => $existing]);
+    }
+
     public function test_transfer_needs_the_previous_town(): void
     {
         $this->addTransferColumns();

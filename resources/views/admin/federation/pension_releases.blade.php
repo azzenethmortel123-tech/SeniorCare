@@ -1,15 +1,12 @@
 @extends('admin.federation.layout')
 
-@section('title', 'Pension & Allowance Releases')
-@section('page_title', 'Pension & Allowance Releases')
+@section('title', 'Pensions & Allowances')
+@section('page_title', 'Pensions & Allowances')
 @section('content')
 @php
     $categories = ['Claimed' => 'is-claimed', 'Not yet claimed' => 'is-waiting', 'No show' => 'is-noshow'];
 @endphp
 <style>
-    .fr-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-    .fr-tab { padding: 8px 14px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; color: #334155; font-weight: 600; text-decoration: none; }
-    .fr-tab.active { border-color: #225026; background: #225026; color: #fff; }
     .fr-summary th, .fr-summary td { white-space: nowrap; }
     .fr-cat { display: inline-block; min-width: 26px; padding: 1px 7px; border-radius: 3px; font-size: .78rem; font-weight: 700; text-align: center; }
     .fr-cat.is-claimed { background: #e3f1e5; color: #1f6b2a; }
@@ -20,18 +17,10 @@
     .fr-barangay > summary::-webkit-details-marker { display: none; }
     .fr-barangay[open] > summary { border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
     .fr-group-title { margin: 10px 12px 6px; font-size: .82rem; font-weight: 700; text-transform: uppercase; }
-    @media (max-width: 575px) { .fr-tab { flex: 1 1 auto; text-align: center; } }
 </style>
 <div>
-    <div class="mb-3">
-        <h1 class="h4 mb-1">Pension &amp; Allowance Releases</h1>
-        <p class="text-muted mb-0">Who receives each release, by barangay and by claim category. Barangay claim forms open on the release date.</p>
-    </div>
-
-    <nav class="fr-tabs" aria-label="Kind of release">
-        <a href="{{ route('admin.federation.pension_releases') }}" class="fr-tab {{ $type === 'pension' ? 'active' : '' }}"><i class="bi bi-cash-stack me-1"></i>Social Pension ({{ $counts['pension'] }})</a>
-        <a href="{{ route('admin.federation.pension_releases', ['type' => 'allowance']) }}" class="fr-tab {{ $type === 'allowance' ? 'active' : '' }}"><i class="bi bi-gift me-1"></i>Allowance / Ayuda ({{ $counts['allowance'] }})</a>
-    </nav>
+    @include('admin.federation.partials.pension_tabs', ['active' => $type === 'allowance' ? 'allowance' : 'pension', 'counts' => $counts])
+    <p class="text-muted small mb-3">Who receives each release, by barangay and by claim category. Barangay claim forms open on the release date.</p>
 
     @forelse($releases as $release)
         @php

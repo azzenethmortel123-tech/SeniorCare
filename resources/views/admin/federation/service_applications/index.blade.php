@@ -1,166 +1,158 @@
 @extends('admin.federation.layout')
 
-@section('title', 'Service Applications')
-@section('page_title', 'Service Applications')
+@section('title', $mode === 'applicants' ? ($service['title'] ?? 'All Applications') : 'Service Applications')
+@section('page_title', $mode === 'applicants' ? ($service['title'] ?? 'All Applications') : 'Service Applications')
+
+@push('styles')
+    @include('partials.service_board.styles')
+@endpush
 
 @section('content')
-    @php
-        $stages = ['Pending', 'Received', 'Forwarded', "At Mayor's Office", 'Ready for Pickup', 'Claimed', 'Rejected'];
-    @endphp
+    @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
+    @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
 
-    <div class="alert alert-info">
-        The Federation President reviews requirements, accepts or rejects applications, updates the processing status, and sends status updates to applicants.
-    </div>
+    @include('partials.service_board.stats', ['totals' => $totals])
 
-    <div class="row g-3 mb-3">
-        <div class="col-md-4">
-            <div class="stat-banner-card h-100 d-flex justify-content-between align-items-center p-3">
-                <div>
-                    <p class="stat-banner-value mb-0 fs-3 fw-bold">{{ number_format($applicationSummary['services']) }}</p>
-                    <p class="stat-banner-label mb-0 small fw-bold text-muted text-uppercase">Total Services</p>
-                </div>
-                <i class="bi bi-grid-fill fs-4 text-muted" aria-hidden="true"></i>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <a href="{{ route('admin.federation.service_applications.index', ['outcome' => 'pending', 'search' => $search, 'barangay' => $barangayId]) }}" class="stat-banner-card warning h-100 d-flex justify-content-between align-items-center p-3 text-decoration-none text-dark">
-                <div>
-                    <p class="stat-banner-value mb-0 fs-3 fw-bold">{{ number_format($applicationSummary['pending']) }}</p>
-                    <p class="stat-banner-label mb-0 small fw-bold text-muted text-uppercase">Pending Applications</p>
-                </div>
-                <i class="bi bi-hourglass-split fs-4 text-muted" aria-hidden="true"></i>
-            </a>
-        </div>
-        <div class="col-md-4">
-            <a href="{{ route('admin.federation.service_applications.index', ['outcome' => 'completed', 'search' => $search, 'barangay' => $barangayId]) }}" class="stat-banner-card success h-100 d-flex justify-content-between align-items-center p-3 text-decoration-none text-dark">
-                <div>
-                    <p class="stat-banner-value mb-0 fs-3 fw-bold">{{ number_format($applicationSummary['completed']) }}</p>
-                    <p class="stat-banner-label mb-0 small fw-bold text-muted text-uppercase">Completed Applications</p>
-                </div>
-                <i class="bi bi-check-circle-fill fs-4 text-muted" aria-hidden="true"></i>
-            </a>
-        </div>
-    </div>
-
-    <div class="d-flex flex-wrap gap-2 mb-3" role="tablist" aria-label="Application status">
-        @foreach($stages as $status)
-            <a class="btn {{ ! $outcome && $stage === $status ? 'btn-primary' : 'btn-outline-secondary' }}"
-               href="{{ route('admin.federation.service_applications.index', ['stage' => $status, 'search' => $search, 'barangay' => $barangayId]) }}">
-                {{ $status }} <span class="badge text-bg-light ms-1">{{ $counts[$status] ?? 0 }}</span>
-            </a>
-        @endforeach
-    </div>
-
-    <form method="GET" action="{{ route('admin.federation.service_applications.index') }}" class="card card-body mb-3">
-        <input type="hidden" name="stage" value="{{ $stage }}">
-        <div class="row g-3 align-items-end">
-            <div class="col-md-3">
-                <label for="applicationOutcome" class="form-label">Status</label>
-                <select id="applicationOutcome" name="outcome" class="form-select">
-                    <option value="">By stage ({{ $stage }})</option>
-                    <option value="pending" @selected($outcome === 'pending')>Pending</option>
-                    <option value="completed" @selected($outcome === 'completed')>Completed</option>
-                    <option value="rejected" @selected($outcome === 'rejected')>Rejected</option>
-                </select>
-            </div>
-            <div class="col-md">
-                <label for="applicationSearch" class="form-label">Search applicant, service, or barangay</label>
-                <input type="search" id="applicationSearch" name="search" class="form-control" value="{{ $search }}">
-            </div>
-            <div class="col-md-4">
-                <label for="applicationBarangay" class="form-label">Barangay</label>
-                <select id="applicationBarangay" name="barangay" class="form-select">
-                    <option value="">All barangays</option>
-                    @foreach($barangays as $barangay)
-                        <option value="{{ $barangay->id }}" {{ (string) $barangayId === (string) $barangay->id ? 'selected' : '' }}>
-                            {{ $barangay->name }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="col-auto d-flex gap-2">
-                <button type="submit" class="btn btn-primary"><i class="bi bi-funnel me-1"></i>Filter</button>
-                @if($search !== '' || $outcome || ($barangayId !== null && $barangayId !== ''))
-                    <a href="{{ route('admin.federation.service_applications.index', ['stage' => $stage]) }}" class="btn btn-outline-secondary">Clear</a>
-                @endif
-            </div>
-        </div>
-    </form>
-
-    <section class="card">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <h2 class="h6 mb-0">{{ $outcome ? ucfirst($outcome) : $stage }} Applications</h2>
-            <span class="text-muted">{{ $applications->count() }} records</span>
-        </div>
+    @if($mode === 'list')
+        @include('partials.service_board.list', [
+            'rows' => $rows,
+            'categories' => $categories,
+            'allUrl' => route('admin.federation.service_applications.service', 'all'),
+            'emptyText' => 'No services yet. The OSCA Head adds them under Services Offered by OSCA.',
+        ])
+    @else
         @php
+            $federationSteps = ['Pending', 'Received', 'Forwarded', "At Mayor's Office", 'Ready for Pickup'];
+            $query = fn (array $change = []) => array_filter(array_merge([
+                'service' => $serviceKey, 'stage' => $stage, 'step' => $step,
+                'search' => request('search'), 'barangay' => request('barangay'), 'originals' => request('originals'),
+            ], $change), fn ($v) => $v !== null && $v !== '');
             // Which next step this list can take in bulk (same rules as the buttons on each application).
-            $bulkNext = $outcome ? null : match ($stage) {
-                'Pending' => ['Received', 'Mark as Received', 'bi-inbox', 'Mark the requirements of the selected applications as received. Incentive applications are skipped (they go to the Mayor\'s Office first).'],
+            $bulkNext = match ($step) {
+                'Pending' => ['Received', 'Mark as Received', 'bi-inbox', 'Mark the requirements of the selected applications as received.'],
                 'Received', 'Forwarded', "At Mayor's Office" => ['Ready for Pickup', 'Mark Ready for Pickup', 'bi-bag-check', 'Mark the selected applications as Ready for Pickup and notify the seniors.'],
                 'Ready for Pickup' => ['Claimed', 'Mark as Claimed', 'bi-check2-all', 'Mark the selected applications as Claimed.'],
                 default => null,
             };
         @endphp
-        @if($bulkNext && $applications->isNotEmpty())
-            <div class="px-3 pt-3">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <small class="text-muted fw-semibold">Service Applications{{ !empty($service['classification']) ? ' · ' . $service['classification'] : '' }}</small>
+            <a href="{{ route('admin.federation.service_applications.index') }}" class="btn btn-sm btn-outline-success fw-bold"><i class="bi bi-arrow-left me-1"></i> Services</a>
+        </div>
+
+        <form method="GET" action="{{ route('admin.federation.service_applications.service', $serviceKey) }}" class="sb-card">
+            @if($stage)<input type="hidden" name="stage" value="{{ $stage }}">@endif
+            <div class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label class="sb-filter-label" for="filterSearch">Search Senior</label>
+                    <input type="search" name="search" id="filterSearch" value="{{ request('search') }}" class="form-control" placeholder="Search name..." autocomplete="off">
+                </div>
+                <div class="col-md-3">
+                    <label class="sb-filter-label" for="filterBarangay">Barangay</label>
+                    <select name="barangay" id="filterBarangay" class="form-select" onchange="this.form.submit()">
+                        <option value="">All Barangays</option>
+                        @foreach($barangays as $barangay)
+                            <option value="{{ $barangay->id }}" @selected((string) request('barangay') === (string) $barangay->id)>{{ $barangay->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="sb-filter-label" for="filterStep">Step</label>
+                    <select name="step" id="filterStep" class="form-select" onchange="this.form.submit()">
+                        <option value="">Any step</option>
+                        @foreach($federationSteps as $stepName)
+                            <option value="{{ $stepName }}" @selected($step === $stepName)>{{ $stepName }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary flex-fill"><i class="bi bi-funnel"></i></button>
+                    @if(request()->hasAny(['search', 'barangay', 'stage', 'step', 'originals']))
+                        <a href="{{ route('admin.federation.service_applications.service', $serviceKey) }}" class="btn btn-outline-secondary flex-fill" title="Clear filters"><i class="bi bi-arrow-clockwise"></i></a>
+                    @endif
+                </div>
+            </div>
+        </form>
+
+        <section class="sb-card">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h2 class="sb-card-title"><i class="bi bi-people text-success me-2"></i>Applicants</h2>
+                <span class="text-muted small">{{ number_format($applications->total()) }} records</span>
+            </div>
+            @include('partials.service_board.stage_tabs', [
+                'totals' => $totals,
+                'stage' => $stage,
+                'tabUrl' => fn ($tab) => route('admin.federation.service_applications.service', $query(['stage' => $tab, 'step' => $tab && $tab !== 'processing' ? null : $step])),
+            ])
+            @if(request('originals') === 'pending')
+                <div class="alert alert-warning py-2"><i class="bi bi-building me-1"></i> Showing applications with originals still to hand in.</div>
+            @endif
+            @if($bulkNext && $applications->isNotEmpty())
                 @include('partials.bulk_actions', [
                     'formId' => 'bulkApplicationsForm',
                     'action' => route('admin.federation.service_applications.bulk_advance'),
                     'noun' => 'application',
-                    'hint' => 'Applications that cannot move to the next stage are skipped.',
+                    'hint' => 'Applications that cannot move to the next step are skipped.',
                     'actions' => [
                         ['name' => 'stage', 'value' => $bulkNext[0], 'label' => $bulkNext[1], 'icon' => $bulkNext[2], 'class' => 'btn-success', 'confirm' => $bulkNext[3], 'tone' => 'success'],
                     ],
                 ])
-            </div>
-        @endif
-        <div class="table-responsive">
-            <table class="table table-striped table-hover align-middle mb-0">
-                <thead class="table-light">
-                    <tr>
-                        @if($bulkNext)<th scope="col" style="width:36px;"><input type="checkbox" class="form-check-input" data-bulk-all="bulkApplicationsForm" aria-label="Select all"></th>@endif
-                        <th scope="col">Senior</th>
-                        <th scope="col">Service</th>
-                        <th scope="col">Barangay</th>
-                        <th scope="col">Status</th>
-                        <th scope="col">Date applied</th>
-                        <th scope="col"><span class="visually-hidden">Action</span></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($applications as $application)
+            @elseif(!$step && $stage !== 'claimed' && $stage !== 'rejected')
+                <p class="text-muted small mb-2"><i class="bi bi-info-circle me-1"></i>Pick a step above to move many applications at once.</p>
+            @endif
+            <div class="table-responsive">
+                <table class="table sb-table align-middle mb-0">
+                    <thead>
                         <tr>
-                            @if($bulkNext)
-                                <td><input type="checkbox" class="form-check-input osca-bulk-check" name="ids[]" value="{{ $application->id }}" form="bulkApplicationsForm" aria-label="Select: {{ $application->last_name }}, {{ $application->first_name }}"></td>
-                            @endif
-                            <td class="fw-semibold">{{ $application->last_name }}, {{ $application->first_name }}</td>
-                            <td>{{ $application->service_name }}
-                                @if((int) ($application->originals_pending ?? 0) > 0 && !in_array($application->step_status, ['Rejected', 'Claimed'], true))
-                                    <a href="{{ route('admin.applications.documents', $application->id) }}" class="badge text-bg-warning text-decoration-none d-inline-block mt-1" title="Mark the originals received on the documents page">
-                                        <i class="bi bi-building"></i> {{ $application->originals_pending }} original(s) to follow up
-                                    </a>
+                            @if($bulkNext)<th style="width:36px;"><input type="checkbox" class="form-check-input" data-bulk-all="bulkApplicationsForm" aria-label="Select all"></th>@endif
+                            <th>Tracking No.</th>
+                            <th>Senior Citizen</th>
+                            @if($serviceKey === 'all')<th>Service</th>@endif
+                            <th>Barangay</th>
+                            <th>Stage</th>
+                            <th>Date Applied</th>
+                            <th class="text-end">View</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($applications as $app)
+                            <tr>
+                                @if($bulkNext)
+                                    <td><input type="checkbox" class="form-check-input osca-bulk-check" name="ids[]" value="{{ $app->id }}" form="bulkApplicationsForm" aria-label="Select: {{ $app->last_name }}, {{ $app->first_name }}"></td>
                                 @endif
-                                <div class="mt-1">@include('partials.document_flag_badge', ['app' => $application])</div>
-                            </td>
-                            <td>{{ $application->barangay_name ?? 'N/A' }}</td>
-                            <td><span class="badge text-bg-secondary">{{ $application->step_status }}</span>
-                                <div>@include('partials.due_badge', ['application' => $application])</div></td>
-                            <td class="text-nowrap">
-                                {{ \Carbon\Carbon::parse($application->created_at)->format('M d, Y g:i A') }}
-                            </td>
-                            <td class="text-end">
-                                <a href="{{ route('admin.federation.service_applications.show', $application->id) }}" class="btn btn-sm btn-outline-primary">
-                                    <i class="bi bi-eye me-1"></i>View
-                                </a>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="{{ $bulkNext ? 7 : 6 }}" class="text-center text-muted py-4">No {{ strtolower($stage) }} service applications.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-    </section>
+                                <td class="fw-bold text-secondary">{{ \App\Services\ApplicationTracking::number($app) }}</td>
+                                <td class="fw-semibold">{{ $app->last_name }}, {{ $app->first_name }}
+                                    @if((int) ($app->originals_pending ?? 0) > 0 && $app->stage === 'processing')
+                                        <a href="{{ route('admin.applications.documents', $app->id) }}" class="badge text-bg-warning text-decoration-none d-inline-block mt-1"><i class="bi bi-building"></i> {{ $app->originals_pending }} original(s) to follow up</a>
+                                    @endif
+                                    <div>@include('partials.document_flag_badge', ['app' => $app])</div>
+                                </td>
+                                @if($serviceKey === 'all')
+                                    <td data-label="Service">{{ $app->service_name }}@if($app->section_name)<small class="d-block text-muted">{{ $app->section_name }}</small>@endif</td>
+                                @endif
+                                <td data-label="Barangay">{{ $app->barangay ?? 'N/A' }}</td>
+                                <td data-label="Stage">
+                                    <span class="svc-stage is-{{ $app->stage }}">{{ \App\Services\ServiceApplicationBoard::STAGES[$app->stage] }}</span>
+                                    @if($app->stage === 'processing' && $app->step_status)
+                                        <small class="d-block text-muted">{{ $app->step_status }}</small>
+                                    @endif
+                                    <div>@include('partials.due_badge', ['application' => $app])</div>
+                                </td>
+                                <td data-label="Applied">{{ \Carbon\Carbon::parse($app->created_at)->format('M d, Y') }}</td>
+                                <td class="text-end">
+                                    <a href="{{ route('admin.federation.service_applications.show', $app->id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye me-1"></i>View</a>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="8" class="text-center text-muted py-5"><i class="bi bi-inbox fs-1 d-block mb-2 opacity-50"></i>No applicants found.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+            @if($applications->hasPages())
+                <div class="mt-3 d-flex justify-content-end">{{ $applications->links() }}</div>
+            @endif
+        </section>
+    @endif
 @endsection

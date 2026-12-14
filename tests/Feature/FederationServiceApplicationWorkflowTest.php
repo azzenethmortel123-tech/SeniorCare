@@ -138,10 +138,20 @@ class FederationServiceApplicationWorkflowTest extends TestCase
             ->assertForbidden();
 
         $federationSession = ['role' => 'federation_president', 'admin_id' => 1];
+        // Same layout as the OSCA Head: services by category, then "View" opens who applied.
         $this->withSession($federationSession)
             ->get('http://localhost/admin/federation/service-applications')
             ->assertOk()
+            ->assertSee('All applications')
+            ->assertSee('Processing');
+        $this->withSession($federationSession)
+            ->get('http://localhost/admin/federation/service-applications/service/all')
+            ->assertOk()
             ->assertSee('Dela Cruz, Juan');
+        // Old step links still land on the new page.
+        $this->withSession($federationSession)
+            ->get('http://localhost/admin/federation/service-applications?stage=Received')
+            ->assertRedirect(route('admin.federation.service_applications.service', ['service' => 'all', 'stage' => 'processing', 'step' => 'Received']));
 
         $this->withSession($federationSession)
             ->get('http://localhost/admin/federation/service-applications/1')

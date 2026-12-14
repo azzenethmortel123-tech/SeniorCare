@@ -1,11 +1,12 @@
 @extends('admin.federation.layout')
 
-@section('title', 'Pension Follow-up Schedules')
-@section('page_title', 'Pension Follow-up Schedules')
+@section('title', 'Pensions & Allowances')
+@section('page_title', 'Pensions & Allowances')
 
 @section('content')
+    @include('admin.federation.partials.pension_tabs', ['active' => 'noshow'])
     @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
-    <div class="alert alert-info">Review the schedule prepared by OSCA Head, then notify the affected Barangay Presidents. Each Barangay will see only its own current no-show beneficiaries.</div>
+    <p class="text-muted small mb-3">Follow-up collections for seniors who did not show up. Review the schedule prepared by the OSCA Head, then notify the affected Barangays. Each Barangay sees only its own no-show beneficiaries.</p>
     <section class="card">
         <div class="table-responsive">
             <table class="table table-striped align-middle mb-0">

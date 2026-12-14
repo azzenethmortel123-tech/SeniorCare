@@ -220,13 +220,16 @@ trait RegistersSeniors
             ]);
         }
 
-        if ($this->seniorIdentityExists(
-            $request->first_name,
-            $request->last_name,
-            $request->middle_name
-        )) {
+        // Same name + same birthday is refused. Same name only is saved but flagged for the interview.
+        $identityMatch = app(SeniorIdentityDuplicateChecker::class)->check(
+            (string) $request->first_name,
+            $request->middle_name,
+            (string) $request->last_name,
+            $request->birthdate
+        );
+        if ($identityMatch && $identityMatch['level'] === SeniorIdentityDuplicateChecker::DUPLICATE) {
             throw \Illuminate\Validation\ValidationException::withMessages([
-                'last_name' => 'This first and last name is already registered, whether or not a middle name was provided. Please contact OSCA if this is a different person.',
+                'last_name' => SeniorIdentityDuplicateChecker::duplicateMessage($registeredByType === 'senior'),
             ]);
         }
 
@@ -334,6 +337,9 @@ trait RegistersSeniors
             }
         }
         $senior->has_illnesses = null;
+        if ($identityMatch && Schema::hasColumn('seniors', 'possible_duplicate_of')) {
+            $senior->possible_duplicate_of = $identityMatch['senior']->id;
+        }
 
         // Advisory ID/face check results from the form, reviewed by staff at the interview.
         if (Schema::hasColumn('seniors', 'id_ocr_status')) {
@@ -419,18 +425,6 @@ trait RegistersSeniors
         }
 
         return $senior;
-    }
-
-    protected function seniorIdentityExists(
-        string $firstName,
-        string $lastName,
-        ?string $middleName
-    ): bool {
-        return app(SeniorIdentityDuplicateChecker::class)->nameExists(
-            $firstName,
-            $lastName,
-            $middleName
-        );
     }
 
     protected function normalizeSeniorEmail(Request $request): string
