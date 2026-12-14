@@ -883,19 +883,37 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
             ->assertRedirect('/senior/register?type=existing');
         $this->get('http://localhost/senior/register?type=existing')
             ->assertOk()
-            ->assertSee('value="77880011" readonly', false)
+            ->assertSee('OSCA ID card (harap at likod)', false)
+            ->assertSee('data-osca-number', false)
             ->assertSee('Existing OSCA record')
             ->assertDontSee('New OSCA member');
-        $this->get('http://localhost/senior/register?type=new')->assertOk()->assertSee('New OSCA member');
+        $this->get('http://localhost/senior/register?type=new')->assertOk()->assertSee('New OSCA member')->assertDontSee('data-osca-number', false);
 
-        $payload = $this->transferPayload(['registration_type' => 'new', 'record_member' => '1', 'username' => 'rosanew', 'email' => 'rosa.new@example.test']);
+        // Only the OSCA ID card (front and back, no second ID); its number is the one read from the card.
+        $payload = $this->transferPayload(['registration_type' => 'new', 'record_member' => '1', 'username' => 'rosanew', 'email' => 'rosa.new@example.test',
+            'valid_id_type' => 'Senior Citizens ID (OSCA)', 'valid_id_number' => '',
+            'valid_id_document' => UploadedFile::fake()->create('osca-front.jpg', 100, 'image/jpeg'),
+            'valid_id_back' => UploadedFile::fake()->create('osca-back.jpg', 100, 'image/jpeg'),
+            'id_ocr_birthdate_match' => '0']);
         unset($payload['transfer_osca_id_no'], $payload['transferred_from']);
+        $this->post('http://localhost/senior/register', $payload)->assertSessionHasErrors(['valid_id_number' => 'Hindi nabasa ang OSCA ID number sa card. Kunan ulit nang malinaw ang harap ng OSCA ID.']);
+        $this->post('http://localhost/senior/register', ['valid_id_type' => 'UMID'] + $payload)->assertSessionHasErrors('valid_id_type');
+        // The card shows a number that is already on a record: that record is claimed instead.
+        $this->createVerifiedReference('2024-00123');
+        $this->post('http://localhost/senior/register', ['valid_id_number' => '2024-00123'] + $payload)
+            ->assertSessionHasErrors(['valid_id_number' => 'May record na ang OSCA ID 202400123. Bumalik sa "May record na ako" at ilagay ang numerong ito kasama ang iyong birthday.']);
+        $this->assertFalse(DB::table('seniors')->where('username', 'rosanew')->exists());
+
+        $payload['valid_id_number'] = '3794';
         $this->post('http://localhost/senior/register', $payload)
+            ->assertSessionHasNoErrors()
             ->assertRedirect('/senior/login')
             ->assertSessionHas('status', fn ($status) => str_contains($status, 'Handa na'));
 
         $senior = DB::table('seniors')->where('username', 'rosanew')->first();
-        $this->assertSame('77880011', $senior->osca_id_no);
+        $this->assertSame('3794', $senior->osca_id_no, 'The number read from the card.');
+        $this->assertEqualsCanonicalizing(['ID Photo', 'OSCA ID', 'OSCA ID (back)'],
+            DB::table('senior_documents')->where('senior_id', $senior->id)->pluck('doc_type')->all(), 'The card is in the OSCA ID folder, front and back.');
         $this->assertSame('Approved', $senior->status);
         $this->assertSame('not_in_list', $senior->registration_type);
         $this->assertSame('active', $senior->account_claim_status);

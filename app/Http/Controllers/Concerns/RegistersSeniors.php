@@ -363,6 +363,10 @@ trait RegistersSeniors
         // Saved as "Valid ID - <kind>" (and backs, and a second secondary ID), so My Documents reuses them.
         $withIdNumber = Schema::hasColumn('senior_documents', 'id_number');
         foreach (\App\Services\RequirementDocuments::validIdUploads($request) as $field => $docType) {
+            // The OSCA ID card of a member not in the list goes into the "OSCA ID" folder, front and back.
+            if ($listedOscaId !== '' && str_starts_with($docType, 'Valid ID - ' . SeniorIdentityVerification::OSCA_ID_TYPE)) {
+                $docType = 'OSCA ID' . (str_ends_with($docType, \App\Services\RequirementDocuments::BACK_SUFFIX) ? \App\Services\RequirementDocuments::BACK_SUFFIX : '');
+            }
             $senior->documents()->create([
                 'doc_type'    => $docType,
                 'file_path'   => \App\Services\SeniorFiles::store($request->file($field), 'documents/valid_ids'),

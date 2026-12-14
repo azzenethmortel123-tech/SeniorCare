@@ -1,7 +1,8 @@
 {{--
     Valid ID at registration: kind (Primary / Secondary), front and back; a secondary ID asks for a second one.
     Optional: $field (wrapper class, default "form-group"), $control (input/select class), $hint (small text class),
-    $camera (true on the senior's own registration: the ID is photographed with the camera and checked; no PDF).
+    $camera (true on the senior's own registration: the ID is photographed with the camera and checked; no PDF),
+    $oscaOnly (an OSCA member not in the list yet: only the OSCA ID card, front and back; its number is read from the card).
 --}}
 @php
     $field = $field ?? 'form-group';
@@ -24,14 +25,24 @@
         return $html;
     };
     $secondaryGroups = array_slice($docs::idGroups(), 1, null, true);
+    $oscaOnly = (bool) ($oscaOnly ?? false);
+    $oscaType = \App\Services\SeniorIdentityVerification::OSCA_ID_TYPE;
 @endphp
 <div class="{{ $field }}">
     <label for="valid_id_type">{{ __('Valid ID type') }} <span class="required-mark">*</span></label>
+    @if($oscaOnly)
+        {{-- The OSCA ID alone: it is the proof of membership, so no second ID. --}}
+        <select name="valid_id_type" id="valid_id_type" class="{{ $control }}" required data-valid-id-type>
+            <option value="{{ $oscaType }}" data-one-sided="0" data-category="primary" selected>{{ $oscaType }}</option>
+        </select>
+        <small class="{{ $hint }} d-block mt-1">Kunan ang harap at likod ng iyong OSCA ID. Babasahin ng system ang OSCA ID number mula sa card.</small>
+    @else
     <select name="valid_id_type" id="valid_id_type" class="{{ $control }}" required data-valid-id-type>
         <option value="">{{ __('-- Select --') }}</option>
         {!! $optionsFor($docs::idGroups(), old('valid_id_type')) !!}
     </select>
     <small class="{{ $hint }} d-block mt-1">{{ __('One primary ID is required. Without a primary ID, two secondary IDs.') }}</small>
+    @endif
     @error('valid_id_type')<div class="field-error rc-error text-danger small">{{ $message }}</div>@enderror
 </div>
 {{-- The picture and number of the ID are asked once the kind of ID is chosen. --}}
@@ -46,10 +57,17 @@
     @error('valid_id_document')<div class="field-error rc-error text-danger small">{{ $message }}</div>@enderror
 </div>
 <div class="{{ $field }}" data-valid-id-after-type hidden>
+    @if($oscaOnly)
+    <label for="valid_id_number">OSCA ID number <span class="required-mark">*</span></label>
+    <input type="text" name="valid_id_number" id="valid_id_number" class="{{ $control }}" value="" maxlength="40" autocomplete="off" readonly
+           style="background:#f1f5f9;" placeholder="Binabasa mula sa harap ng OSCA ID" data-valid-id-number data-osca-number>
+    <small class="{{ $hint }} d-block mt-1">Ito ang itatalang OSCA ID number mo. Kung mali o walang nabasa, kunan ulit nang malinaw ang harap ng OSCA ID.</small>
+    @else
     <label for="valid_id_number">{{ __('ID number') }}</label>
     <input type="text" name="valid_id_number" id="valid_id_number" class="{{ $control }}" value="{{ old('valid_id_number') }}" maxlength="40" autocomplete="off"
            placeholder="{{ $camera ? __('ID number (read from the ID; correct it if wrong)') : __('As printed on the ID') }}" data-valid-id-number>
     <small class="{{ $hint }} d-block mt-1">{{ __('One ID number can be used on one account only.') }}</small>
+    @endif
     <input type="hidden" name="valid_id_expiry" value="" data-valid-id-expiry>
     @error('valid_id_number')<div class="field-error rc-error text-danger small">{{ $message }}</div>@enderror
 </div>

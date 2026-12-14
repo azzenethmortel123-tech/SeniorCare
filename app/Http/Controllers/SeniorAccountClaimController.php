@@ -60,11 +60,9 @@ class SeniorAccountClaimController extends Controller
         if ($request->input('has_osca_id') === '0' || $request->input('registration_type') === 'transfer') {
             // Came from "May record na ako sa OSCA" with an OSCA ID that is not in the list yet.
             $carriedOscaId = $request->input('registration_type') === 'new' && $request->boolean('record_member')
-                ? session('record_claim_new_osca_id')
+                && session('record_claim_new_osca_id')
+                ? $this->oscaIdFromCard($request)
                 : null;
-            if ($carriedOscaId && DB::table('seniors')->where('osca_id_normalized', \App\Http\Controllers\SeniorRecordClaimController::normalizeId($carriedOscaId))->exists()) {
-                $carriedOscaId = null;
-            }
             // The mobile number (or email) on the form is confirmed with a code first.
             $contactCode = RegistrationContactController::check($request, $request->input('phone'), $request->input('email'));
             $this->validateAndRegisterSenior($request, 'senior', null, null, $carriedOscaId ? ['osca_id_no' => $carriedOscaId] : []);
@@ -860,6 +858,30 @@ class SeniorAccountClaimController extends Controller
 
             return true;
         });
+    }
+
+    /**
+     * An OSCA member not in the list yet: the OSCA ID card (front and back) is the only ID asked, and the
+     * OSCA ID number is the one read from the card.
+     */
+    private function oscaIdFromCard(Request $request): string
+    {
+        $type = \App\Services\SeniorIdentityVerification::OSCA_ID_TYPE;
+        if ($request->input('valid_id_type') !== $type) {
+            throw ValidationException::withMessages(['valid_id_type' => 'Kunan ang iyong OSCA ID card (harap at likod).']);
+        }
+        $request->attributes->set('osca_id_alone', true);
+
+        $number = preg_replace('/\D/', '', (string) $request->input('valid_id_number'));
+        if ($number === '' || strlen($number) > 30) {
+            throw ValidationException::withMessages(['valid_id_number' => 'Hindi nabasa ang OSCA ID number sa card. Kunan ulit nang malinaw ang harap ng OSCA ID.']);
+        }
+        $request->merge(['valid_id_number' => $number]);
+        if (DB::table('seniors')->where('osca_id_normalized', $number)->orWhere('osca_id_no', $number)->exists()) {
+            throw ValidationException::withMessages(['valid_id_number' => "May record na ang OSCA ID {$number}. Bumalik sa \"May record na ako\" at ilagay ang numerong ito kasama ang iyong birthday."]);
+        }
+
+        return $number;
     }
 
     private function storeClaimIdentityDocuments(Senior $senior, Request $request): void

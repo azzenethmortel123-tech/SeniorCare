@@ -251,7 +251,9 @@ class RequirementDocuments
             'valid_id_number_2' => ['nullable', 'string', 'max:40'],
             'valid_id_expiry_2' => ['nullable', 'string', 'max:10'],
         ];
-        if ($request->filled('valid_id_type') && self::idCategory($request->input('valid_id_type')) === 'secondary') {
+        // An OSCA member not in the list yet registers with the OSCA ID card alone.
+        if ($request->filled('valid_id_type') && self::idCategory($request->input('valid_id_type')) === 'secondary'
+            && !$request->attributes->get('osca_id_alone')) {
             $rules['valid_id_type_2'] = ['required', 'different:valid_id_type', \Illuminate\Validation\Rule::in(array_merge(self::SECONDARY_IDS, self::OTHER_IDS))];
             $rules['valid_id_document_2'] = array_merge(['required'], $file);
             $rules['valid_id_back_2'] = array_merge([$needsBack('valid_id_type_2', 'valid_id_document_2') ? 'required' : 'nullable'], $file);

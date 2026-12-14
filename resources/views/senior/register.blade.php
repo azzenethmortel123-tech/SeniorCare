@@ -1141,15 +1141,12 @@ html body .alert-custom { border-radius: 16px; }
             </select>
 
             @if($registrationType === 'new' && !empty($carriedOscaId))
-                <h3 class="section-title">OSCA ID No.</h3>
-                <div class="form-group">
-                    <input type="text" value="{{ $carriedOscaId }}" readonly style="background:#f1f5f9;" aria-label="OSCA ID No.">
-                    <input type="hidden" name="record_member" value="1">
-                </div>
-                <p class="text-muted mb-3">Hindi pa nakalista sa system ang iyong record. Ilagay ang iyong impormasyon para maitala ito. Ihanda ang mga ito:</p>
+                <h3 class="section-title">OSCA ID</h3>
+                <input type="hidden" name="record_member" value="1">
+                <p class="text-muted mb-3">Hindi pa nakalista sa system ang iyong record. Ilagay ang iyong impormasyon para maitala ito. Sa Step 3, kukunan mo ang iyong <strong>OSCA ID card (harap at likod)</strong>; doon babasahin ang iyong OSCA ID number at ise-save ang card sa iyong folder. Ihanda ang mga ito:</p>
                 <ul class="reg-checklist">
                     <li><i class="bi bi-camera"></i> 1x1 ID picture o selfie (puwedeng kunan gamit ang camera)</li>
-                    <li><i class="bi bi-person-vcard"></i> Kopya ng valid ID na may petsa ng kapanganakan</li>
+                    <li><i class="bi bi-person-vcard"></i> Ang iyong OSCA ID card (harap at likod)</li>
                     <li><i class="bi bi-envelope"></i> Email at numero ng telepono</li>
                 </ul>
             @elseif($registrationType === 'new')
@@ -1485,10 +1482,12 @@ html body .alert-custom { border-radius: 16px; }
                 </div>
             </div>
 
+            @if(empty($carriedOscaId))
             <div class="alert alert-info">
                 <strong>Dalhin sa interview:</strong> ang orihinal ng valid ID na in-upload mo. Isang <strong>primary ID</strong> (PhilSys / National ID o UMID), o kung wala, <strong>dalawang secondary ID</strong> (hal. Passport, Driver's License, SSS/GSIS ID, PRC, Postal ID, Voter's ID, Senior Citizens ID, Marriage Certificate).
             </div>
-            @include('partials.valid_id_fields', ['field' => 'form-group', 'hint' => 'text-muted', 'camera' => true])
+            @endif
+            @include('partials.valid_id_fields', ['field' => 'form-group', 'hint' => 'text-muted', 'camera' => true, 'oscaOnly' => !empty($carriedOscaId)])
 
             <div class="osca-idcheck" aria-live="polite">
                 <div class="osca-idcheck-head"><i class="bi bi-shield-check" aria-hidden="true"></i> Awtomatikong pagsusuri ng ID at mukha</div>
@@ -1544,7 +1543,7 @@ html body .alert-custom { border-radius: 16px; }
 </div>
 
 @include('partials.message_popup')
-<script src="/assets/js/osca-identity-check.js?v=20261217"></script>
+<script src="/assets/js/osca-identity-check.js?v=20261218"></script>
 <script src="/assets/js/osca-password-rules.js"></script>
 <script>
 const totalSteps = 5;

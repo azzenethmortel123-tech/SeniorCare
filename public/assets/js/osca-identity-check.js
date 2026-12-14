@@ -327,9 +327,37 @@
     };
     const NUMBER_LABEL = /\b(?:PCN|CRN|PIN|PRN|VIN|SS\s*NO|ID\s*(?:NO|NUMBER)|LICEN[SC]E\s*(?:NO|NUMBER)|PASSPORT\s*NO|REG(?:ISTRATION)?\s*NO|CARD\s*NO)\b\.?\s*[:#.]?\s*([A-Z0-9][A-Z0-9 -]{4,40})/;
 
+    /**
+     * The number on an OSCA ID: after "OSCA ID No." / "ID No." / "Control No.", or, on old cards where the
+     * label is printed under the number ("3794  OCT. 04, 2019" over "Control No.  Date Issued"), the first
+     * number on the line above that is not part of a date. Digits only.
+     */
+    function oscaNumberOnId(text) {
+        const lines = String(text || '').toUpperCase().split(/\n+/);
+        const label = /\b(?:CONTROL|OSCA\s*ID|I\.?D\.?)\s*(?:NO|NUMBER|#)\b\.?\s*[:#.]?/;
+        const withoutDates = (line) => line
+            .replace(/\b[A-Z]{3,9}\.?\s*\d{1,2}\s*[,.]?\s*\d{4}(?:\s*\/\s*\d{1,3})?/g, ' ')
+            .replace(/\b\d{1,2}\s*[\/-]\s*\d{1,2}\s*[\/-]\s*\d{2,4}\b/g, ' ');
+        for (let i = 0; i < lines.length; i++) {
+            const found = lines[i].match(label);
+            if (!found) continue;
+            const after = lines[i].slice(found.index + found[0].length).match(/^\s*(\d[\d -]*\d)/);
+            if (after && after[1].replace(/\D/g, '').length >= 2) return after[1].replace(/\D/g, '');
+            for (let j = i - 1; j >= Math.max(0, i - 2); j--) {
+                const above = withoutDates(lines[j]).match(/\b(\d{2,12})\b/);
+                if (above) return above[1];
+            }
+        }
+        return '';
+    }
+
     /** The ID number printed on an ID card, or '' when it cannot be read. Paper documents have none. */
     function idNumberOnId(text, idType) {
         if (!text || !idType || isDocument(idType)) return '';
+        if (nameOnlyId(idType)) {
+            const osca = oscaNumberOnId(text);
+            if (osca) return osca;
+        }
         const upper = String(text).toUpperCase().replace(/[–—]/g, '-');
         const pattern = ID_NUMBER_PATTERNS[idType];
         const match = pattern && upper.match(pattern);
@@ -447,6 +475,11 @@
                     `Birthday sa ID: ${escape(state.id.idBirthdateLabel)} (${state.id.idAge} taong gulang)`
                     + (differs ? ` <button type="button" class="osca-idcheck-use" data-use-id-birthdate>Gamitin ito sa form</button>` : ''));
             }
+            if (state.ocr === 'matched' && needsOscaNumber()) {
+                html += /\d/.test(numberField.value)
+                    ? line('success', `OSCA ID number na nabasa: ${escape(numberField.value)}`)
+                    : line('danger', 'Hindi nabasa ang OSCA ID number sa card. Kunan ulit nang malinaw at buo ang harap ng OSCA ID.');
+            }
             html += line(...STATUS_TEXT.face[state.face]);
             panel.innerHTML = html;
         }
@@ -554,6 +587,7 @@
          */
         function idFailMessage() {
             if (state.ocr === 'not_checked' || !state.attempts) return 'Kunan muna ng larawan ang iyong valid ID gamit ang camera.';
+            if (state.ocr === 'matched' && needsOscaNumber()) return 'Hindi nabasa ang OSCA ID number sa card. Kunan ulit nang malinaw at buo ang harap ng OSCA ID.';
             const key = nameOnlyId(personWithType().idType) && state.ocr === 'mismatch' ? 'name_mismatch' : state.ocr;
             const reason = STATUS_TEXT.ocr[key] ? STATUS_TEXT.ocr[key][1] : 'Hindi pa pumasa ang valid ID.';
             if (state.attempts >= MAX_ID_TRIES) {
@@ -562,8 +596,11 @@
             return reason + ' Kunan ulit ang ID nang malinaw, buo at maliwanag.';
         }
 
+        // An OSCA member not in the list: the OSCA ID number has to be read from the card.
+        function needsOscaNumber() { return Boolean(numberField && numberField.hasAttribute('data-osca-number')); }
+
         function idOk() {
-            return state.ocr === 'matched';
+            return state.ocr === 'matched' && (!needsOscaNumber() || /\d/.test(numberField.value));
         }
 
         function identityOk() {
