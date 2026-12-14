@@ -45,8 +45,9 @@ Route::get('/help/track', [\App\Http\Controllers\HelpController::class, 'track']
     ->middleware('throttle:30,1')
     ->name('help.track');
 
-// Chatbot guided answers: services and requirements for everyone, own requests for a signed-in senior.
+// Public chatbot answers and service details, plus own requests for a signed-in senior.
 Route::middleware('throttle:60,1')->prefix('assistant')->group(function () {
+    Route::post('/ask', [\App\Http\Controllers\AssistantGuideController::class, 'ask'])->name('assistant.ask');
     Route::get('/services', [\App\Http\Controllers\AssistantGuideController::class, 'services'])->name('assistant.services');
     Route::get('/services/{slug}', [\App\Http\Controllers\AssistantGuideController::class, 'service'])->name('assistant.service');
     Route::get('/my-requests', [\App\Http\Controllers\AssistantGuideController::class, 'requests'])->name('assistant.requests');

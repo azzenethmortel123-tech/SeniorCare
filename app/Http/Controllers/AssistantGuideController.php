@@ -3,11 +3,22 @@
 namespace App\Http\Controllers;
 
 use App\Services\AssistantGuide;
+use App\Services\AssistantKnowledge;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
-/** JSON for the chatbot's guided answers (services, requirements, the senior's own requests). */
+/** Public chatbot answers and guided service/request data. */
 class AssistantGuideController extends Controller
 {
+    public function ask(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'question' => ['required', 'string', 'max:500'],
+        ]);
+
+        return response()->json(AssistantKnowledge::answer($validated['question']));
+    }
+
     public function services(): JsonResponse
     {
         return response()->json(['groups' => AssistantGuide::services()]);

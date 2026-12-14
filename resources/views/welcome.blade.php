@@ -246,14 +246,15 @@
             <div class="lp-assist-text">
                 <span class="lp-kicker">SeniorCare Assistant</span>
                 <h2>Questions? Ask anytime — in English or Tagalog.</h2>
-                <p>Our chatbot shows the requirements of each service and the status of your own requests, straight from the system.</p>
+                <p>Our assistant answers common OSCA Bansud questions using the current office directory, service list, and published office information.</p>
                 <a href="#landingChatInput">Start a conversation</a>
             </div>
             <div class="lp-chat" aria-label="OSCA chatbot">
                 <div class="lp-chat-log" id="landingChatMessages" aria-live="polite" aria-atomic="false">
-                    <div class="landing-chat-message">Magandang araw po! Maaari kitang gabayan sa registration, requirements, at mga serbisyo ng OSCA. Ano ang maitutulong ko?</div>
+                    <div class="landing-chat-message">Magandang araw po! Maaari akong sumagot tungkol sa OSCA Head, registration, serbisyo at requirements, oras, at contact details ng OSCA Bansud. Ano ang maitutulong ko?</div>
                 </div>
                 <div class="lp-chips" aria-label="Common questions">
+                    <button type="button" class="landing-chat-question" data-question="Sino ang OSCA Head?">Sino ang OSCA Head?</button>
                     <button type="button" class="landing-chat-question" data-question="How do I register?">How do I register?</button>
                     <button type="button" class="landing-chat-question" data-guide="requirements">Service requirements</button>
                     <button type="button" class="landing-chat-question" data-guide="status">My request status</button>
@@ -261,9 +262,11 @@
                 </div>
                 <label for="landingChatInput">Type your question</label>
                 <form id="landingChatForm">
-                    <input id="landingChatInput" type="text" maxlength="500" placeholder="e.g. Kailan ang next payout?" required>
+                    @csrf
+                    <input id="landingChatInput" type="text" maxlength="500" placeholder="e.g. Sino ang OSCA Head?" required>
                     <button type="submit">Send</button>
                 </form>
+                <small class="text-muted">Mga sagot mula sa OSCA system data, hindi sa external AI. Huwag maglagay ng password, ID number, o sensitibong personal na detalye. Para sa sariling application status, mag-sign in sa Senior Portal.</small>
             </div>
         </div>
     </section>
@@ -313,39 +316,7 @@
 
         if (!form || !input || !messagesContainer) return;
 
-        // Knowledge base for automated answers
-        const answers = [
-            {
-                keywords: ['register', 'registration', 'mag-register', 'mag register', 'apply', 'application form'],
-                text: 'Pindutin ang “Register Now” sa itaas at kumpletuhin ang bawat hakbang. Kailangan ay 60 taong gulang pataas at ihanda ang iyong detalye at dokumento para sa OSCA interview.',
-                link: { label: 'Open Registration', url: @json(route('senior.register')) }
-            },
-            {
-                keywords: ['requirement', 'requirements', 'document', 'dokumento', 'valid id', 'interview'],
-                text: 'Para sa interview, magdala ng kahit isang valid ID o dokumentong may petsa ng kapanganakan. Tumatanggap ng Philippine National ID/ePhilID, Passport, Driver’s License, Voter’s ID/Certification, UMID/SSS/GSIS ID, Postal ID, PRC ID, NBI Clearance, o Police Clearance. Sundin ang anumang karagdagang tagubilin ng OSCA.',
-                link: { label: 'View Registration Steps', url: @json(route('senior.register')) }
-            },
-            {
-                keywords: ['service', 'services', 'serbisyo', 'benefit', 'benepisyo'],
-                text: 'Tingnan ang Services page para sa impormasyon tungkol sa mga serbisyo at programang inilaan ng OSCA.',
-                link: { label: 'Explore Services', url: @json(url('services')) }
-            },
-            {
-                keywords: ['status', 'pending', 'approved', 'application status', 'application'],
-                text: 'Para maprotektahan ang iyong impormasyon, tingnan ang personal na application status pagkatapos mag-log in sa iyong account.',
-                link: { label: 'Go to Login', url: @json(route('login.choice')) }
-            },
-            {
-                keywords: ['health profile', 'health', 'kalusugan', 'medical'],
-                text: 'Maaaring ilagay at i-update ng naka-login na senior ang Health Profile. Pumunta sa OSCA portal at mag-log in para buksan ito.',
-                link: { label: 'Go to Login', url: @json(route('login.choice')) }
-            },
-            {
-                keywords: ['contact', 'office', 'address', 'saan', 'lokasyon'],
-                text: 'Matatagpuan ang OSCA sa Poblacion, Bansud, Oriental Mindoro. Para sa kumpirmadong contact details at oras ng opisina, bisitahin ang OSCA information page.',
-                link: { label: 'OSCA Information', url: @json(url('osca')) }
-            }
-        ];
+        const askUrl = @json(route('assistant.ask', [], false));
 
         /**
          * Smoothly scrolls the chat log to the latest message.
@@ -379,7 +350,7 @@
                 anchor.href = link.url;
                 anchor.className = 'd-inline-flex align-items-center gap-1 mt-2 fw-bold text-decoration-underline';
                 
-                anchor.innerHTML = `${link.label} <i class="bi bi-arrow-right-short" aria-hidden="true"></i>`;
+                anchor.textContent = link.label;
                 bubble.appendChild(anchor);
             }
 
@@ -408,26 +379,30 @@
         /**
          * Evaluates user input against the knowledge base and delivers an accessible response.
          */
-        function answerQuestion(question) {
+        async function answerQuestion(question) {
             showTypingIndicator();
-
-            // Simulate natural delay for senior reading pace
-            setTimeout(() => {
+            try {
+                const response = await fetch(askUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': form.querySelector('input[name="_token"]')?.value || '',
+                    },
+                    body: JSON.stringify({ question }),
+                });
+                const result = await response.json();
                 removeTypingIndicator();
-                const normalized = question.toLocaleLowerCase();
-                const match = answers.find(answer =>
-                    answer.keywords.some(keyword => normalized.includes(keyword))
-                );
-
-                if (match) {
-                    addMessage(match.text, false, match.link);
-                } else {
-                    addMessage(
-                        'Pasensya na, hindi ko pa masasagot ang tiyak na tanong na iyan. ' +
-                        'Maaari kang magtanong tungkol sa registration, requirements, serbisyo, application status, o OSCA office.'
-                    );
+                if (!response.ok) {
+                    addMessage(result.message || 'Hindi ko maiproseso ang tanong ngayon. Subukan muli o kontakin ang OSCA Bansud.');
+                    return;
                 }
-            }, 500);
+                addMessage(result.answer, false, result.link || null);
+            } catch (error) {
+                removeTypingIndicator();
+                console.error('OSCA assistant request failed.', error);
+                addMessage('Hindi maabot ang chatbot ngayon. Pakisubukan muli mamaya o bisitahin ang OSCA information page.');
+            }
         }
 
         // Guided answers from the system's own data: service requirements, my request status, archived account.
@@ -463,8 +438,7 @@
             addMessage(question, true);
             input.value = '';
             const asked = question.toLowerCase();
-            if (/(requirement|kailangan|dokumento|document|dalhin)/.test(asked) && runGuide('requirements')) return;
-            if (/(status|my request|application|pending|nasaan)/.test(asked) && runGuide('status')) return;
+            if (/(status|pending|approved|rejected|my request|my application|nasaan ang (request|application))/.test(asked) && runGuide('status')) return;
             if (/(archive|na-archive|hindi makapasok|ticket)/.test(asked) && runGuide('archived')) return;
             answerQuestion(question);
         });

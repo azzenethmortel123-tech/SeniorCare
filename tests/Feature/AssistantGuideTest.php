@@ -52,6 +52,15 @@ class AssistantGuideTest extends TestCase
             $t->timestamp('document_request_fulfilled_at')->nullable();
             $t->timestamps();
         });
+        Schema::create('osca_members', function ($t) {
+            $t->id();
+            $t->string('group_key', 40);
+            $t->string('position', 150);
+            $t->string('member_name', 150);
+            $t->unsignedInteger('sort_order')->default(0);
+            $t->string('photo_path')->nullable();
+            $t->timestamp('archived_at')->nullable();
+        });
 
         $id = DB::table('osca_services')->insertGetId(['title' => 'Burial Assistance', 'description' => 'Tulong sa pagpapalibing.', 'status' => 'Active']);
         DB::table('osca_service_requirements')->insert([
@@ -108,5 +117,51 @@ class AssistantGuideTest extends TestCase
 
         // Another senior's request is not found.
         $this->withSession(['senior_id' => 1])->getJson('/assistant/my-requests/11')->assertNotFound();
+    }
+
+    public function test_public_chat_answers_who_the_current_osca_head_is(): void
+    {
+        DB::table('osca_members')->insert([
+            ['group_key' => 'office_leader', 'position' => 'OSCA Head', 'member_name' => 'Current Head', 'sort_order' => 1, 'archived_at' => null],
+            ['group_key' => 'office_leader', 'position' => 'OSCA Head', 'member_name' => 'Former Head', 'sort_order' => 2, 'archived_at' => now()],
+        ]);
+
+        $this->postJson('/assistant/ask', ['question' => 'Sino ang head ng OSCA?'])
+            ->assertOk()
+            ->assertJsonPath('answer', 'Ayon sa kasalukuyang OSCA Bansud directory, ang OSCA Head ay Current Head.')
+            ->assertJsonPath('link.url', url('osca'));
+    }
+
+    public function test_public_chat_answers_service_requirements_from_the_catalog(): void
+    {
+        $response = $this->postJson('/assistant/ask', ['question' => 'Ano ang requirements ng Burial Assistance?'])->assertOk();
+
+        $this->assertStringContainsString('Mga requirement na nakalista: Death Certificate, Barangay Certificate.', $response->json('answer'));
+        $response->assertJsonPath('link.url', url('services'));
+    }
+
+    public function test_public_chat_never_returns_a_personal_request_status(): void
+    {
+        $this->postJson('/assistant/ask', ['question' => 'Ano ang status ng application ko?'])
+            ->assertOk()
+            ->assertJsonPath('link.url', route('login.choice'))
+            ->assertJsonPath('answer', 'Para maprotektahan ang iyong personal na impormasyon, mag-sign in sa Senior Portal para makita ang sariling registration o application status.');
+    }
+
+    public function test_public_chat_explains_that_identity_checks_precede_account_setup(): void
+    {
+        $response = $this->postJson('/assistant/ask', ['question' => 'How do I register online?'])->assertOk();
+
+        $this->assertStringContainsString('live face check', $response->json('answer'));
+        $this->assertStringContainsString('saka magpapatuloy sa account setup', $response->json('answer'));
+    }
+
+    public function test_public_chat_guides_generic_requirement_questions_to_the_service_list(): void
+    {
+        $response = $this->postJson('/assistant/ask', ['question' => 'What are the requirements?'])->assertOk();
+
+        $this->assertStringContainsString('Nagkakaiba ang requirements depende sa serbisyo.', $response->json('answer'));
+        $this->assertStringContainsString('Burial Assistance', $response->json('answer'));
+        $response->assertJsonPath('link.url', url('services'));
     }
 }
