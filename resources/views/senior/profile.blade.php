@@ -212,7 +212,9 @@
                     </div>
                 </div>
 
-                <div class="sc-doc-group">
+                {{-- The camera and upload buttons appear only after the kind of document (and of ID) is chosen. --}}
+                <p class="sc-notice tone-gold mb-0" id="docChooseFirst"><i class="bi bi-hand-index-thumb" aria-hidden="true"></i><span>{{ __('Choose first what document this is. Then you can take a photo or upload the file.') }}</span></p>
+                <div class="sc-doc-group" id="docPickArea" hidden>
                     <div class="sc-doc-slot" data-doc-slot data-doc-required="1" data-doc-index="0" data-doc-label="{{ __('Document') }}" data-doc-match="0" data-doc-photo="0" id="docFront">
                         <div class="sc-doc-head"><label for="docFile" data-front-label>{{ __('Document') }}</label><span class="sc-doc-tag is-required">{{ __('Required') }}</span></div>
                         <div class="sc-doc-pick" data-doc-pick>
@@ -244,7 +246,7 @@
                         <img alt="" class="sc-doc-preview" data-doc-preview hidden>
                     </div>
                 </div>
-                <p class="sc-help mt-2 mb-0">{{ __('IDs are checked against your name and birthday. This does not replace the office check of the original.') }}</p>
+                <p class="sc-help mt-2 mb-0" id="docCheckNote" hidden>{{ __('IDs are checked against your name and birthday. This does not replace the office check of the original.') }}</p>
             </div>
             <div class="sc-dialog-foot">
                 <button type="button" class="sc-btn outline small" data-sc-dismiss>{{ __('Cancel') }}</button>
@@ -283,6 +285,13 @@
             const name = option && option.value ? option.text : docText;
             front.dataset.docLabel = name;
             frontLabel.textContent = card ? name + ' (' + frontText + ')' : name;
+            // Nothing to photograph until it is known what it is (for an ID: which ID).
+            const ready = kind.value !== '' && (!isId || idType.value !== '');
+            document.getElementById('docPickArea').hidden = !ready;
+            document.getElementById('docCheckNote').hidden = !ready;
+            const hint = document.getElementById('docChooseFirst');
+            hint.hidden = ready;
+            hint.querySelector('span').textContent = isId && !ready ? @json(__('Choose the kind of ID first. Then you can take a photo or upload it.')) : @json(__('Choose first what document this is. Then you can take a photo or upload the file.'));
         }
         kind.addEventListener('change', () => {
             update();
