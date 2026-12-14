@@ -52,8 +52,10 @@
     }
 
     function refresh() {
-        show('[data-pwa-install]', !standalone && (deferred !== null || isIOS));
-        show('[data-pwa-apk]', !standalone && isAndroid && apkUrl !== '');
+        // One way to install per phone: Android gets the APK (when it is on the server), others the browser install.
+        const apk = !standalone && isAndroid && apkUrl !== '';
+        show('[data-pwa-apk]', apk);
+        show('[data-pwa-install]', !standalone && !apk && (deferred !== null || isIOS));
     }
 
     window.addEventListener('beforeinstallprompt', (event) => {
@@ -157,10 +159,15 @@
                 }
                 const permission = await Notification.requestPermission();
                 if (permission !== 'granted') { paint(permission === 'denied' ? 'blocked' : 'off'); return; }
-                const registration = await registered;
+                // Subscribing needs a service worker that is already running (on the first visit it may still be starting).
+                if (!(await registered)) throw new Error('no service worker');
+                const registration = await Promise.race([
+                    navigator.serviceWorker.ready,
+                    new Promise((resolve, reject) => setTimeout(() => reject(new Error('service worker not ready')), 15000)),
+                ]);
                 const subscription = existing || await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(pushKey) });
                 const saved = await post(me.dataset.pushSubscribe, subscription);
-                if (!saved.ok) throw new Error('save failed');
+                if (!saved.ok) throw new Error('save failed (' + saved.status + ')');
                 sessionStorage.setItem('oscaPush', me.dataset.pushOwner || '');
                 paint('on');
             } catch (error) {
@@ -168,6 +175,7 @@
                 dialog(t('Hindi na-on ang notifications', 'Could not turn on notifications'), [
                     t('Siguraduhing may internet, tapos subukan ulit.', 'Check the internet connection, then try again.'),
                     isIOS ? t('Sa iPhone, gumagana lang ito kapag naka-install sa Home Screen ang app.', 'On iPhone this only works when the app is added to the Home Screen.') : t('Payagan ang notifications para sa site na ito sa browser settings.', 'Allow notifications for this site in the browser settings.'),
+                    t('Detalye', 'Details') + ': ' + ((error && (error.name + ' ' + error.message)) || error),
                 ]);
             }
         }));

@@ -54,7 +54,7 @@ class InjectPageLoader
                 .' data-push-unsubscribe="'.e((string) parse_url(route('push.unsubscribe'), PHP_URL_PATH)).'"'
                 .' data-push-token="'.e(csrf_token()).'"';
         }
-        $script .= '<script src="'.e($path('assets/js/osca-pwa.js')).'?v=2" data-sw="'.e($path('sw.js')).'" data-scope="'
+        $script .= '<script src="'.e($path('assets/js/osca-pwa.js')).'?v=4" data-sw="'.e($path('sw.js')).'" data-scope="'
             .e(rtrim($path('/'), '/').'/').'" data-apk="'.e($apk).'" data-lang="'.($lang === 'tl' && session('portal_locale') === 'en' ? 'en' : $lang).'"'.$push.' defer></script>';
         // Signed-in admin pages lock after some minutes without activity; the PIN opens them again.
         $idle = session('admin_id') && in_array(session('account_source'), ['admins', 'barangay_admin'], true)

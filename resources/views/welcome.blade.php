@@ -156,7 +156,7 @@
                     <a href="#assist" class="lp-btn">Ask a Question</a>
                     {{-- Shown only when this phone or computer can install the site as an app (assets/js/osca-pwa.js). --}}
                     <button type="button" class="lp-btn" data-pwa-install hidden><i class="bi bi-phone" aria-hidden="true"></i>Install the App</button>
-                    <a href="#" class="lp-btn" data-pwa-apk hidden><i class="bi bi-android2" aria-hidden="true"></i>Android App (APK)</a>
+                    <a href="#" class="lp-btn" data-pwa-apk hidden><i class="bi bi-android2" aria-hidden="true"></i>Install the App</a>
                 </div>
                 <div class="lp-rule"></div>
                 <div class="lp-trust">

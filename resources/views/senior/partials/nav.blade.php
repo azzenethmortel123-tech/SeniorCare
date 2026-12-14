@@ -64,8 +64,8 @@
         {{-- Install as an app: shown only when the phone or computer can (assets/js/osca-pwa.js). --}}
         <div class="sc-app-install">
             <button type="button" class="sc-btn small w-100" data-pwa-install hidden><i class="bi bi-phone" aria-hidden="true"></i> {{ __('Install the app') }}</button>
+            <a href="#" class="sc-btn small w-100" data-pwa-apk hidden><i class="bi bi-android2" aria-hidden="true"></i> {{ __('Install the app') }}</a>
             <button type="button" class="sc-btn outline small w-100 sc-push-toggle" data-push-toggle hidden><i class="bi bi-bell" aria-hidden="true"></i> <span data-push-label>{{ __('Turn on notifications') }}</span></button>
-            <a href="#" class="sc-btn outline small w-100" data-pwa-apk hidden><i class="bi bi-android2" aria-hidden="true"></i> {{ __('Android app (APK)') }}</a>
         </div>
         <form method="POST" action="{{ route('portal.language') }}">
             @csrf
