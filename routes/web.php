@@ -211,6 +211,9 @@ Route::middleware('admin.role:head_admin,encoder,federation_president,barangay_a
         ->whereNumber('id')
         ->middleware('throttle:30,1')
         ->name('admin.seniors.documents.layout');
+    Route::get('/admin/seniors/{id}/documents/{document}/view', [\App\Http\Controllers\SeniorDocumentController::class, 'pair'])
+        ->whereNumber(['id', 'document'])
+        ->name('admin.seniors.documents.view');
     Route::get('/admin/seniors/{id}/documents/{document}', [\App\Http\Controllers\SeniorDocumentController::class, 'file'])
         ->whereNumber(['id', 'document'])
         ->name('admin.seniors.documents.file');
@@ -833,8 +836,11 @@ Route::middleware('admin.role:head_admin')->group(function () {
         ->name('admin.barangay_admin.store');
 
     // Services
-    Route::get('/head_admin/services', [AdminPortalController::class, 'servicesIndex'])
+    Route::get('/head_admin/services', [\App\Http\Controllers\HeadServiceApplicationsController::class, 'index'])
         ->name('admin.head.services');
+    Route::get('/head_admin/services/applications/{service}', [\App\Http\Controllers\HeadServiceApplicationsController::class, 'applicants'])
+        ->where('service', '[A-Za-z0-9_\-]+')
+        ->name('admin.head.services.applicants');
 
     Route::post('/admin/services/store', [\App\Http\Controllers\ServiceSetupController::class, 'storeService'])
         ->name('admin.services.store');

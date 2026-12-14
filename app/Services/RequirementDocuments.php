@@ -157,6 +157,38 @@ class RequirementDocuments
         return str_ends_with($docType, self::BACK_SUFFIX);
     }
 
+    /**
+     * A senior's documents for a list, one row per document: an ID's back is put on its front row
+     * (->back), so both sides are opened together. A back with no front stays its own row.
+     */
+    public static function pairSides($documents): \Illuminate\Support\Collection
+    {
+        $rows = collect($documents)->values();
+        $backs = $rows->filter(fn ($row) => self::isBack((string) ($row->doc_type ?? '')));
+        $out = collect();
+        foreach ($rows as $row) {
+            if (self::isBack((string) ($row->doc_type ?? ''))) {
+                continue;
+            }
+            $copy = clone $row;
+            // The back saved with this front: same type, uploaded after it, the nearest one.
+            $back = $backs->filter(fn ($b) => $b->doc_type === $row->doc_type . self::BACK_SUFFIX && (!isset($row->id, $b->id) || $b->id > $row->id))
+                ->sortBy(fn ($b) => $b->id ?? 0)->first();
+            if ($back) {
+                $backs = $backs->reject(fn ($b) => $b === $back);
+            }
+            $copy->back = $back;
+            $out->push($copy);
+        }
+        foreach ($backs as $back) {
+            $copy = clone $back;
+            $copy->back = null;
+            $out->push($copy);
+        }
+
+        return $out;
+    }
+
     public static function kindOfDocType(string $docType): string
     {
         return explode(self::SUBTYPE_SEPARATOR, $docType, 2)[0];

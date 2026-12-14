@@ -80,6 +80,22 @@ class SeniorDocumentController extends Controller
         ]);
     }
 
+    /** A card ID's front and back together on one page, to view or print. */
+    public function pair(int $id, int $document)
+    {
+        $senior = $this->senior($id);
+        $pairs = RequirementDocuments::pairSides($this->rows($senior->id)->sortBy('id'));
+        $item = $pairs->first(fn ($row) => (int) $row->id === $document || (int) ($row->back->id ?? 0) === $document);
+        abort_unless($item, 404);
+        $sides = array_values(array_filter([
+            ['label' => 'Front', 'row' => $item],
+            $item->back ? ['label' => 'Back', 'row' => $item->back] : null,
+        ]));
+        $title = (string) ($item->doc_type ?: 'Document');
+
+        return view('admin.seniors.document_pair', compact('senior', 'item', 'sides', 'title'));
+    }
+
     /** Front first, then its back, so a card's two sides sit on pages next to each other. */
     private function rows(int $seniorId)
     {

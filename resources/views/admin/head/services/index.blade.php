@@ -259,6 +259,26 @@
         .stat-banner-card.warning .stat-banner-icon { background: #fff7ed; color: #b45309; }
         .stat-banner-card.success .stat-banner-icon { background: #ecfdf5; color: #15803d; }
 
+        .svc-cat-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+        .svc-cat-bar .outcome-tab { cursor: pointer; }
+        .svc-search { max-width: 280px; }
+        .svc-count { display: inline-block; min-width: 34px; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: .8rem; background: #f1f5f9; color: #475569; }
+        .svc-count.is-warning { background: #fef3c7; color: #92400e; }
+        .svc-count.is-success { background: #e7f4e9; color: #1f6b2a; }
+        .svc-count.is-danger { background: #fdecea; color: #b42318; }
+        .svc-stage { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: .76rem; font-weight: 700; border: 1px solid transparent; }
+        .svc-stage.is-processing { background: #fff7e0; color: #8a5a00; border-color: #f2d58a; }
+        .svc-stage.is-claimed { background: #e7f4e9; color: #1f6b2a; border-color: #b7d8c0; }
+        .svc-stage.is-rejected { background: #fdecea; color: #b42318; border-color: #f1c1bb; }
+        @media (max-width: 767.98px) {
+            .svc-search { max-width: none; width: 100%; }
+            /* Phones: the three counts side by side, small. */
+            .services-banner-grid { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
+            .services-banner-grid .stat-banner-card { padding: 10px !important; min-height: 0 !important; }
+            html body #svcStats.services-banner-grid.stat-banner-grid .stat-banner-card .stat-banner-icon { display: none !important; }
+            .services-banner-grid .stat-banner-value { font-size: 1.3rem !important; margin: 0 !important; }
+            .services-banner-grid .stat-banner-label { font-size: .66rem !important; }
+        }
         .application-modal .modal-dialog { max-width: 680px; }
         .svc-reqs { margin: 0; padding-left: 16px; font-size: .84rem; }
         .svc-kind { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 3px; background: #e3f1e5; color: #1f6b2a; font-size: .7rem; font-weight: 700; }
@@ -480,11 +500,19 @@
                     <i class="bi bi-list fs-4"></i>
                 </button>
                 <div>
-                    <h4 class="fw-bold mb-0" style="font-size: 1.35rem;">Services Management</h4>
-                    <small class="text-secondary fw-semibold">Office of Senior Citizens Affairs | Bansud, Oriental Mindoro</small>
+                    @if($mode === 'applicants')
+                        <h4 class="fw-bold mb-0" style="font-size: 1.35rem;">{{ $service['title'] ?? 'All Applications' }}</h4>
+                        <small class="text-secondary fw-semibold">Service Applications{{ !empty($service['classification']) ? ' · ' . $service['classification'] : '' }}</small>
+                    @else
+                        <h4 class="fw-bold mb-0" style="font-size: 1.35rem;">Service Applications</h4>
+                        <small class="text-secondary fw-semibold">Every service and incentive, by category. View a service to see who applied.</small>
+                    @endif
                 </div>
             </div>
             <div class="d-flex align-items-center gap-3">
+                @if($mode === 'applicants')
+                    <a href="{{ route('admin.head.services') }}#service-applications" class="btn btn-sm btn-outline-success fw-bold"><i class="bi bi-arrow-left me-1"></i> Services</a>
+                @endif
                 <div id="headBellWrap">
                     @include('partials.admin_notification_bell')
                 </div>
@@ -510,240 +538,224 @@
                 </div>
             @endif
 
-            <div class="stat-banner-grid services-banner-grid">
-                <div class="stat-banner-card">
+            @php
+                $stageTabs = ['' => ['All', $totals['total'] ?? 0], 'processing' => ['Processing', $totals['processing'] ?? 0], 'claimed' => ['Claimed', $totals['claimed'] ?? 0], 'rejected' => ['Rejected', $totals['rejected'] ?? 0]];
+            @endphp
+            <div class="stat-banner-grid services-banner-grid" id="svcStats">
+                <div class="stat-banner-card warning">
                     <div>
-                        <p class="stat-banner-value">{{ number_format($serviceSummary['total'] ?? 0) }}</p>
-                        <p class="stat-banner-label">Total Services</p>
-                    </div>
-                    <div class="stat-banner-icon"><i class="bi bi-grid-fill"></i></div>
-                </div>
-
-                <a href="{{ route('admin.head.services', array_merge(request()->except(['page', 'outcome']), ['outcome' => 'pending'])) }}#service-applications" class="stat-banner-card warning text-decoration-none text-dark">
-                    <div>
-                        <p class="stat-banner-value">{{ number_format($serviceSummary['pending'] ?? 0) }}</p>
-                        <p class="stat-banner-label">Pending Applications</p>
+                        <p class="stat-banner-value">{{ number_format($totals['processing'] ?? 0) }}</p>
+                        <p class="stat-banner-label">Processing</p>
                     </div>
                     <div class="stat-banner-icon"><i class="bi bi-hourglass-split"></i></div>
-                </a>
-
-                <a href="{{ route('admin.head.services', array_merge(request()->except(['page', 'outcome']), ['outcome' => 'completed'])) }}#service-applications" class="stat-banner-card success text-decoration-none text-dark">
+                </div>
+                <div class="stat-banner-card success">
                     <div>
-                        <p class="stat-banner-value">{{ number_format($serviceSummary['completed'] ?? 0) }}</p>
-                        <p class="stat-banner-label">Completed Applications</p>
+                        <p class="stat-banner-value">{{ number_format($totals['claimed'] ?? 0) }}</p>
+                        <p class="stat-banner-label">Claimed</p>
                     </div>
                     <div class="stat-banner-icon"><i class="bi bi-check-circle-fill"></i></div>
-                </a>
+                </div>
+                <div class="stat-banner-card">
+                    <div>
+                        <p class="stat-banner-value">{{ number_format($totals['rejected'] ?? 0) }}</p>
+                        <p class="stat-banner-label">Rejected</p>
+                    </div>
+                    <div class="stat-banner-icon"><i class="bi bi-x-circle-fill"></i></div>
+                </div>
             </div>
 
-            <div class="alert alert-info">
-                Application status is read-only here for OSCA oversight. The Federation President accepts, rejects, and updates the processing status.
-            </div>
+            @if($mode === 'list')
+                @include('admin.head.services.setup', ['part' => 'card'])
 
-            @include('admin.head.services.setup', ['part' => 'card'])
-
-            {{-- Auto-filter applications --}}
-            <div class="filter-container">
-                <form method="GET" action="{{ route('admin.head.services') }}" id="filterForm" data-live-filter>
-                    <div class="row g-3 align-items-end">
-                        <div class="col-md-3">
-                            <label class="filter-label">Search Senior</label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
-                                <input type="text" name="search" id="filterSearch" value="{{ request('search') }}"
-                                       class="form-control bg-light border-start-0 ps-0" placeholder="Search name..." autocomplete="off">
+                {{-- Every service (age incentives included), by category. "View" opens who applied. --}}
+                <div class="table-card" id="service-applications">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h6 class="fw-bold m-0"><i class="bi bi-file-earmark-text text-success me-2"></i> Service Applications</h6>
+                        <a href="{{ route('admin.head.services.applicants', 'all') }}" class="btn btn-sm btn-outline-success">
+                            <i class="bi bi-list-ul me-1"></i> All applications
+                        </a>
+                    </div>
+                    <div class="svc-cat-bar mb-3">
+                        <div class="outcome-tabs m-0" role="tablist" aria-label="Category">
+                            <button type="button" class="outcome-tab active" data-svc-cat="">All</button>
+                            @foreach($categories as $category)
+                                <button type="button" class="outcome-tab" data-svc-cat="{{ $category }}">{{ $category }}</button>
+                            @endforeach
+                        </div>
+                        <div class="input-group svc-search">
+                            <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                            <input type="search" class="form-control bg-light border-start-0 ps-0" placeholder="Search service..." data-svc-search aria-label="Search service">
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table custom-table align-middle mb-0" id="serviceList">
+                            <thead>
+                                <tr>
+                                    <th>Service</th>
+                                    <th>Category</th>
+                                    <th>Office / Agency</th>
+                                    <th class="text-center">Processing</th>
+                                    <th class="text-center">Claimed</th>
+                                    <th class="text-center">Rejected</th>
+                                    <th class="text-end">Applicants</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse($rows as $row)
+                                    <tr data-svc-row data-category="{{ $row['category'] }}" data-title="{{ mb_strtolower($row['title']) }}">
+                                        <td class="fw-semibold">
+                                            {{ $row['title'] }}
+                                            @unless($row['active'])<span class="badge text-bg-light border ms-1">Closed</span>@endunless
+                                            @if($row['subclass'])<small class="d-block text-muted fw-normal">{{ $row['subclass'] }}</small>@endif
+                                        </td>
+                                        <td><span class="badge text-bg-light border fw-semibold">{{ $row['category'] }}</span></td>
+                                        <td>{{ $row['office'] }}</td>
+                                        <td class="text-center"><span class="svc-count is-warning">{{ number_format($row['counts']['processing']) }}</span></td>
+                                        <td class="text-center"><span class="svc-count is-success">{{ number_format($row['counts']['claimed']) }}</span></td>
+                                        <td class="text-center"><span class="svc-count is-danger">{{ number_format($row['counts']['rejected']) }}</span></td>
+                                        <td class="text-end">
+                                            <a href="{{ $row['url'] }}" class="btn btn-sm btn-outline-primary action-btn"><i class="bi bi-eye"></i> View ({{ number_format($row['counts']['total']) }})</a>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr><td colspan="7" class="text-center text-muted py-5">No services yet. Add one under Services Offered by OSCA.</td></tr>
+                                @endforelse
+                                <tr data-svc-empty hidden><td colspan="7" class="text-center text-muted py-4">No service matches.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            @else
+                {{-- Applicants of one service: the filters are here. --}}
+                <div class="filter-container">
+                    <form method="GET" action="{{ route('admin.head.services.applicants', $serviceKey) }}" data-live-filter>
+                        @if($stage)<input type="hidden" name="stage" value="{{ $stage }}">@endif
+                        <div class="row g-3 align-items-end">
+                            <div class="col-md-5">
+                                <label class="filter-label" for="filterSearch">Search Senior</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                                    <input type="text" name="search" id="filterSearch" value="{{ request('search') }}" class="form-control bg-light border-start-0 ps-0" placeholder="Search name..." autocomplete="off">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="filter-label" for="filterBarangay">Barangay</label>
+                                <select name="barangay" id="filterBarangay" class="form-select bg-light auto-filter">
+                                    <option value="">All Barangays</option>
+                                    @foreach($barangays as $barangay)
+                                        <option value="{{ $barangay->id }}" @selected((string) request('barangay') === (string) $barangay->id)>{{ $barangay->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                @if(request()->hasAny(['search', 'barangay', 'stage']))
+                                    <a href="{{ route('admin.head.services.applicants', $serviceKey) }}" class="btn btn-outline-secondary w-100 fw-semibold"><i class="bi bi-arrow-clockwise"></i><span class="ms-1">Clear</span></a>
+                                @endif
                             </div>
                         </div>
-                        <div class="col-md-3">
-                            <label class="filter-label">Section</label>
-                            <select name="section" class="form-select bg-light auto-filter">
-                                <option value="">All Sections</option>
-                                @foreach(($sections ?? []) as $section)
-                                    <option value="{{ $section['id'] }}" @selected((int) request('section') === $section['id'])>{{ $section['name'] }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="col-md-3">
-                            <label class="filter-label">Request Type</label>
-                            <select name="service_name" class="form-select bg-light auto-filter">
-                                <option value="">All Services</option>
-                                @foreach(($services ?? []) as $s)
-                                    <option value="{{ $s->title }}" {{ request('service_name') == $s->title ? 'selected' : '' }}>
-                                        {{ $s->title }}
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="col-md-3">
-                            <label class="filter-label">Barangay</label>
-                            <input type="text" name="barangay" id="filterBarangay" value="{{ request('barangay') }}"
-                                   class="form-control bg-light" placeholder="e.g. Poblacion" autocomplete="off">
-                        </div>
-                        <div class="col-md-3">
-                            <label class="filter-label">Status</label>
-                            <select name="outcome" class="form-select bg-light auto-filter">
-                                <option value="">All</option>
-                                <option value="pending" @selected(request('outcome') === 'pending')>Pending</option>
-                                <option value="completed" @selected(request('outcome') === 'completed')>Completed</option>
-                                <option value="rejected" @selected(request('outcome') === 'rejected')>Rejected</option>
-                            </select>
-                        </div>
-                        <div class="col-md-3">
-                            <label class="filter-label">Stage</label>
-                            <select name="status" class="form-select bg-light auto-filter">
-                                <option value="">All Stages</option>
-                                <option value="Pending" {{ request('status') == 'Pending' ? 'selected' : '' }}>Pending</option>
-                                <option value="Received" {{ request('status') == 'Received' ? 'selected' : '' }}>Received</option>
-                                <option value="Forwarded" {{ request('status') == 'Forwarded' ? 'selected' : '' }}>Forwarded</option>
-                                <option value="At Mayor's Office" {{ request('status') == "At Mayor's Office" ? 'selected' : '' }}>At Mayor's Office</option>
-                                <option value="Ready for Pickup" {{ request('status') == 'Ready for Pickup' ? 'selected' : '' }}>Ready for Pickup</option>
-                                <option value="Claimed" {{ request('status') == 'Claimed' ? 'selected' : '' }}>Claimed</option>
-                                <option value="Rejected" {{ request('status') == 'Rejected' ? 'selected' : '' }}>Rejected</option>
-                            </select>
-                        </div>
-                        <div class="col-md-2">
-                            @if(collect(['search','section','service_name','barangay','status','outcome'])->contains(fn ($key) => request()->filled($key)))
-                                <a href="{{ route('admin.head.services') }}" class="btn btn-outline-secondary w-100 fw-semibold" title="Clear filters">
-                                    <i class="bi bi-arrow-clockwise"></i><span class="ms-1">Clear</span>
-                                </a>
-                            @endif
-                        </div>
-                    </div>
-                </form>
-            </div>
+                    </form>
+                </div>
 
-            {{-- Applications table --}}
-            <div class="table-card" id="service-applications">
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                    <h6 class="fw-bold m-0">
-                        <i class="bi bi-file-earmark-text text-success me-2"></i> Service Applications
-                    </h6>
-                    <a href="{{ route('admin.reports.services', request()->only(['search', 'service_name', 'barangay', 'status', 'outcome'])) }}" class="btn btn-sm btn-outline-success">
-                        <i class="bi bi-file-earmark-bar-graph me-1"></i> View in Reports
-                    </a>
-                </div>
-                @php
-                    $outcomeTabs = [
-                        '' => ['All', $serviceSummary['applications'] ?? 0],
-                        'pending' => ['Pending', $serviceSummary['pending'] ?? 0],
-                        'completed' => ['Completed', $serviceSummary['completed'] ?? 0],
-                        'rejected' => ['Rejected', $serviceSummary['rejected'] ?? 0],
-                    ];
-                @endphp
-                @if(!empty($selectedSection['incentives']))
-                    <div class="alert alert-success d-flex flex-wrap align-items-center justify-content-between gap-2 py-2">
-                        <span><i class="bi bi-gift-fill me-1"></i> {{ $selectedSection['name'] }} are verified, endorsed and scheduled for payout by the OSCA Head.</span>
-                        <a href="{{ route('admin.reports.incentives') }}" class="btn btn-sm btn-success"><i class="bi bi-check2-square me-1"></i> Open {{ $selectedSection['name'] }}</a>
-                    </div>
-                @endif
-                <div class="outcome-tabs mb-3" role="tablist" aria-label="Filter applications by status">
-                    @foreach($outcomeTabs as $outcomeKey => [$outcomeLabel, $outcomeCount])
-                        <a href="{{ route('admin.head.services', array_filter(array_merge(request()->except(['page', 'outcome']), ['outcome' => $outcomeKey]), fn ($value) => $value !== '' && $value !== null)) }}#service-applications"
-                           class="outcome-tab outcome-tab--{{ $outcomeKey ?: 'all' }} {{ (string) request('outcome', '') === $outcomeKey ? 'active' : '' }}"
-                           role="tab" aria-selected="{{ (string) request('outcome', '') === $outcomeKey ? 'true' : 'false' }}">
-                            {{ $outcomeLabel }} <span class="outcome-count">{{ number_format($outcomeCount) }}</span>
+                <div class="table-card" id="service-applications">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h6 class="fw-bold m-0"><i class="bi bi-people text-success me-2"></i> Applicants</h6>
+                        <a href="{{ route('admin.reports.services', array_filter(['search' => request('search'), 'service_name' => $service['title'] ?? null])) }}" class="btn btn-sm btn-outline-success">
+                            <i class="bi bi-file-earmark-bar-graph me-1"></i> View in Reports
                         </a>
-                    @endforeach
-                </div>
-                                <div data-live-results>
-                                <div class="table-responsive">
-                    <table class="table custom-table align-middle mb-0">
-                        <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>Senior Citizen</th>
-                                <th>Section</th>
-                                <th>Request Type</th>
-                                <th>Barangay</th>
-                                <th>Status</th>
-                                <th>Date Applied</th>
-                                <th>Requirements</th>
-                                <th class="text-end">View</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse(($applications ?? []) as $app)
-                                <tr>
-                                    <td class="fw-bold text-secondary">#{{ $app->id }}</td>
-                                    <td class="fw-semibold">{{ $app->last_name }}, {{ $app->first_name }}</td>
-                                    <td><span class="badge text-bg-light border fw-semibold">{{ $app->section_name ?? 'Other' }}</span></td>
-                                    <td>{{ $app->service_name }}</td>
-                                    <td>{{ $app->barangay ?? 'N/A' }}</td>
-                                    <td>
-                                        @if($app->step_status == 'Pending')
-                                            <span class="badge bg-warning-subtle text-warning-emphasis border status-badge">Pending</span>
-                                        @elseif($app->step_status == 'Received')
-                                            <span class="badge bg-info-subtle text-info-emphasis border status-badge">Received</span>
-                                        @elseif($app->step_status == 'Forwarded')
-                                            <span class="badge bg-primary-subtle text-primary-emphasis border status-badge">Forwarded</span>
-                                        @elseif($app->step_status == "At Mayor's Office")
-                                            <span class="badge bg-primary-subtle text-primary-emphasis border status-badge">At Mayor's Office</span>
-                                        @elseif($app->step_status == 'Ready for Pickup')
-                                            <span class="badge bg-success-subtle text-success-emphasis border status-badge">Ready for Pickup</span>
-                                        @elseif($app->step_status == 'Rejected')
-                                            <span class="badge bg-danger-subtle text-danger-emphasis border status-badge">Rejected</span>
-                                        @else
-                                            <span class="badge bg-secondary status-badge">{{ $app->step_status }}</span>
-                                        @endif
-                                        <div>@include('partials.due_badge', ['application' => $app])</div>
-                                    </td>
-                                    <td>{{ $app->created_at }}</td>
-                                    <td>
-                                        @if($app->requirement_file_path)
-                                            <span class="badge text-bg-light border"><i class="bi bi-paperclip me-1"></i>Submitted</span>
-                                            @include('partials.document_flag_badge', ['app' => $app])
-                                            <a href="{{ route('admin.applications.documents', $app->id) }}" class="btn btn-sm btn-outline-success mt-1"><i class="bi bi-printer me-1"></i>Print</a>
-                                        @else
-                                            <span class="text-muted small">—</span>
-                                        @endif
-                                    </td>
-                                    <td class="text-end">
-                                        <div class="d-flex justify-content-end gap-1 flex-wrap">
-                                            <button type="button" class="btn btn-sm btn-outline-primary action-btn"
-                                                data-bs-toggle="modal" data-bs-target="#applicationDetailsModal"
-                                                data-id="{{ $app->id }}"
-                                                data-name="{{ $app->last_name }}, {{ $app->first_name }}"
-                                                data-service="{{ $app->service_name }}"
-                                                data-barangay="{{ $app->barangay ?? 'N/A' }}"
-                                                data-status="{{ $app->step_status }}"
-                                                data-date="{{ $app->created_at }}"
-                                                data-reason="{{ $app->reject_reason ?? 'N/A' }}"
-                                                data-contact="{{ $app->contact_number ?? 'N/A' }}">
-                                                <i class="bi bi-eye"></i> View
-                                            </button>
-                                            @if($app->incentive_program)
-                                                {{-- Incentives are handled by the Head: verify, endorse, schedule the payout. --}}
-                                                <a href="{{ route('admin.reports.incentives', ['program' => $app->incentive_program, 'search' => $app->last_name]) }}" class="btn btn-sm btn-success action-btn">
-                                                    <i class="bi bi-check2-square"></i> Verify
-                                                </a>
+                    </div>
+                    <div class="outcome-tabs mb-3" role="tablist" aria-label="Stage">
+                        @foreach($stageTabs as $stageKey => [$stageLabel, $stageCount])
+                            <a href="{{ route('admin.head.services.applicants', array_filter(['service' => $serviceKey, 'stage' => $stageKey, 'search' => request('search'), 'barangay' => request('barangay')])) }}"
+                               class="outcome-tab outcome-tab--{{ ['processing' => 'pending', 'claimed' => 'completed', 'rejected' => 'rejected'][$stageKey] ?? 'all' }} {{ (string) $stage === $stageKey ? 'active' : '' }}"
+                               role="tab" aria-selected="{{ (string) $stage === $stageKey ? 'true' : 'false' }}">
+                                {{ $stageLabel }} <span class="outcome-count">{{ number_format($stageCount) }}</span>
+                            </a>
+                        @endforeach
+                    </div>
+                    <div data-live-results>
+                        <div class="table-responsive">
+                            <table class="table custom-table align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Tracking No.</th>
+                                        <th>Senior Citizen</th>
+                                        @if($serviceKey === 'all')<th>Service</th>@endif
+                                        <th>Barangay</th>
+                                        <th>Stage</th>
+                                        <th>Date Applied</th>
+                                        <th>Requirements</th>
+                                        <th class="text-end">View</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse($applications as $app)
+                                        <tr>
+                                            <td class="fw-bold text-secondary">{{ \App\Services\ApplicationTracking::number($app) }}</td>
+                                            <td class="fw-semibold">{{ $app->last_name }}, {{ $app->first_name }}</td>
+                                            @if($serviceKey === 'all')
+                                                <td>{{ $app->service_name }}@if($app->section_name)<small class="d-block text-muted">{{ $app->section_name }}</small>@endif</td>
                                             @endif
-                                        </div>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="9" class="text-center text-muted py-5">
-                                        <i class="bi bi-grid fs-1 d-block mb-2 text-secondary" style="opacity:0.5;"></i>
-                                        No service applications found.
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
+                                            <td>{{ $app->barangay ?? 'N/A' }}</td>
+                                            <td>
+                                                <span class="svc-stage is-{{ $app->stage }}">{{ \App\Http\Controllers\HeadServiceApplicationsController::STAGES[$app->stage] }}</span>
+                                                @if($app->stage === 'processing' && $app->step_status && $app->step_status !== 'Pending')
+                                                    <small class="d-block text-muted">{{ $app->step_status }}</small>
+                                                @endif
+                                                <div>@include('partials.due_badge', ['application' => $app])</div>
+                                            </td>
+                                            <td>{{ \Carbon\Carbon::parse($app->created_at)->format('M d, Y') }}</td>
+                                            <td>
+                                                @if($app->requirement_file_path)
+                                                    <span class="badge text-bg-light border"><i class="bi bi-paperclip me-1"></i>Submitted</span>
+                                                    @include('partials.document_flag_badge', ['app' => $app])
+                                                    <a href="{{ route('admin.applications.documents', $app->id) }}" class="btn btn-sm btn-outline-success mt-1"><i class="bi bi-printer me-1"></i>Print</a>
+                                                @else
+                                                    <span class="text-muted small">—</span>
+                                                @endif
+                                            </td>
+                                            <td class="text-end">
+                                                <button type="button" class="btn btn-sm btn-outline-primary action-btn"
+                                                    data-bs-toggle="modal" data-bs-target="#applicationDetailsModal"
+                                                    data-id="{{ \App\Services\ApplicationTracking::number($app) }}"
+                                                    data-name="{{ $app->last_name }}, {{ $app->first_name }}"
+                                                    data-service="{{ $app->service_name }}"
+                                                    data-barangay="{{ $app->barangay ?? 'N/A' }}"
+                                                    data-status="{{ \App\Http\Controllers\HeadServiceApplicationsController::STAGES[$app->stage] }}{{ $app->stage === 'processing' && $app->step_status && $app->step_status !== 'Pending' ? ' (' . $app->step_status . ')' : '' }}"
+                                                    data-tone="{{ $app->stage }}"
+                                                    data-date="{{ $app->created_at }}"
+                                                    data-reason="{{ $app->reject_reason ?? 'N/A' }}"
+                                                    data-contact="{{ $app->contact_number ?? 'N/A' }}">
+                                                    <i class="bi bi-eye"></i> View
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="8" class="text-center text-muted py-5">
+                                                <i class="bi bi-inbox fs-1 d-block mb-2 text-secondary" style="opacity:0.5;"></i>
+                                                No applicants found.
+                                            </td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="text-muted small px-2 pt-2 mb-0">
+                            <i class="bi bi-info-circle-fill me-1"></i>
+                            The Federation President reviews requirements, accepts or rejects applications, and records the progress.
+                        </p>
+                        @if($applications->hasPages())
+                            <div class="mt-4 d-flex justify-content-end">{{ $applications->links() }}</div>
+                        @endif
+                    </div>
                 </div>
-                <p class="text-muted small px-2 pt-2 mb-0">
-                    <i class="bi bi-info-circle-fill me-1"></i>
-                    The Federation President reviews requirements, accepts or rejects applications, and records the processing status. Financial incentives are verified here by the OSCA Head (Verify button).
-                </p>
-                @if(isset($applications) && method_exists($applications, 'hasPages') && $applications->hasPages())
-                    <div class="mt-4 d-flex justify-content-end">{{ $applications->links() }}</div>
-                @endif
-                                </div>
-            </div>
+            @endif
         </div>
     </main>
 </div>
 
+@if($mode === 'applicants')
 <div class="modal fade application-modal" id="applicationDetailsModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content border-0 shadow">
@@ -757,7 +769,7 @@
                     <h2 class="application-sheet-name" id="modal-name">—</h2>
                 </div>
                 <div class="application-sheet-grid">
-                    <div class="application-field"><span class="application-field-label">Application ID</span><span class="application-field-value" id="modal-id">—</span></div>
+                    <div class="application-field"><span class="application-field-label">Tracking No.</span><span class="application-field-value" id="modal-id">—</span></div>
                     <div class="application-field"><span class="application-field-label">Request Type</span><span class="application-field-value" id="modal-service">—</span></div>
                     <div class="application-field"><span class="application-field-label">Barangay</span><span class="application-field-value" id="modal-barangay">—</span></div>
                     <div class="application-field"><span class="application-field-label">Date Applied</span><span class="application-field-value" id="modal-date">—</span></div>
@@ -772,6 +784,8 @@
         </div>
     </div>
 </div>
+
+@endif
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script>
@@ -800,21 +814,43 @@
     if (searchInput) searchInput.addEventListener('input', debounceSubmit);
     if (barangayInput) barangayInput.addEventListener('input', debounceSubmit);
 
-    document.getElementById('applicationDetailsModal').addEventListener('show.bs.modal', function (event) {
+    // Service list: category tabs and search, without reloading.
+    (() => {
+        const rows = [...document.querySelectorAll('[data-svc-row]')];
+        if (!rows.length) return;
+        let category = '';
+        const search = document.querySelector('[data-svc-search]');
+        const apply = () => {
+            const term = (search.value || '').trim().toLowerCase();
+            let shown = 0;
+            rows.forEach((row) => {
+                const show = (!category || row.dataset.category === category) && (!term || row.dataset.title.includes(term));
+                row.hidden = !show;
+                if (show) shown++;
+            });
+            document.querySelector('[data-svc-empty]').hidden = shown > 0;
+        };
+        document.querySelectorAll('[data-svc-cat]').forEach((tab) => tab.addEventListener('click', () => {
+            category = tab.dataset.svcCat;
+            document.querySelectorAll('[data-svc-cat]').forEach((t) => t.classList.toggle('active', t === tab));
+            apply();
+        }));
+        search.addEventListener('input', apply);
+    })();
+
+    const detailsModal = document.getElementById('applicationDetailsModal');
+    if (detailsModal) detailsModal.addEventListener('show.bs.modal', function (event) {
         const btn = event.relatedTarget;
         const rawDate = btn.getAttribute('data-date');
         const status = btn.getAttribute('data-status') || '—';
         const statusEl = document.getElementById('modal-status');
-        document.getElementById('modal-id').textContent = '#' + btn.getAttribute('data-id');
+        document.getElementById('modal-id').textContent = btn.getAttribute('data-id');
         document.getElementById('modal-name').textContent = btn.getAttribute('data-name');
         document.getElementById('modal-service').textContent = btn.getAttribute('data-service');
         document.getElementById('modal-barangay').textContent = btn.getAttribute('data-barangay');
         statusEl.textContent = status;
-        statusEl.className = 'application-status ' + (
-            ['Claimed', 'Ready for Pickup'].includes(status) ? 'is-success' :
-            ['Pending', 'Received', 'Forwarded', "At Mayor's Office"].includes(status) ? 'is-warning' :
-            status === 'Rejected' ? 'is-danger' : ''
-        );
+        const tone = btn.getAttribute('data-tone');
+        statusEl.className = 'application-status ' + ({ claimed: 'is-success', processing: 'is-warning', rejected: 'is-danger' }[tone] || '');
         document.getElementById('modal-date').textContent = rawDate
             ? new Date(rawDate.replace(' ', 'T')).toLocaleString('en-US', { month: 'short', day: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit' })
             : '—';
@@ -822,6 +858,8 @@
         document.getElementById('modal-contact').textContent = btn.getAttribute('data-contact');
     });
 </script>
+@if($mode === 'list')
 @include('admin.head.services.setup', ['part' => 'modals'])
+@endif
 </body>
 </html>

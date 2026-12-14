@@ -290,8 +290,7 @@
                 <details class="sidebar-nav-group {{ $benefitsActive ? 'has-active' : '' }}" {{ $benefitsActive ? 'open' : '' }}>
                     <summary><i class="bi bi-cash-coin"></i> Services &amp; Benefits <i class="bi bi-chevron-down sidebar-group-chevron"></i></summary>
                     <div class="sidebar-nav-group-links">
-                        <a class="{{ $navLink(request()->routeIs('admin.head.services*')) }}" href="{{ route('admin.head.services') }}"><i class="bi bi-clipboard2-check-fill"></i> Service Applications</a>
-                        <a class="{{ $navLink(request()->routeIs('admin.reports.incentives*')) }}" href="{{ route('admin.reports.incentives') }}"><i class="bi bi-gift-fill"></i> Financial Incentives</a>
+                        <a class="{{ $navLink(request()->routeIs('admin.head.services*', 'admin.reports.incentives*')) }}" href="{{ route('admin.head.services') }}"><i class="bi bi-clipboard2-check-fill"></i> Service Applications</a>
                         <a class="{{ $navLink(request()->routeIs('admin.applications.track*')) }}" href="{{ route('admin.applications.track') }}"><i class="bi bi-search"></i> Track Application</a>
                         <a class="{{ $navLink(request()->routeIs('admin.forms.library')) }}" href="{{ route('admin.forms.library') }}"><i class="bi bi-printer-fill"></i> Forms Library</a>
                         <span class="sidebar-nav-sublabel">Pensions</span>

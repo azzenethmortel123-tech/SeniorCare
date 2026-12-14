@@ -547,14 +547,15 @@
                             </div>
                             @if($senior->documents && $senior->documents->count())
                                 <div class="row g-3">
-                                    @foreach($senior->documents as $doc)
+                                    {{-- An ID's front and back are one card and open together on one page. --}}
+                                    @foreach(\App\Services\RequirementDocuments::pairSides($senior->documents) as $doc)
                                         <div class="col-6 col-md-4 col-lg-3">
                                             <div class="border rounded p-2 h-100 d-flex flex-column doc-card bg-white">
                                                 @php
                                                     $ext = strtolower(pathinfo($doc->file_path, PATHINFO_EXTENSION));
                                                     $isImage = in_array($ext, ['jpg','jpeg','png','gif','webp']);
                                                 @endphp
-                                                <a href="{{ \App\Services\SeniorFiles::url($doc->file_path) }}" target="_blank" rel="noopener" class="d-block mb-2 doc-thumb-link">
+                                                <a href="{{ $doc->back ? route('admin.seniors.documents.view', ['id' => $senior->id, 'document' => $doc->id]) : \App\Services\SeniorFiles::url($doc->file_path) }}" target="_blank" rel="noopener" class="d-block mb-2 doc-thumb-link">
                                                     @if($isImage)
                                                         <img src="{{ \App\Services\SeniorFiles::url($doc->file_path) }}"
                                                              class="img-fluid doc-thumb-img"
@@ -573,6 +574,7 @@
                                                     @endif
                                                 </a>
                                                 <div class="small fw-bold text-truncate">{{ $doc->doc_type }}</div>
+                                                @if($doc->back)<div class="small text-success fw-semibold"><i class="bi bi-layers"></i> Front &amp; back</div>@endif
                                                 <div class="small text-primary">{{ $doc->document_category ? str_replace('_', ' ', ucfirst($doc->document_category)) : 'Legacy document' }}</div>
                                                 @if($doc->service_name)
                                                     <div class="small text-muted text-truncate">Service: {{ $doc->service_name }}</div>

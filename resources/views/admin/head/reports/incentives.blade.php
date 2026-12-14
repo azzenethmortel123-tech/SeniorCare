@@ -271,13 +271,14 @@
             <div class="d-flex align-items-center gap-3">
                 <button class="btn btn-light d-lg-none border no-print" id="sidebarToggle"><i class="bi bi-list fs-4"></i></button>
                 <div>
-                    <h4 class="fw-bold mb-0" style="font-size: 1.35rem;">Financial Incentives</h4>
-                    <small class="text-secondary fw-semibold">Service Applications &middot; Provincial, Municipal and National (ECAP) cash incentives</small>
+                    {{-- One of the services under Service Applications: its applicants, with the verify / endorse / payout steps. --}}
+                    <h4 class="fw-bold mb-0" style="font-size: 1.35rem;">{{ $program ? $programs[$program]['label'] : 'Financial Incentives' }}</h4>
+                    <small class="text-secondary fw-semibold">Service Applications &middot; {{ $program ? $programs[$program]['agency'] . ' cash incentive' : 'Provincial, Municipal and National (ECAP) cash incentives' }}</small>
                 </div>
             </div>
             <div class="d-flex gap-2 no-print">
                 <button onclick="window.print()" class="btn btn-sm btn-outline-secondary fw-bold"><i class="bi bi-printer me-1"></i> Print</button>
-                <a href="{{ route('admin.head.services') }}#service-applications" class="btn btn-sm btn-outline-success fw-bold"><i class="bi bi-arrow-left me-1"></i> Service Applications</a>
+                <a href="{{ route('admin.head.services') }}#service-applications" class="btn btn-sm btn-outline-success fw-bold"><i class="bi bi-arrow-left me-1"></i> Services</a>
             </div>
         </header>
 
@@ -291,12 +292,14 @@
                 <div class="alert alert-warning no-print"><i class="bi bi-database-exclamation me-1"></i> The payout tables are not in the database yet. Run the incentive payout SQL in phpMyAdmin to endorse and schedule payouts.</div>
             @endunless
 
+            @unless($program)
             <nav class="incentive-tabs no-print" aria-label="Program">
                 <a href="{{ $tabLink(null) }}" class="{{ $program ? '' : 'active' }}">All programs</a>
                 @foreach($programs as $key => $rules)
                     <a href="{{ $tabLink($key) }}" class="{{ $program === $key ? 'active' : '' }}">{{ $rules['label'] }} <small>· {{ $rules['agency'] }}</small></a>
                 @endforeach
             </nav>
+            @endunless
 
             <section class="osca-stat-grid no-print">
                 <a href="{{ route('admin.reports.incentives', array_filter(['program' => $program, 'status' => 'pending'])) }}" class="osca-stat tone-gold">

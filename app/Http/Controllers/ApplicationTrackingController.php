@@ -90,8 +90,10 @@ class ApplicationTrackingController extends Controller
             'barangay_admin' => ['Open in Applications', route('barangay.applications', ['stage' => $application->step_status, 'q' => $application->last_name])],
             'federation_president' => $isIncentive ? null : ['Open application', route('admin.federation.service_applications.show', $application->id)],
             'head_admin' => $isIncentive
-                ? ['Open in Financial Incentives', route('admin.reports.incentives')]
-                : ['Open in Service Applications', route('admin.head.services', ['search' => $application->last_name])],
+                ? ['Open in Service Applications', route('admin.reports.incentives', ['program' => \App\Services\SeniorIncentives::programOf($application->service_slug), 'search' => $application->last_name])]
+                : ['Open in Service Applications', \App\Services\ServiceCatalog::find($application->service_slug)
+                    ? route('admin.head.services.applicants', ['service' => $application->service_slug, 'search' => $application->last_name])
+                    : route('admin.head.services.applicants', ['service' => 'all', 'search' => $application->last_name])],
             default => null,
         };
     }

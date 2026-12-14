@@ -594,13 +594,15 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach($documents as $document)
+                                {{-- An ID's front and back are one row and open together on one page. --}}
+                                @foreach(\App\Services\RequirementDocuments::pairSides($documents) as $document)
                                     <tr>
                                         <td class="fw-semibold">
                                             @if($document->file_path)
-                                                <a href="{{ \App\Services\SeniorFiles::url($document->file_path) }}" target="_blank" rel="noopener">
+                                                <a href="{{ $document->back ? route('admin.seniors.documents.view', ['id' => $senior->id, 'document' => $document->id]) : \App\Services\SeniorFiles::url($document->file_path) }}" target="_blank" rel="noopener">
                                                     {{ $document->doc_type ?? 'Uploaded document' }}
                                                 </a>
+                                                @if($document->back)<span class="badge text-bg-light border ms-1">Front &amp; back</span>@endif
                                             @else
                                                 {{ $document->doc_type ?? 'Uploaded document' }}
                                             @endif

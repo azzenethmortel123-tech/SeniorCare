@@ -240,9 +240,9 @@ class OscaServicesCatalogTest extends TestCase
         $this->assertNull(\App\Services\ApplicationDeadlines::state(DB::table('service_applications')->find($done)));
 
         // The Head gives it more time: open applications follow, and a new miss is told again later.
-        // The Head's list puts it on top with a red "Overdue" mark.
+        // The Head's applicants list puts it on top with a red "Overdue" mark.
         Schema::create('barangays', function ($table) { $table->id(); $table->string('name'); });
-        $this->asHead()->get(route('admin.head.services'))->assertOk()->assertSee('Overdue by 1 day');
+        $this->asHead()->get(route('admin.head.services.applicants', 'all'))->assertOk()->assertSee('Overdue by 1 day');
         $this->asHead()->post(route('admin.services.update', $serviceId), [
             'subclass_id' => DB::table('osca_services')->where('id', $serviceId)->value('subclass_id'), 'service_type' => 'standard', 'title' => 'Burial Assistance', 'office' => 'OSCA Office',
             'age_rule' => 'all', 'processing_amount' => 5, 'processing_unit' => 'days',
@@ -522,15 +522,25 @@ class OscaServicesCatalogTest extends TestCase
         $this->assertTrue($financial['incentives'], 'The age incentives are in the Financial Incentives section.');
         $this->assertSame('Financial Incentives', ServiceCatalog::sectionOf($incentiveSlug)['name']);
 
-        // Every row shows its section; the incentive one links to the Head's verify page.
+        // One list of every service, incentives included, each with its category and counts.
         $this->asHead()->get(route('admin.head.services'))->assertOk()
             ->assertSee('Financial Incentives')->assertSee('IDs &amp; Certificates', false)
-            ->assertSee(e(route('admin.reports.incentives', ['program' => 'provincial', 'search' => 'Dela Cruz'])), false);
+            ->assertSee('Provincial Age Incentive')
+            ->assertSee(e(route('admin.reports.incentives', ['program' => 'provincial'])), false)
+            ->assertSee(e(route('admin.head.services.applicants', $idSlug)), false);
 
-        // Filtering by section keeps only that section's applications.
-        $page = $this->asHead()->get(route('admin.head.services', ['section' => $financial['id']]))->assertOk();
-        $page->assertSee('Provincial Age Incentive')->assertDontSee('<td>ID Replacement</td>', false)
-            ->assertSee('Open Financial Incentives');
+        // View: the applicants of that service only, with Processing / Claimed / Rejected.
+        DB::table('service_applications')->insert(['senior_id' => $seniorId, 'service_slug' => $idSlug, 'service_name' => 'ID Replacement', 'step_status' => 'Claimed', 'created_at' => now()]);
+        $page = $this->asHead()->get(route('admin.head.services.applicants', $idSlug))->assertOk();
+        $page->assertSee('Dela Cruz, Juan')->assertSee('Processing')->assertSee('Claimed')->assertDontSee('Provincial Age Incentive');
+        $claimedOnly = $this->asHead()->get(route('admin.head.services.applicants', ['service' => $idSlug, 'stage' => 'claimed']))->assertOk();
+        $this->assertSame(1, substr_count($claimedOnly->getContent(), 'data-tone="claimed"'));
+        $this->assertSame(0, substr_count($claimedOnly->getContent(), 'data-tone="processing"'));
+
+        // An incentive opens its own applicants page; older senior-search links go to the full list.
+        $this->asHead()->get(route('admin.head.services.applicants', 'provincial'))->assertRedirect(route('admin.reports.incentives', ['program' => 'provincial']));
+        $this->asHead()->get(route('admin.head.services', ['search' => 'Dela']))->assertRedirect(route('admin.head.services.applicants', ['service' => 'all', 'search' => 'Dela']));
+        $this->asHead()->get(route('admin.head.services.applicants', 'no-such-service'))->assertNotFound();
         $this->assertSame([$incentive], ServiceCatalog::applySection(DB::table('service_applications'), $financial['id'], 'service_slug')->pluck('id')->all());
     }
 
