@@ -248,9 +248,13 @@ class EncoderSeniorMasterlistFieldsTest extends TestCase
         $this->assertNull($senior->password);
         $this->assertNull($senior->email);
 
-        // The senior agreed: the account is made, and email is required.
-        $this->assertArrayHasKey('email', $this->registerByEncoder([
-            'osca_id_no' => '000302', 'first_name' => 'Bea', 'account_choice' => '1', 'account_consent' => '1', 'email' => '',
+        // The senior agreed: the account is made. Email stays optional (most seniors have none); the phone is required.
+        $this->assertSame([], $this->registerByEncoder([
+            'osca_id_no' => '000302', 'first_name' => 'Bea', 'account_choice' => '1', 'account_consent' => '1', 'email' => '', 'username' => 'bea2024',
+        ]));
+        $this->assertNull(Senior::where('osca_id_normalized', '000302')->value('email'));
+        $this->assertArrayHasKey('phone', $this->registerByEncoder([
+            'osca_id_no' => '000304', 'first_name' => 'Dina', 'account_choice' => '1', 'account_consent' => '1', 'email' => '', 'phone' => '', 'username' => 'dina2024',
         ]));
         $this->assertSame([], $this->registerByEncoder([
             'osca_id_no' => '000303', 'first_name' => 'Cora', 'account_choice' => '1', 'account_consent' => '1', 'email' => 'cora@example.com', 'username' => 'cora2024',

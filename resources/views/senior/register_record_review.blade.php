@@ -113,8 +113,8 @@
                             <input type="tel" id="phone" name="phone" class="form-control" value="{{ old('phone', $senior->phone) }}" maxlength="30" placeholder="09XX XXX XXXX">
                         </div>
                         <div class="rc-field">
-                            <label for="email">Email</label>
-                            <input type="email" id="email" name="email" class="form-control" value="{{ old('email', $senior->email) }}" required maxlength="255">
+                            <label for="email">Email (optional)</label>
+                            <input type="email" id="email" name="email" class="form-control" value="{{ old('email', $senior->email) }}" maxlength="255">
                             @error('email')<div class="rc-error">{{ $message }}</div>@enderror
                         </div>
                     </div>

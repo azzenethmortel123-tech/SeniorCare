@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Senior Incentives - SeniorCare</title>
+    <title>Financial Incentives - SeniorCare</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
     <style>
@@ -271,13 +271,13 @@
             <div class="d-flex align-items-center gap-3">
                 <button class="btn btn-light d-lg-none border no-print" id="sidebarToggle"><i class="bi bi-list fs-4"></i></button>
                 <div>
-                    <h4 class="fw-bold mb-0" style="font-size: 1.35rem;">Senior Incentives</h4>
-                    <small class="text-secondary fw-semibold">Provincial, Municipal and National (ECAP) cash incentives</small>
+                    <h4 class="fw-bold mb-0" style="font-size: 1.35rem;">Financial Incentives</h4>
+                    <small class="text-secondary fw-semibold">Service Applications &middot; Provincial, Municipal and National (ECAP) cash incentives</small>
                 </div>
             </div>
             <div class="d-flex gap-2 no-print">
                 <button onclick="window.print()" class="btn btn-sm btn-outline-secondary fw-bold"><i class="bi bi-printer me-1"></i> Print</button>
-                <a href="{{ route('admin.head.reports') }}" class="btn btn-sm btn-outline-success fw-bold"><i class="bi bi-arrow-left me-1"></i> Back</a>
+                <a href="{{ route('admin.head.services') }}#service-applications" class="btn btn-sm btn-outline-success fw-bold"><i class="bi bi-arrow-left me-1"></i> Service Applications</a>
             </div>
         </header>
 

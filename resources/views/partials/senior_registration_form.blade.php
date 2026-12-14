@@ -316,8 +316,8 @@
                     <div id="passwordMatchStatus" class="form-text text-danger" role="status" aria-live="polite" hidden>Passwords do not match.</div>
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label" for="email">Email <span class="required-mark" data-account-mark>*</span></label>
-                    <input type="email" name="email" id="email" class="form-control" value="{{ old('email') }}" required>
+                    <label class="form-label" for="email">Email <span class="text-muted small">(optional)</span></label>
+                    <input type="email" name="email" id="email" class="form-control" value="{{ old('email') }}">
                 </div>
                 <div class="col-md-6">
                     <label class="form-label" for="phone">Phone <span class="required-mark" data-account-mark>*</span></label>
@@ -334,7 +334,7 @@
                             field.querySelectorAll('input').forEach(input => { input.disabled = !on; input.required = on; });
                         });
                         document.querySelectorAll('[data-account-mark]').forEach(mark => { mark.hidden = !on; });
-                        ['email', 'phone'].forEach(id => { document.getElementById(id).required = on; });
+                        document.getElementById('phone').required = on;
                     }
                     consent.addEventListener('change', sync);
                     sync();

@@ -291,14 +291,13 @@
                     <summary><i class="bi bi-cash-coin"></i> Services &amp; Benefits <i class="bi bi-chevron-down sidebar-group-chevron"></i></summary>
                     <div class="sidebar-nav-group-links">
                         <a class="{{ $navLink(request()->routeIs('admin.head.services*')) }}" href="{{ route('admin.head.services') }}"><i class="bi bi-clipboard2-check-fill"></i> Service Applications</a>
+                        <a class="{{ $navLink(request()->routeIs('admin.reports.incentives*')) }}" href="{{ route('admin.reports.incentives') }}"><i class="bi bi-gift-fill"></i> Financial Incentives</a>
                         <a class="{{ $navLink(request()->routeIs('admin.applications.track*')) }}" href="{{ route('admin.applications.track') }}"><i class="bi bi-search"></i> Track Application</a>
                         <a class="{{ $navLink(request()->routeIs('admin.forms.library')) }}" href="{{ route('admin.forms.library') }}"><i class="bi bi-printer-fill"></i> Forms Library</a>
                         <span class="sidebar-nav-sublabel">Pensions</span>
                         <a class="{{ $navLink(request()->routeIs('admin.head.allowances.create')) }}" href="{{ route('admin.head.allowances.create') }}"><i class="bi bi-building"></i> Roster &amp; Release Setup</a>
                         <a class="{{ $navLink(request()->routeIs('admin.head.allowances', 'admin.head.allowances.view', 'admin.allowances.*')) }}" href="{{ route('admin.head.allowances') }}"><i class="bi bi-people"></i> Barangay Beneficiaries</a>
                         <a class="{{ $navLink(request()->routeIs('admin.head.pension_no_show_schedules')) }}" href="{{ route('admin.head.pension_no_show_schedules') }}"><i class="bi bi-calendar2-week"></i> Release Schedules</a>
-                        <span class="sidebar-nav-sublabel">Incentives</span>
-                        <a class="{{ $navLink(request()->routeIs('admin.reports.incentives*')) }}" href="{{ route('admin.reports.incentives') }}"><i class="bi bi-gift-fill"></i> Senior Incentives</a>
                     </div>
                 </details>
 

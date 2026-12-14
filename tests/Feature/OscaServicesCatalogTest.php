@@ -165,7 +165,7 @@ class OscaServicesCatalogTest extends TestCase
     public function test_head_builds_classification_subclass_and_service(): void
     {
         // A classification that already exists is not added again, whatever the capital letters.
-        $this->asHead()->post(route('admin.services.classes.store'), ['name_choice' => 'Cash Incentives & Benefits'])->assertSessionHasErrors('class_name');
+        $this->asHead()->post(route('admin.services.classes.store'), ['name_choice' => 'Financial Incentives'])->assertSessionHasErrors('class_name');
         $this->asHead()->post(route('admin.services.classes.store'), ['name_choice' => '__other', 'name_other' => 'Livelihood Help', 'icon' => 'bi-tools'])
             ->assertSessionHas('reopen_modal');
         $this->asHead()->post(route('admin.services.classes.store'), ['name_choice' => '__other', 'name_other' => '  livelihood   help '])->assertSessionHasErrors('class_name');
@@ -380,7 +380,7 @@ class OscaServicesCatalogTest extends TestCase
         $this->assertContains(ServiceCatalog::FORM_REQUIREMENT, ServiceCatalog::find('service-' . $service->id)['requirements']);
 
         $financial = DB::table('service_classifications')->where('name', 'Financial Assistance')->value('id');
-        $cash = DB::table('service_classifications')->where('name', 'Cash Incentives & Benefits')->value('id');
+        $cash = DB::table('service_classifications')->where('name', 'Financial Incentives')->value('id');
         $seniorId = DB::table('seniors')->insertGetId(['first_name' => 'Ana', 'last_name' => 'Santos', 'birthdate' => now()->subYears(70), 'age' => 70]);
         $page = $this->withoutMiddleware()->withSession(['senior_id' => $seniorId])->get(route('senior.services'))->assertOk();
         $page->assertSee('data-sc-open="serviceCategory-' . $financial . '"', false)
@@ -505,6 +505,33 @@ class OscaServicesCatalogTest extends TestCase
         // An empty sub-class and classification can be removed; one with services cannot.
         $this->asHead()->post(route('admin.services.subclasses.destroy', $sub));
         $this->assertTrue(DB::table('service_subclasses')->where('id', $sub)->exists());
+    }
+
+    public function test_head_applications_show_the_section_and_filter_by_it(): void
+    {
+        Schema::create('barangays', function ($table) { $table->id(); $table->string('name'); });
+        $seniorId = DB::table('seniors')->insertGetId(['first_name' => 'Juan', 'last_name' => 'Dela Cruz', 'birthdate' => now()->subYears(86), 'age' => 86]);
+        $incentiveSlug = \App\Services\SeniorIncentives::slug('provincial', 85);
+        $incentive = DB::table('service_applications')->insertGetId(['senior_id' => $seniorId, 'service_slug' => $incentiveSlug, 'service_name' => 'Provincial Age Incentive', 'created_at' => now()]);
+        $idSlug = collect(ServiceCatalog::all(true))->search(fn ($s) => $s['classification'] === 'IDs & Certificates');
+        $this->assertNotFalse($idSlug, 'The migration adds an ID service.');
+        DB::table('service_applications')->insert(['senior_id' => $seniorId, 'service_slug' => $idSlug, 'service_name' => 'ID Replacement', 'created_at' => now()]);
+
+        $sections = ServiceCatalog::sections();
+        $financial = collect($sections)->firstWhere('name', 'Financial Incentives');
+        $this->assertTrue($financial['incentives'], 'The age incentives are in the Financial Incentives section.');
+        $this->assertSame('Financial Incentives', ServiceCatalog::sectionOf($incentiveSlug)['name']);
+
+        // Every row shows its section; the incentive one links to the Head's verify page.
+        $this->asHead()->get(route('admin.head.services'))->assertOk()
+            ->assertSee('Financial Incentives')->assertSee('IDs &amp; Certificates', false)
+            ->assertSee(e(route('admin.reports.incentives', ['program' => 'provincial', 'search' => 'Dela Cruz'])), false);
+
+        // Filtering by section keeps only that section's applications.
+        $page = $this->asHead()->get(route('admin.head.services', ['section' => $financial['id']]))->assertOk();
+        $page->assertSee('Provincial Age Incentive')->assertDontSee('<td>ID Replacement</td>', false)
+            ->assertSee('Open Financial Incentives');
+        $this->assertSame([$incentive], ServiceCatalog::applySection(DB::table('service_applications'), $financial['id'], 'service_slug')->pluck('id')->all());
     }
 
     public function test_admin_accounts_are_managed_by_the_system_admin_only(): void

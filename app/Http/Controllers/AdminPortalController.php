@@ -2165,6 +2165,8 @@ class AdminPortalController extends Controller
             ->when(in_array($request->input('outcome'), self::SERVICE_OUTCOMES, true), function ($query) use ($request) {
                 $this->applyServiceOutcomeFilter($query, $request->input('outcome'));
             })
+            // Section (classification) of the service, e.g. Financial Incentives.
+            ->when($request->integer('section') > 0, fn ($query) => \App\Services\ServiceCatalog::applySection($query, $request->integer('section')))
             // Most urgent first: open applications nearest to (or past) their processing time.
             ->tap(fn ($query) => \App\Services\ApplicationDeadlines::prioritize($query))
             ->orderByDesc(
@@ -2173,9 +2175,19 @@ class AdminPortalController extends Controller
             ->paginate(20)
             ->withQueryString();
 
+        $sections = \App\Services\ServiceCatalog::sections();
+        $applications->getCollection()->transform(function ($app) use ($sections) {
+            $section = \App\Services\ServiceCatalog::sectionOf($app->service_slug, $sections);
+            $app->section_name = $section['name'] ?? null;
+            $app->incentive_program = \App\Services\SeniorIncentives::programOf($app->service_slug);
+
+            return $app;
+        });
+        $selectedSection = $sections[$request->integer('section')] ?? null;
+
         return view(
             'admin.head.services.index',
-            compact('services', 'applications', 'serviceSummary', 'documentKinds', 'servicesReady', 'setup')
+            compact('services', 'applications', 'serviceSummary', 'documentKinds', 'servicesReady', 'setup', 'sections', 'selectedSection')
         );
     }
 

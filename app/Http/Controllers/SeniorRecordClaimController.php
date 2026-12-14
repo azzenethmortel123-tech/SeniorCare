@@ -118,8 +118,9 @@ class SeniorRecordClaimController extends Controller
             'barangay_id' => ['required', 'exists:barangays,id'],
             'sitio_zone_id' => ['nullable', 'integer', Rule::exists('sitio_zones', 'id')->where(fn ($q) => $q->where('barangay_id', $request->input('barangay_id')))],
             'address_line' => ['nullable', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:30'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('seniors', 'email')->ignore($senior->id)],
+            // Email is optional (most seniors have none); then the phone is needed for codes and password resets.
+            'phone' => ['required_without:email', 'nullable', 'string', 'max:30'],
+            'email' => ['nullable', 'email', 'max:255', Rule::unique('seniors', 'email')->ignore($senior->id)],
             'username' => ['required', 'string', 'min:4', 'max:80', Rule::unique('seniors', 'username')->ignore($senior->id)],
             'password' => SeniorPassword::rules(),
             'info_certified' => ['accepted'],
@@ -127,7 +128,7 @@ class SeniorRecordClaimController extends Controller
             'id_photo' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:3072'],
         ] + RequirementDocuments::validIdRules($request, true), SeniorPassword::messages() + RequirementDocuments::validIdMessages() + [
             'id_photo.required' => 'Kumuha o mag-upload ng 1x1 picture o selfie.',
-            'email.required' => 'Kailangan ang email para sa pag-reset ng password at mga abiso.',
+            'phone.required_without' => 'Ilagay ang numero ng telepono (o email) para sa code at pag-reset ng password.',
             'email.unique' => 'Ginagamit na ng ibang account ang email na ito.',
             'username.unique' => 'May gumagamit na ng username na ito. Pumili ng iba.',
             'info_certified.accepted' => 'Pakikumpirma na tama ang impormasyon.',

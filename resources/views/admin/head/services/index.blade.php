@@ -554,7 +554,16 @@
                                        class="form-control bg-light border-start-0 ps-0" placeholder="Search name..." autocomplete="off">
                             </div>
                         </div>
-                        <div class="col-md-2">
+                        <div class="col-md-3">
+                            <label class="filter-label">Section</label>
+                            <select name="section" class="form-select bg-light auto-filter">
+                                <option value="">All Sections</option>
+                                @foreach(($sections ?? []) as $section)
+                                    <option value="{{ $section['id'] }}" @selected((int) request('section') === $section['id'])>{{ $section['name'] }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-3">
                             <label class="filter-label">Request Type</label>
                             <select name="service_name" class="form-select bg-light auto-filter">
                                 <option value="">All Services</option>
@@ -565,12 +574,12 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div class="col-md-2">
+                        <div class="col-md-3">
                             <label class="filter-label">Barangay</label>
                             <input type="text" name="barangay" id="filterBarangay" value="{{ request('barangay') }}"
                                    class="form-control bg-light" placeholder="e.g. Poblacion" autocomplete="off">
                         </div>
-                        <div class="col-md-2">
+                        <div class="col-md-3">
                             <label class="filter-label">Status</label>
                             <select name="outcome" class="form-select bg-light auto-filter">
                                 <option value="">All</option>
@@ -579,7 +588,7 @@
                                 <option value="rejected" @selected(request('outcome') === 'rejected')>Rejected</option>
                             </select>
                         </div>
-                        <div class="col-md-2">
+                        <div class="col-md-3">
                             <label class="filter-label">Stage</label>
                             <select name="status" class="form-select bg-light auto-filter">
                                 <option value="">All Stages</option>
@@ -592,10 +601,10 @@
                                 <option value="Rejected" {{ request('status') == 'Rejected' ? 'selected' : '' }}>Rejected</option>
                             </select>
                         </div>
-                        <div class="col-md-1">
-                            @if(collect(['search','service_name','barangay','status','outcome'])->contains(fn ($key) => request()->filled($key)))
+                        <div class="col-md-2">
+                            @if(collect(['search','section','service_name','barangay','status','outcome'])->contains(fn ($key) => request()->filled($key)))
                                 <a href="{{ route('admin.head.services') }}" class="btn btn-outline-secondary w-100 fw-semibold" title="Clear filters">
-                                    <i class="bi bi-arrow-clockwise"></i><span class="d-md-none ms-1">Clear</span>
+                                    <i class="bi bi-arrow-clockwise"></i><span class="ms-1">Clear</span>
                                 </a>
                             @endif
                         </div>
@@ -621,6 +630,12 @@
                         'rejected' => ['Rejected', $serviceSummary['rejected'] ?? 0],
                     ];
                 @endphp
+                @if(!empty($selectedSection['incentives']))
+                    <div class="alert alert-success d-flex flex-wrap align-items-center justify-content-between gap-2 py-2">
+                        <span><i class="bi bi-gift-fill me-1"></i> {{ $selectedSection['name'] }} are verified, endorsed and scheduled for payout by the OSCA Head.</span>
+                        <a href="{{ route('admin.reports.incentives') }}" class="btn btn-sm btn-success"><i class="bi bi-check2-square me-1"></i> Open {{ $selectedSection['name'] }}</a>
+                    </div>
+                @endif
                 <div class="outcome-tabs mb-3" role="tablist" aria-label="Filter applications by status">
                     @foreach($outcomeTabs as $outcomeKey => [$outcomeLabel, $outcomeCount])
                         <a href="{{ route('admin.head.services', array_filter(array_merge(request()->except(['page', 'outcome']), ['outcome' => $outcomeKey]), fn ($value) => $value !== '' && $value !== null)) }}#service-applications"
@@ -637,6 +652,7 @@
                             <tr>
                                 <th>ID</th>
                                 <th>Senior Citizen</th>
+                                <th>Section</th>
                                 <th>Request Type</th>
                                 <th>Barangay</th>
                                 <th>Status</th>
@@ -650,6 +666,7 @@
                                 <tr>
                                     <td class="fw-bold text-secondary">#{{ $app->id }}</td>
                                     <td class="fw-semibold">{{ $app->last_name }}, {{ $app->first_name }}</td>
+                                    <td><span class="badge text-bg-light border fw-semibold">{{ $app->section_name ?? 'Other' }}</span></td>
                                     <td>{{ $app->service_name }}</td>
                                     <td>{{ $app->barangay ?? 'N/A' }}</td>
                                     <td>
@@ -694,12 +711,18 @@
                                                 data-contact="{{ $app->contact_number ?? 'N/A' }}">
                                                 <i class="bi bi-eye"></i> View
                                             </button>
+                                            @if($app->incentive_program)
+                                                {{-- Incentives are handled by the Head: verify, endorse, schedule the payout. --}}
+                                                <a href="{{ route('admin.reports.incentives', ['program' => $app->incentive_program, 'search' => $app->last_name]) }}" class="btn btn-sm btn-success action-btn">
+                                                    <i class="bi bi-check2-square"></i> Verify
+                                                </a>
+                                            @endif
                                         </div>
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="8" class="text-center text-muted py-5">
+                                    <td colspan="9" class="text-center text-muted py-5">
                                         <i class="bi bi-grid fs-1 d-block mb-2 text-secondary" style="opacity:0.5;"></i>
                                         No service applications found.
                                     </td>
@@ -710,7 +733,7 @@
                 </div>
                 <p class="text-muted small px-2 pt-2 mb-0">
                     <i class="bi bi-info-circle-fill me-1"></i>
-                    This page is read-only. The Federation President reviews requirements, accepts or rejects applications, and records the processing status.
+                    The Federation President reviews requirements, accepts or rejects applications, and records the processing status. Financial incentives are verified here by the OSCA Head (Verify button).
                 </p>
                 @if(isset($applications) && method_exists($applications, 'hasPages') && $applications->hasPages())
                     <div class="mt-4 d-flex justify-content-end">{{ $applications->links() }}</div>

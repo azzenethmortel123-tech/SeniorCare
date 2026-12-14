@@ -79,7 +79,8 @@ trait RegistersSeniors
             'skills'           => 'nullable|string|max:255',
             'receives_pension' => 'required|in:Oo,Hindi',
             'pension_source'   => 'nullable|string|max:255',
-            'email'            => 'required|email|max:255',
+            // Optional: most seniors have no email; the phone gets the codes and notices.
+            'email'            => 'nullable|email|max:255',
             'phone'            => 'required|string|max:255',
             'username'         => 'required|string|max:255|unique:seniors,username',
             'password'         => \App\Services\SeniorPassword::rules(),

@@ -21,7 +21,7 @@ class ServiceCatalog
 
     /** Names offered when the OSCA Head adds a classification (any other name can be typed). */
     public const SUGGESTED_CLASSIFICATIONS = [
-        'Cash Incentives & Benefits' => 'bi-cash-coin',
+        'Financial Incentives' => 'bi-cash-coin',
         'Financial Assistance' => 'bi-wallet2',
         'IDs & Certificates' => 'bi-person-vcard',
         'Health & Medical' => 'bi-heart-pulse',
@@ -306,6 +306,71 @@ class ServiceCatalog
         return collect($requirementRows)->map(fn ($row) => (object) $row)
             ->filter(fn ($row) => ($row->copy_type ?? null) === 'original')
             ->pluck('label')->values()->all();
+    }
+
+    /**
+     * Sections (classifications) for the applications list: id => [id, name, icon, slugs, prefixes, incentives].
+     * slugs are the regular services in it; prefixes are the age incentive programs in it (their
+     * application slugs start with the prefix). incentives is true when it holds an age incentive.
+     */
+    public static function sections(): array
+    {
+        $sections = [];
+        foreach (self::classifications(true) as $class) {
+            $sections[$class['id']] = ['id' => $class['id'], 'name' => $class['name'], 'icon' => $class['icon'],
+                'slugs' => [], 'prefixes' => [], 'incentives' => false];
+        }
+        foreach (self::all(true) as $slug => $service) {
+            if (isset($sections[$service['classification_id'] ?? null])) {
+                $sections[$service['classification_id']]['slugs'][] = $slug;
+            }
+        }
+        foreach (SeniorIncentives::programs() as $program) {
+            [$class] = self::locate(isset($program['subclass_id']) ? (int) $program['subclass_id'] : null);
+            if ($class && isset($sections[$class['id']])) {
+                $sections[$class['id']]['prefixes'][] = $program['prefix'];
+                $sections[$class['id']]['incentives'] = true;
+            }
+        }
+
+        return $sections;
+    }
+
+    /** The section an application's service belongs to: [id, name] or null. */
+    public static function sectionOf(?string $slug, ?array $sections = null): ?array
+    {
+        foreach ($sections ?? self::sections() as $section) {
+            if (in_array($slug, $section['slugs'], true)) {
+                return $section;
+            }
+            foreach ($section['prefixes'] as $prefix) {
+                if (str_starts_with((string) $slug, $prefix)) {
+                    return $section;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /** Keeps only applications of one section. Matches nothing for an unknown or empty section. */
+    public static function applySection($query, int $sectionId, string $column = 'service_applications.service_slug')
+    {
+        $section = self::sections()[$sectionId] ?? null;
+
+        return $query->where(function ($q) use ($section, $column) {
+            if (!$section || ($section['slugs'] === [] && $section['prefixes'] === [])) {
+                $q->whereRaw('1 = 0');
+
+                return;
+            }
+            if ($section['slugs'] !== []) {
+                $q->orWhereIn($column, $section['slugs']);
+            }
+            foreach ($section['prefixes'] as $prefix) {
+                $q->orWhere($column, 'like', $prefix . '%');
+            }
+        });
     }
 
     public static function flush(): void
