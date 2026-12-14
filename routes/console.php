@@ -38,6 +38,31 @@ Artisan::command('applications:overdue', function () {
     $this->info("Flagged {$count} application(s) past their processing time.");
 })->purpose('Tell the office once about each application that went past its processing time');
 
+// Sends a test push right away and shows what the push services answered (201 = delivered to the push service).
+Artisan::command('push:test {--senior= : only this senior id} {--admin= : only this admin / barangay account id}', function () {
+    if (!\App\Services\WebPush::ready()) {
+        $this->error('The push_subscriptions table is missing: run php artisan migrate --force.');
+
+        return 1;
+    }
+    $keys = \App\Services\WebPush::keys();
+    $this->line('Public key: ' . ($keys['public'] ?? 'NONE (openssl could not make the keys)'));
+    $this->line('curl: ' . (function_exists('curl_init') ? 'available' : 'MISSING'));
+    $subscriptions = \Illuminate\Support\Facades\DB::table('push_subscriptions')
+        ->when($this->option('senior'), fn ($q, $id) => $q->where('owner_type', 'senior')->where('owner_id', $id))
+        ->when($this->option('admin'), fn ($q, $id) => $q->where('owner_type', '!=', 'senior')->where('owner_id', $id))
+        ->get();
+    $this->line('Devices: ' . $subscriptions->count());
+    if ($subscriptions->isEmpty()) {
+        return 0;
+    }
+    $sent = \App\Services\WebPush::sendNow($subscriptions);
+    $this->table(['#', 'Account', 'Push service', 'Answer code', 'Details'], array_map(fn ($r) => [$r['id'], $r['owner'], $r['service'], $r['status'] ?: 'no connection', $r['answer']], \App\Services\WebPush::$lastResults));
+    $this->info("Accepted for {$sent} device(s). Code 201 = sent; 403 = key problem; 404/410 = old device (removed); no connection = the server cannot reach the push service.");
+
+    return 0;
+})->purpose('Send a test push notification now and show the answer for each device');
+
 Artisan::command('allowances:payout-reminders', function () {
     $count = app(\App\Services\AllowanceReleaseNotices::class)->remindDue();
     $this->info("Reminded {$count} senior(s) about tomorrow's payout.");

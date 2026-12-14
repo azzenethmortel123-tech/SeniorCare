@@ -19,6 +19,9 @@ class WebPush
     /** @var array<int, array>|null Captured sends while testing (WebPush::fake()). */
     private static ?array $fake = null;
 
+    /** @var array<int, array> What each push service answered in the last sendNow() (for push:test). */
+    public static array $lastResults = [];
+
     public static function ready(): bool
     {
         try {
@@ -188,6 +191,7 @@ class WebPush
         }
         $sent = 0;
         $jwtByAudience = [];
+        self::$lastResults = [];
         foreach ($subscriptions as $subscription) {
             $parts = parse_url($subscription->endpoint);
             if (($parts['scheme'] ?? '') !== 'https' || empty($parts['host'])) {
@@ -211,9 +215,17 @@ class WebPush
                     'Content-Length: 0',
                 ],
             ]);
-            curl_exec($curl);
+            $answer = curl_exec($curl);
             $status = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
+            $error = curl_error($curl);
             curl_close($curl);
+            self::$lastResults[] = [
+                'id' => $subscription->id,
+                'owner' => $subscription->owner_type . ' #' . $subscription->owner_id,
+                'service' => $parts['host'],
+                'status' => $status,
+                'answer' => mb_substr(trim($error !== '' ? $error : (string) $answer), 0, 200),
+            ];
             if (in_array($status, [404, 410], true)) {
                 DB::table('push_subscriptions')->where('id', $subscription->id)->delete();
             } elseif ($status >= 200 && $status < 300) {
