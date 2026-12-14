@@ -2138,6 +2138,15 @@ class PresidentRoleWorkflowTest extends TestCase
             $senior(12, 'Toni', 'transfer'),
             $senior(13, 'Imelda', 'import'),
         ]);
+        // OSCA IDs already on record: the highest number-only one is 5678 (older IDs with letters are not counted).
+        DB::table('seniors')->insert([
+            ['id' => 14, 'first_name' => 'Ana', 'last_name' => 'Old', 'birthdate' => '1940-01-01', 'barangay_id' => 1, 'status' => 'Approved',
+                'is_validated' => 1, 'has_osca_id' => 1, 'osca_id_no' => '5678', 'active' => 1, 'is_deceased' => 0, 'created_at' => now(), 'updated_at' => now()],
+            ['id' => 15, 'first_name' => 'Ben', 'last_name' => 'Old', 'birthdate' => '1940-01-01', 'barangay_id' => 1, 'status' => 'Approved',
+                'is_validated' => 1, 'has_osca_id' => 1, 'osca_id_no' => '999', 'active' => 1, 'is_deceased' => 0, 'created_at' => now(), 'updated_at' => now()],
+            ['id' => 16, 'first_name' => 'Cora', 'last_name' => 'Old', 'birthdate' => '1940-01-01', 'barangay_id' => 1, 'status' => 'Approved',
+                'is_validated' => 1, 'has_osca_id' => 1, 'osca_id_no' => 'OSCA-99999', 'active' => 1, 'is_deceased' => 0, 'created_at' => now(), 'updated_at' => now()],
+        ]);
         $head = ['admin_id' => 1, 'account_source' => 'admins', 'role' => 'head_admin'];
 
         $this->withSession($head)->get('http://localhost/head_admin/senior-id-issuance')
@@ -2145,8 +2154,8 @@ class PresidentRoleWorkflowTest extends TestCase
 
         $this->withSession($head)->post(route('admin.head.seniors.issue_ids'), ['senior_ids' => [11, 12, 13]])
             ->assertSessionHas('success', fn ($message) => str_contains($message, '2 OSCA ID(s) generated') && str_contains($message, '1 senior(s) were skipped'));
-        $this->assertNotEmpty(DB::table('seniors')->where('id', 11)->value('osca_id_no'));
-        $this->assertNotEmpty(DB::table('seniors')->where('id', 12)->value('osca_id_no'));
+        // The next numbers after the highest on record, one after the other.
+        $this->assertEqualsCanonicalizing(['5679', '5680'], DB::table('seniors')->whereIn('id', [11, 12])->pluck('osca_id_no')->all());
         $this->assertDatabaseMissing('senior_id_handoffs', ['senior_id' => 13]);
         $this->assertSame(1, DB::table('notifications')->where('type', 'senior_id_issued')->count());
 
