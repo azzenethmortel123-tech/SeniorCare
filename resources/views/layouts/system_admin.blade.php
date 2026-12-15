@@ -332,6 +332,7 @@
         <a href="{{ route('admin.system.accounts') }}" class="{{ $saLink('admin.system.accounts*') }}"><i class="bi bi-people"></i> Manage Accounts</a>
         <a href="{{ route('admin.system.osca_members') }}" class="{{ $saLink('admin.system.osca_members*') }}"><i class="bi bi-person-vcard"></i> About OSCA Members</a>
         <a href="{{ route('admin.system.reset_password') }}" class="{{ $saLink('admin.system.reset_password*') }}"><i class="bi bi-key"></i> Reset Password</a>
+        <a href="{{ route('admin.system.devices') }}" class="{{ $saLink('admin.system.devices*') }}"><i class="bi bi-laptop"></i> Signed-in Devices</a>
         <a href="{{ route('admin.system.unlock_requests') }}" class="{{ $saLink('admin.system.unlock_requests*') }}"><i class="bi bi-unlock"></i> Unlock Requests</a>
         @if(\Illuminate\Support\Facades\Route::has('admin.system.support.index'))
             <a href="{{ route('admin.system.support.index') }}" class="{{ $saLink('admin.system.support*') }}"><i class="bi bi-headset"></i> Help Desk Tickets</a>

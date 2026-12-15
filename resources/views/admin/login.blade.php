@@ -76,6 +76,13 @@
                         <button type="button" class="au-eye password-toggle" data-password-toggle="passwordInput" aria-label="Show password" title="Show password"><i class="bi bi-eye"></i></button>
                     </div>
                 </div>
+                <label id="rememberDeviceField" class="d-flex align-items-start gap-2 small mb-3"
+                       @if($chosenRole !== 'system_admin') hidden @endif>
+                    <input type="checkbox" name="remember_device" value="1" class="mt-1"
+                           @checked($chosenRole === 'system_admin' && old('remember_device'))
+                           @if($chosenRole !== 'system_admin') disabled @endif>
+                    <span><strong>Remember this device for 30 days</strong><br><span class="text-muted">Use this only on a private device. You can sign it out later in System Admin.</span></span>
+                </label>
                 <button type="submit" class="au-btn"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Log In</button>
             </div>
         </form>
@@ -95,6 +102,8 @@
         const signStep = form.querySelector('[data-step="sign-in"]');
         const field = document.getElementById('barangayField');
         const barangay = document.getElementById('barangayInput');
+        const rememberField = document.getElementById('rememberDeviceField');
+        const rememberCheckbox = rememberField.querySelector('input[name="remember_device"]');
         function show(key, label, icon) {
             role.value = key;
             pickStep.hidden = Boolean(key);
@@ -103,6 +112,10 @@
             field.hidden = !isBarangay;
             barangay.disabled = !isBarangay;
             barangay.required = isBarangay;
+            const isSystemAdmin = key === 'system_admin';
+            rememberField.hidden = !isSystemAdmin;
+            rememberCheckbox.disabled = !isSystemAdmin;
+            if (!isSystemAdmin) rememberCheckbox.checked = false;
             if (!key) return;
             form.querySelector('[data-chosen-label]').textContent = label;
             form.querySelector('[data-chosen-icon]').className = 'bi ' + icon;

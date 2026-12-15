@@ -1,4 +1,13 @@
 @include('includes.header')
+@php
+    $publicServiceItems = collect(\App\Services\ServiceCatalog::all());
+    $publicServiceClasses = collect(\App\Services\ServiceCatalog::classifications())
+        ->map(fn ($class) => $class + [
+            'services' => $publicServiceItems->filter(fn ($service) => $service['classification_id'] === $class['id']),
+        ])
+        ->filter(fn ($class) => $class['services']->isNotEmpty())
+        ->values();
+@endphp
 
 <style>
     :root {
@@ -154,6 +163,62 @@
         flex-shrink: 0;
         font-size: 1rem;
     }
+
+    .public-services-heading { margin-bottom: 1.5rem; }
+    .public-service-category { margin-bottom: 1.75rem; }
+    .public-service-category-title {
+        display: flex;
+        gap: .75rem;
+        align-items: center;
+        margin: 0 0 1rem;
+        color: var(--public-green-dark);
+        font-size: 1.25rem;
+        font-weight: 800;
+    }
+    .public-service-category-icon {
+        display: grid;
+        flex: 0 0 42px;
+        width: 42px;
+        height: 42px;
+        place-items: center;
+        border-radius: 12px;
+        background: var(--public-green-dark);
+        color: var(--public-gold-bright);
+        font-size: 1.15rem;
+    }
+    .public-service-card {
+        display: flex;
+        height: 100%;
+        flex-direction: column;
+        padding: 1.2rem;
+        border: 1px solid var(--public-border);
+        border-radius: 16px;
+        background: #fffdf7;
+        box-shadow: var(--public-shadow);
+    }
+    .public-service-card h4 { margin: 0 0 .45rem; color: var(--public-green-dark); font-size: 1.08rem; font-weight: 800; }
+    .public-service-card p { margin: 0 0 .8rem; color: var(--public-muted); font-size: .92rem; }
+    .public-service-requirements { margin: 0 0 1rem; padding-left: 1.2rem; color: var(--public-text); font-size: .88rem; }
+    .public-service-requirements li + li { margin-top: .2rem; }
+    .public-service-meta { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .85rem; }
+    .public-service-meta span { padding: .25rem .55rem; border-radius: 999px; background: var(--public-green-soft); color: var(--public-green-dark); font-size: .78rem; font-weight: 700; }
+    .public-service-apply {
+        display: inline-flex;
+        min-height: 42px;
+        align-items: center;
+        justify-content: center;
+        gap: .45rem;
+        margin-top: auto;
+        padding: .55rem .9rem;
+        border: 1px solid var(--public-green-dark);
+        border-radius: 10px;
+        background: var(--public-green-dark);
+        color: #fffdf7;
+        font-weight: 700;
+        text-decoration: none;
+    }
+    .public-service-apply:hover, .public-service-apply:focus-visible { background: var(--public-green); color: #fff; }
+    .public-services-empty { padding: 1rem 1.2rem; border: 1px solid var(--public-border); border-radius: 14px; background: #fffdf7; color: var(--public-muted); }
 </style>
 
 @include('includes.public-page-theme')
@@ -195,6 +260,56 @@
         <span class="page-highlight-icon"><i class="bi bi-lightning-charge-fill"></i></span>
         <div><strong>5% Discount</strong><span>Tubig at kuryente (nasa pangalan ng senior)</span></div>
     </div>
+</section>
+
+<section class="container py-5" aria-labelledby="publicServicesTitle">
+    <div class="public-services-heading">
+        <h2 id="publicServicesTitle" class="section-title mb-2">OSCA Services</h2>
+        <p class="text-secondary mb-0">Mga aktibong serbisyo at requirements na kasalukuyang nakalista sa OSCA Bansud. Mag-sign in bilang senior para makapag-apply.</p>
+    </div>
+
+    @forelse($publicServiceClasses as $class)
+        <section class="public-service-category" aria-labelledby="publicServiceClass{{ $class['id'] }}">
+            <h3 id="publicServiceClass{{ $class['id'] }}" class="public-service-category-title">
+                <span class="public-service-category-icon" aria-hidden="true"><i class="bi {{ $class['icon'] }}"></i></span>
+                {{ $class['name'] }}
+            </h3>
+            @if($class['description'])
+                <p class="text-secondary mb-3">{{ $class['description'] }}</p>
+            @endif
+            <div class="row g-3">
+                @foreach($class['services'] as $slug => $service)
+                    <div class="col-md-6 col-xl-4">
+                        <article class="public-service-card">
+                            <h4>{{ $service['title'] }}</h4>
+                            @if($service['description'])
+                                <p>{{ $service['description'] }}</p>
+                            @endif
+                            <div class="public-service-meta">
+                                @if(!empty($service['subclass']))<span>{{ $service['subclass'] }}</span>@endif
+                                @if(!empty($service['age_label']) && $service['age_label'] !== 'All ages')<span>Edad: {{ $service['age_label'] }}</span>@endif
+                            </div>
+                            @if(!empty($service['requirements']))
+                                <strong class="small mb-1">Requirements</strong>
+                                <ul class="public-service-requirements">
+                                    @foreach($service['requirements'] as $requirement)
+                                        <li>{{ $requirement }}</li>
+                                    @endforeach
+                                </ul>
+                            @else
+                                <p class="small">Kumpirmahin sa OSCA ang requirements bago mag-apply.</p>
+                            @endif
+                            <a class="public-service-apply" href="{{ route('senior.login.form') }}" aria-label="Mag-log in para mag-apply sa {{ $service['title'] }}">
+                                Apply <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                            </a>
+                        </article>
+                    </div>
+                @endforeach
+            </div>
+        </section>
+    @empty
+        <p class="public-services-empty">Wala pang aktibong serbisyo na nakalista. Kontakin ang OSCA Bansud para sa pinakabagong impormasyon.</p>
+    @endforelse
 </section>
 
 <div class="container py-5">

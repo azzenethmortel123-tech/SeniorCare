@@ -11,11 +11,23 @@ class EnsureAdminRole
 {
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
+        $deviceSessions = app(\App\Services\AdminDeviceSessions::class);
+        $hasSession = $request->hasSession();
+        $restoreCookie = $hasSession && !$request->session()->has('admin_id')
+            ? $deviceSessions->restore($request)
+            : null;
+        $withRestoreCookie = function (Response $response) use ($restoreCookie): Response {
+            if ($restoreCookie) {
+                $response->headers->setCookie($restoreCookie);
+            }
+
+            return $response;
+        };
         $currentRole = session('role');
 
         if (!$currentRole) {
-            return redirect()->route('admin.login')
-                ->withErrors(['login' => 'Please sign in first.']);
+            return $withRestoreCookie(redirect()->route('admin.login')
+                ->withErrors(['login' => 'Please sign in first.']));
         }
 
         $adminId = session('admin_id');
@@ -57,8 +69,19 @@ class EnsureAdminRole
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('admin.login')
-                ->withErrors(['login' => 'Your session expired or the account was deactivated. Please sign in again.']);
+            return $withRestoreCookie(redirect()->route('admin.login')
+                ->withErrors(['login' => 'Your session expired or the account was deactivated. Please sign in again.']));
+        }
+
+        $device = $hasSession ? $deviceSessions->syncCurrent($request) : null;
+        if ($device && $device->revoked_at) {
+            $deviceCookie = $deviceSessions->signOutCurrent($request);
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return $withRestoreCookie(redirect()->route('admin.login')
+                ->withErrors(['login' => 'This device was signed out from another session. Please sign in again.'])
+                ->withCookie($deviceCookie));
         }
 
         $roleMatches = \in_array($currentRole, $roles, true);
@@ -85,6 +108,6 @@ class EnsureAdminRole
         }
 
         // Signed-in pages are not kept by the browser: Back after signing out cannot show them.
-        return NoStore::apply($next($request));
+        return $withRestoreCookie(NoStore::apply($next($request)));
     }
 }

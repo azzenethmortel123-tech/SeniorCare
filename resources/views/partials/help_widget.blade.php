@@ -1,6 +1,8 @@
 {{--
     "Kailangan ng tulong?" on the landing page, the login pages and the senior portal.
-    The button opens a small guided chatbot (service requirements, status of my request, how to register).
+    The button opens the one SeniorCare Assistant: a menu (service requirements, status of my request, how to
+    register, archived account) and a box to type any question (answered by AssistantKnowledge on the server).
+    window.OscaHelp.openGuide() opens it; window.OscaHelp.ask(text) opens it and asks the question.
     A ticket is only for an account that was archived by mistake: the chatbot or any element with
     data-help-open opens the ticket form (data-help-tab="track" opens tracking instead).
     Optional: $helpSource (landing|login|portal|archived). The senior portal has its own assistant, so no button there.
@@ -25,6 +27,12 @@
     .sc-guide-log { display: flex; flex: 1; flex-direction: column; gap: 8px; padding: 14px; overflow-y: auto; }
     .sc-guide-msg { align-self: flex-start; max-width: 90%; padding: 10px 13px; border: 1px solid #e8dec4; border-radius: 16px 16px 16px 4px; background: #fffdf7; font-size: .9rem; line-height: 1.45; }
     .sc-guide-msg.is-user { align-self: flex-end; border-color: #183324; border-radius: 16px 16px 4px 16px; background: #183324; color: #f7f1e3; }
+    .sc-guide-form { display: flex; gap: 8px; padding: 10px 12px 12px; border-top: 1px solid #e8dec4; background: #fffdf7; }
+    .sc-guide-form input { flex: 1; min-width: 0; padding: 11px 13px; border: 1px solid #d8cba9; border-radius: 999px; background: #fff; color: #1e2b22; font: inherit; font-size: .95rem; }
+    .sc-guide-form input:focus { border-color: #c9a24a; outline: 0; box-shadow: 0 0 0 3px rgba(201, 162, 74, .25); }
+    .sc-guide-form button { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #183324; color: #f7f1e3; font-size: 1.05rem; cursor: pointer; }
+    .sc-guide-form button:hover { background: #12271b; }
+    .sc-guide-note { margin: 0; padding: 0 14px 10px; background: #fffdf7; color: #55604f; font-size: .74rem; line-height: 1.35; }
     .sc-help-dialog { width: min(520px, calc(100vw - 24px)); max-height: calc(100vh - 32px); padding: 0; border: 0; border-radius: 24px; background: transparent; }
     .sc-help-dialog::backdrop { background: rgba(18, 39, 27, .6); }
     .sc-help-box { display: flex; flex-direction: column; max-height: calc(100vh - 32px); border: 1px solid #e8dec4; border-radius: 24px; background: #f7f1e3; color: #1e2b22; font-family: 'Atkinson Hyperlegible', Arial, sans-serif; }
@@ -58,6 +66,12 @@
             <button type="button" class="sc-guide-close" id="scGuideClose" aria-label="Isara">&times;</button>
         </div>
         <div class="sc-guide-log" id="scGuideLog" aria-live="polite"></div>
+        <form class="sc-guide-form" id="scGuideForm" autocomplete="off">
+            <label for="scGuideInput" class="visually-hidden">I-type ang tanong</label>
+            <input id="scGuideInput" type="text" maxlength="500" placeholder="I-type ang tanong (Tagalog o English)" required>
+            <button type="submit" aria-label="Ipadala"><i class="bi bi-send-fill" aria-hidden="true"></i></button>
+        </form>
+        <p class="sc-guide-note">Mula sa OSCA system ang mga sagot. Huwag ilagay ang password o ID number.</p>
     </section>
 @endif
 
@@ -200,7 +214,7 @@
 
     function howToRegister() {
         guide.say(body => {
-            guide.line(body, 'Puwede kang magparehistro online o sa iyong Barangay. Kailangan ang valid ID (o dalawang secondary ID), 1x1 picture, at dapat 60 taong gulang pataas.');
+            guide.line(body, 'Puwede kang magparehistro online o sa iyong Barangay. Kailangan ang valid ID (o dalawang secondary ID; kung may OSCA ID na, ang OSCA ID card), 1x1 picture o selfie, at dapat 60 taong gulang pataas.');
             guide.line(body, 'Pagkatapos, susuriin ito ng Barangay at maaaring may interview bago ma-approve.', 'og-muted');
             guide.links(body, [{ label: 'Magparehistro', url: registerUrl }]);
         });
@@ -208,7 +222,7 @@
     }
 
     function menu(again) {
-        guide.say(again ? 'Ano pa ang maitutulong ko?' : 'Magandang araw po! Ano ang kailangan mo? Pumili sa ibaba.');
+        guide.say(again ? 'Ano pa ang maitutulong ko? Pumili sa ibaba o i-type ang tanong.' : 'Magandang araw po! Ako ang SeniorCare Assistant. Pumili sa ibaba o i-type ang inyong tanong.');
         guide.choices([
             { label: 'Requirements ng service', run: guide.requirements },
             { label: 'Status ng aking request', run: guide.status },
@@ -218,14 +232,69 @@
     }
     guide.setMenu(() => menu(true));
 
+    // A typed question: answered on the server; some answers continue with a guided flow.
+    const askUrl = @json(route('assistant.ask', [], false));
+    const guideForm = document.getElementById('scGuideForm');
+    const guideInput = document.getElementById('scGuideInput');
+    async function ask(question) {
+        guide.user(question);
+        const wait = guide.say(body => { body.classList.add('og-typing'); body.textContent = '…'; });
+        try {
+            const response = await fetch(askUrl, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': @json(csrf_token()) },
+                body: JSON.stringify({ question: question }),
+            });
+            const result = await response.json().catch(() => ({}));
+            wait.remove();
+            if (!response.ok) {
+                guide.say(response.status === 429 ? 'Masyadong maraming tanong. Subukan muli mamaya.' : 'Hindi ko maiproseso ang tanong ngayon. Subukan muli.');
+                return;
+            }
+            if (result.guide && guide[result.guide]) {
+                // Status, requirements and archived continue as the guided flow (it says its own first line).
+                if (result.guide === 'archived') { guide.archived(); return; }
+                guide[result.guide]();
+                return;
+            }
+            guide.say(body => {
+                guide.line(body, result.answer);
+                const links = (result.links || []).slice();
+                if (result.link && !links.some(l => l.url === result.link.url)) links.push(result.link);
+                guide.links(body, links);
+            });
+            if (result.menu) menu(true);
+        } catch (exception) {
+            wait.remove();
+            guide.say('Walang koneksyon. Subukan muli.');
+        }
+    }
+    guideForm.addEventListener('submit', event => {
+        event.preventDefault();
+        const question = guideInput.value.trim();
+        if (!question) return;
+        guideInput.value = '';
+        ask(question);
+    });
+
     let started = false;
     function setOpen(open) {
         panel.hidden = !open;
         toggle.setAttribute('aria-expanded', String(open));
         if (open && !started) { started = true; menu(false); }
+        if (open) setTimeout(() => guideInput.focus({ preventScroll: true }), 50);
     }
     toggle.addEventListener('click', () => setOpen(panel.hidden));
     document.getElementById('scGuideClose').addEventListener('click', () => setOpen(false));
     window.OscaHelp.openGuide = () => setOpen(true);
+    window.OscaHelp.ask = question => { setOpen(true); if (question) ask(question); };
+    // Any element with data-assistant-ask="question" (or empty, to just open) opens the assistant.
+    document.addEventListener('click', event => {
+        const opener = event.target.closest('[data-assistant-ask]');
+        if (!opener) return;
+        event.preventDefault();
+        window.OscaHelp.ask(opener.dataset.assistantAsk || '');
+    });
 })();
 </script>

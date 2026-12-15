@@ -36,6 +36,7 @@ class AdminAuthController extends Controller
             'barangay_id' => 'required_if:role,barangay_admin|nullable|integer',
             'username' => 'required|string',
             'password' => 'required|string',
+            'remember_device' => ['sometimes', 'boolean'],
         ], [
             'role.required' => 'Choose your role.',
             'role.in' => 'Choose your role.',
@@ -104,14 +105,26 @@ class AdminAuthController extends Controller
         }
         $lockout->resetAttempts($match['table'], $match['row']->id);
         LoginFormLock::clear('admin', $request);
+        $rememberDevice = $match['table'] === 'admins'
+            && $role === 'system_admin'
+            && $request->boolean('remember_device');
 
         // Every admin types the PIN next (set on the first sign-in).
         if (AdminPin::appliesTo($match['table'])) {
             $request->session()->regenerate();
-            session(['admin_pin' => ['table' => $match['table'], 'id' => $match['row']->id, 'role' => $role, 'at' => now()->getTimestamp(), 'tries' => 0]]);
+            session(['admin_pin' => [
+                'table' => $match['table'],
+                'id' => $match['row']->id,
+                'role' => $role,
+                'remember_device' => $rememberDevice,
+                'at' => now()->getTimestamp(),
+                'tries' => 0,
+            ]]);
 
             return redirect()->route('admin.login.pin');
         }
+
+        $match['remember_device'] = $rememberDevice;
 
         return $this->signIn($request, $match);
     }
@@ -325,13 +338,15 @@ class AdminAuthController extends Controller
 
     private function endLockedSession(string $message, ?Request $request = null)
     {
+        $deviceCookie = app(\App\Services\AdminDeviceSessions::class)->signOutCurrent($request ?? request());
         session()->flush();
         session()->regenerate();
         if ($request && $request->expectsJson()) {
-            return response()->json(['ok' => false, 'signedOut' => true, 'redirect' => route('admin.login'), 'message' => $message], 401);
+            return response()->json(['ok' => false, 'signedOut' => true, 'redirect' => route('admin.login'), 'message' => $message], 401)
+                ->withCookie($deviceCookie);
         }
 
-        return redirect()->route('admin.login')->withErrors(['login' => $message]);
+        return redirect()->route('admin.login')->withErrors(['login' => $message])->withCookie($deviceCookie);
     }
 
     private function pinView(string $mode, object $admin)
@@ -376,6 +391,9 @@ class AdminAuthController extends Controller
             }
             $match['role'] = $chosen;
         }
+        $match['remember_device'] = $match['table'] === 'admins'
+            && $match['role'] === 'system_admin'
+            && (bool) ($pending['remember_device'] ?? false);
 
         return $match;
     }
@@ -445,12 +463,19 @@ class AdminAuthController extends Controller
         // The idle lock counts from the sign-in.
         AdminPin::unlock();
 
-        return redirect()->route(AdminRoles::home($match['role']));
+        $deviceSessions = app(\App\Services\AdminDeviceSessions::class);
+        $deviceCookie = $match['table'] === 'admins' && ($match['role'] ?? null) === 'system_admin'
+            ? $deviceSessions->register($request, (int) $admin->id, (bool) ($match['remember_device'] ?? false))
+            : $deviceSessions->forgetCookie();
+
+        return redirect()->route(AdminRoles::home($match['role']))->withCookie($deviceCookie);
     }
 
     public function logout(Request $request)
     {
+        $deviceCookie = app(\App\Services\AdminDeviceSessions::class)->signOutCurrent($request);
         $request->session()->flush();
-        return redirect()->route('admin.login')->with('status', 'You have been signed out.');
+
+        return redirect()->route('admin.login')->with('status', 'You have been signed out.')->withCookie($deviceCookie);
     }
 }

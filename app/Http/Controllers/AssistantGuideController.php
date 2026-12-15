@@ -16,7 +16,8 @@ class AssistantGuideController extends Controller
             'question' => ['required', 'string', 'max:500'],
         ]);
 
-        return response()->json(AssistantKnowledge::answer($validated['question']));
+        // A signed-in senior gets links to the Senior Portal pages.
+        return response()->json(AssistantKnowledge::answer($validated['question'], (bool) session('senior_id')));
     }
 
     public function services(): JsonResponse

@@ -331,7 +331,7 @@
             { keywords: ['profile', 'personal information', 'impormasyon'], answer: presetAnswers.profile, links: assistantLinks.profile },
             { keywords: ['message', 'messaging', 'staff', 'contact'], answer: presetAnswers.messages, links: assistantLinks.messages },
             { keywords: ['osca id'], answer: {{ \Illuminate\Support\Js::from(__('The OSCA ID is given after your registration is approved. You will see it in your profile once it is available.')) }}, links: assistantLinks.profile },
-            { keywords: ['password', 'nakalimutan', 'login'], answer: {{ \Illuminate\Support\Js::from(__('To reset your password, visit the OSCA office with a valid ID and ask for account assistance.')) }}, links: [] }
+            { keywords: ['password', 'nakalimutan', 'login'], answer: {{ \Illuminate\Support\Js::from(__('To change your password, open Account Settings. If you forgot it, sign out and press "Forgot password?" on the Senior Login; a code is sent to your mobile number or email.')) }}, links: [] }
         ];
 
         function answerQuestion(question) {
@@ -530,18 +530,35 @@
             if (!question) return;
             bodyInput.style.height = '';
             addAssistantMessage(question, 'user');
-            if (usesDecisionSupport(question)) {
+            bodyInput.value = '';
+            if (/(priority|prioritize|rekomend|recommend)/.test(question.toLowerCase())) {
                 requestDecisionSupport(question);
-                bodyInput.value = '';
                 return;
             }
-            bodyInput.value = '';
-            const asked = question.toLowerCase();
-            if (guide && /(requirement|kailangan|dokumento|document|dalhin)/.test(asked)) { guide.requirements(); return; }
-            if (guide && /(status|request|application|pending|approved|nasaan|kailan)/.test(asked)) { guide.status(); return; }
-            const answer = answerQuestion(question);
-            addAssistantMessage(answer.answer, 'bot', answer.links || []);
+            askServer(question);
         });
+
+        // Typed questions: the same SeniorCare Assistant answers as on the public pages (AssistantKnowledge).
+        async function askServer(question) {
+            try {
+                const response = await fetch(@json(route('assistant.ask', [], false)), {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': @json(csrf_token()) },
+                    body: JSON.stringify({ question: question }),
+                });
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error('ask failed');
+                if (guide && (result.guide === 'status' || result.guide === 'requirements')) { guide[result.guide](); return; }
+                const links = (result.links || []).slice();
+                if (result.link && !links.some(l => l.url === result.link.url)) links.push(result.link);
+                addAssistantMessage(result.answer, 'bot', links);
+            } catch (error) {
+                // Offline or the server is busy: the quick local answers still help.
+                const answer = answerQuestion(question);
+                addAssistantMessage(answer.answer, 'bot', answer.links || []);
+            }
+        }
     })();
 </script>
 @endunless

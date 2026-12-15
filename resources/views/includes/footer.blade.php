@@ -38,6 +38,16 @@
         <span class="pub-footer-copy">© {{ date('Y') }} SeniorCare – OSCA Bansud. All rights reserved.</span>
     </div>
 </footer>
+<aside id="privacyNoticeBanner" class="privacy-notice-banner" aria-label="Data privacy notice" hidden>
+    <div class="privacy-notice-message">
+        <i class="bi bi-shield-lock-fill" aria-hidden="true"></i>
+        <p>
+            SeniorCare uses an essential cookie to keep you signed in and secure forms. We do not use tracking or advertising cookies.
+            Read our <a href="{{ route('privacy.notice') }}">Data Privacy Notice</a>.
+        </p>
+    </div>
+    <button type="button" class="privacy-notice-dismiss" id="privacyNoticeDismiss">OK</button>
+</aside>
 <style>
     .pub-footer { background: #12271b; color: #d9d2be; }
     .pub-footer-inner { display: flex; flex-direction: column; gap: 32px; max-width: 1200px; margin: 0 auto; padding: 64px 32px 32px; }
@@ -52,8 +62,76 @@
     .pub-footer-rule { height: 1px; background: rgba(201, 162, 74, .3); }
     .pub-footer-copy { color: #a9a38f; font-size: 13px; }
     @media (max-width: 575px) { .pub-footer-inner { padding: 48px 16px 28px; } }
+    .privacy-notice-banner {
+        position: fixed;
+        z-index: 2100;
+        right: 16px;
+        bottom: max(16px, env(safe-area-inset-bottom));
+        left: 16px;
+        width: min(620px, calc(100% - 32px));
+        max-height: calc(100vh - 32px);
+        max-height: calc(100dvh - 32px - env(safe-area-inset-top));
+        overflow-y: auto;
+        margin: 0 auto;
+        padding: 18px;
+        border: 1px solid rgba(201, 162, 74, .65);
+        border-radius: 20px;
+        background: rgba(18, 39, 27, .97);
+        box-shadow: 0 12px 36px rgba(0, 0, 0, .35);
+        color: #f7f1e3;
+    }
+    .privacy-notice-banner[hidden] { display: none !important; }
+    .privacy-notice-message { display: flex; gap: 14px; align-items: flex-start; }
+    .privacy-notice-message > i { flex: none; margin-top: 3px; color: #f2c700; font-size: 1.35rem; }
+    .privacy-notice-message p { margin: 0; color: #f7f1e3; font-size: 15px; line-height: 1.55; }
+    .privacy-notice-message a { color: #f2c700; font-weight: 700; text-underline-offset: 3px; }
+    .privacy-notice-message a:hover { color: #ffe66d; }
+    .privacy-notice-dismiss {
+        width: 100%;
+        min-height: 48px;
+        margin-top: 16px;
+        border: 0;
+        border-radius: 999px;
+        background: #f2c700;
+        color: #183324;
+        font: inherit;
+        font-size: 16px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+    .privacy-notice-dismiss:hover { background: #ffe04a; }
+    .privacy-notice-dismiss:focus-visible { outline: 3px solid #fff !important; outline-offset: 3px !important; }
+    @media (max-width: 575px) {
+        .privacy-notice-banner { right: 10px; bottom: max(12px, env(safe-area-inset-bottom)); left: 10px; width: calc(100% - 20px); padding: 16px; }
+        .privacy-notice-message p { font-size: 14px; }
+        .privacy-notice-dismiss { min-height: 46px; }
+    }
 </style>
 
+<script>
+    (() => {
+        const banner = document.getElementById('privacyNoticeBanner');
+        const dismiss = document.getElementById('privacyNoticeDismiss');
+        if (!banner || !dismiss) return;
+
+        const storageKey = 'seniorcare_privacy_notice_acknowledged_v1';
+        try {
+            if (window.localStorage.getItem(storageKey) !== '1') banner.hidden = false;
+        } catch (error) {
+            console.warn('Could not read the privacy notice preference.', error);
+            banner.hidden = false;
+        }
+
+        dismiss.addEventListener('click', () => {
+            banner.hidden = true;
+            try {
+                window.localStorage.setItem(storageKey, '1');
+            } catch (error) {
+                console.warn('Could not save the privacy notice preference.', error);
+            }
+        });
+    })();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 @include('partials.help_widget', ['helpSource' => 'landing'])
 </body>

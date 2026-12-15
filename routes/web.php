@@ -58,6 +58,8 @@ Route::get('/about', function () {
     return view('about');
 })->middleware('portal.guest')->name('about');
 
+Route::view('/privacy', 'privacy')->middleware('portal.guest')->name('privacy.notice');
+
 Route::get('/osca', function () {
     $officeMembers = \App\Services\OscaDirectory::officeMembers();
     $barangayPresidents = \App\Services\OscaDirectory::barangayPresidents();
@@ -611,6 +613,10 @@ Route::middleware('admin.role:system_admin')
         ->name('errors.clear');
     Route::get('/health', [SystemAdminController::class, 'health'])
         ->name('health');
+    Route::get('/devices', [\App\Http\Controllers\SystemAdminDeviceSessionController::class, 'index'])
+        ->name('devices');
+    Route::post('/devices/sign-out-others', [\App\Http\Controllers\SystemAdminDeviceSessionController::class, 'signOutOthers'])
+        ->name('devices.sign_out_others');
 
     // Settings & Maintenance
     Route::get('/settings', [SystemAdminController::class, 'settingsIndex'])

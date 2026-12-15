@@ -164,4 +164,22 @@ class AssistantGuideTest extends TestCase
         $this->assertStringContainsString('Burial Assistance', $response->json('answer'));
         $response->assertJsonPath('link.url', url('services'));
     }
+
+    public function test_public_chat_reads_the_question_by_its_meaning_not_a_loose_word(): void
+    {
+        // "Who can register" is about eligibility, not the OSCA Head.
+        $this->assertStringContainsString('60 taong gulang pataas', $this->postJson('/assistant/ask', ['question' => 'Who can register in OSCA?'])->json('answer'));
+        $this->assertStringContainsString('60 taong gulang pataas', $this->postJson('/assistant/ask', ['question' => 'Sino ang puwedeng magparehistro?'])->json('answer'));
+        // One word of a service name is enough, and "apply" for a service is not registration.
+        $this->assertStringContainsString('Death Certificate', $this->postJson('/assistant/ask', ['question' => 'Paano mag apply ng burial?'])->json('answer'));
+        // Password, archived account, fees, greetings.
+        $this->assertStringContainsString('Nakalimutan ang password?', $this->postJson('/assistant/ask', ['question' => 'Nakalimutan ko ang password ko'])->json('answer'));
+        $this->postJson('/assistant/ask', ['question' => 'Na-archive ang account ko'])->assertJsonPath('guide', 'archived');
+        $this->assertStringContainsString('Walang bayad', $this->postJson('/assistant/ask', ['question' => 'May bayad ba ang registration?'])->json('answer'));
+        $this->postJson('/assistant/ask', ['question' => 'Salamat po'])->assertJsonPath('menu', true);
+        // Status goes to the guided flow (sign-in first for the public).
+        $this->postJson('/assistant/ask', ['question' => 'Status ng aking request'])->assertJsonPath('guide', 'status');
+        // Something it does not know: says so and offers the menu.
+        $this->postJson('/assistant/ask', ['question' => 'asdfgh'])->assertJsonPath('menu', true);
+    }
 }

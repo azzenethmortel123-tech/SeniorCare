@@ -43,6 +43,9 @@
         <span class="lc-kicker">{{ $kicker }}</span>
         <h1>{{ $title }}</h1>
         <p class="lc-intro">{{ $intro }}</p>
+        @if(in_array($mode, ['enter', 'setup'], true) && session('admin_pin.remember_device'))
+            <p class="small text-muted">This browser will stay signed in for up to {{ \App\Services\AdminDeviceSessions::REMEMBER_DAYS }} days.</p>
+        @endif
 
         @if(session('status'))
             <div class="au-alert is-ok" role="status"><i class="bi bi-check-circle"></i><span>{{ session('status') }}</span></div>

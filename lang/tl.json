@@ -422,7 +422,6 @@
     "I can check your priority level based on your profile, health records, assistance needs and applications.": "Maaari kong suriin ang iyong priority level batay sa impormasyong nasa profile, health records, assistance needs, at applications.",
     "I can answer questions about registration, application status, services, requirements, documents, health updates, the OSCA ID and announcements.": "Maaari akong sumagot tungkol sa registration, application status, services, requirements, documents, health update, OSCA ID, at announcements.",
     "The OSCA ID is given after your registration is approved. You will see it in your profile once it is available.": "Ang OSCA ID ay ibinibigay pagkatapos ma-approve ang registration. Makikita ito sa profile kapag available na.",
-    "To reset your password, visit the OSCA office with a valid ID and ask for account assistance.": "Para sa password reset, bisitahin ang OSCA office dala ang valid ID at humingi ng account assistance.",
     "I do not have a ready-made answer for this question yet. Try the words status, requirements, services, health, documents, OSCA ID or announcements.": "Wala pa akong ready-made answer para sa tanong na ito. Subukan ang keywords na status, requirements, services, health, documents, OSCA ID, o announcements.",
     "I cannot get the priority information right now. You can message the OSCA staff for help.": "Hindi ko makuha ang priority information ngayon. Maaari kang mag-message sa OSCA staff para sa tulong.",
     "Account Not Yet Approved": "Hindi pa Aprubado ang Account",
@@ -658,5 +657,6 @@
     "Paper document: one photo of the whole page.": "Papel na dokumento: isang litrato ng buong pahina.",
     "Choose first what document this is. Then you can take a photo or upload the file.": "Piliin muna kung anong dokumento ito. Saka ka pwedeng kumuha ng litrato o mag-upload ng file.",
     "Choose the kind of ID first. Then you can take a photo or upload it.": "Piliin muna kung anong klase ng ID. Saka ka pwedeng kumuha ng litrato o mag-upload.",
-    "Android app (APK)": "Android app (APK)"
+    "Android app (APK)": "Android app (APK)",
+    "To change your password, open Account Settings. If you forgot it, sign out and press \"Forgot password?\" on the Senior Login; a code is sent to your mobile number or email.": "Para palitan ang password, buksan ang Account Settings. Kung nakalimutan ito, mag-sign out at pindutin ang \"Nakalimutan ang password?\" sa Senior Login; padadalhan kayo ng code sa mobile number o email."
 }

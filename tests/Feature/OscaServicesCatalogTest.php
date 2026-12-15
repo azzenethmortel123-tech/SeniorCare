@@ -162,6 +162,23 @@ class OscaServicesCatalogTest extends TestCase
         ]);
     }
 
+    public function test_public_services_page_lists_live_services_and_apply_links_to_senior_login(): void
+    {
+        $this->addService();
+        ServiceCatalog::flush();
+        session()->flush();
+
+        $this->get('/services')
+            ->assertOk()
+            ->assertSee('OSCA Services')
+            ->assertSee('Financial Assistance')
+            ->assertSee('Burial Assistance')
+            ->assertSee('Death Certificate')
+            ->assertSee('href="' . e(route('senior.login.form')) . '"', false);
+
+        $this->get(route('senior.login.form'))->assertOk();
+    }
+
     public function test_head_builds_classification_subclass_and_service(): void
     {
         // A classification that already exists is not added again, whatever the capital letters.

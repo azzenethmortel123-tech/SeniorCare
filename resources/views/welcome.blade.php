@@ -111,17 +111,16 @@
     .lp-assist-text p { margin: 0; color: #d9d2be; font-size: 16px; line-height: 1.65; }
     .lp-assist-text a { align-self: flex-start; padding: 16px 28px; border-radius: 999px; background: var(--pub-gold); color: var(--pub-green); font-size: 15px; font-weight: 600; text-decoration: none; }
     .lp-chat { display: flex; flex: 1 1 360px; flex-direction: column; gap: 12px; min-width: 0; padding: 24px; border-radius: 20px; background: var(--pub-cream); }
-    .lp-chat-log { display: flex; flex-direction: column; gap: 12px; max-height: 320px; overflow-y: auto; }
     .landing-chat-message { align-self: flex-start; max-width: 88%; padding: 12px 16px; border: 1px solid var(--pub-line); border-radius: 16px 16px 16px 4px; background: var(--pub-card); color: var(--pub-ink); font-size: 14px; line-height: 1.5; }
     .landing-chat-message.user { align-self: flex-end; border-color: var(--pub-green); border-radius: 16px 16px 4px 16px; background: var(--pub-green); color: var(--pub-cream); }
     .landing-chat-message a { color: var(--pub-gold-text) !important; }
     .lp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .landing-chat-question { padding: 7px 12px; border: 1px solid #d8cba9; border-radius: 999px; background: var(--pub-card); color: var(--pub-green); font-size: 13px; font-weight: 500; }
     .landing-chat-question:hover { border-color: var(--pub-gold); }
-    .lp-chat label { margin-top: 8px; color: var(--pub-muted); font-size: 12px; }
-    .lp-chat form { display: flex; gap: 8px; }
-    .lp-chat input { flex: 1; min-width: 0; padding: 12px 14px; border: 1px solid #d8cba9; border-radius: 12px; background: var(--pub-card); font: inherit; font-size: 14px; }
-    .lp-chat button[type="submit"] { min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; background: var(--pub-green); color: var(--pub-cream); font-size: 14px; font-weight: 600; }
+    .lp-chat-label { margin-top: 4px; color: var(--pub-muted); font-size: 13px; font-weight: 700; }
+    .lp-chat-open { display: flex; gap: 8px; align-items: center; width: 100%; min-height: 50px; padding: 0 16px; border: 1px solid #d8cba9; border-radius: 999px; background: #fff; color: var(--pub-muted); font: inherit; font-size: 15px; text-align: left; cursor: text; }
+    .lp-chat-open:hover { border-color: var(--pub-gold); }
+    .lp-chat-open i { color: var(--pub-green); }
 
     /* Closing */
     .lp-closing { display: flex; flex-direction: column; gap: 20px; align-items: center; max-width: 900px; margin: 0 auto; padding: 0 32px 112px; text-align: center; }
@@ -154,7 +153,7 @@
                 <div class="lp-actions">
                     <a href="{{ route('senior.register') }}" class="lp-btn is-primary"><i class="bi bi-person-plus" aria-hidden="true"></i>Register Now</a>
                     <a href="{{ route('login.choice') }}" class="lp-btn">Log In</a>
-                    <a href="#assist" class="lp-btn">Ask a Question</a>
+                    <a href="#assist" class="lp-btn" data-assistant-ask="">Ask a Question</a>
                     {{-- Shown only when this phone or computer can install the site as an app (assets/js/osca-pwa.js). --}}
                     <button type="button" class="lp-btn" data-pwa-install hidden><i class="bi bi-phone" aria-hidden="true"></i>Install the App</button>
                     <a href="#" class="lp-btn" data-pwa-apk hidden><i class="bi bi-android2" aria-hidden="true"></i>Install the App</a>
@@ -248,26 +247,22 @@
                 <span class="lp-kicker">SeniorCare Assistant</span>
                 <h2>Questions? Ask anytime — in English or Tagalog.</h2>
                 <p>Our assistant answers common OSCA Bansud questions using the current office directory, service list, and published office information.</p>
-                <a href="#landingChatInput">Start a conversation</a>
+                <a href="#assist" data-assistant-ask="">Start a conversation</a>
             </div>
-            <div class="lp-chat" aria-label="OSCA chatbot">
-                <div class="lp-chat-log" id="landingChatMessages" aria-live="polite" aria-atomic="false">
-                    <div class="landing-chat-message">Magandang araw po! Maaari akong sumagot tungkol sa OSCA Head, registration, serbisyo at requirements, oras, at contact details ng OSCA Bansud. Ano ang maitutulong ko?</div>
-                </div>
+            {{-- One assistant for the whole site: these open the SeniorCare Assistant (partials/help_widget). --}}
+            <div class="lp-chat" aria-label="SeniorCare Assistant">
+                <div class="landing-chat-message">Magandang araw po! Ako ang SeniorCare Assistant. Puwede kayong magtanong tungkol sa registration, mga serbisyo at requirements, status ng request, OSCA ID, at oras at lokasyon ng OSCA Office.</div>
+                <span class="lp-chat-label">Subukang itanong:</span>
                 <div class="lp-chips" aria-label="Common questions">
-                    <button type="button" class="landing-chat-question" data-question="Sino ang OSCA Head?">Sino ang OSCA Head?</button>
-                    <button type="button" class="landing-chat-question" data-question="How do I register?">How do I register?</button>
-                    <button type="button" class="landing-chat-question" data-guide="requirements">Service requirements</button>
-                    <button type="button" class="landing-chat-question" data-guide="status">My request status</button>
-                    <button type="button" class="landing-chat-question" data-guide="archived">Archived account</button>
+                    <button type="button" class="landing-chat-question" data-assistant-ask="Paano magparehistro?">Paano magparehistro?</button>
+                    <button type="button" class="landing-chat-question" data-assistant-ask="Sino ang puwedeng magparehistro?">Sino ang puwedeng magparehistro?</button>
+                    <button type="button" class="landing-chat-question" data-assistant-ask="Service requirements">Service requirements</button>
+                    <button type="button" class="landing-chat-question" data-assistant-ask="Status ng aking request">Status ng aking request</button>
+                    <button type="button" class="landing-chat-question" data-assistant-ask="Nakalimutan ko ang password">Nakalimutan ang password</button>
+                    <button type="button" class="landing-chat-question" data-assistant-ask="Saan ang OSCA Office at anong oras bukas?">Oras at lokasyon ng OSCA</button>
                 </div>
-                <label for="landingChatInput">Type your question</label>
-                <form id="landingChatForm">
-                    @csrf
-                    <input id="landingChatInput" type="text" maxlength="500" placeholder="e.g. Sino ang OSCA Head?" required>
-                    <button type="submit">Send</button>
-                </form>
-                <small class="text-muted">Mga sagot mula sa OSCA system data, hindi sa external AI. Huwag maglagay ng password, ID number, o sensitibong personal na detalye. Para sa sariling application status, mag-sign in sa Senior Portal.</small>
+                <button type="button" class="lp-chat-open" data-assistant-ask=""><i class="bi bi-chat-dots" aria-hidden="true"></i> I-type ang inyong tanong…</button>
+                <small class="text-muted">Mga sagot mula sa OSCA system data, hindi sa external AI. Huwag maglagay ng password, ID number, o sensitibong personal na detalye.</small>
             </div>
         </div>
     </section>
@@ -307,152 +302,5 @@
     </section>
 </div>
 
-<link rel="stylesheet" href="{{ asset('assets/css/osca-guide.css') }}?v=1">
-<script src="{{ asset('assets/js/osca-guide.js') }}?v=1"></script>
-<script>
-    (() => {
-        const form = document.getElementById('landingChatForm');
-        const input = document.getElementById('landingChatInput');
-        const messagesContainer = document.getElementById('landingChatMessages');
-
-        if (!form || !input || !messagesContainer) return;
-
-        const askUrl = @json(route('assistant.ask', [], false));
-
-        /**
-         * Smoothly scrolls the chat log to the latest message.
-         * Respects user preferences for reduced motion.
-         */
-        function scrollToBottom() {
-            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            messagesContainer.scrollTo({
-                top: messagesContainer.scrollHeight,
-                behavior: prefersReducedMotion ? 'auto' : 'smooth'
-            });
-        }
-
-        /**
-         * Creates and appends a chat message bubble with accessible ARIA semantics.
-         */
-        function addMessage(text, isUser = false, link = null) {
-            const bubble = document.createElement('div');
-            bubble.className = `landing-chat-message${isUser ? ' user' : ''}`;
-
-            // Set ARIA attributes for screen reader announcing
-            bubble.setAttribute('aria-live', isUser ? 'off' : 'polite');
-
-            const textParagraph = document.createElement('p');
-            textParagraph.className = 'mb-0';
-            textParagraph.textContent = text;
-            bubble.appendChild(textParagraph);
-
-            if (link && !isUser) {
-                const anchor = document.createElement('a');
-                anchor.href = link.url;
-                anchor.className = 'd-inline-flex align-items-center gap-1 mt-2 fw-bold text-decoration-underline';
-                
-                anchor.textContent = link.label;
-                bubble.appendChild(anchor);
-            }
-
-            messagesContainer.appendChild(bubble);
-            scrollToBottom();
-        }
-
-        /**
-         * Displays a temporary visual "typing indicator" before the assistant responds.
-         */
-        function showTypingIndicator() {
-            const indicator = document.createElement('div');
-            indicator.id = 'chatTypingIndicator';
-            indicator.className = 'landing-chat-message text-muted fst-italic';
-            indicator.setAttribute('aria-hidden', 'true');
-            indicator.textContent = 'Nagsusulat ang assistant...';
-            messagesContainer.appendChild(indicator);
-            scrollToBottom();
-        }
-
-        function removeTypingIndicator() {
-            const indicator = document.getElementById('chatTypingIndicator');
-            if (indicator) indicator.remove();
-        }
-
-        /**
-         * Evaluates user input against the knowledge base and delivers an accessible response.
-         */
-        async function answerQuestion(question) {
-            showTypingIndicator();
-            try {
-                const response = await fetch(askUrl, {
-                    method: 'POST',
-                    headers: {
-                        'Accept': 'application/json',
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': form.querySelector('input[name="_token"]')?.value || '',
-                    },
-                    body: JSON.stringify({ question }),
-                });
-                const result = await response.json();
-                removeTypingIndicator();
-                if (!response.ok) {
-                    addMessage(result.message || 'Hindi ko maiproseso ang tanong ngayon. Subukan muli o kontakin ang OSCA Bansud.');
-                    return;
-                }
-                addMessage(result.answer, false, result.link || null);
-            } catch (error) {
-                removeTypingIndicator();
-                console.error('OSCA assistant request failed.', error);
-                addMessage('Hindi maabot ang chatbot ngayon. Pakisubukan muli mamaya o bisitahin ang OSCA information page.');
-            }
-        }
-
-        // Guided answers from the system's own data: service requirements, my request status, archived account.
-        const guide = window.OscaGuide ? window.OscaGuide({
-            log: messagesContainer,
-            bubble: who => {
-                const el = document.createElement('div');
-                el.className = 'landing-chat-message' + (who === 'user' ? ' user' : '');
-                return { el: el, body: el };
-            },
-            urls: {
-                services: @json(route('assistant.services', [], false)),
-                service: @json(route('assistant.service', ['slug' => '__ID__'], false)),
-                requests: @json(route('assistant.requests', [], false)),
-                request: @json(route('assistant.request', ['id' => 0], false)).replace(/0$/, '__ID__'),
-                login: @json(route('senior.login.form', [], false)),
-                myApplications: @json(route('senior.my_applications', [], false)),
-                servicesPage: @json(url('/services')),
-            },
-        }) : null;
-        function runGuide(flow) {
-            if (!guide || !guide[flow]) return false;
-            guide[flow]();
-            return true;
-        }
-
-        // Form Submit Handler
-        form.addEventListener('submit', event => {
-            event.preventDefault();
-            const question = input.value.trim();
-            if (!question) return;
-
-            addMessage(question, true);
-            input.value = '';
-            const asked = question.toLowerCase();
-            if (/(status|pending|approved|rejected|my request|my application|nasaan ang (request|application))/.test(asked) && runGuide('status')) return;
-            if (/(archive|na-archive|hindi makapasok|ticket)/.test(asked) && runGuide('archived')) return;
-            answerQuestion(question);
-        });
-
-        // Quick Question Chip Click Handlers
-        document.querySelectorAll('.landing-chat-question').forEach(button => {
-            button.addEventListener('click', () => {
-                addMessage(button.textContent.trim(), true);
-                if (button.dataset.guide && runGuide(button.dataset.guide)) return;
-                answerQuestion(button.dataset.question || button.textContent.trim());
-            });
-        });
-    })();
-</script>
 
 @include('includes.footer')

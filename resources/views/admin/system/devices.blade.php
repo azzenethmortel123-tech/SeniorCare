@@ -1,0 +1,66 @@
+@extends('layouts.system_admin')
+
+@section('title', 'Signed-in devices')
+@section('page_title', 'Signed-in devices')
+@section('page_subtitle', 'Review and secure the devices signed in to your System Admin account')
+
+@section('content')
+<section class="osca-panel">
+    <div class="osca-panel-head">
+        <div class="osca-panel-title">
+            <span class="osca-panel-icon"><i class="bi bi-laptop"></i></span>
+            <div>
+                <h2>Devices signed in to your account</h2>
+                <p>Remembered devices can stay signed in for up to {{ \App\Services\AdminDeviceSessions::REMEMBER_DAYS }} days.</p>
+            </div>
+        </div>
+        @if($trackingAvailable)
+            <form method="POST" action="{{ route('admin.system.devices.sign_out_others') }}">
+                @csrf
+                <button type="submit" class="btn btn-outline-danger" data-confirm="Sign out all other devices using your System Admin account?" data-confirm-ok="Sign out devices">
+                    <i class="bi bi-box-arrow-right me-1"></i> Sign out of all other devices
+                </button>
+            </form>
+        @endif
+    </div>
+
+    <div class="osca-panel-body">
+        @unless($trackingAvailable)
+            <div class="alert alert-warning mb-0" role="alert">
+                Device tracking is unavailable. Run the latest database migrations to enable this page.
+            </div>
+        @else
+            <p class="text-muted small">Phones and computers where you signed in to the System Admin portal are listed here. Only your own account is shown.</p>
+            <div class="d-grid gap-2">
+                @forelse($devices as $device)
+                    <article class="border rounded-4 p-3 d-flex flex-wrap gap-3 align-items-center" style="border-color:{{ $device->current ? '#f2caca' : '#dfe7e3' }} !important;background:{{ $device->current ? '#fffafa' : '#fff' }};">
+                        <span class="d-grid flex-shrink-0 rounded-3 bg-light text-danger" style="width:44px;height:44px;place-items:center;">
+                            <i class="bi bi-laptop fs-5" aria-hidden="true"></i>
+                        </span>
+                        <div class="flex-grow-1">
+                            <strong>{{ $device->name }}</strong>
+                            @if($device->current)
+                                <span class="badge rounded-pill text-bg-danger ms-1">This device</span>
+                            @endif
+                            <div class="small text-muted mt-1">
+                                @if($device->remembered)
+                                    Remembered until {{ $device->remembered_until->format('M d, Y') }}.
+                                @else
+                                    Not remembered: signs out after the session expires from inactivity.
+                                @endif
+                            </div>
+                        </div>
+                        <div class="small text-muted text-md-end">
+                            <span class="d-block">Last active {{ $device->last_activity->diffForHumans() }}</span>
+                            <span>{{ $device->last_activity->format('M d, Y g:i A') }}</span>
+                        </div>
+                    </article>
+                @empty
+                    <p class="text-muted mb-0">No active devices are currently recorded.</p>
+                @endforelse
+            </div>
+            <p class="small text-muted mt-3 mb-0">Signing out other devices ends those sessions the next time they contact SeniorCare. If a device is lost, also change your password and PIN.</p>
+        @endunless
+    </div>
+</section>
+@endsection
