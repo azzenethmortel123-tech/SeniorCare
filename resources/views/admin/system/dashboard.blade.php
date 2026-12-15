@@ -51,7 +51,7 @@
     <a href="{{ route('admin.system.settings', ['section' => 'backup']) }}" class="osca-stat {{ $backup['ok'] ? 'tone-green' : 'tone-gold' }}">
         <span class="osca-stat-icon"><i class="bi bi-cloud-arrow-down-fill"></i></span>
         <span>
-            <span class="osca-stat-value d-block" style="font-size:1.05rem !important;">{{ $backup['last_at'] ? $backup['last_at']->diffForHumans() : 'None yet' }}</span>
+            <span class="osca-stat-value d-block">{{ $backup['last_at'] ? $backup['last_at']->diffForHumans() : 'None yet' }}</span>
             <span class="osca-stat-label d-block">Last backup</span>
             @unless($backup['ok'])
                 <span class="osca-stat-hint">Create a new backup</span>

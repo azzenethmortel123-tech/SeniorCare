@@ -1632,10 +1632,7 @@ html body .osca-todo-clear-icon { display: grid; flex: 0 0 40px; width: 40px; he
 
 /* Admin mobile navigation: see assets/css/osca-mobile-nav.css (loaded by partials/admin_mobile_nav). */
 
-/* ===== Stat banners: one design on every admin page (same look as the dashboard status cards) =====
-   Label top-left, icon chip top-right, big number below, coloured strip on top; the first card of a
-   row is the dark-green hero. Only the look changes: each page keeps its labels, numbers and links.
-   Senior portal pages (they have #seniorSidebar) keep their own look. */
+/* Legacy stat skin. The final unified banner rules below replace this presentation. */
 html body:not(:has(#seniorSidebar)) :is(.osca-stat, .stat-mini-card, .stat-banner-card, .head-stat-card, .summary-card, .report-stat-card, .masterlist-stat, .stat-card:not(.p-4), .metric-card) {
     --summary-card-accent: var(--osca-green);
     position: relative !important;
@@ -1746,6 +1743,159 @@ html body:not(:has(#seniorSidebar)) .osca-stat-grid { grid-template-columns: rep
     html body:not(:has(#seniorSidebar)) :is(.osca-stat, .stat-mini-card, .stat-banner-card, .head-stat-card, .summary-card, .report-stat-card, .masterlist-stat, .stat-card:not(.p-4), .metric-card) { min-height: 98px; padding: 14px 14px 12px !important; }
     html body:not(:has(#seniorSidebar)) :is(.osca-stat-value, .stat-mini-value, .stat-banner-value, .head-stat-value, .summary-card .summary-value, .report-stat-card .value, .masterlist-stat .value, .stat-card:not(.p-4) :is(h2, h3, h4, .fs-3, .fs-4, .fw-bold:not(.small)), .metric-card .card-body > :nth-child(2)) { font-size: 1.5rem !important; }
     html body:not(:has(#seniorSidebar)) :is(.osca-stat-label, .stat-mini-label, .stat-banner-label, .head-stat-label, .summary-card .summary-label, .report-stat-card .label, .masterlist-stat .label, .stat-card:not(.p-4) :is(.metric-label, .text-muted, .small), .metric-card .card-body > :first-child) { font-size: .68rem !important; }
+}
+
+/* ===== Unified admin stat banners: same soft-card design as the Head dashboard ===== */
+html body:not(:has(#seniorSidebar)) :is(.osca-stat, .stat-mini-card, .stat-mini, .stat-banner-card, .head-stat-card, .announcement-stat, .announcement-summary-item, .summary-card, .report-stat-card, .masterlist-stat, .stat-card:not(.p-4), .metric-card) {
+    position: relative !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: "label" "value" "hint";
+    align-content: space-between;
+    align-items: start;
+    gap: 0 !important;
+    min-height: 196px;
+    height: 100% !important;
+    padding: 28px 32px !important;
+    overflow: hidden;
+    border: 1px solid var(--osca-border) !important;
+    border-radius: 26px !important;
+    background: var(--osca-panel) !important;
+    box-shadow: none !important;
+    color: var(--osca-text);
+    text-align: left;
+    text-decoration: none;
+}
+html body:not(:has(#seniorSidebar)) :is(.osca-stat, .stat-mini-card, .stat-mini, .stat-banner-card, .head-stat-card, .announcement-stat, .announcement-summary-item, .summary-card, .report-stat-card, .masterlist-stat, .stat-card:not(.p-4), .metric-card)::before,
+html body:not(:has(#seniorSidebar)) :is(.osca-stat, .stat-mini-card, .stat-mini, .stat-banner-card, .head-stat-card, .announcement-stat, .announcement-summary-item, .summary-card, .report-stat-card, .masterlist-stat, .stat-card:not(.p-4), .metric-card)::after {
+    display: none !important;
+    content: none !important;
+}
+html body:not(:has(#seniorSidebar)) :is(.osca-stat > span:not(.osca-stat-icon), .stat-mini-card > div:not(.stat-mini-icon), .stat-mini > div:not(.stat-icon), .stat-banner-card > div:not(.stat-banner-icon), .head-stat-card > div:not(.head-stat-icon), .announcement-stat > div:not(.announcement-stat-icon), .announcement-summary-item > div, .summary-card > div:not(.summary-icon), .stat-card:not(.p-4) > div:not(.stat-icon), .metric-card > .card-body, .metric-card > div) {
+    display: contents !important;
+}
+html body:not(:has(#seniorSidebar)) :is(.osca-stat-icon, .stat-mini-icon, .stat-banner-card > i, .stat-banner-icon, .head-stat-icon, .announcement-stat-icon, .announcement-summary-item > i, .summary-card .summary-icon, .stat-card:not(.p-4) > .stat-icon, .metric-card .metric-icon, .report-stat-card .stat-icon, .stat-mini .stat-icon, .mini-stat .icon, .role-stat-card .role-stat-icon) {
+    display: none !important;
+}
+html body:not(:has(#seniorSidebar)) :is(.osca-stat-label, .stat-mini-label, .stat-banner-label, .head-stat-label, .announcement-stat-label, .announcement-summary-label, .summary-card .summary-label, .report-stat-card .label, .masterlist-stat .label, .stat-mini .lbl, .stat-card:not(.p-4) :is(.metric-label, .text-muted.small), .metric-card .metric-label, .metric-card .card-body > :first-child) {
+    grid-area: label;
+    align-self: start;
+    margin: 0 !important;
+    color: var(--osca-muted) !important;
+    font-size: .95rem !important;
+    font-weight: 500 !important;
+    letter-spacing: 0 !important;
+    line-height: 1.3 !important;
+    text-transform: none !important;
+}
+html body:not(:has(#seniorSidebar)) :is(.osca-stat-value, .stat-mini-value, .stat-banner-value, .head-stat-value, .announcement-stat-value, .announcement-summary-count, .summary-card .summary-value, .report-stat-card .value, .masterlist-stat .value, .stat-mini .num, .stat-card:not(.p-4) :is(h2, h3, h4, .fs-3, .fs-4, .fw-bold:not(.small), .num, .value), .metric-value, .metric-card h2, .metric-card h4, .metric-card .card-body > :nth-child(2)) {
+    grid-area: value;
+    align-self: center;
+    margin: 0 !important;
+    color: var(--osca-green-dark) !important;
+    font-size: clamp(2rem, 3.2vw, 3.35rem) !important;
+    font-weight: 700 !important;
+    letter-spacing: -.02em !important;
+    line-height: 1 !important;
+}
+html body:not(:has(#seniorSidebar)) :is(.osca-stat-hint, .stat-mini-hint, .stat-banner-hint, .head-stat-hint, .summary-card .summary-hint, .report-stat-card .hint, .masterlist-stat .hint) {
+    grid-area: hint;
+    align-self: end;
+    margin: 0 !important;
+    color: var(--osca-muted) !important;
+    font-size: .9rem !important;
+    line-height: 1.35 !important;
+}
+html body:not(:has(#seniorSidebar)) :is(.osca-stat-grid, .masterlist-stats, .summary-grid, .stat-banner-grid, .announcement-summary, .sb-stats, #svcStats) > :first-child:is(.osca-stat, .stat-mini-card, .stat-mini, .stat-banner-card, .head-stat-card, .announcement-stat, .announcement-summary-item, .summary-card, .report-stat-card, .masterlist-stat, .stat-card:not(.p-4), .metric-card),
+html body:not(:has(#seniorSidebar)) .row > :first-child > :is(.osca-stat, .stat-mini-card, .stat-mini, .stat-banner-card, .head-stat-card, .announcement-stat, .announcement-summary-item, .summary-card, .report-stat-card, .masterlist-stat, .stat-card:not(.p-4), .metric-card) {
+    border-color: var(--osca-green-dark) !important;
+    background: var(--osca-green-dark) !important;
+}
+html body:not(:has(#seniorSidebar)) :is(.osca-stat-grid, .masterlist-stats, .summary-grid, .stat-banner-grid, .announcement-summary, .sb-stats, #svcStats) > :first-child:is(.osca-stat, .stat-mini-card, .stat-mini, .stat-banner-card, .head-stat-card, .announcement-stat, .announcement-summary-item, .summary-card, .report-stat-card, .masterlist-stat, .stat-card:not(.p-4), .metric-card) :is(.osca-stat-label, .stat-mini-label, .stat-banner-label, .head-stat-label, .announcement-stat-label, .announcement-summary-label, .summary-label, .label, .lbl, .metric-label, .text-muted.small),
+html body:not(:has(#seniorSidebar)) .row > :first-child > :is(.osca-stat, .stat-mini-card, .stat-mini, .stat-banner-card, .head-stat-card, .announcement-stat, .announcement-summary-item, .summary-card, .report-stat-card, .masterlist-stat, .stat-card:not(.p-4), .metric-card) :is(.osca-stat-label, .stat-mini-label, .stat-banner-label, .head-stat-label, .announcement-stat-label, .announcement-summary-label, .summary-label, .label, .lbl, .metric-label, .text-muted.small) {
+    color: rgba(255, 255, 255, .82) !important;
+}
+html body:not(:has(#seniorSidebar)) :is(.osca-stat-grid, .masterlist-stats, .summary-grid, .stat-banner-grid, .announcement-summary, .sb-stats, #svcStats) > :first-child:is(.osca-stat, .stat-mini-card, .stat-mini, .stat-banner-card, .head-stat-card, .announcement-stat, .announcement-summary-item, .summary-card, .report-stat-card, .masterlist-stat, .stat-card:not(.p-4), .metric-card) :is(.osca-stat-value, .stat-mini-value, .stat-banner-value, .head-stat-value, .announcement-stat-value, .announcement-summary-count, .summary-value, .value, .num, .metric-value, h2, h3, h4, .fs-3, .fs-4, .fw-bold:not(.small)),
+html body:not(:has(#seniorSidebar)) .row > :first-child > :is(.osca-stat, .stat-mini-card, .stat-mini, .stat-banner-card, .head-stat-card, .announcement-stat, .announcement-summary-item, .summary-card, .report-stat-card, .masterlist-stat, .stat-card:not(.p-4), .metric-card) :is(.osca-stat-value, .stat-mini-value, .stat-banner-value, .head-stat-value, .announcement-stat-value, .announcement-summary-count, .summary-value, .value, .num, .metric-value, h2, h3, h4, .fs-3, .fs-4, .fw-bold:not(.small)) {
+    color: var(--osca-gold-bright) !important;
+}
+html body:not(:has(#seniorSidebar)) :is(.osca-stat-grid, .masterlist-stats, .summary-grid, .stat-banner-grid, .announcement-summary, .sb-stats, #svcStats) > :first-child:is(.osca-stat, .stat-mini-card, .stat-mini, .stat-banner-card, .head-stat-card, .announcement-stat, .announcement-summary-item, .summary-card, .report-stat-card, .masterlist-stat, .stat-card:not(.p-4), .metric-card) :is(.osca-stat-hint, .stat-mini-hint, .stat-banner-hint, .head-stat-hint, .summary-hint, .hint),
+html body:not(:has(#seniorSidebar)) .row > :first-child > :is(.osca-stat, .stat-mini-card, .stat-mini, .stat-banner-card, .head-stat-card, .announcement-stat, .announcement-summary-item, .summary-card, .report-stat-card, .masterlist-stat, .stat-card:not(.p-4), .metric-card) :is(.osca-stat-hint, .stat-mini-hint, .stat-banner-hint, .head-stat-hint, .summary-hint, .hint) {
+    color: rgba(255, 255, 255, .82) !important;
+}
+html body:not(:has(#seniorSidebar)) :is(.reports-overview, .archive-overview) > :first-child > .stat-mini {
+    border-color: var(--osca-green-dark) !important;
+    background: var(--osca-green-dark) !important;
+}
+html body:not(:has(#seniorSidebar)) :is(.reports-overview, .archive-overview) > :first-child > .stat-mini :is(.num, .lbl) {
+    color: rgba(255, 255, 255, .82) !important;
+}
+html body:not(:has(#seniorSidebar)) :is(.reports-overview, .archive-overview) > :first-child > .stat-mini .num {
+    color: var(--osca-gold-bright) !important;
+}
+html body:not(:has(#seniorSidebar)) .osca-stat.is-active {
+    outline: 3px solid color-mix(in srgb, var(--osca-gold-bright) 40%, transparent);
+    outline-offset: 2px;
+}
+html body:not(:has(#seniorSidebar)) .val-stats .val-stat {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: "label" "value" "hint";
+    align-content: space-between;
+    min-height: 196px;
+    padding: 28px 32px !important;
+    border: 1px solid var(--osca-border) !important;
+    border-radius: 26px !important;
+    background: var(--osca-panel) !important;
+}
+html body:not(:has(#seniorSidebar)) .val-stats .val-stat::before,
+html body:not(:has(#seniorSidebar)) .val-stats .val-stat::after { display: none !important; content: none !important; }
+html body:not(:has(#seniorSidebar)) .val-stats .val-stat strong {
+    grid-area: value;
+    align-self: center;
+    margin: 0 !important;
+    color: var(--osca-green-dark) !important;
+    font-size: clamp(2rem, 3.2vw, 3.35rem) !important;
+    line-height: 1 !important;
+}
+html body:not(:has(#seniorSidebar)) .val-stats .val-stat span {
+    grid-area: label;
+    align-self: start;
+    color: var(--osca-muted) !important;
+    font-size: .95rem !important;
+    font-weight: 500 !important;
+    text-transform: none !important;
+}
+html body:not(:has(#seniorSidebar)) .val-stats .val-stat:first-child {
+    border-color: var(--osca-green-dark) !important;
+    background: var(--osca-green-dark) !important;
+}
+html body:not(:has(#seniorSidebar)) .val-stats .val-stat:first-child strong { color: var(--osca-gold-bright) !important; }
+html body:not(:has(#seniorSidebar)) .val-stats .val-stat:first-child span { color: rgba(255, 255, 255, .82) !important; }
+html body:not(:has(#seniorSidebar)) .osca-stat-grid {
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)) !important;
+    gap: 16px !important;
+}
+@media (max-width: 575.98px) {
+    html body:not(:has(#seniorSidebar)) :is(.osca-stat-grid, .masterlist-stats, .summary-grid, .stat-banner-grid, .announcement-summary, .sb-stats, #svcStats, .val-stats) {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+    }
+    html body:not(:has(#seniorSidebar)) :is(.osca-stat, .stat-mini-card, .stat-mini, .stat-banner-card, .head-stat-card, .announcement-stat, .announcement-summary-item, .summary-card, .report-stat-card, .masterlist-stat, .stat-card:not(.p-4), .metric-card) {
+        min-height: 160px;
+        padding: 22px 20px !important;
+        border-radius: 22px !important;
+    }
+    html body:not(:has(#seniorSidebar)) .val-stats .val-stat {
+        min-height: 160px;
+        padding: 22px 20px !important;
+        border-radius: 22px !important;
+    }
+    html body:not(:has(#seniorSidebar)) :is(.osca-stat-value, .stat-mini-value, .stat-banner-value, .head-stat-value, .announcement-stat-value, .announcement-summary-count, .summary-card .summary-value, .report-stat-card .value, .masterlist-stat .value, .stat-mini .num, .stat-card:not(.p-4) :is(h2, h3, h4, .fs-3, .fs-4, .fw-bold:not(.small)), .metric-card h2, .metric-card h4) {
+        font-size: 2.4rem !important;
+    }
 }
 
 /* When the page header already has the bell, the copy in the sidebar is hidden (one bell per screen). */
