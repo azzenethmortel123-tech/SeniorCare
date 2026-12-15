@@ -10,7 +10,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/mobile-responsive.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/dashboard-summary-cards.css') }}">
@@ -26,13 +26,13 @@
             --pub-line: #e8dec4;
             --pub-ink: #1e2b22;
             --pub-muted: #55604f;
-            --pub-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+            --pub-serif: 'Atkinson Hyperlegible', Arial, sans-serif;
         }
         body {
             margin: 0;
             background: var(--pub-cream);
             color: var(--pub-ink);
-            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            font-family: 'Atkinson Hyperlegible', Arial, sans-serif;
         }
         h1, h2, h3 { font-family: var(--pub-serif); font-weight: 600; }
         a { color: var(--pub-gold-text); }

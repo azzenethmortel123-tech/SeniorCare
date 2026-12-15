@@ -24,7 +24,7 @@
 
         body {
             background-color: var(--light-bg);
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            font-family: 'Atkinson Hyperlegible', Arial, sans-serif;
             color: var(--text-dark);
             overflow-x: hidden;
         }

@@ -3,12 +3,12 @@
 <style>
     .dh-kicker { display: block; color: #7a5c1c; font-size: 12px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; }
     .dh-hello { margin-bottom: 20px; }
-    .dh-hello h1 { margin: 6px 0 0 !important; color: #183324 !important; font-family: 'Cormorant Garamond', Georgia, serif !important; font-size: clamp(2.2rem, 1.6rem + 2vw, 3.2rem) !important; font-weight: 600 !important; line-height: 1.05; }
+    .dh-hello h1 { margin: 6px 0 0 !important; color: #183324 !important; font-family: 'Atkinson Hyperlegible', Arial, sans-serif !important; font-size: clamp(1.8rem, 1.4rem + 1.4vw, 2.5rem) !important; font-weight: 700 !important; line-height: 1.15; }
     .dh-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
     .dh-stat { display: flex; flex-direction: column; gap: 8px; padding: 22px 24px; border: 1px solid #e8dec4; border-radius: 22px; background: #fffdf7; color: #1e2b22; text-decoration: none; }
     .dh-stat:hover { color: #1e2b22; box-shadow: 0 16px 30px -24px rgba(24, 51, 36, .6); }
     .dh-stat span { color: #55604f; font-size: .92rem; }
-    .dh-stat strong { color: #183324; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 3rem; font-weight: 600; line-height: 1; }
+    .dh-stat strong { color: #183324; font-family: 'Atkinson Hyperlegible', Arial, sans-serif; font-size: 2.6rem; font-weight: 700; line-height: 1; }
     .dh-stat small { color: #55604f; font-size: .85rem; }
     .dh-stat.is-dark { border-color: #183324; background: #183324; }
     .dh-stat.is-dark span, .dh-stat.is-dark small { color: #e9e1cc; }
@@ -21,7 +21,7 @@
     .dh-grid > .dh-card, .dh-grid > .dh-dark { margin-top: 0; }
     .dh-stat strong, .dh-rank b, .dh-today b, .dh-action strong { font-variant-numeric: lining-nums; font-feature-settings: 'lnum' 1; }
     .dh-card-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
-    .dh-card-head h2 { margin: 0 !important; color: #183324 !important; font-family: 'Cormorant Garamond', Georgia, serif !important; font-size: clamp(1.5rem, 1.2rem + .9vw, 2rem) !important; font-weight: 600 !important; }
+    .dh-card-head h2 { margin: 0 !important; color: #183324 !important; font-family: 'Atkinson Hyperlegible', Arial, sans-serif !important; font-size: clamp(1.2rem, 1.05rem + .5vw, 1.5rem) !important; font-weight: 700 !important; }
     .dh-card-head p { width: 100%; margin: -6px 0 0; color: #55604f; font-size: .92rem; }
     .dh-link { color: #7a5c1c; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; }
     .dh-link:hover { color: #183324; }
@@ -35,10 +35,10 @@
     .dh-pill.is-grey { background: #efe9dc; color: #55604f; }
     .dh-dark { padding: 26px 26px; border-radius: 24px; background: #183324; color: #f7f1e3; }
     .dh-dark .dh-kicker { color: #c9a24a; }
-    .dh-dark h2 { margin: 8px 0 6px !important; color: #f7f1e3 !important; font-family: 'Cormorant Garamond', Georgia, serif !important; font-size: 2rem !important; font-weight: 600 !important; }
+    .dh-dark h2 { margin: 8px 0 6px !important; color: #f7f1e3 !important; font-family: 'Atkinson Hyperlegible', Arial, sans-serif !important; font-size: 1.5rem !important; font-weight: 700 !important; }
     .dh-dark p { color: #d9d2be; font-size: .95rem; }
     .dh-rank { display: flex; gap: 14px; align-items: center; margin-bottom: 10px; padding: 12px 14px; border: 1px solid rgba(247, 241, 227, .12); border-radius: 16px; background: rgba(247, 241, 227, .06); }
-    .dh-rank b { color: #c9a24a; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.6rem; font-weight: 600; }
+    .dh-rank b { color: #c9a24a; font-family: 'Atkinson Hyperlegible', Arial, sans-serif; font-size: 1.35rem; font-weight: 700; }
     .dh-rank span { flex: 1; min-width: 0; }
     .dh-rank strong { display: block; color: #f7f1e3; }
     .dh-rank small { color: #c8c0a8; }
@@ -63,7 +63,7 @@
     .dh-action { display: flex; min-height: 190px; flex-direction: column; gap: 12px; padding: 24px; border: 1px solid #e8dec4; border-radius: 24px; background: #fffdf7; color: #183324; text-decoration: none; }
     .dh-action:hover { color: #183324; box-shadow: 0 16px 30px -22px rgba(24, 51, 36, .6); }
     .dh-action-icon { display: grid; width: 46px; height: 46px; place-items: center; margin-bottom: 18px; border-radius: 12px; background: #efe6d0; font-size: 1.3rem; }
-    .dh-action strong { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.7rem; font-weight: 600; line-height: 1.1; }
+    .dh-action strong { font-family: 'Atkinson Hyperlegible', Arial, sans-serif; font-size: 1.35rem; font-weight: 700; line-height: 1.2; }
     .dh-action small { color: #55604f; font-size: .92rem; }
     .dh-action.is-dark { border-color: #183324; background: #183324; color: #f7f1e3; }
     .dh-action.is-dark .dh-action-icon { background: #c9a24a; color: #183324; }
@@ -75,7 +75,7 @@
     .dh-note strong { display: block; color: #1e2b22; }
     .dh-note span { color: #8a2c1f; }
     .dh-today { display: flex; gap: 26px; margin-top: 14px; }
-    .dh-today b { display: block; color: #c9a24a; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 2.4rem; font-weight: 600; line-height: 1; }
+    .dh-today b { display: block; color: #c9a24a; font-family: 'Atkinson Hyperlegible', Arial, sans-serif; font-size: 2rem; font-weight: 700; line-height: 1; }
     .dh-today small { color: #e9e1cc; }
     @media (max-width: 1199.98px) {
         .dh-stats, .dh-action-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -87,7 +87,7 @@
         .dh-stat strong { font-size: 2.2rem; }
         .dh-card, .dh-dark { padding: 20px; }
         .dh-action { min-height: 150px; padding: 18px; }
-        .dh-action strong { font-size: 1.35rem; }
+        .dh-action strong { font-size: 1.2rem; }
         .dh-row { flex-wrap: wrap; }
     }
 </style>

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap');
 /* ==========================================================================
    OSCA SeniorCare — Senior portal UI (layouts/senior.blade.php)
    Designed for older users: large readable text, high contrast, big tap targets,
@@ -41,7 +41,7 @@ body.sc-body {
     min-height: 100vh;
     background: var(--sc-bg);
     color: var(--sc-text);
-    font-family: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+    font-family: 'Atkinson Hyperlegible', Arial, sans-serif;
     line-height: 1.6;
     -webkit-text-size-adjust: 100%;
 }
@@ -573,13 +573,13 @@ body.sc-nav-open .senior-assistant-widget { display: none; }
 @media (max-width: 575px) { .sc-profile-hero { flex-direction: column; text-align: center; } .sc-profile-meta { justify-content: center; } }
 
 /* ===== SeniorCare look (2026-12): cream background, deep green, gold, serif titles ===== */
-:root { --sc-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif; }
-body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif !important; background: var(--sc-bg); }
+:root { --sc-serif: 'Atkinson Hyperlegible', Arial, sans-serif; }
+body { font-family: 'Atkinson Hyperlegible', Arial, sans-serif !important; background: var(--sc-bg); }
 :is(h1, h2, h3, .sc-card-head h2, .sc-page-title, .sc-hello h2) { font-family: var(--sc-serif) !important; font-weight: 600 !important; letter-spacing: 0; }
 :is(.sc-card-head h2) { font-size: 1.35rem; }
 #seniorSidebar { background: #183324 !important; background-image: none !important; }
 
-/* Cormorant uses old-style figures by default (1 looks like I, 0 like O); use normal numbers everywhere. */
+/* Normal (lining) numbers everywhere, so 1 and 0 never look like I and O. */
 html { font-variant-numeric: lining-nums; }
 
 /* Services page: My Applications (simple steps + requirements handed in / still needed) */
@@ -626,7 +626,7 @@ html { font-variant-numeric: lining-nums; }
 @media (max-width: 767.98px) {
     /* One clear font on phones (like Facebook): bold sans headings instead of the decorative serif. */
     .sc-body :is(h1, h2, h3, .sc-card-head h2, .sc-page-title, .sc-hello h2, .sh-card-head h2, .sh-id-name, .sh-action strong) {
-        font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif !important;
+        font-family: 'Atkinson Hyperlegible', Arial, sans-serif !important;
         font-weight: 700 !important;
         letter-spacing: -.01em;
     }

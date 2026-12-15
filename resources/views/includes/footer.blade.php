@@ -45,7 +45,7 @@
     .pub-footer-col { display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.6; }
     .pub-footer-col a { color: #d9d2be; text-decoration: underline; text-underline-offset: 3px; }
     .pub-footer-col a:hover { color: #f7f1e3; }
-    .pub-footer-brand { color: #f7f1e3; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 26px; font-weight: 600; }
+    .pub-footer-brand { color: #f7f1e3; font-family: 'Atkinson Hyperlegible', Arial, sans-serif; font-size: 26px; font-weight: 600; }
     .pub-footer-label { color: #c9a24a; font-size: 12px; letter-spacing: 2px; }
     .pub-footer-privacy { max-width: 820px; margin: 0; color: #a9a38f; font-size: 13px; line-height: 1.6; }
     .pub-footer-privacy strong { color: #c9a24a; font-weight: 600; }

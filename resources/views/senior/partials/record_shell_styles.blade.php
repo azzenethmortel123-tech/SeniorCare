@@ -1,11 +1,11 @@
 {{-- Shared look of the "May record na ako sa OSCA" and printed-form pages: cream card over the Municipal Hall photo, like the login pages. --}}
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <style>
-    :root { --green:#183324; --deep:#12271b; --gold:#c9a24a; --gold-text:#7a5c1c; --cream:#f7f1e3; --card:#fffdf7; --ink:#1e2b22; --muted:#55604f; --line:#e8dec4; --serif:'Cormorant Garamond', Georgia, serif; }
+    :root { --green:#183324; --deep:#12271b; --gold:#c9a24a; --gold-text:#7a5c1c; --cream:#f7f1e3; --card:#fffdf7; --ink:#1e2b22; --muted:#55604f; --line:#e8dec4; --serif:'Atkinson Hyperlegible', Arial, sans-serif; }
     * { box-sizing:border-box; }
     html { font-variant-numeric:lining-nums; }
-    body { min-height:100vh; margin:0; display:flex; align-items:center; justify-content:center; padding:24px 16px; color:var(--ink); font-family:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; background:linear-gradient(rgba(18,39,27,.55), rgba(18,39,27,.55)), #183324 url('/assets/img/osca_office.jpg') center/cover fixed; }
+    body { min-height:100vh; margin:0; display:flex; align-items:center; justify-content:center; padding:24px 16px; color:var(--ink); font-family:'Atkinson Hyperlegible', Arial, sans-serif; background:linear-gradient(rgba(18,39,27,.55), rgba(18,39,27,.55)), #183324 url('/assets/img/osca_office.jpg') center/cover fixed; }
     .rc-shell { width:min(560px,100%); padding:36px 40px 40px; background:var(--cream); border:1px solid var(--line); border-radius:32px; box-shadow:0 40px 80px -40px rgba(0,0,0,.55); }
     .rc-shell.is-wide { width:min(720px,100%); }
     .rc-brand { display:flex; flex-direction:row-reverse; align-items:center; justify-content:space-between; gap:12px; padding-bottom:22px; border-bottom:1px solid #e2d6b8; }

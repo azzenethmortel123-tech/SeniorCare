@@ -29,7 +29,7 @@
 
         body {
             background: var(--sa-content-bg);
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            font-family: 'Atkinson Hyperlegible', Arial, sans-serif;
             color: var(--sa-text-dark);
             margin: 0;
             overflow-x: hidden;
@@ -280,14 +280,14 @@
         }
     </style>
     @yield('extra_style')
-    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261230">
+    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261231f">
     <link rel="stylesheet" href="{{ asset('assets/css/sa-uniform.css') }}?v=7">
     <style>
         /* Flat SeniorCare sidebar: section labels, plain links, gold edge on the active page. */
         html body #saSidebar.sa-flat { background: #183324 !important; background-image: none !important; box-shadow: none !important; }
         html body #saSidebar.sa-flat .sa-brand { display: flex; gap: 12px; align-items: center; padding: 20px 20px 18px; border-bottom: 1px solid rgba(247, 241, 227, .1) !important; }
         html body #saSidebar.sa-flat .sa-brand-logo { width: 40px; height: 40px; flex: none; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px rgba(201, 162, 74, .6); }
-        html body #saSidebar.sa-flat .sa-brand .name { color: #f7f1e3 !important; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.45rem; font-weight: 600 !important; letter-spacing: 0; line-height: 1; }
+        html body #saSidebar.sa-flat .sa-brand .name { color: #f7f1e3 !important; font-family: 'Atkinson Hyperlegible', Arial, sans-serif; font-size: 1.45rem; font-weight: 600 !important; letter-spacing: 0; line-height: 1; }
         html body #saSidebar.sa-flat .sa-brand .tag { margin-top: 4px; color: #c9a24a !important; font-size: .66rem !important; font-weight: 500 !important; letter-spacing: .18em !important; }
         html body #saSidebar.sa-flat .sa-nav { padding: 4px 12px 14px; scrollbar-width: thin; scrollbar-color: rgba(247, 241, 227, .18) transparent; }
         html body #saSidebar.sa-flat .sa-nav::-webkit-scrollbar { width: 6px; }

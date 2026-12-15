@@ -35,8 +35,9 @@
     .lp-hero-inner { position: relative; display: flex; flex-wrap: wrap; gap: 56px; align-items: center; padding-top: 88px; padding-bottom: 104px; }
     .lp-hero-text { display: flex; flex: 1 1 520px; flex-direction: column; gap: 26px; min-width: 0; }
     .lp-badge { display: flex; align-self: flex-start; gap: 10px; align-items: center; padding: 10px 18px; border: 1px solid #e2d6b8; border-radius: 999px; background: var(--pub-card); color: var(--pub-green); font-size: 12px; font-weight: 600; letter-spacing: 2px; }
-    .lp-hero h1 { margin: 0; color: var(--pub-green); font-size: clamp(3rem, 1.6rem + 5vw, 5.75rem); line-height: .98; letter-spacing: -1px; }
-    .lp-hero h1 span { background: linear-gradient(transparent 68%, rgba(201, 162, 74, .45) 68%); color: var(--pub-green-2); font-style: italic; }
+    .lp-hero h1 { margin: 0; color: var(--pub-green); font-size: clamp(2.3rem, 1.4rem + 3.4vw, 4rem); line-height: 1.08; letter-spacing: 0; }
+    .lp-hero h1 span { white-space: nowrap; }
+    .lp-hero h1 span { background: linear-gradient(transparent 68%, rgba(201, 162, 74, .45) 68%); color: var(--pub-green-2); }
     .lp-lead { max-width: 560px; margin: 0; color: #4a5547; font-size: 19px; line-height: 1.65; }
     .lp-actions { display: flex; flex-wrap: wrap; gap: 12px; }
     .lp-btn { display: inline-flex; gap: 10px; align-items: center; padding: 18px 26px; border: 1px solid #d8cba9; border-radius: 14px; background: var(--pub-card); color: var(--pub-green); font-size: 16px; font-weight: 600; text-decoration: none; }

@@ -15,7 +15,7 @@
     body {
         background: linear-gradient(180deg, #f7faf7 0%, #eef5ef 100%);
         color: var(--brand-text);
-        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        font-family: 'Atkinson Hyperlegible', Arial, sans-serif;
         font-size: 1rem;
         line-height: 1.6;
     }

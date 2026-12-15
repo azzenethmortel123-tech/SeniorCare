@@ -437,7 +437,7 @@
         }
     }
 </style>
-<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261230">
+<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261231f">
 
 @include('partials.admin_floating_chat')
 @include('partials.admin_mobile_nav')

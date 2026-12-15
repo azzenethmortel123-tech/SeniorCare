@@ -24,7 +24,7 @@
     body {
         background: var(--public-surface);
         color: var(--public-text);
-        font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+        font-family: 'Atkinson Hyperlegible', Arial, sans-serif;
         line-height: 1.65;
     }
 
@@ -524,6 +524,6 @@
     }
 
     /* SeniorCare look: serif titles, calmer weights. */
-    body :is(h1, h2, h3, .page-title, .section-title, .card-title) { font-family: 'Cormorant Garamond', Georgia, serif !important; font-weight: 600 !important; letter-spacing: 0 !important; }
+    body :is(h1, h2, h3, .page-title, .section-title, .card-title) { font-family: 'Atkinson Hyperlegible', Arial, sans-serif !important; font-weight: 600 !important; letter-spacing: 0 !important; }
     body :is(h4, h5, h6, strong, b, .fw-bold) { font-weight: 600 !important; }
 </style>

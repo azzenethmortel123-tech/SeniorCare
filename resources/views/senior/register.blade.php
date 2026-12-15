@@ -7,7 +7,7 @@
     <link rel="icon" type="image/png" href="{{ osca_logo() }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/assets/css/mobile-responsive.css">
 
 <style>
@@ -24,7 +24,7 @@
 }
 body {
   background: linear-gradient(180deg, #edf5ee 0%, #f5f7f6 100%);
-  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-family: 'Atkinson Hyperlegible', Arial, sans-serif;
   color: var(--text-dark);
 }
 .page-hero {
@@ -257,7 +257,7 @@ body {
     min-height: 100vh;
     padding: 0;
     background: linear-gradient(180deg, #f7faf7 0%, #eef5ef 100%);
-    font-family: 'Segoe UI', Arial, sans-serif;
+    font-family: 'Atkinson Hyperlegible', Arial, sans-serif;
     color: #0f172a;
 }
 
@@ -592,7 +592,7 @@ body {
     padding: 24px 16px;
     background: #dcefe0 url('/assets/img/osca_office.jpg') center center / cover no-repeat fixed;
     color: #1e293b;
-    font-family: 'Inter', Arial, sans-serif;
+    font-family: 'Atkinson Hyperlegible', Arial, sans-serif;
 }
 
 .auth-shell {
@@ -965,19 +965,19 @@ input[type="file"] {
 }
 /* ===== SeniorCare look (2026-12): header, left stepper, cream cards ===== */
 :root { --primary-green: #1f4d33; --dark-green: #183324; --dark-green-2: #12271b; --accent-gold: #c9a24a; --light-bg: #f7f1e3; --soft-green: #efe6d0; --border-color: #e8dec4; --text-dark: #1e2b22; --text-muted: #55604f; }
-html body { display: block !important; min-height: 100vh; margin: 0 !important; padding: 0 !important; background: #f7f1e3 !important; color: #1e2b22; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif !important; }
+html body { display: block !important; min-height: 100vh; margin: 0 !important; padding: 0 !important; background: #f7f1e3 !important; color: #1e2b22; font-family: 'Atkinson Hyperlegible', Arial, sans-serif !important; }
 .rg-top { display: flex; gap: 16px; align-items: center; justify-content: space-between; padding: 18px max(16px, calc((100vw - 1240px) / 2)); background: #183324; }
 .rg-brand { display: flex; gap: 14px; align-items: center; color: #f7f1e3; text-decoration: none; }
 .rg-mark { display: grid; width: 48px; height: 48px; place-items: center; overflow: hidden; border: 2px solid #c9a24a; border-radius: 50%; background: #fffdf7; }
 .rg-mark img { width: 100%; height: 100%; object-fit: contain; }
-.rg-brand strong { display: block; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.7rem; font-weight: 600; line-height: 1; }
+.rg-brand strong { display: block; font-family: 'Atkinson Hyperlegible', Arial, sans-serif; font-size: 1.7rem; font-weight: 600; line-height: 1; }
 .rg-brand small { color: #c9a24a; font-size: .78rem; letter-spacing: .2em; }
 .rg-back { color: #f7f1e3; font-size: 1rem; font-weight: 500; text-decoration: none; }
 .rg-back:hover { color: #c9a24a; }
 html body .auth-shell.rg-wrap { display: block !important; width: 100% !important; max-width: 1240px !important; min-height: 0 !important; margin: 0 auto; padding: 48px 16px 64px !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
 .rg-kicker { display: block; color: #7a5c1c; font-size: .8rem; font-weight: 600; letter-spacing: .25em; text-transform: uppercase; }
 .rg-intro { margin-bottom: 28px; }
-.rg-intro h1 { margin: 10px 0 10px; color: #183324; font-family: 'Cormorant Garamond', Georgia, serif; font-size: clamp(2.2rem, 1.5rem + 2.6vw, 3.6rem); font-weight: 600; line-height: 1.05; }
+.rg-intro h1 { margin: 10px 0 10px; color: #183324; font-family: 'Atkinson Hyperlegible', Arial, sans-serif; font-size: clamp(2.2rem, 1.5rem + 2.6vw, 3.6rem); font-weight: 600; line-height: 1.05; }
 .rg-intro p { max-width: 720px; margin: 0; color: #4a5547; font-size: 1.05rem; line-height: 1.6; }
 .rg-layout { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 24px; align-items: start; }
 .rg-side { position: sticky; top: 16px; padding: 28px 24px; border-radius: 24px; background: #183324; color: #f7f1e3; }
@@ -999,7 +999,7 @@ html body main.rg-main { display: block !important; min-width: 0; max-width: non
 html body .rg-main .form-container { max-width: none !important; margin: 0 !important; padding: 0 !important; }
 html body .rg-main .progress-wrapper { display: none !important; }
 html body #seniorRegisterForm > .form-step.active { margin-bottom: 18px; padding: 30px 32px 18px; border: 1px solid #e8dec4; border-radius: 26px; background: #fffdf7; box-shadow: none; }
-html body #seniorRegisterForm .section-title { margin-bottom: 18px; padding: 0; border: 0; color: #183324; font-family: 'Cormorant Garamond', Georgia, serif; font-size: clamp(1.6rem, 1.3rem + 1vw, 2.2rem); font-weight: 600; }
+html body #seniorRegisterForm .section-title { margin-bottom: 18px; padding: 0; border: 0; color: #183324; font-family: 'Atkinson Hyperlegible', Arial, sans-serif; font-size: clamp(1.6rem, 1.3rem + 1vw, 2.2rem); font-weight: 600; }
 html body #seniorRegisterForm .section-title::before { display: none; }
 html body #seniorRegisterForm .form-label { color: #1e2b22; font-weight: 500; }
 html body #seniorRegisterForm :is(.form-control, .form-select) { min-height: 50px; border-color: #d8cba9; border-radius: 14px; background-color: #fffdf7; font-size: 1rem; }

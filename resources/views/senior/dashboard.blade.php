@@ -156,12 +156,12 @@
     <style>
         .sh-kicker { display: block; color: #7a5c1c; font-size: 12px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; }
         .sh-hello { margin-bottom: 22px; }
-        .sh-hello h1 { margin: 6px 0 0; color: #183324; font-size: clamp(2rem, 1.4rem + 2.4vw, 3.2rem); line-height: 1.05; }
+        .sh-hello h1 { margin: 6px 0 0; color: #183324; font-size: clamp(1.8rem, 1.3rem + 1.8vw, 2.6rem); line-height: 1.15; }
         .sh-id { display: flex; flex-wrap: wrap; gap: 22px; align-items: center; margin-bottom: 18px; padding: 26px 28px; border-radius: 26px; background: #183324; color: #f7f1e3; }
         .sh-id-photo .osca-avatar { border: 3px solid #c9a24a; border-radius: 18px !important; background: #f3e7c6; color: #183324; object-fit: cover; }
         .sh-id-body { display: flex; flex: 1 1 280px; flex-direction: column; gap: 6px; min-width: 0; }
         .sh-id-kicker { color: #c9a24a; font-size: 12px; font-weight: 600; letter-spacing: 3px; }
-        .sh-id-name { font-family: 'Cormorant Garamond', Georgia, serif; font-size: clamp(1.7rem, 1.2rem + 1.6vw, 2.5rem); font-weight: 600; line-height: 1.1; }
+        .sh-id-name { font-family: 'Atkinson Hyperlegible', Arial, sans-serif; font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2.1rem); font-weight: 700; line-height: 1.15; }
         .sh-id-meta { display: flex; flex-wrap: wrap; gap: 6px 26px; color: #e9e1cc; font-size: 16px; }
         .sh-id-meta b { color: #c9a24a; font-weight: 600; }
         .sh-id-note { color: #d9d2be; font-size: 14px; }
@@ -170,7 +170,7 @@
         .sh-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 18px 0; }
         .sh-action { display: flex; min-height: 170px; flex-direction: column; justify-content: space-between; gap: 18px; padding: 24px; border: 1px solid #e8dec4; border-radius: 22px; background: #fffdf7; color: #183324; font: inherit; text-align: left; text-decoration: none; transition: transform .15s, box-shadow .15s; }
         .sh-action:hover { color: #183324; box-shadow: 0 16px 30px -22px rgba(24, 51, 36, .6); transform: translateY(-2px); }
-        .sh-action strong { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.75rem; font-weight: 600; line-height: 1.1; }
+        .sh-action strong { font-family: 'Atkinson Hyperlegible', Arial, sans-serif; font-size: 1.4rem; font-weight: 700; line-height: 1.2; }
         .sh-action-icon { display: grid; width: 52px; height: 52px; place-items: center; border-radius: 14px; background: #efe6d0; font-size: 1.35rem; }
         .sh-action.is-gold { border-color: #c9a24a; background: #c9a24a; }
         .sh-action.is-gold .sh-action-icon { background: #fffdf7; }
@@ -179,7 +179,7 @@
         .sh-card { margin-bottom: 18px; padding: 26px 28px; border: 1px solid #e8dec4; border-radius: 24px; background: #fffdf7; }
         .sh-side .sh-card { margin-bottom: 0; }
         .sh-card-head { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
-        .sh-card-head h2 { margin: 0; color: #183324; font-size: clamp(1.5rem, 1.2rem + .9vw, 2rem); }
+        .sh-card-head h2 { margin: 0; color: #183324; font-size: clamp(1.3rem, 1.1rem + .6vw, 1.65rem); }
         .sh-link { color: #7a5c1c; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; }
         .sh-request { padding: 16px 0; border-bottom: 1px solid #efe6d0; }
         .sh-request:last-child { border-bottom: 0; }
@@ -191,8 +191,8 @@
         .sh-steps .is-done span { background: #1f4d33; }
         .sh-steps .is-done { color: #1e2b22; }
         .sh-next { display: flex; gap: 16px; align-items: center; padding: 22px; border: 1px solid #e2d6b8; border-radius: 24px; background: #efe6d0; }
-        .sh-date { display: grid; flex: none; width: 78px; height: 86px; place-content: center; border-radius: 16px; background: #183324; color: #f7f1e3; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 2.2rem; line-height: 1; text-align: center; }
-        .sh-date small { color: #c9a24a; font-family: 'Inter', sans-serif; font-size: .72rem; letter-spacing: 2px; }
+        .sh-date { display: grid; flex: none; width: 78px; height: 86px; place-content: center; border-radius: 16px; background: #183324; color: #f7f1e3; font-family: 'Atkinson Hyperlegible', Arial, sans-serif; font-size: 2.2rem; line-height: 1; text-align: center; }
+        .sh-date small { color: #c9a24a; font-family: 'Atkinson Hyperlegible', Arial, sans-serif; font-size: .72rem; letter-spacing: 2px; }
         .sh-date.is-empty { color: #c9a24a; font-size: 1.8rem; }
         .sh-next-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
         .sh-next-body strong { color: #183324; font-size: 1.1rem; }

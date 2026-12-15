@@ -13,13 +13,13 @@
 <link rel="stylesheet" href="{{ asset('assets/css/osca-guide.css') }}?v=1">
 <script src="{{ asset('assets/js/osca-guide.js') }}?v=1"></script>
 <style>
-    .sc-help-fab { position: fixed; left: 16px; bottom: calc(var(--sc-bottom, 0px) + 16px); z-index: 1040; display: inline-flex; gap: 8px; align-items: center; padding: 11px 16px; border: 2px solid #c9a24a; border-radius: 999px; background: #183324; color: #f7f1e3; font: 600 .92rem/1.1 'Inter', system-ui, sans-serif; box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .45); cursor: pointer; }
+    .sc-help-fab { position: fixed; left: 16px; bottom: calc(var(--sc-bottom, 0px) + 16px); z-index: 1040; display: inline-flex; gap: 8px; align-items: center; padding: 11px 16px; border: 2px solid #c9a24a; border-radius: 999px; background: #183324; color: #f7f1e3; font: 600 .92rem/1.1 'Atkinson Hyperlegible', Arial, sans-serif; box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .45); cursor: pointer; }
     .sc-help-fab i { color: #c9a24a; }
     .sc-help-fab:hover { background: #12271b; }
-    .sc-guide { position: fixed; left: 16px; bottom: calc(var(--sc-bottom, 0px) + 74px); z-index: 1041; display: flex; flex-direction: column; width: min(380px, calc(100vw - 32px)); height: min(540px, calc(100vh - 110px)); overflow: hidden; border: 1px solid #e8dec4; border-radius: 22px; background: #f7f1e3; color: #1e2b22; font-family: 'Inter', system-ui, sans-serif; box-shadow: 0 30px 60px -24px rgba(0, 0, 0, .5); }
+    .sc-guide { position: fixed; left: 16px; bottom: calc(var(--sc-bottom, 0px) + 74px); z-index: 1041; display: flex; flex-direction: column; width: min(380px, calc(100vw - 32px)); height: min(540px, calc(100vh - 110px)); overflow: hidden; border: 1px solid #e8dec4; border-radius: 22px; background: #f7f1e3; color: #1e2b22; font-family: 'Atkinson Hyperlegible', Arial, sans-serif; box-shadow: 0 30px 60px -24px rgba(0, 0, 0, .5); }
     .sc-guide[hidden] { display: none; }
     .sc-guide-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; background: #183324; color: #f7f1e3; }
-    .sc-guide-head strong { display: block; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.35rem; font-weight: 600; line-height: 1; }
+    .sc-guide-head strong { display: block; font-family: 'Atkinson Hyperlegible', Arial, sans-serif; font-size: 1.35rem; font-weight: 600; line-height: 1; }
     .sc-guide-head small { color: #c9a24a; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; }
     .sc-guide-close { width: 34px; height: 34px; border: 0; border-radius: 50%; background: rgba(247, 241, 227, .12); color: #f7f1e3; font-size: 1.2rem; cursor: pointer; }
     .sc-guide-log { display: flex; flex: 1; flex-direction: column; gap: 8px; padding: 14px; overflow-y: auto; }
@@ -27,9 +27,9 @@
     .sc-guide-msg.is-user { align-self: flex-end; border-color: #183324; border-radius: 16px 16px 4px 16px; background: #183324; color: #f7f1e3; }
     .sc-help-dialog { width: min(520px, calc(100vw - 24px)); max-height: calc(100vh - 32px); padding: 0; border: 0; border-radius: 24px; background: transparent; }
     .sc-help-dialog::backdrop { background: rgba(18, 39, 27, .6); }
-    .sc-help-box { display: flex; flex-direction: column; max-height: calc(100vh - 32px); border: 1px solid #e8dec4; border-radius: 24px; background: #f7f1e3; color: #1e2b22; font-family: 'Inter', system-ui, sans-serif; }
+    .sc-help-box { display: flex; flex-direction: column; max-height: calc(100vh - 32px); border: 1px solid #e8dec4; border-radius: 24px; background: #f7f1e3; color: #1e2b22; font-family: 'Atkinson Hyperlegible', Arial, sans-serif; }
     .sc-help-head { display: flex; justify-content: space-between; align-items: center; padding: 20px 22px 10px; }
-    .sc-help-head h2 { margin: 0; color: #183324; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.7rem; font-weight: 600; }
+    .sc-help-head h2 { margin: 0; color: #183324; font-family: 'Atkinson Hyperlegible', Arial, sans-serif; font-size: 1.7rem; font-weight: 600; }
     .sc-help-close { width: 36px; height: 36px; border: 0; border-radius: 50%; background: #efe6d0; color: #183324; font-size: 1.3rem; line-height: 1; cursor: pointer; }
     .sc-help-tabs { display: flex; gap: 6px; padding: 0 22px; }
     .sc-help-tab { flex: 1; padding: 9px; border: 1px solid #d8cba9; border-radius: 999px; background: #fffdf7; color: #183324; font: inherit; font-weight: 500; cursor: pointer; }

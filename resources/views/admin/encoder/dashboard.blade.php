@@ -307,7 +307,7 @@
         }
 
         @include('admin.encoder.partials.sidebar-styles')
-        .dh-title { margin: 2px 0 0; color: #183324; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.9rem; font-weight: 600; line-height: 1; }
+        .dh-title { margin: 2px 0 0; color: #183324; font-family: 'Atkinson Hyperlegible', Arial, sans-serif; font-size: 1.9rem; font-weight: 600; line-height: 1; }
     </style>
 </head>
 <body>

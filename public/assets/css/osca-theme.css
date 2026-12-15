@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap');
 /*
  * OSCA SeniorCare — shared portal theme.
  * Loaded last in every portal layout so all roles share one look,
@@ -26,7 +26,7 @@
     --osca-radius-sm: 10px;
     --osca-shadow: 0 1px 2px rgba(24, 51, 36, .04), 0 8px 24px -16px rgba(24, 51, 36, .25);
     --osca-shadow-lg: 0 16px 40px -20px rgba(24, 51, 36, .4);
-    --osca-font: 'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+    --osca-font: 'Atkinson Hyperlegible', Arial, sans-serif;
 
     /* Status accents used by summary cards across dashboards */
     --osca-status-total: #1e4d23;
@@ -1768,26 +1768,25 @@ html body .sidebar-nav-group-links > .sidebar-nav-sublabel:first-child { margin-
 }
 
 /* ===== SeniorCare look (2026-12): cream background, deep green, gold, serif titles ===== */
-:root { --osca-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif; }
+:root { --osca-serif: 'Atkinson Hyperlegible', Arial, sans-serif; }
 html body { background-color: var(--osca-surface); }
 html body :is(h1, h2, h3, .h1, .h2, .h3, .display-1, .display-2, .display-3, .display-4, .display-5, .display-6),
 html body :is(.page-title, .dashboard-header h1, .workspace-banner h4, .workspace-banner h1, .fed-topbar h1, .sa-topbar h4, .top-header h1, .osca-panel-title h2, .section-title, .card-title) {
     font-family: var(--osca-serif) !important;
-    font-weight: 600 !important;
+    font-weight: 700 !important;
     letter-spacing: 0;
 }
-html body :is(.workspace-banner h4, .sa-topbar h4, .dashboard-header h1, .top-header h1) { font-size: 1.7rem !important; line-height: 1.1; }
-/* Small labels and numbers keep the plain font; numbers on summary cards use the serif. */
+html body :is(.workspace-banner h4, .sa-topbar h4, .dashboard-header h1, .top-header h1) { font-size: 1.5rem !important; line-height: 1.2; }
+/* Titles and summary numbers: the same plain, easy-to-read font (Atkinson Hyperlegible), in bold. */
 html body :is(.osca-stat-value, .stat-value, .sa-stat-value) { font-family: var(--osca-serif) !important; }
-/* The serif reads small: give titles a little more size. */
-html body :is(h2, .h2) { font-size: clamp(1.3rem, 1.1rem + .6vw, 1.6rem); }
-html body :is(h3, .h3, .card-title, .osca-panel-title h2) { font-size: 1.3rem; line-height: 1.2; }
-html body :is(.workspace-banner, .dashboard-header, .sa-topbar, .top-header) :is(h1, h4, h5) { font-family: var(--osca-serif) !important; font-weight: 600 !important; font-size: 1.75rem !important; line-height: 1.1; }
-html body :is(.osca-todo, .osca-calendar, .osca-panel) :is(h2, h3, .h5, .h6) { font-family: var(--osca-serif) !important; font-weight: 600 !important; font-size: 1.35rem !important; }
+html body :is(h2, .h2) { font-size: clamp(1.2rem, 1.05rem + .5vw, 1.45rem); }
+html body :is(h3, .h3, .card-title, .osca-panel-title h2) { font-size: 1.15rem; line-height: 1.25; }
+html body :is(.workspace-banner, .dashboard-header, .sa-topbar, .top-header) :is(h1, h4, h5) { font-family: var(--osca-serif) !important; font-weight: 700 !important; font-size: 1.5rem !important; line-height: 1.2; }
+html body :is(.osca-todo, .osca-calendar, .osca-panel) :is(h2, h3, .h5, .h6) { font-family: var(--osca-serif) !important; font-weight: 700 !important; font-size: 1.15rem !important; }
 /* One deep green for every sidebar, like the design. */
 html body :is(.enc-sidebar, .sa-sidebar, #saSidebar, .fed-sidebar, .mswdo-sidebar, #sidebarPanel):not(.theme-staff) { background: #183324 !important; background-image: none !important; }
 
-/* Cormorant uses old-style figures by default (1 looks like I, 0 like O); use normal numbers everywhere. */
+/* Normal (lining) numbers everywhere, so 1 and 0 never look like I and O. */
 html { font-variant-numeric: lining-nums; }
 
 /* Label on the dark "Total Seniors" tile stays readable. */

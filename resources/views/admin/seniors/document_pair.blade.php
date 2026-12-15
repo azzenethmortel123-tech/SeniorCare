@@ -9,7 +9,7 @@
     <style>
         :root { --green: #183324; --gold: #C9A24A; --cream: #F7F1E3; }
         * { box-sizing: border-box; }
-        body { margin: 0; background: var(--cream); color: #1f2937; font-family: Inter, Arial, Helvetica, sans-serif; }
+        body { margin: 0; background: var(--cream); color: #1f2937; font-family: 'Atkinson Hyperlegible', Arial, sans-serif; }
         .dp-bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
             padding: 12px 18px; background: #fff; border-bottom: 2px solid var(--gold); }
         .dp-bar h1 { margin: 0; font-size: 1.05rem; color: var(--green); }

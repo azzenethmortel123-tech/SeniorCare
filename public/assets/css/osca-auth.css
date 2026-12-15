@@ -1,10 +1,10 @@
 /* Auth pages (login choice, admin login, senior login, password pages): cream card over the Municipal Hall photo. */
-:root { --cream: #f7f1e3; --card: #fffdf7; --green: #183324; --gold: #c9a24a; --gold-text: #7a5c1c; --line: #e8dec4; --ink: #1e2b22; --muted: #55604f; --serif: 'Cormorant Garamond', Georgia, serif; }
+:root { --cream: #f7f1e3; --card: #fffdf7; --green: #183324; --gold: #c9a24a; --gold-text: #7a5c1c; --line: #e8dec4; --ink: #1e2b22; --muted: #55604f; --serif: 'Atkinson Hyperlegible', Arial, sans-serif; }
 * { box-sizing: border-box; }
 body {
     display: flex; min-height: 100vh; margin: 0; align-items: center; justify-content: center; padding: 24px 16px;
     background: linear-gradient(rgba(18, 39, 27, .55), rgba(18, 39, 27, .55)), #183324 url('../img/osca_office.jpg') center / cover fixed;
-    color: var(--ink); font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color: var(--ink); font-family: 'Atkinson Hyperlegible', Arial, sans-serif;
 }
 .lc-card { width: min(560px, 100%); padding: 40px; border: 1px solid var(--line); border-radius: 32px; background: var(--cream); box-shadow: 0 40px 80px -40px rgba(0, 0, 0, .55); }
 .lc-top { display: flex; gap: 16px; align-items: center; justify-content: space-between; padding-bottom: 24px; border-bottom: 1px solid #e2d6b8; }
@@ -74,7 +74,7 @@ h1 { margin: 10px 0 6px; color: var(--green); font-family: var(--serif); font-si
 .au-row { display: flex; gap: 10px; justify-content: flex-end; }
 .au-row .au-btn { width: auto; padding: 12px 20px; font-size: 15px; }
 
-/* Cormorant uses old-style figures by default (1 looks like I, 0 like O); use normal numbers everywhere. */
+/* Normal (lining) numbers everywhere, so 1 and 0 never look like I and O. */
 html { font-variant-numeric: lining-nums; }
 .au-input select { appearance: auto; cursor: pointer; padding-right: 10px; }
 .au-field[hidden] { display: none; }

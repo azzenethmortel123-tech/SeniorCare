@@ -6,7 +6,7 @@
         right: 22px;
         bottom: 22px;
         z-index: 2000;
-        font-family: 'Segoe UI', Arial, sans-serif;
+        font-family: 'Atkinson Hyperlegible', Arial, sans-serif;
     }
 
     .senior-assistant-toggle {
