@@ -352,8 +352,8 @@
         }
     }
 </style>
-<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261216a">
-<link rel="stylesheet" href="{{ asset('assets/css/senior-ui.css') }}?v=20261216a">
+<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261216c">
+<link rel="stylesheet" href="{{ asset('assets/css/senior-ui.css') }}?v=20261216c">
 @include('senior.partials.text_size_boot')
 @include('senior.partials.nav')
 @include('senior.partials.assistant')

@@ -12,7 +12,7 @@
     $helpSenior = $helpSeniorId ? \Illuminate\Support\Facades\DB::table('seniors')->where('id', $helpSeniorId)->first() : null;
     $helpShowButton = ($helpSource ?? null) !== 'portal';
 @endphp
-<link rel="stylesheet" href="{{ asset('assets/css/osca-guide.css') }}?v=20261216a">
+<link rel="stylesheet" href="{{ asset('assets/css/osca-guide.css') }}?v=20261216c">
 <script src="{{ asset('assets/js/osca-guide.js') }}?v=1"></script>
 <style>
     .sc-help-fab { position: fixed; left: 16px; bottom: calc(var(--sc-bottom, 0px) + 16px); z-index: 1040; display: inline-flex; gap: 8px; align-items: center; padding: 11px 16px; border: 2px solid var(--os-amber, #c9a24a); border-radius: 999px; background: var(--os-forest, #183324); color: var(--os-ivory, #f7f1e3); font: 600 .92rem/1.1 'Atkinson Hyperlegible', Arial, sans-serif; box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .45); cursor: pointer; }

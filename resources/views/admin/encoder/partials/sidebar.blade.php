@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="{{ asset('assets/css/dashboard-summary-cards.css') }}?v=20261216a">
+<link rel="stylesheet" href="{{ asset('assets/css/dashboard-summary-cards.css') }}?v=20261216c">
 <style>
     #sidebarPanel.theme-encoder .enc-nav {
         padding: 8px;
@@ -45,7 +45,7 @@
         color: rgba(255, 255, 255, .56);
     }
 </style>
-<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261216a">
+<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261216c">
 <aside class="enc-sidebar theme-encoder" id="sidebarPanel">
     <div class="enc-logo-area">
         <img src="{{ osca_logo() }}" alt="OSCA SeniorCare logo" style="width:42px;height:42px;object-fit:contain;border-radius:50%;">

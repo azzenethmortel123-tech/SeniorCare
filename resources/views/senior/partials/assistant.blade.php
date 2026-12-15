@@ -237,7 +237,7 @@
     }
 </style>
 @unless(session('senior_limited_access'))
-<link rel="stylesheet" href="{{ asset('assets/css/osca-guide.css') }}?v=20261216a">
+<link rel="stylesheet" href="{{ asset('assets/css/osca-guide.css') }}?v=20261216c">
 <script src="{{ asset('assets/js/osca-guide.js') }}?v=1"></script>
 <div class="senior-assistant-widget" id="seniorAssistantWidget">
     <button type="button" class="senior-assistant-toggle" id="seniorAssistantToggle" aria-label="{{ __('Open OSCA assistant (drag to move)') }}" title="OSCA Assistant">

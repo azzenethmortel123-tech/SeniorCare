@@ -6,8 +6,8 @@
     <title>@yield('title', 'System Admin') | OSCA SeniorCare</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('assets/css/mobile-responsive.css') }}?v=20261216a">
-    <link rel="stylesheet" href="{{ asset('assets/css/dashboard-summary-cards.css') }}?v=20261216a">
+    <link rel="stylesheet" href="{{ asset('assets/css/mobile-responsive.css') }}?v=20261216c">
+    <link rel="stylesheet" href="{{ asset('assets/css/dashboard-summary-cards.css') }}?v=20261216c">
     <style>
         :root {
             --sa-navy: #0a1f2e;
@@ -280,8 +280,8 @@
         }
     </style>
     @yield('extra_style')
-    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261216a">
-    <link rel="stylesheet" href="{{ asset('assets/css/sa-uniform.css') }}?v=20261216a">
+    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261216c">
+    <link rel="stylesheet" href="{{ asset('assets/css/sa-uniform.css') }}?v=20261216c">
     <style>
         /* Flat SeniorCare sidebar: section labels, plain links, gold edge on the active page. */
         html body #saSidebar.sa-flat { background: var(--os-forest) !important; background-image: none !important; box-shadow: none !important; }

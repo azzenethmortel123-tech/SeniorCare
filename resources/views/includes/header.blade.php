@@ -11,10 +11,10 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('assets/css/osca-tokens.css') }}?v=20261216a">
+    <link rel="stylesheet" href="{{ asset('assets/css/osca-tokens.css') }}?v=20261216c">
     <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/mobile-responsive.css') }}?v=20261216a">
-    <link rel="stylesheet" href="{{ asset('assets/css/dashboard-summary-cards.css') }}?v=20261216a">
+    <link rel="stylesheet" href="{{ asset('assets/css/mobile-responsive.css') }}?v=20261216c">
+    <link rel="stylesheet" href="{{ asset('assets/css/dashboard-summary-cards.css') }}?v=20261216c">
 
     <style>
         :root {

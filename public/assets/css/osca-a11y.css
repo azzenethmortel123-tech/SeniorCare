@@ -19,19 +19,20 @@ html body :is(.au-input, .sc-search, .announcement-search) :is(input, select):fo
 html body a.sc-skip { color: var(--os-forest, #123B2A) !important; }
 
 /* Small text links that work as buttons: give them a finger-sized hit area. */
-html body :is(.lc-home, .au-linkbtn, .au-links a, .dh-link, .sh-link, .lp-link, .about-link) {
+html body :is(.lc-home, .au-linkbtn, .au-links a, .dh-link, .sh-link, .lp-link, .about-link, .page-breadcrumb a, .rc-topbar a, .om-account a) {
     display: inline-flex;
     align-items: center;
     min-height: 32px;
 }
 html body .osca-bell-btn { min-width: 40px; }
 html body :is(.btn-view, .senior-view-btn, .btn-sm) { min-height: 32px; }
-html body .lp-footer a, html body footer :is(ul, nav) a { display: inline-block; padding-block: 5px; }
+html body :is(.lp-footer, .pub-footer-col, footer :is(ul, nav)) a { display: inline-block; padding-block: 5px; }
 
 /* Small print never goes below 12.5px, wherever it sits. */
 html body :is(small, .small) { font-size: max(.875em, 12.5px); }
 html body .badge { font-size: max(.75em, 12.5px); }
 html body .form-text { font-size: max(.875em, 12.5px); }
+html body :is(code, kbd, samp) { font-size: max(.875em, 12.5px); }
 
 @media (prefers-reduced-motion: reduce) {
     html body *, html body *::before, html body *::after {

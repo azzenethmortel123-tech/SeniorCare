@@ -6,8 +6,8 @@
     <title>@yield('title', 'Barangay Portal') - OSCA SeniorCare</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('assets/css/mobile-responsive.css') }}?v=20261216a">
-    <link rel="stylesheet" href="{{ asset('assets/css/dashboard-summary-cards.css') }}?v=20261216a">
+    <link rel="stylesheet" href="{{ asset('assets/css/mobile-responsive.css') }}?v=20261216c">
+    <link rel="stylesheet" href="{{ asset('assets/css/dashboard-summary-cards.css') }}?v=20261216c">
     <style>
         @include('admin.encoder.partials.sidebar-styles')
     </style>
@@ -210,7 +210,7 @@
         body.chat-embed .page-wrap { padding: 12px; }
     </style>
     @stack('styles')
-    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261216a">
+    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261216c">
 </head>
 <body class="{{ request('embed') ? 'chat-embed' : '' }}">
 <button class="sidebar-toggle-btn d-lg-none" id="sidebarToggle" type="button" aria-label="Toggle menu" aria-controls="sidebarPanel" aria-expanded="false" style="position: fixed; top: 12px; left: 14px; z-index: 1501; width: 42px; height: 42px; border: 1px solid var(--os-border-strong, #cbd5e1); border-radius: 8px; background: #fff; color: var(--enc-primary); box-shadow: 0 4px 12px rgba(15,23,42,.12); display: none; align-items: center; justify-content: center;">

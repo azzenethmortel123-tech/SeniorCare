@@ -84,6 +84,8 @@ html body .sa-main :is(.btn-sa-primary, .btn-sa-outline, .btn-sa-danger, .btn-sa
     cursor: pointer;
 }
 html body .sa-main :is(.btn-sa-primary, .btn-sa-outline, .btn-sa-danger, .btn-sa-success).btn-sm {
+    display: inline-flex;
+    align-items: center;
     min-height: 32px;
     padding: 0 10px !important;
     font-size: .8rem !important;
@@ -147,7 +149,7 @@ html body:has(.sa-main) .sa-main table th {
 }
 html body:has(.sa-main) .sa-main table td :is(small, .small, .text-muted) { font-size: .76rem !important; }
 html body:has(.sa-main) .sa-main table td :is(.badge, .sa-badge) { font-size: .78rem !important; padding: 3px 7px !important; }
-html body:has(.sa-main) .sa-main table td :is(.btn, button, .btn-sa-outline, .btn-sa-primary) { font-size: .78rem !important; padding: 3px 8px !important; min-height: 0 !important; height: auto !important; }
+html body:has(.sa-main) .sa-main table td :is(.btn, button, .btn-sa-outline, .btn-sa-primary) { font-size: .78rem !important; padding: 5px 10px !important; min-height: 32px !important; height: auto !important; }
 /* Long tables scroll inside their card; the header row stays in view. */
 html body:has(.sa-main) .sa-main :is(.sa-table-wrap, .table-responsive) {
     max-height: min(64vh, 620px);

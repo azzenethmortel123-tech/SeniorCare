@@ -15,7 +15,7 @@
         }
         .om-tile:hover { border-color: #b9cdc8; box-shadow: 0 4px 14px rgba(16, 40, 30, .06); }
         .om-tile-name { font-weight: 700; color: var(--sa-text-dark); font-size: .92rem; line-height: 1.25; }
-        .om-tile-sub { font-size: .78rem; color: #6b7a80; line-height: 1.3; }
+        .om-tile-sub { font-size: .78rem; color: #56625A; line-height: 1.3; }
         .om-tile-kicker { font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--sa-accent); }
         .om-tile-actions { display: flex; gap: 6px; justify-content: center; margin-top: auto; padding-top: 4px; }
         .om-tile .om-photo-btn { align-self: center; }
@@ -36,10 +36,10 @@
             position: absolute; right: -4px; bottom: -4px; width: 26px; height: 26px; border-radius: 50%;
             background: var(--sa-accent); color: #fff; border: 2px solid #fff; display: flex; align-items: center; justify-content: center; font-size: .75rem;
         }
-        .om-photo-link { border: 0; background: none; padding: 0; font-size: .78rem; font-weight: 600; color: var(--sa-accent); line-height: 1.2; }
+        .om-photo-link { border: 0; background: none; padding: 6px 4px; min-height: 30px; font-size: .78rem; font-weight: 600; color: var(--sa-accent); line-height: 1.2; }
         .om-photo-link:hover { text-decoration: underline; }
         .om-photo-link.is-danger { color: var(--os-danger, #b42318); font-weight: 500; }
-        .om-photo-status { font-size: .78rem; color: #6b7a80; min-height: 1em; text-align: center; }
+        .om-photo-status { font-size: .78rem; color: #56625A; min-height: 1em; text-align: center; }
         .om-photo-status.is-error { color: var(--os-danger, #b42318); }
         .om-photo.is-busy .om-photo-btn { opacity: .6; pointer-events: none; }
 
@@ -51,8 +51,8 @@
         .om-add-photo:hover, .om-add-photo:focus-within { border-color: var(--sa-accent); background: #f1f7f5; }
         .om-add-photo .om-photo-btn { width: 56px; height: 56px; flex: 0 0 56px; pointer-events: none; }
         .om-add-photo strong { display: block; color: var(--sa-text-dark); font-size: .92rem; }
-        .om-add-photo small { color: #6b7a80; }
-        .om-account { font-size: .76rem; margin-top: 4px; color: #6b7a80; }
+        .om-add-photo small { color: #56625A; }
+        .om-account { font-size: .76rem; margin-top: 4px; color: #56625A; }
         .om-account .badge { font-weight: 600; }
     </style>
 @endsection

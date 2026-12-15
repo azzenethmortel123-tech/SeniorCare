@@ -31,7 +31,7 @@
     .el-filter .form-control { min-width: 240px; }
     .el-level { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: .78rem; font-weight: 800; }
     .el-level.is-error { background: var(--os-danger-soft, #fdecea); color: var(--os-danger, #b42318); }
-    .el-level.is-warning { background: #fff3c4; color: #8a6d00; }
+    .el-level.is-warning { background: #fff3c4; color: #6E5600; }
     .el-level.is-info { background: #e8f0fe; color: var(--os-info, #1d4ed8); }
     .el-repeat { display: block; margin-top: 3px; color: var(--os-text-2, #64748b); font-size: .75rem; }
     .el-message { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .83rem; word-break: break-word; }

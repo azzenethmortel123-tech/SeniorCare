@@ -35,7 +35,8 @@
     .report-sheet-head h6 { margin: 0; font-size: .9rem; font-weight: 700; }.report-sheet-head p { margin: 3px 0 0; color: var(--text-muted); font-size: .78rem; }
     .report-primary-tabs { margin-bottom: 16px; }.report-primary-tabs .report-tab { padding-left: 14px; padding-right: 14px; }
     .status-tabs { margin: 0; padding: 8px 16px 0; }
-    .report-sheet-head .btn { background: var(--primary); border-color: var(--primary); color: #fff; }.report-sheet-head .btn:hover { background: var(--os-forest-2, #295b2e); border-color: var(--os-forest-2, #295b2e); }
+    .report-sheet-head .osca-cover-open { margin-left: auto; }
+    .report-sheet-head .btn { background: var(--primary, var(--os-forest-2, #1B4A35)); border-color: var(--primary, var(--os-forest-2, #1B4A35)); color: #fff; }.report-sheet-head .btn:hover { background: var(--os-forest-2, #295b2e); border-color: var(--os-forest-2, #295b2e); }
     .report-document-header { background: #fff; border: 1px solid var(--card-border); border-top: 4px solid var(--primary); padding: 16px 20px; margin-bottom: 16px; }
     .report-document-header .eyebrow { color: var(--primary); font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
     .report-document-header h1 { color: var(--text-dark); font-size: 1.3rem; font-weight: 700; margin: 3px 0 2px; }
@@ -139,7 +140,7 @@
 <div id="senior-status" class="report-table-card report-sheet mb-4">
     <div class="report-sheet-head">
         <div><h6><i class="bi bi-bar-chart-fill text-success me-2"></i>{{ $selectedStatus }} Senior Report</h6><p>Barangay-scoped senior records for review.</p></div>
-        <button type="button" class="btn btn-sm" onclick="window.print()"><i class="bi bi-printer me-1"></i> Print Report</button>
+        <button type="button" class="btn btn-sm btn-outline-success fw-bold" onclick="window.print()"><i class="bi bi-printer me-1"></i> Print Report</button>
     </div>
     <div class="report-tabs status-tabs" aria-label="Senior status sections">
         @foreach($statusTabs as $status => $color)

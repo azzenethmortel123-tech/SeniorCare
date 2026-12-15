@@ -60,7 +60,7 @@
             font-size: 1.25rem;
         }
         .inbox-empty h2 { margin: 0 0 5px; color: var(--os-text, #1f2937); font-size: .95rem; font-weight: 700; }
-        .inbox-empty p { max-width: 290px; margin: 0 0 10px; color: #718096; font-size: .76rem; line-height: 1.45; }
+        .inbox-empty p { max-width: 290px; margin: 0 0 10px; color: var(--os-text-2, #56625A); font-size: .76rem; line-height: 1.45; }
         .inbox-empty-action {
             display: inline-flex;
             align-items: center;

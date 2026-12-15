@@ -6,7 +6,7 @@
     <title>@yield('title', 'Federation President') | OSCA SeniorCare</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('assets/css/dashboard-summary-cards.css') }}?v=20261216a">
+    <link rel="stylesheet" href="{{ asset('assets/css/dashboard-summary-cards.css') }}?v=20261216c">
     <style>
         :root { --fed-width: 260px; --fed-bg: #245e69; --fed-hover: #317481; --fed-text: #e5f2f2; }
         * { box-sizing: border-box; }
@@ -45,7 +45,7 @@
         }
     </style>
     @stack('styles')
-    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261216a">
+    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261216c">
 </head>
 <body>
     @include('admin.federation.partials.sidebar')

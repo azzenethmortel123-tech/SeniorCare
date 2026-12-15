@@ -142,7 +142,7 @@ class InjectPageLoader
         if ($head !== false && !str_contains($content, 'osca-motion.css')) {
             $content = substr($content, 0, $head).'<link rel="stylesheet" href="'.e($path('assets/css/osca-motion.css')).'?v=3">'
                 // Accessibility floor: visible keyboard focus, finger-sized targets, readable small print.
-                .'<link rel="stylesheet" href="'.e($path('assets/css/osca-a11y.css')).'?v=1">'.substr($content, $head);
+                .'<link rel="stylesheet" href="'.e($path('assets/css/osca-a11y.css')).'?v=3">'.substr($content, $head);
         }
         // App manifest, phone bar colour and the iPhone home-screen icon.
         $head = stripos($content, '</head>');

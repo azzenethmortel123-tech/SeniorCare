@@ -396,11 +396,11 @@
     @php $isPreview = request()->boolean('preview'); @endphp
     @if($isPreview)
         {{-- The sidebar normally loads the shared admin styles; the preview needs them without the sidebar. --}}
-        <link rel="stylesheet" href="{{ asset('assets/css/mobile-responsive.css') }}?v=20261216a">
+        <link rel="stylesheet" href="{{ asset('assets/css/mobile-responsive.css') }}?v=20261216c">
         @if(session('role') === 'head_admin')
-            <link rel="stylesheet" href="{{ asset('assets/css/head-admin-ui.css') }}?v=20261216a">
+            <link rel="stylesheet" href="{{ asset('assets/css/head-admin-ui.css') }}?v=20261216c">
         @endif
-        <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261216a">
+        <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261216c">
         <style>
             html body .main-workspace { margin-left: 0 !important; }
             .dashboard-container { padding-top: 12px !important; }
