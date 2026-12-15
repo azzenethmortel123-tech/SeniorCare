@@ -358,7 +358,7 @@
                     <i class="bi bi-calendar-plus-fill text-success fs-4"></i>
                     <h5 class="fw-bold mb-0">Event Details</h5>
                 </div>
-                <form method="POST" action="{{ route('admin.events.store') }}">
+                <form method="POST" action="{{ route('admin.head.events.store') }}">
                     @csrf
                     <div class="mb-4">
                         <label class="form-label" for="eventCategory">Event Type <span class="text-danger">*</span></label>

@@ -874,6 +874,10 @@ Route::middleware('admin.role:head_admin')->group(function () {
     // Events
     Route::get('/head_admin/events', [AdminPortalController::class, 'events'])
         ->name('admin.head.events');
+    Route::get('/head_admin/events/create', [AdminPortalController::class, 'createEvent'])
+        ->name('admin.head.events.create');
+    Route::post('/head_admin/events/store', [AdminPortalController::class, 'storeEvent'])
+        ->name('admin.head.events.store');
 
     Route::post('/head_admin/{kind}/bulk-review', [AdminPortalController::class, 'bulkReviewContent'])
         ->whereIn('kind', ['announcements', 'events'])

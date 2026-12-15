@@ -44,7 +44,29 @@
             </div>
             <button type="button" class="osca-cover-x" data-cover-close aria-label="Close"><i class="bi bi-x-lg"></i></button>
         </div>
-        <textarea class="form-control" rows="6" maxlength="2000" data-cover-text aria-label="Cover page description">{{ $coverText }}</textarea>
+        <div class="osca-cover-editor-grid">
+            <div>
+                <label class="form-label small fw-bold" for="oscaCoverText">Description editor</label>
+                <textarea id="oscaCoverText" class="form-control" rows="10" maxlength="2000" data-cover-text aria-label="Cover page description">{{ $coverText }}</textarea>
+            </div>
+            <section class="osca-cover-preview" data-cover-preview aria-label="Live cover page preview">
+                <div class="osca-cover-preview-heading">
+                    <span>Republic of the Philippines</span>
+                    <span>Province of Oriental Mindoro</span>
+                    <span>Municipality of Bansud</span>
+                    <strong>Office of Senior Citizens Affairs</strong>
+                </div>
+                <h3 data-cover-preview-title>{{ $coverTitle ?: 'Report' }}</h3>
+                @if(!empty($period))
+                    <p class="osca-cover-preview-period">{{ $period }}</p>
+                @endif
+                <p class="osca-cover-preview-description" data-cover-preview-description>{{ $coverText }}</p>
+                <div class="osca-cover-preview-meta">
+                    <span>Prepared by: {{ $preparedBy ?: '—' }}</span>
+                    <span>{{ now()->format('F d, Y') }}</span>
+                </div>
+            </section>
+        </div>
         <div class="osca-cover-editor-foot">
             <span class="osca-cover-status" data-cover-status role="status" aria-live="polite"></span>
             <button type="button" class="osca-cover-btn" data-cover-reset>Use default text</button>
@@ -56,7 +78,7 @@
 @once
 <style>
     .osca-print-cover { display: none; }
-    .osca-cover-editor { width: min(560px, calc(100vw - 32px)); padding: 18px; border: 0; border-top: 5px solid #225026; border-radius: 14px; background: #fff; box-shadow: 0 24px 60px rgba(13, 36, 15, .3); }
+    .osca-cover-editor { width: min(960px, calc(100vw - 32px)); padding: 18px; border: 0; border-top: 5px solid #225026; border-radius: 14px; background: #fff; box-shadow: 0 24px 60px rgba(13, 36, 15, .3); }
     .osca-cover-editor::backdrop { background: rgba(13, 36, 15, .45); }
     .osca-cover-editor-head { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; margin-bottom: 10px; }
     .osca-cover-editor-head span { display: block; color: #17381a; font-weight: 700; }
@@ -65,10 +87,19 @@
     .osca-cover-x:hover { background: #f1f5f9; color: #123015; }
     .osca-cover-open { white-space: nowrap; }
     .osca-cover-editor textarea { width: 100%; font-size: .92rem; }
+    .osca-cover-editor-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 16px; align-items: start; }
+    .osca-cover-preview { min-height: 100%; padding: 20px; border: 1px solid #e8dec4; border-radius: 10px; background: #fffdf7; color: #183324; text-align: center; }
+    .osca-cover-preview-heading { display: grid; gap: 2px; padding-bottom: 10px; border-bottom: 1px solid #d8cba9; font-size: .78rem; }
+    .osca-cover-preview-heading strong { margin-top: 5px; font-size: .85rem; text-transform: uppercase; }
+    .osca-cover-preview h3 { margin: 22px 0 5px; font-size: 1.25rem; font-weight: 800; text-transform: uppercase; }
+    .osca-cover-preview-period { margin: 0 0 14px; color: #55604f; font-size: .88rem; }
+    .osca-cover-preview-description { min-height: 90px; margin: 18px 0; color: #334155; font-size: .88rem; line-height: 1.6; text-align: justify; white-space: pre-line; }
+    .osca-cover-preview-meta { display: grid; gap: 4px; padding-top: 10px; border-top: 1px solid #d8cba9; color: #55604f; font-size: .76rem; text-align: left; }
     .osca-cover-editor-foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 8px; }
     .osca-cover-btn { padding: 6px 12px; border: 1px solid #b9d8bd; border-radius: 6px; background: #fff; color: #17381a; font-size: .85rem; font-weight: 700; cursor: pointer; }
     .osca-cover-btn.is-primary { border-color: #225026; background: #225026; color: #fff; }
     .osca-cover-status { margin-right: auto; color: #2f7d3a; font-size: .85rem; font-weight: 600; }
+    @media (max-width: 680px) { .osca-cover-editor-grid { grid-template-columns: 1fr; } }
     @media print {
         .osca-cover-editor { display: none !important; }
         html, body, main, .main-workspace, .dashboard-container, .main-content, .content-wrapper { background: #fff !important; }
@@ -133,34 +164,45 @@
                 if (text) text.value = text.value.replace('[report]', title);
             }
         }
+        if (editor) {
+            var titlePreview = editor.querySelector('[data-cover-preview-title]');
+            if (titlePreview) titlePreview.textContent = cover.querySelector('[data-cover-title]').textContent;
+            var descriptionInput = editor.querySelector('[data-cover-text]');
+            var descriptionPreview = editor.querySelector('[data-cover-preview-description]');
+            if (descriptionInput && descriptionPreview) descriptionPreview.textContent = descriptionInput.value;
+        }
         if (!editor) return;
         document.body.appendChild(editor);
         // A small "Cover page" button next to the page's Print button (or above the first table).
         var printButton = Array.prototype.find.call(document.querySelectorAll('button, a'), function (el) {
             return /print/i.test(el.textContent) && !el.closest('dialog, .osca-print-cover, .osca-col-bar, nav, aside');
         });
-        var open = document.createElement('button');
-        open.type = 'button';
-        open.className = (printButton ? printButton.className : 'osca-col-btn') + ' osca-cover-open no-print';
-        open.innerHTML = '<i class="bi bi-file-earmark-text me-1"></i> Cover page';
-        if (printButton) {
-            printButton.insertAdjacentElement('afterend', open);
-        } else {
-            var bar = document.querySelector('.osca-col-bar');
-            var firstTable = document.querySelector('.table-responsive, table');
-            if (bar) bar.insertBefore(open, bar.firstChild);
-            else if (firstTable) firstTable.parentElement.insertBefore(open, firstTable);
-            else document.body.insertBefore(open, document.body.firstChild);
+        var open = document.querySelector('[data-cover-open]');
+        if (!open) {
+            open = document.createElement('button');
+            open.type = 'button';
+            open.className = (printButton ? printButton.className : 'osca-col-btn') + ' osca-cover-open no-print';
+            open.innerHTML = '<i class="bi bi-file-earmark-text me-1"></i> Preview / edit cover';
+            if (printButton) {
+                printButton.insertAdjacentElement('beforebegin', open);
+            } else {
+                var bar = document.querySelector('.osca-col-bar');
+                var firstTable = document.querySelector('.table-responsive, table');
+                if (bar) bar.insertBefore(open, bar.firstChild);
+                else if (firstTable) firstTable.parentElement.insertBefore(open, firstTable);
+                else document.body.insertBefore(open, document.body.firstChild);
+            }
         }
         open.addEventListener('click', function () { editor.showModal(); });
         editor.querySelector('[data-cover-close]').addEventListener('click', function () { editor.close(); });
         editor.addEventListener('click', function (event) { if (event.target === editor) editor.close(); });
         var box = editor.querySelector('[data-cover-text]');
         var printed = cover.querySelector('[data-cover-print]');
+        var preview = editor.querySelector('[data-cover-preview-description]');
         var status = editor.querySelector('[data-cover-status]');
         var defaultText = @json($coverDefault).replace('[report]', cover.querySelector('[data-cover-title]').textContent);
-        box.addEventListener('input', function () { printed.textContent = box.value; status.textContent = ''; });
-        editor.querySelector('[data-cover-reset]').addEventListener('click', function () { box.value = defaultText; printed.textContent = defaultText; status.textContent = ''; });
+        box.addEventListener('input', function () { printed.textContent = box.value; preview.textContent = box.value; status.textContent = ''; });
+        editor.querySelector('[data-cover-reset]').addEventListener('click', function () { box.value = defaultText; printed.textContent = defaultText; preview.textContent = defaultText; status.textContent = ''; });
         editor.querySelector('[data-cover-save]').addEventListener('click', function () {
             status.textContent = 'Saving...';
             var token = (document.querySelector('meta[name="csrf-token"]') || {}).content || @json(csrf_token());

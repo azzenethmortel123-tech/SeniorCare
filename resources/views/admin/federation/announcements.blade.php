@@ -22,8 +22,8 @@
                         @if($announcement->purpose)
                             <p class="mb-2">{{ $announcement->purpose }}</p>
                         @endif
-                        @if($announcement->description)
-                            <p class="text-muted mb-3">{{ $announcement->description }}</p>
+                        @if(filled(data_get($announcement, 'description')))
+                            <p class="text-muted mb-3">{{ data_get($announcement, 'description') }}</p>
                         @endif
                         <div class="small text-muted d-flex flex-wrap gap-3">
                             @if($announcement->date)<span><i class="bi bi-calendar3 me-1"></i>{{ \Illuminate\Support\Carbon::parse($announcement->date)->format('M d, Y') }}</span>@endif

@@ -5,6 +5,7 @@
     .dh-hello { margin-bottom: 20px; }
     .dh-hello h1 { margin: 6px 0 0 !important; color: #183324 !important; font-family: 'Atkinson Hyperlegible', Arial, sans-serif !important; font-size: clamp(1.8rem, 1.4rem + 1.4vw, 2.5rem) !important; font-weight: 700 !important; line-height: 1.15; }
     .dh-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .dh-stats.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .dh-stat { display: flex; flex-direction: column; gap: 8px; padding: 22px 24px; border: 1px solid #e8dec4; border-radius: 22px; background: #fffdf7; color: #1e2b22; text-decoration: none; }
     .dh-stat:hover { color: #1e2b22; box-shadow: 0 16px 30px -24px rgba(24, 51, 36, .6); }
     .dh-stat span { color: #55604f; font-size: .92rem; }
@@ -79,10 +80,12 @@
     .dh-today small { color: #e9e1cc; }
     @media (max-width: 1199.98px) {
         .dh-stats, .dh-action-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .dh-stats.is-three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .dh-grid, .dh-grid.is-even { grid-template-columns: 1fr; }
     }
     @media (max-width: 575.98px) {
         .dh-stats, .dh-action-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+        .dh-stats.is-three { grid-template-columns: 1fr; }
         .dh-stat { padding: 16px; }
         .dh-stat strong { font-size: 2.2rem; }
         .dh-card, .dh-dark { padding: 20px; }

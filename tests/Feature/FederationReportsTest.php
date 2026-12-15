@@ -82,4 +82,33 @@ class FederationReportsTest extends TestCase
             ->get('/admin/federation/reports')
             ->assertForbidden();
     }
+
+    public function test_federation_announcements_render_when_legacy_rows_have_no_description_column(): void
+    {
+        Schema::create('announcements', function (Blueprint $table) {
+            $table->id();
+            $table->string('title');
+            $table->string('category')->nullable();
+            $table->text('purpose')->nullable();
+            $table->date('date')->nullable();
+            $table->time('time')->nullable();
+            $table->string('place')->nullable();
+            $table->string('approval_status');
+            $table->boolean('archived')->default(false);
+        });
+        DB::table('announcements')->insert([
+            'title' => 'OSCA Service Schedule',
+            'category' => 'Services',
+            'purpose' => 'Updated service hours for senior citizens.',
+            'date' => today()->toDateString(),
+            'approval_status' => 'approved',
+            'archived' => 0,
+        ]);
+
+        $this->withSession(['admin_id' => 2, 'role' => 'federation_president', 'account_source' => 'admins'])
+            ->get('/admin/federation/announcements')
+            ->assertOk()
+            ->assertSee('OSCA Service Schedule')
+            ->assertSee('Updated service hours for senior citizens.');
+    }
 }

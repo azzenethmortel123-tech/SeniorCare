@@ -52,6 +52,10 @@ class ReportCoverPageTest extends TestCase
             ->assertSee('Prepared by:', false)
             ->assertSee('Ana Head')
             ->assertSee('Cover page description')
+            ->assertSee('data-cover-preview', false)
+            ->assertSee('data-cover-preview-description', false)
+            ->assertSee('Preview / edit cover')
+            ->assertSee('table.custom-table tbody { display: table-row-group !important; }', false)
             ->assertSee('II. New Senior Citizens Registered')
             ->assertSee('Cruz, Juan')
             ->assertSee('General Assembly')
@@ -59,6 +63,8 @@ class ReportCoverPageTest extends TestCase
             ->assertSee('₱6,000.00', false)
             ->assertSee('Burial Assistance')
             ->assertDontSee('metric-card">', false);
+        $content = $page->getContent();
+        $this->assertLessThan(strpos($content, 'window.print()'), strpos($content, 'data-cover-open'));
         $this->assertSame(1, substr_count($page->getContent(), 'class="osca-print-cover"'), 'One cover only, even with the report kit on the page.');
     }
 

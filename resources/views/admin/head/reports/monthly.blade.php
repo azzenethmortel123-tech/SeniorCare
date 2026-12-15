@@ -537,6 +537,7 @@
                 </div>
             </div>
             <div class="d-flex gap-2 no-print">
+                <button type="button" class="btn btn-outline-success fw-bold" data-cover-open><i class="bi bi-file-earmark-text me-1"></i> Preview / edit cover</button>
                 <button onclick="window.print()" class="btn btn-outline-secondary fw-bold"><i class="bi bi-printer me-1"></i> Print</button>
                 <a href="{{ route('admin.head.reports') }}" class="btn btn-outline-success fw-bold"><i class="bi bi-arrow-left me-1"></i> Back</a>
             </div>
@@ -688,5 +689,20 @@
     if (sidebarToggle) sidebarToggle.addEventListener('click', () => sidebarPanel.classList.toggle('show'));
 </script>
 @include('reports.partials.report-kit')
+<style>
+    @media print {
+        .monthly-section .table-responsive { display: block !important; overflow: visible !important; }
+        html body .monthly-section table.custom-table { display: table !important; table-layout: auto !important; }
+        html body .monthly-section table.custom-table thead { display: table-header-group !important; }
+        html body .monthly-section table.custom-table tbody { display: table-row-group !important; }
+        html body .monthly-section table.custom-table tr { display: table-row !important; }
+        html body .monthly-section table.custom-table th,
+        html body .monthly-section table.custom-table td { display: table-cell !important; position: static !important; }
+        html body .monthly-section table.custom-table th::before,
+        html body .monthly-section table.custom-table td::before,
+        html body .monthly-section table.custom-table th::after,
+        html body .monthly-section table.custom-table td::after { display: none !important; content: none !important; }
+    }
+</style>
 </body>
 </html>

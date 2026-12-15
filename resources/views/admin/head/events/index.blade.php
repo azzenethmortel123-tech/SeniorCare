@@ -375,6 +375,7 @@
             .workspace-banner { padding: 12px 15px; }
         }
     </style>
+    @include('partials.dash_styles')
 </head>
 <body class="events-page">
 <div class="container-fluid p-0">
@@ -418,31 +419,22 @@
             @endif
 
             <!-- Stat Summary Strip -->
-            <div class="row g-3 mb-3">
-                <div class="col-6 col-md-4">
-                    <a href="{{ route('admin.head.events', ['period' => 'incoming']) }}" class="stat-mini-card" aria-label="Show incoming events">
-                        <div>
-                            <div class="stat-mini-value">{{ $stats['upcoming'] }}</div>
-                            <div class="stat-mini-label">Incoming</div>
-                        </div>
-                    </a>
-                </div>
-                <div class="col-6 col-md-4">
-                    <a href="{{ route('admin.head.events', ['period' => 'today']) }}" class="stat-mini-card" aria-label="Show today's events">
-                        <div>
-                            <div class="stat-mini-value">{{ $stats['today'] }}</div>
-                            <div class="stat-mini-label">Today</div>
-                        </div>
-                    </a>
-                </div>
-                <div class="col-6 col-md-4">
-                    <a href="{{ route('admin.head.events', ['archived' => 1]) }}" class="stat-mini-card" aria-label="Show archived events">
-                        <div>
-                            <div class="stat-mini-value">{{ $stats['archived'] ?? 0 }}</div>
-                            <div class="stat-mini-label">Archived</div>
-                        </div>
-                    </a>
-                </div>
+            <div class="dh-stats is-three">
+                <a href="{{ route('admin.head.events', ['period' => 'incoming']) }}" class="dh-stat is-dark" aria-label="Show incoming events">
+                    <span>Incoming</span>
+                    <strong>{{ $stats['upcoming'] }}</strong>
+                    <small>Approved events scheduled ahead</small>
+                </a>
+                <a href="{{ route('admin.head.events', ['period' => 'today']) }}" class="dh-stat" aria-label="Show today's events">
+                    <span>Today</span>
+                    <strong>{{ $stats['today'] }}</strong>
+                    <small>Approved events scheduled today</small>
+                </a>
+                <a href="{{ route('admin.head.events', ['archived' => 1]) }}" class="dh-stat" aria-label="Show archived events">
+                    <span>Archived</span>
+                    <strong>{{ $stats['archived'] ?? 0 }}</strong>
+                    <small>Archived events</small>
+                </a>
             </div>
 
             {{-- Auto-filter --}}
@@ -496,7 +488,12 @@
                         </h6>
                         <small class="text-muted">{{ ($showArchived ?? false) ? 'Past events' : 'Scheduled events' }}</small>
                     </div>
-                    <span class="text-muted small">{{ method_exists($events, 'total') ? $events->total() : count($events) }} record(s)</span>
+                    <div class="d-flex align-items-center gap-2">
+                        <a href="{{ route('admin.head.events.create') }}" class="btn btn-success btn-sm fw-bold">
+                            <i class="bi bi-calendar-plus me-1"></i> Add Program / Event
+                        </a>
+                        <span class="text-muted small">{{ method_exists($events, 'total') ? $events->total() : count($events) }} record(s)</span>
+                    </div>
                 </div>
                 @include('partials.reject_reason_dialog')
                 @include('partials.bulk_actions', [

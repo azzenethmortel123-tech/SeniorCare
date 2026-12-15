@@ -1428,6 +1428,55 @@ class PresidentRoleWorkflowTest extends TestCase
         $this->assertSame(['Archived event'], $archived->getData()['events']->getCollection()->pluck('title')->all());
     }
 
+    public function test_head_admin_can_create_an_event_from_the_events_page(): void
+    {
+        Schema::table('events', function (Blueprint $table) {
+            $table->unsignedBigInteger('reviewed_by')->nullable();
+            $table->timestamp('reviewed_at')->nullable();
+        });
+        DB::table('admins')->insert([
+            'id' => 1,
+            'username' => 'head',
+            'full_name' => 'Head Admin',
+            'password' => Hash::make('secret'),
+            'role' => 'head_admin',
+            'active' => 1,
+        ]);
+        DB::table('barangays')->insert(['id' => 1, 'name' => 'Bansud Proper']);
+        $session = ['admin_id' => 1, 'account_source' => 'admins', 'role' => 'head_admin'];
+
+        $this->withSession($session)
+            ->get(route('admin.head.events'))
+            ->assertOk()
+            ->assertSee('class="dh-stats is-three"', false)
+            ->assertSee(route('admin.head.events.create'))
+            ->assertSee('Add Program / Event');
+
+        $this->withSession($session)
+            ->get(route('admin.head.events.create'))
+            ->assertOk()
+            ->assertSee('action="' . route('admin.head.events.store') . '"', false);
+
+        $this->withSession($session)
+            ->post(route('admin.head.events.store'), [
+                'title' => 'Senior Citizens Assembly',
+                'category' => 'assembly',
+                'date' => today()->addDay()->toDateString(),
+                'description' => 'Monthly gathering',
+                'target_audience' => ['Officers'],
+                'barangay_ids' => [1],
+            ])
+            ->assertRedirect(route('admin.head.events'))
+            ->assertSessionHas('success', 'Event created.');
+
+        $this->assertDatabaseHas('events', [
+            'title' => 'Senior Citizens Assembly',
+            'approval_status' => 'approved',
+            'reviewed_by' => 1,
+        ]);
+        $this->assertDatabaseHas('event_barangays', ['event_id' => 1, 'barangay_id' => 1]);
+    }
+
     public function test_barangay_announcements_are_limited_to_their_barangay_scope(): void
     {
         DB::table('barangays')->insert([
