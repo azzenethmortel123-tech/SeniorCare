@@ -1755,9 +1755,9 @@ html body:not(:has(#seniorSidebar)) :is(.osca-stat, .stat-mini-card, .stat-mini,
     align-content: space-between;
     align-items: start;
     gap: 0 !important;
-    min-height: 196px;
+    min-height: 128px;
     height: 100% !important;
-    padding: 28px 32px !important;
+    padding: 18px 24px !important;
     overflow: hidden;
     border: 1px solid var(--osca-border) !important;
     border-radius: 26px !important;
@@ -1794,7 +1794,7 @@ html body:not(:has(#seniorSidebar)) :is(.osca-stat-value, .stat-mini-value, .sta
     align-self: center;
     margin: 0 !important;
     color: var(--osca-green-dark) !important;
-    font-size: clamp(2rem, 3.2vw, 3.35rem) !important;
+    font-size: clamp(1.75rem, 2.5vw, 2.5rem) !important;
     font-weight: 700 !important;
     letter-spacing: -.02em !important;
     line-height: 1 !important;
@@ -1844,8 +1844,8 @@ html body:not(:has(#seniorSidebar)) .val-stats .val-stat {
     grid-template-rows: auto auto 1fr;
     grid-template-areas: "label" "value" "hint";
     align-content: space-between;
-    min-height: 196px;
-    padding: 28px 32px !important;
+    min-height: 128px;
+    padding: 18px 24px !important;
     border: 1px solid var(--osca-border) !important;
     border-radius: 26px !important;
     background: var(--osca-panel) !important;
@@ -1857,7 +1857,7 @@ html body:not(:has(#seniorSidebar)) .val-stats .val-stat strong {
     align-self: center;
     margin: 0 !important;
     color: var(--osca-green-dark) !important;
-    font-size: clamp(2rem, 3.2vw, 3.35rem) !important;
+    font-size: clamp(1.75rem, 2.5vw, 2.5rem) !important;
     line-height: 1 !important;
 }
 html body:not(:has(#seniorSidebar)) .val-stats .val-stat span {
@@ -1884,17 +1884,17 @@ html body:not(:has(#seniorSidebar)) .osca-stat-grid {
         gap: 10px !important;
     }
     html body:not(:has(#seniorSidebar)) :is(.osca-stat, .stat-mini-card, .stat-mini, .stat-banner-card, .head-stat-card, .announcement-stat, .announcement-summary-item, .summary-card, .report-stat-card, .masterlist-stat, .stat-card:not(.p-4), .metric-card) {
-        min-height: 160px;
-        padding: 22px 20px !important;
-        border-radius: 22px !important;
+        min-height: 112px;
+        padding: 16px 18px !important;
+        border-radius: 20px !important;
     }
     html body:not(:has(#seniorSidebar)) .val-stats .val-stat {
-        min-height: 160px;
-        padding: 22px 20px !important;
-        border-radius: 22px !important;
+        min-height: 112px;
+        padding: 16px 18px !important;
+        border-radius: 20px !important;
     }
     html body:not(:has(#seniorSidebar)) :is(.osca-stat-value, .stat-mini-value, .stat-banner-value, .head-stat-value, .announcement-stat-value, .announcement-summary-count, .summary-card .summary-value, .report-stat-card .value, .masterlist-stat .value, .stat-mini .num, .stat-card:not(.p-4) :is(h2, h3, h4, .fs-3, .fs-4, .fw-bold:not(.small)), .metric-card h2, .metric-card h4) {
-        font-size: 2.4rem !important;
+        font-size: 2rem !important;
     }
 }
 

@@ -280,7 +280,7 @@
         }
     </style>
     @yield('extra_style')
-    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261215b">
+    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261215c">
     <link rel="stylesheet" href="{{ asset('assets/css/sa-uniform.css') }}?v=7">
     <style>
         /* Flat SeniorCare sidebar: section labels, plain links, gold edge on the active page. */
