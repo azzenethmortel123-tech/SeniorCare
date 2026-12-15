@@ -48,6 +48,10 @@ class SeniorDocumentController extends Controller
         $originals = [];
         $pageTitle = 'Senior documents';
         $backUrl = url()->previous() !== url()->current() ? url()->previous() : $this->homeFor(session('role'), $senior->id);
+        // Opened from the profile pop-up: going back reopens the pop-up on the masterlist.
+        if (str_contains($backUrl, '/admin/seniors/' . $senior->id . '/profile')) {
+            $backUrl = \App\Services\SeniorProfileData::masterlistUrl(session('role'), (int) $senior->id);
+        }
 
         $savedLayout = \App\Services\DocumentPrintLayouts::get('senior', (int) $senior->id);
         $layoutSaveUrl = \App\Services\DocumentPrintLayouts::ready() ? route('admin.seniors.documents.layout', $senior->id) : null;

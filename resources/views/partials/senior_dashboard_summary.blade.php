@@ -1,10 +1,10 @@
 <style>
     .senior-dashboard-summary {
-        --sds-green: var(--osca-green, #1e4d23);
-        --sds-green-dark: var(--osca-green-dark, #123015);
-        --sds-green-soft: var(--osca-green-soft, #eaf5ec);
-        --sds-gold: var(--osca-gold, #d97706);
-        --sds-border: var(--osca-border, #dbe5dc);
+        --sds-green: var(--osca-green, var(--os-forest-2, #1e4d23));
+        --sds-green-dark: var(--osca-green-dark, var(--os-forest-hover, #123015));
+        --sds-green-soft: var(--osca-green-soft, var(--os-forest-soft, #eaf5ec));
+        --sds-gold: var(--osca-gold, var(--os-warning, #d97706));
+        --sds-border: var(--osca-border, var(--os-beige, #dbe5dc));
         --sds-muted: var(--osca-muted, #5b6b62);
         --sds-radius: var(--osca-radius, 12px);
         --sds-shadow: var(--osca-shadow, 0 4px 14px rgba(18, 48, 21, .05));
@@ -31,7 +31,7 @@
     }
 
     .senior-dashboard-summary a.senior-summary-banner { color: inherit; text-decoration: none; cursor: pointer; }
-    .senior-dashboard-summary a.senior-summary-banner:focus-visible { outline: 3px solid var(--osca-gold-bright, #f5b83d); outline-offset: 2px; }
+    .senior-dashboard-summary a.senior-summary-banner:focus-visible { outline: 3px solid var(--osca-gold-bright, var(--os-amber, #f5b83d)); outline-offset: 2px; }
 
     .senior-dashboard-summary .senior-summary-banner:hover {
         transform: translateY(-2px);
@@ -56,7 +56,7 @@
     .senior-dashboard-summary .senior-summary-banner .metric-label {
         margin: 0;
         color: var(--sds-muted);
-        font-size: .74rem;
+        font-size: .78rem;
         font-weight: 700;
         letter-spacing: .05em;
         line-height: 1.3;
@@ -77,19 +77,19 @@
 
     .senior-dashboard-summary .senior-summary-banner .metric-value {
         margin: 0;
-        color: var(--osca-text, #0f172a) !important;
+        color: var(--osca-text, var(--os-text, #0f172a)) !important;
         font-size: 1.85rem;
         font-weight: 800;
         letter-spacing: -.02em;
         line-height: 1;
     }
 
-    .senior-summary-banner--total { --summary-accent: var(--osca-status-total, #1e4d23); }
-    .senior-summary-banner--pending { --summary-accent: var(--osca-status-pending, #b45309); }
-    .senior-summary-banner--interview { --summary-accent: var(--osca-status-interview, #0e7490); }
-    .senior-summary-banner--approved { --summary-accent: var(--osca-status-approved, #2f7d3a); }
-    .senior-summary-banner--rejected { --summary-accent: var(--osca-status-rejected, #b42318); }
-    .senior-summary-banner--other { --summary-accent: var(--osca-status-other, #64748b); }
+    .senior-summary-banner--total { --summary-accent: var(--osca-status-total, var(--os-forest-2, #1e4d23)); }
+    .senior-summary-banner--pending { --summary-accent: var(--osca-status-pending, var(--os-warning, #b45309)); }
+    .senior-summary-banner--interview { --summary-accent: var(--osca-status-interview, var(--os-info, #0e7490)); }
+    .senior-summary-banner--approved { --summary-accent: var(--osca-status-approved, var(--os-success, #2f7d3a)); }
+    .senior-summary-banner--rejected { --summary-accent: var(--osca-status-rejected, var(--os-danger, #b42318)); }
+    .senior-summary-banner--other { --summary-accent: var(--osca-status-other, var(--os-text-2, #64748b)); }
 
     /* Total card is the hero of the row */
     .senior-dashboard-summary .senior-summary-banner--total {
@@ -98,7 +98,7 @@
     }
 
     .senior-dashboard-summary .senior-summary-banner--total::before {
-        background: var(--osca-gold-bright, #f5b83d);
+        background: var(--osca-gold-bright, var(--os-amber, #f5b83d));
     }
 
     .senior-dashboard-summary .senior-summary-banner--total .metric-label {
@@ -111,7 +111,7 @@
 
     .senior-dashboard-summary .senior-summary-banner--total .metric-chip {
         background: rgba(255, 255, 255, .14);
-        color: var(--osca-gold-bright, #f5b83d);
+        color: var(--osca-gold-bright, var(--os-amber, #f5b83d));
     }
 
     /* Panels */
@@ -145,12 +145,12 @@
     }
 
     .senior-dashboard-summary .summary-panel--health .panel-icon {
-        background: #fdecea;
-        color: var(--osca-status-rejected, #b42318);
+        background: var(--os-danger-soft, #fdecea);
+        color: var(--osca-status-rejected, var(--os-danger, #b42318));
     }
 
     .senior-dashboard-summary .summary-panel--actions .panel-icon {
-        background: var(--osca-gold-soft, #fef3c7);
+        background: var(--osca-gold-soft, var(--os-warning-soft, #fef3c7));
         color: var(--sds-gold);
     }
 
@@ -161,12 +161,12 @@
     }
 
     .senior-dashboard-summary .summary-panel--health {
-        border-left: 4px solid var(--osca-status-rejected, #b42318) !important;
+        border-left: 4px solid var(--osca-status-rejected, var(--os-danger, #b42318)) !important;
     }
 
     .senior-dashboard-summary .summary-table th {
         color: #3d4f43;
-        font-size: .72rem;
+        font-size: .78rem;
         font-weight: 700;
         letter-spacing: .04em;
         text-transform: uppercase;
@@ -198,8 +198,8 @@
         padding: 13px 14px 12px;
         border: 1px solid var(--sds-border);
         border-radius: 10px;
-        background: var(--osca-green-tint, #f3f8f3);
-        color: var(--osca-text, #0f172a);
+        background: var(--osca-green-tint, var(--os-forest-soft, #f3f8f3));
+        color: var(--osca-text, var(--os-text, #0f172a));
         transition: border-color .15s ease, background .15s ease;
     }
 
@@ -232,7 +232,7 @@
     }
 
     .senior-dashboard-summary .area-tile--featured .area-tile-icon {
-        color: var(--osca-gold-bright, #f5b83d);
+        color: var(--osca-gold-bright, var(--os-amber, #f5b83d));
     }
 
     .senior-dashboard-summary .area-tile-name {
@@ -277,7 +277,7 @@
     }
 
     .senior-dashboard-summary .area-tile--featured .area-tile-bar > span {
-        background: var(--osca-gold-bright, #f5b83d);
+        background: var(--osca-gold-bright, var(--os-amber, #f5b83d));
     }
 
     /* Quick actions */
@@ -348,26 +348,21 @@
 @endphp
 
 <div class="senior-dashboard-summary">
-<div class="row g-3 mb-4">
+{{-- Same KPI cards as the other dashboards (partials.dash_styles .dh-stat) --}}
+<div class="dh-stats is-five">
     @foreach([
-        ['label' => 'Total Seniors', 'value' => $dashboardSummary['total'], 'style' => 'total', 'icon' => 'bi-people-fill', 'status' => null],
-        ['label' => 'Pending', 'value' => $dashboardSummary['pending'], 'style' => 'pending', 'icon' => 'bi-hourglass-split', 'status' => 'Pending'],
-        ['label' => 'For Interview', 'value' => $dashboardSummary['interview'], 'style' => 'interview', 'icon' => 'bi-chat-square-text', 'status' => 'Interview'],
-        ['label' => 'Approved', 'value' => $dashboardSummary['approved'], 'style' => 'approved', 'icon' => 'bi-patch-check-fill', 'status' => 'Approved'],
-        ['label' => 'Rejected', 'value' => $dashboardSummary['rejected'], 'style' => 'rejected', 'icon' => 'bi-x-octagon', 'status' => 'Rejected'],
+        ['label' => 'Total Seniors', 'hint' => 'Every status in this barangay', 'value' => $dashboardSummary['total'], 'status' => null],
+        ['label' => 'Pending', 'hint' => 'Waiting for review', 'value' => $dashboardSummary['pending'], 'status' => 'Pending'],
+        ['label' => 'For Interview', 'hint' => 'Scheduled for interview', 'value' => $dashboardSummary['interview'], 'status' => 'Interview'],
+        ['label' => 'Approved', 'hint' => 'Registered members', 'value' => $dashboardSummary['approved'], 'status' => 'Approved'],
+        ['label' => 'Rejected', 'hint' => 'Returned or not approved', 'value' => $dashboardSummary['rejected'], 'status' => 'Rejected'],
     ] as $metric)
         @php $metricUrl = $summaryListUrl($metric['status']); @endphp
-        <div class="col-6 col-md-4 col-xl">
-            <{{ $metricUrl ? 'a' : 'div' }} @if($metricUrl) href="{{ $metricUrl }}" aria-label="View {{ $metric['label'] }} ({{ $metric['value'] }})" @endif class="card h-100 senior-summary-banner senior-summary-banner--{{ $metric['style'] }} {{ $metricUrl ? 'is-link' : '' }}">
-                <div class="card-body">
-                    <div class="metric-head">
-                        <div class="metric-label">{{ $metric['label'] }}</div>
-                        <span class="metric-chip" aria-hidden="true"><i class="bi {{ $metric['icon'] }}"></i></span>
-                    </div>
-                    <p class="metric-value">{{ number_format($metric['value']) }}</p>
-                </div>
-            </{{ $metricUrl ? 'a' : 'div' }}>
-        </div>
+        <{{ $metricUrl ? 'a' : 'div' }} @if($metricUrl) href="{{ $metricUrl }}" aria-label="View {{ $metric['label'] }} ({{ $metric['value'] }})" @endif class="dh-stat {{ $loop->first ? 'is-dark' : '' }}">
+            <span>{{ $metric['label'] }}</span>
+            <strong>{{ number_format($metric['value']) }}</strong>
+            <small>{{ $metric['hint'] }}</small>
+        </{{ $metricUrl ? 'a' : 'div' }}>
     @endforeach
 </div>
 

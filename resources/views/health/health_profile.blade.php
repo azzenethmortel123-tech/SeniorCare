@@ -10,22 +10,22 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
     <style>
-        body { background: #f3f6f4; color: #1e293b; font-family: Arial, Helvetica, sans-serif; }
+        body { background: #f3f6f4; color: var(--os-text, #1e293b); font-family: Arial, Helvetica, sans-serif; }
         .main-workspace { min-height: 100vh; margin-left: 260px; }
         .topbar { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 26px; background: #fff; border-bottom: 1px solid #dbe4dd; }
         .page { max-width: 1100px; margin: auto; padding: 24px; }
         .profile-card { background: #fff; border: 1px solid #dbe4dd; border-radius: 10px; padding: 22px; margin-bottom: 18px; box-shadow: 0 5px 18px rgba(15, 23, 42, .04); }
-        .profile-card h2 { font-size: 1.08rem; color: #225026; font-weight: 700; margin-bottom: 16px; }
-        .illness-row { display: grid; grid-template-columns: minmax(220px, 1.3fr) minmax(145px, .7fr) minmax(260px, 1.4fr); gap: 14px; align-items: center; border-bottom: 1px solid #edf1ee; padding: 12px 0; }
+        .profile-card h2 { font-size: 1.08rem; color: var(--os-forest-2, #225026); font-weight: 700; margin-bottom: 16px; }
+        .illness-row { display: grid; grid-template-columns: minmax(220px, 1.3fr) minmax(145px, .7fr) minmax(260px, 1.4fr); gap: 14px; align-items: center; border-bottom: 1px solid var(--os-forest-soft, #edf1ee); padding: 12px 0; }
         .illness-row:last-child { border-bottom: 0; }
-        .illness-note { color: #64748b; font-size: .82rem; }
-        .illness-note[data-level="yes"] { color: #b91c1c; }
-        .illness-note[data-level="review"] { color: #92400e; }
-        .required-mark { color: #dc2626; }
+        .illness-note { color: var(--os-text-2, #64748b); font-size: .82rem; }
+        .illness-note[data-level="yes"] { color: var(--os-danger, #b91c1c); }
+        .illness-note[data-level="review"] { color: var(--os-warning-ink, #92400e); }
+        .required-mark { color: var(--os-danger, #dc2626); }
         .form-label { font-weight: 600; }
         .assistance-table th, .assistance-table td { vertical-align: middle; text-align: center; }
         .assistance-table th:first-child, .assistance-table td:first-child { text-align: left; }
-        .section-note { color: #64748b; font-size: .9rem; }
+        .section-note { color: var(--os-text-2, #64748b); font-size: .9rem; }
         @media (max-width: 991px) {
             .main-workspace { margin-left: 0; }
             .topbar { padding: 12px 14px 12px 68px; flex-wrap: wrap; }
@@ -38,13 +38,13 @@
         }
         @if($isAdmin)
             @if(session('role') === 'head_admin')
-                .sidebar-panel { background: #18371b; height: 100vh; width: 260px; position: fixed; inset: 0 auto 0 0; display: flex; flex-direction: column; justify-content: space-between; z-index: 1040; overflow: hidden; }
+                .sidebar-panel { background: var(--os-forest, #18371b); height: 100vh; width: 260px; position: fixed; inset: 0 auto 0 0; display: flex; flex-direction: column; justify-content: space-between; z-index: 1040; overflow: hidden; }
                 .sidebar-logo-area { padding: 18px 20px; border-bottom: 1px solid rgba(255,255,255,.1); }
                 .sidebar-brand-title { color: #fff; font-size: 1.15rem; font-weight: 700; margin: 0; }
                 .sidebar-nav { padding: 12px 10px; }
                 .sidebar-nav .nav-link { display: flex; align-items: center; gap: 10px; padding: 10px 14px; margin-bottom: 4px; color: rgba(255,255,255,.8); font-size: .88rem; font-weight: 600; text-decoration: none; }
-                .sidebar-nav .nav-link:hover { color: #fff; background: #295b2e; }
-                .sidebar-nav .nav-link.active { color: #18371b !important; background: #fff; }
+                .sidebar-nav .nav-link:hover { color: #fff; background: var(--os-forest-2, #295b2e); }
+                .sidebar-nav .nav-link.active { color: var(--os-forest, #18371b) !important; background: #fff; }
                 .sidebar-footer { padding: 14px 16px; border-top: 1px solid rgba(255,255,255,.1); }
                 @media (max-width: 991px) { .sidebar-panel { margin-left: -260px; } }
             @else

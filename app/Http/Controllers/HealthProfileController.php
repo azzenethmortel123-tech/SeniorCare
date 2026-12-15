@@ -40,12 +40,38 @@ class HealthProfileController extends Controller
 
     public function showForAdmin(int $seniorId)
     {
-        return $this->showProfile(Senior::findOrFail($seniorId), true);
+        return $this->showProfile($this->adminSenior($seniorId), true);
     }
 
     public function updateForAdmin(Request $request, int $seniorId)
     {
-        return $this->saveProfile($request, Senior::findOrFail($seniorId), true);
+        abort_unless(self::canEdit(), 403, 'Only the Encoder and the Barangay can change a health profile.');
+
+        return $this->saveProfile($request, $this->adminSenior($seniorId), true);
+    }
+
+    /** Only the Encoder and the Barangay change a senior's health profile; the Head Admin views it. */
+    public static function canEdit(): bool
+    {
+        return in_array(session('role'), ['encoder', 'barangay_admin'], true);
+    }
+
+    /** A Barangay admin may only open seniors of its own barangay. */
+    private function adminSenior(int $seniorId): Senior
+    {
+        $query = Senior::query();
+        if (session('role') === 'barangay_admin') {
+            $barangayId = DB::table('barangay_admin_accounts')
+                ->where('id', session('admin_id'))
+                ->where('role', 'barangay_admin')
+                ->where('status', 'Active')
+                ->whereNull('archived_at')
+                ->value('barangay_id');
+            abort_unless($barangayId, 403, 'This account is not linked to a Barangay.');
+            $query->where('barangay_id', $barangayId);
+        }
+
+        return $query->findOrFail($seniorId);
     }
 
     private function showProfile(Senior $senior, bool $isAdmin)
@@ -53,10 +79,11 @@ class HealthProfileController extends Controller
         $healthProfile = $senior->healthProfile;
         $hasSubmittedProfile = $healthProfile !== null;
         $hasApprovedReview = $isAdmin && $healthProfile?->verified_at !== null;
-        $isEditing = !$hasSubmittedProfile
+        $canEdit = !$isAdmin || self::canEdit();
+        $isEditing = $canEdit && (!$hasSubmittedProfile
             || ($isAdmin && !$hasApprovedReview)
             || request()->boolean('edit')
-            || session()->has('_old_input');
+            || session()->has('_old_input'));
         $illnesses = $senior->illnesses()->orderBy('illness_name')->get();
         $illnessOptions = SeniorIllness::standardList();
 
@@ -69,7 +96,10 @@ class HealthProfileController extends Controller
         $assistanceTypes = self::ASSISTANCE_TYPES;
         $assistances = $senior->assistances()->get()->keyBy('assistance_type');
 
-        return view('health.health_profile', compact(
+        $view = $isAdmin && session('role') === 'barangay_admin' ? 'barangay.health_profile' : 'health.health_profile';
+
+        return view($view, compact(
+            'canEdit',
             'senior',
             'healthProfile',
             'hasSubmittedProfile',
@@ -172,6 +202,19 @@ class HealthProfileController extends Controller
                 }
             }
         });
+
+        // Recorded in the senior's "Activity & Changes" with who made the change.
+        if ($isAdmin && \Illuminate\Support\Facades\Schema::hasTable('system_activity_logs')) {
+            rescue(fn () => app(\App\Services\AuditLogService::class)->log(
+                'health_profile_updated',
+                'senior',
+                $senior->id,
+                trim($senior->first_name . ' ' . $senior->last_name),
+                'Health profile updated'
+                    . (!empty($validated['verified']) ? ' and marked verified' : '')
+                    . ' (' . (session('role') === 'barangay_admin' ? 'Barangay Admin' : 'Encoder') . ').'
+            ));
+        }
 
         $route = $isAdmin
             ? ['admin.health-profile.show', $senior->id]

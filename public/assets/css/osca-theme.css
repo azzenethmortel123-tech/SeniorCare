@@ -1,41 +1,11 @@
 @import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap');
+@import url('osca-tokens.css?v=20261215k');
 /*
  * OSCA SeniorCare — shared portal theme.
  * Loaded last in every portal layout so all roles share one look,
  * built on the same green + gold palette as the public site.
  */
-:root {
-    --osca-green: #1f4d33;
-    --osca-green-dark: #183324;
-    --osca-green-deep: #12271b;
-    --osca-green-mid: #2f6b45;
-    --osca-green-soft: #ebf0e3;
-    --osca-green-tint: #f3ecdd;
-    --osca-gold: #a8822f;
-    --osca-gold-bright: #c9a24a;
-    --osca-gold-soft: #f3e7c6;
-    --osca-surface: #f7f1e3;
-    --osca-panel: #fffdf7;
-    --osca-border: #e8dec4;
-    --osca-border-strong: #d8cba9;
-    --osca-text: #1e2b22;
-    --osca-text-soft: #3a463c;
-    --osca-muted: #55604f;
-    --osca-danger: #b42318;
-    --osca-radius: 16px;
-    --osca-radius-sm: 10px;
-    --osca-shadow: 0 1px 2px rgba(24, 51, 36, .04), 0 8px 24px -16px rgba(24, 51, 36, .25);
-    --osca-shadow-lg: 0 16px 40px -20px rgba(24, 51, 36, .4);
-    --osca-font: 'Atkinson Hyperlegible', Arial, sans-serif;
-
-    /* Status accents used by summary cards across dashboards */
-    --osca-status-total: #1e4d23;
-    --osca-status-pending: #b45309;
-    --osca-status-interview: #0e7490;
-    --osca-status-approved: #2f7d3a;
-    --osca-status-rejected: #b42318;
-    --osca-status-other: #64748b;
-}
+/* Colours, type and shared components live in osca-tokens.css (imported above). */
 
 /* ── Base ─────────────────────────────────────────────────────────── */
 body {
@@ -57,13 +27,6 @@ body:has(.mswdo-main) {
     background: var(--osca-surface) !important;
 }
 
-a:focus-visible,
-button:focus-visible,
-summary:focus-visible,
-.btn:focus-visible {
-    outline: 3px solid var(--osca-gold-bright) !important;
-    outline-offset: 2px;
-}
 
 /* ── Sidebars (every role) ────────────────────────────────────────── */
 html body .sidebar-panel,
@@ -105,8 +68,8 @@ html body .enc-logo-area .text-white-50,
 html body .sa-brand .tag,
 html body .fed-brand-role,
 html body .mswdo-brand small {
-    color: #f8d48a !important;
-    font-size: .66rem !important;
+    color: var(--os-amber) !important;
+    font-size: .78rem !important;
     font-weight: 700 !important;
     letter-spacing: .09em !important;
     text-transform: uppercase;
@@ -121,7 +84,7 @@ html body .sidebar-logo-area img,
 html body .enc-logo-area img,
 html body .fed-brand img,
 html body .mswdo-sidebar img {
-    box-shadow: 0 0 0 2px rgba(245, 184, 61, .55);
+    box-shadow: 0 0 0 2px rgba(212, 154, 58, .6);
     background: #fff;
 }
 
@@ -129,7 +92,7 @@ html body .mswdo-sidebar img {
 html body .nav-section-title,
 html body .enc-section-title,
 html body .sa-nav-section-label {
-    color: rgba(248, 212, 138, .8) !important;
+    color: rgba(212, 154, 58, .85) !important;
 }
 
 /* Links + group headers */
@@ -168,7 +131,7 @@ html body .fed-link i,
 html body .fed-nav-group > summary > i:first-child,
 html body .mswdo-sidebar .mswdo-nav-links a i,
 html body .mswdo-nav-group > summary > i:first-child {
-    color: rgba(248, 212, 138, .9);
+    color: var(--os-amber);
 }
 
 html body .sidebar-nav .nav-link:hover,
@@ -203,7 +166,7 @@ html body .mswdo-sidebar .mswdo-nav-links a.active {
     background: rgba(255, 255, 255, .14) !important;
     color: #fff !important;
     font-weight: 700 !important;
-    box-shadow: inset 3px 0 0 var(--osca-gold-bright) !important;
+    box-shadow: inset 4px 0 0 var(--os-amber) !important;
 }
 
 html body .sidebar-nav .nav-link.active i,
@@ -254,7 +217,7 @@ html body .mswdo-logout {
     border: 1px solid rgba(254, 202, 202, .45) !important;
     border-radius: 8px !important;
     background: rgba(180, 35, 24, .16) !important;
-    color: #fee2e2 !important;
+    color: var(--os-danger-soft) !important;
     font-weight: 700 !important;
     transition: background .15s ease, color .15s ease;
 }
@@ -310,6 +273,159 @@ html body .dashboard-user-avatar {
     background: var(--osca-green-soft) !important;
     color: var(--osca-green) !important;
     box-shadow: inset 0 0 0 1px rgba(30, 77, 35, .16) !important;
+}
+
+/* ── One shell for every role: sidebar brand, nav text, top bar, bell, avatar ── */
+html body :is(.sidebar-brand-title, .enc-brand-title, .fed-brand-name, .sa-brand .name) {
+    margin: 0 !important;
+    color: #fff !important;
+    font-family: var(--os-font) !important;
+    font-size: 1.05rem !important;
+    font-weight: 700 !important;
+    letter-spacing: .05em !important;
+    line-height: 1.15 !important;
+    text-transform: uppercase !important;
+}
+
+html body :is(.sidebar-nav .nav-link, .sidebar-nav-group > summary, .enc-link, .enc-nav-group > summary,
+    .sa-nav a, .sa-nav-group > summary, .fed-link, .fed-nav-group > summary) {
+    font-size: .9rem !important;
+    font-weight: 600 !important;
+    color: rgba(247, 243, 233, .88) !important;
+}
+
+html body :is(.sidebar-nav .nav-link, .enc-link, .sa-nav a, .fed-link).active {
+    background: rgba(255, 255, 255, .13) !important;
+    color: #fff !important;
+    font-weight: 700 !important;
+    box-shadow: inset 4px 0 0 var(--os-amber) !important;
+}
+
+html body :is(.sidebar-nav .nav-link, .enc-link, .sa-nav a, .fed-link).active i {
+    color: var(--os-amber) !important;
+}
+
+/* Top bar: same height, title size and spacing on every role */
+html body :is(.workspace-banner, .sa-topbar, .fed-topbar) {
+    min-height: 74px !important;
+    padding-top: 12px !important;
+    padding-bottom: 12px !important;
+    background: #fff !important;
+}
+
+html body :is(.workspace-banner, .sa-topbar, .fed-topbar) :is(h1, h4, h5, .dh-title) {
+    margin: 0 !important;
+    color: var(--os-forest) !important;
+    font-size: 1.3rem !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+    letter-spacing: 0 !important;
+}
+
+html body :is(.workspace-banner, .sa-topbar, .fed-topbar) :is(h1, h4, h5) + :is(small, p) {
+    display: block;
+    margin-top: 2px !important;
+    color: var(--os-text-2) !important;
+    font-size: .82rem !important;
+}
+
+html body :is(.workspace-banner, .sa-topbar, .fed-topbar) .dh-kicker {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--os-gold) !important;
+    font-size: .78rem !important;
+    font-weight: 700 !important;
+    letter-spacing: .16em !important;
+    text-transform: uppercase;
+}
+
+/* Bell: sits at the upper right on every role (osca-admin-profile.js moves a sidebar bell there) */
+html body :is(aside, .sidebar-panel, .enc-sidebar, .sa-sidebar, .fed-sidebar) .osca-bell:not(.osca-bell-keep) {
+    display: none !important;
+}
+
+html body :is(.workspace-banner, .sa-topbar, .fed-topbar) .osca-bell-btn {
+    width: 42px;
+    height: 42px;
+    border: 1px solid var(--os-beige);
+    border-radius: 12px;
+    background: var(--os-ivory);
+    color: var(--os-forest);
+}
+
+html body :is(.workspace-banner, .sa-topbar, .fed-topbar) .osca-bell-btn:hover {
+    background: var(--os-forest-soft);
+}
+
+/* Avatar: one round chip, forest green with an amber ring */
+html body :is(.workspace-banner, .sa-topbar, .fed-topbar) :is(
+    .dashboard-user-avatar,
+    .osca-profile-chip,
+    .bg-secondary.text-white:has(> i.bi-person-fill),
+    .bg-success.text-white:has(> i.bi-person-fill),
+    .rounded-circle.text-white:has(> i.bi-person-fill),
+    .osca-profile-has-photo) {
+    display: inline-grid !important;
+    width: 42px !important;
+    height: 42px !important;
+    flex: 0 0 42px;
+    place-items: center;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: var(--os-forest) !important;
+    color: #fff !important;
+    font-size: 1.15rem !important;
+    font-weight: 700;
+    box-shadow: 0 0 0 2px var(--os-amber) !important;
+}
+
+html body :is(.workspace-banner, .sa-topbar, .fed-topbar) :is(.dashboard-user-avatar, .osca-profile-chip, .text-white) > i {
+    color: #fff !important;
+    font-size: 1.15rem !important;
+}
+
+html body :is(.workspace-banner, .sa-topbar, .fed-topbar) :is(.dashboard-user-name, .text-end .fw-bold) {
+    color: var(--os-text) !important;
+    font-size: .9rem !important;
+}
+
+@media screen and (max-width: 991.98px) {
+    html body :is(.workspace-banner, .sa-topbar, .fed-topbar) {
+        min-height: 64px !important;
+        padding-top: 10px !important;
+        padding-bottom: 10px !important;
+    }
+
+    html body :is(.workspace-banner, .sa-topbar, .fed-topbar) :is(h1, h4, h5, .dh-title) {
+        font-size: 1.1rem !important;
+    }
+
+    /* One row on phones: the title shrinks (subtitle cut with "…"), the bell and avatar stay right */
+    html body :is(.workspace-banner, .sa-topbar, .fed-topbar) {
+        flex-wrap: nowrap !important;
+        gap: 10px;
+    }
+
+    html body :is(.workspace-banner, .sa-topbar, .fed-topbar) > :first-child {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    html body :is(.workspace-banner, .sa-topbar, .fed-topbar) > :first-child :is(h1, h4, h5, .dh-title, small, p) {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    html body :is(.workspace-banner, .sa-topbar, .fed-topbar) > :first-child * {
+        min-width: 0;
+    }
+
+    html body :is(.workspace-banner, .sa-topbar, .fed-topbar) > :last-child {
+        flex: 0 0 auto;
+        flex-wrap: nowrap !important;
+    }
 }
 
 /* ── Content surfaces ─────────────────────────────────────────────── */
@@ -583,7 +699,7 @@ html body .modal-header {
 .osca-reg-grid dt {
     margin-bottom: 3px;
     color: var(--osca-muted);
-    font-size: .72rem;
+    font-size: .78rem;
     font-weight: 700;
     letter-spacing: .04em;
     text-transform: uppercase;
@@ -612,7 +728,7 @@ html body .modal-header {
 
 .osca-reg-file-label {
     color: var(--osca-muted);
-    font-size: .72rem;
+    font-size: .78rem;
     font-weight: 700;
     letter-spacing: .04em;
     text-transform: uppercase;
@@ -669,7 +785,7 @@ html body .modal-header {
     color: var(--osca-status-approved);
 }
 
-@media (max-width: 767.98px) {
+@media screen and (max-width: 767.98px) {
     .osca-reg-grid,
     .osca-reg-grid.cols-3 {
         grid-template-columns: 1fr;
@@ -725,10 +841,10 @@ html body .mswdo-main .table thead th,
 html body .custom-table thead th,
 html body .custom-table th,
 html body table.sa-table thead th {
-    border-color: #e3ebe4 !important;
+    border-color: var(--os-beige) !important;
     background: var(--osca-green-tint) !important;
-    color: #3d4f43 !important;
-    font-size: .72rem !important;
+    color: var(--os-text) !important;
+    font-size: .78rem !important;
     font-weight: 700 !important;
     letter-spacing: .04em;
     text-transform: uppercase;
@@ -736,104 +852,40 @@ html body table.sa-table thead th {
 
 html body .custom-table tbody td,
 html body table.sa-table tbody td {
-    border-color: #e6ede7 !important;
+    border-color: var(--os-beige) !important;
 }
 
 html body .custom-table tbody tr:hover,
 html body table.sa-table tbody tr:hover,
 html body .main-workspace .table-hover tbody tr:hover > * {
-    background-color: #f2f8f2 !important;
+    background-color: var(--os-forest-soft) !important;
 }
 
-/* ── Buttons ──────────────────────────────────────────────────────── */
-html body .btn-success,
-html body .btn-primary,
-html body .btn-teal,
-html body .btn-sa-primary {
-    border-color: var(--osca-green) !important;
-    background-color: var(--osca-green) !important;
-    color: #fff !important;
+/* ── Dashboards: one size for every panel title, on every role ───── */
+html body :is(.main-workspace, .sa-main, .fed-main) :is(.dh-card-head h2, .osca-panel-title h2, .summary-panel h2, .ocal-head h2, .osca-todo h2, .uh-head h2) {
+    font-size: 1.2rem !important;
+    font-weight: 700 !important;
+    line-height: 1.25 !important;
 }
 
-html body .btn-success:hover,
-html body .btn-primary:hover,
-html body .btn-teal:hover,
-html body .btn-sa-primary:hover {
-    border-color: var(--osca-green-dark) !important;
-    background-color: var(--osca-green-dark) !important;
-    color: #fff !important;
+html body :is(.main-workspace, .sa-main, .fed-main) :is(.osca-panel-title h2, .summary-panel h2, .ocal-head h2, .osca-todo h2) {
+    color: var(--os-forest) !important;
 }
 
-html body .btn-outline-success,
-html body .btn-outline-primary,
-html body .btn-outline-teal {
-    border-color: rgba(30, 77, 35, .45) !important;
-    background: #fff !important;
-    color: var(--osca-green) !important;
-}
-
-html body .btn-outline-success:hover,
-html body .btn-outline-primary:hover,
-html body .btn-outline-teal:hover {
-    border-color: var(--osca-green) !important;
-    background: var(--osca-green-soft) !important;
-    color: var(--osca-green-dark) !important;
-}
-
-html body .btn-warning {
-    border-color: var(--osca-gold) !important;
-    background-color: var(--osca-gold) !important;
-    color: #fff !important;
-}
-
-/* ── Forms ────────────────────────────────────────────────────────── */
-html body .form-control:focus,
-html body .form-select:focus {
-    border-color: var(--osca-green-mid) !important;
-    box-shadow: 0 0 0 .2rem rgba(30, 77, 35, .14) !important;
-}
-
-html body .form-check-input:checked {
-    border-color: var(--osca-green);
-    background-color: var(--osca-green);
-}
-
-/* ── Misc ─────────────────────────────────────────────────────────── */
-html body .pagination .page-item.active .page-link {
-    border-color: var(--osca-green);
-    background: var(--osca-green);
-    color: #fff;
-}
-
-html body .pagination .page-link {
-    color: var(--osca-green);
-}
-
-html body .nav-tabs .nav-link.active,
-html body .nav-pills .nav-link.active {
-    color: var(--osca-green-dark);
-}
-
-html body .nav-pills .nav-link.active {
-    background: var(--osca-green);
-    color: #fff;
-}
-
-html body .text-success {
-    color: var(--osca-status-approved) !important;
-}
-
-html body .bg-success {
-    background-color: var(--osca-green) !important;
-}
+/* Buttons, forms, pagination and badges: see osca-tokens.css. */
 
 @media print {
+    /* Every printout is on clean white paper, without the screen's floating widgets. */
+    html, html body,
     html body .main-workspace,
     html body .sa-main,
     html body .fed-main,
     html body .mswdo-main {
-        background: #fff;
+        background: #fff !important;
     }
+    html body :is(.osca-profile-chip, .osca-profile-box, .osca-bell-float, [data-bell-float], .admin-floating-chat,
+        .osca-floating-chat, [id*="floatingChat"], .osca-assistant, .osca-help-widget, .osca-page-loader, .modal, .modal-backdrop,
+        .toast-container, .senior-view-modal, .float-chat-btn, .float-chat-window) { display: none !important; }
 }
 
 /* ── Senior profile photo (registration selfie) ───────────────────── */
@@ -870,10 +922,10 @@ html body .bg-success {
     font-weight: 700;
 }
 
-.osca-idflag.ok { background: #e7f4e9; color: var(--osca-status-approved); }
-.osca-idflag.warn { background: var(--osca-gold-soft); color: #92400e; }
-.osca-idflag.bad { background: #fdecea; color: var(--osca-danger); }
-.osca-idflag.muted { background: #eef2f0; color: var(--osca-muted); }
+.osca-idflag.ok { background: var(--os-success-soft); color: var(--osca-status-approved); }
+.osca-idflag.warn { background: var(--osca-gold-soft); color: var(--os-warning-ink); }
+.osca-idflag.bad { background: var(--os-danger-soft); color: var(--osca-danger); }
+.osca-idflag.muted { background: var(--os-neutral-soft); color: var(--osca-muted); }
 
 .osca-idcheck { padding: 12px 14px; border: 1px solid var(--osca-border); border-radius: 10px; background: var(--osca-green-tint); }
 .osca-idcheck-head { margin-bottom: 6px; color: var(--osca-green-dark); font-size: .86rem; font-weight: 800; }
@@ -919,7 +971,7 @@ html body .mswdo-content {
     padding: 22px 26px 32px !important;
 }
 
-@media (max-width: 991.98px) {
+@media screen and (max-width: 991.98px) {
     html body .dashboard-container,
     html body .page-wrap,
     html body .sa-body,
@@ -1045,7 +1097,7 @@ html body .report-stat-card .label,
 html body .masterlist-stat .label {
     margin: 4px 0 0 !important;
     color: var(--osca-muted) !important;
-    font-size: .72rem !important;
+    font-size: .78rem !important;
     font-weight: 700 !important;
     letter-spacing: .06em !important;
     text-transform: uppercase;
@@ -1140,7 +1192,7 @@ a.osca-stat:hover {
 .osca-stat-label {
     margin-top: 4px;
     color: var(--osca-muted);
-    font-size: .72rem;
+    font-size: .78rem;
     font-weight: 700;
     letter-spacing: .06em;
     text-transform: uppercase;
@@ -1150,7 +1202,7 @@ a.osca-stat:hover {
     display: block;
     margin-top: 2px;
     color: var(--summary-card-accent);
-    font-size: .74rem;
+    font-size: .78rem;
     font-weight: 700;
 }
 
@@ -1167,7 +1219,7 @@ a.osca-stat:hover {
 .osca-panel + .osca-panel { margin-top: 16px; }
 .osca-panel-body { padding: 16px 20px; }
 .osca-panel-body.is-flush { padding: 0; }
-@media (max-width: 575.98px) {
+@media screen and (max-width: 575.98px) {
     .osca-panel:not(:has(> .osca-panel-head)), .osca-panel-body, .osca-panel-head { padding: 14px; }
 }
 
@@ -1180,7 +1232,7 @@ a.osca-stat:hover {
 .osca-steps li { position: relative; padding: 12px 12px 12px 48px; border: 1px solid var(--osca-border); border-radius: 10px; background: #fbfdfb; font-size: .88rem; counter-increment: osca-step; }
 .osca-steps li::before { position: absolute; top: 12px; left: 12px; display: grid; width: 26px; height: 26px; place-items: center; border-radius: 50%; background: var(--osca-green); color: var(--osca-gold-bright); font-weight: 800; font-size: .8rem; content: counter(osca-step); }
 .osca-steps li strong { display: block; margin-bottom: 2px; color: var(--osca-green-dark); }
-.osca-steps li.is-you { border-color: var(--osca-gold); background: #fffbea; }
+.osca-steps li.is-you { border-color: var(--osca-gold); background: var(--os-gold-soft); }
 
 .osca-panel-head {
     display: flex;
@@ -1245,7 +1297,7 @@ a.osca-stat:hover {
     display: block;
     margin-bottom: 4px;
     color: var(--osca-muted);
-    font-size: .7rem;
+    font-size: .78rem;
     font-weight: 700;
     letter-spacing: .05em;
     text-transform: uppercase;
@@ -1308,8 +1360,8 @@ a.osca-stat:hover {
 .osca-chip .count {
     padding: 1px 8px;
     border-radius: 999px;
-    background: #eef2f0;
-    font-size: .72rem;
+    background: var(--os-neutral-soft);
+    font-size: .78rem;
 }
 
 .osca-chip.active {
@@ -1323,9 +1375,9 @@ a.osca-stat:hover {
     color: #fff;
 }
 
-.osca-chip.tone-gold:not(.active) .count { background: var(--osca-gold-soft); color: #92400e; }
-.osca-chip.tone-red:not(.active) .count { background: #fdecea; color: var(--osca-danger); }
-.osca-chip.tone-green:not(.active) .count { background: #e7f4e9; color: var(--osca-status-approved); }
+.osca-chip.tone-gold:not(.active) .count { background: var(--osca-gold-soft); color: var(--os-warning-ink); }
+.osca-chip.tone-red:not(.active) .count { background: var(--os-danger-soft); color: var(--osca-danger); }
+.osca-chip.tone-green:not(.active) .count { background: var(--os-success-soft); color: var(--osca-status-approved); }
 
 .osca-panel-body {
     padding: 14px 20px 20px;
@@ -1349,7 +1401,7 @@ a.osca-stat:hover {
     padding: 3px 10px;
     border-radius: 999px;
     background: var(--osca-gold-soft);
-    color: #92400e;
+    color: var(--os-warning-ink);
     font-weight: 700;
 }
 
@@ -1383,7 +1435,7 @@ a.osca-stat:hover {
 
 .osca-date-tile .m {
     color: var(--osca-gold);
-    font-size: .64rem;
+    font-size: .78rem;
     font-weight: 800;
     letter-spacing: .06em;
     text-transform: uppercase;
@@ -1415,7 +1467,7 @@ a.osca-stat:hover {
     margin: 0;
 }
 
-@media (max-width: 767.98px) {
+@media screen and (max-width: 767.98px) {
     .osca-filterbar {
         grid-template-columns: 1fr 1fr;
     }
@@ -1470,25 +1522,7 @@ html body .mswdo-main .btn > i.me-1 {
 html body .main-workspace .btn-success:hover,
 html body .main-workspace .btn-primary:hover {
     transform: translateY(-1px);
-    box-shadow: 0 6px 14px rgba(30, 77, 35, .22);
-}
-
-html body .main-workspace .btn-outline-secondary,
-html body .sa-main .btn-outline-secondary,
-html body .fed-main .btn-outline-secondary,
-html body .mswdo-main .btn-outline-secondary {
-    border-color: var(--osca-border-strong) !important;
-    background: #fff !important;
-    color: #334155 !important;
-}
-
-html body .main-workspace .btn-outline-secondary:hover,
-html body .sa-main .btn-outline-secondary:hover,
-html body .fed-main .btn-outline-secondary:hover,
-html body .mswdo-main .btn-outline-secondary:hover {
-    border-color: var(--osca-green) !important;
-    background: var(--osca-green-soft) !important;
-    color: var(--osca-green-dark) !important;
+    box-shadow: 0 6px 14px rgba(18, 59, 42, .22);
 }
 
 /* Square icon-only action buttons inside tables. Only buttons labelled for screen readers (aria-label/title)
@@ -1598,7 +1632,7 @@ html body .mswdo-main .badge {
 .osca-yesno-pill:hover { border-color: var(--osca-green); }
 .osca-yesno-input:checked + .osca-yesno-pill { border-color: var(--osca-green); background: var(--osca-green); color: #fff; }
 .osca-yesno-input:focus-visible + .osca-yesno-pill { outline: 3px solid var(--osca-gold-bright); outline-offset: 2px; }
-@media (max-width: 575.98px) { .osca-yesno-options { width: 100%; } .osca-yesno-pill { flex: 1 1 0; min-width: 0; } }
+@media screen and (max-width: 575.98px) { .osca-yesno-options { width: 100%; } .osca-yesno-pill { flex: 1 1 0; min-width: 0; } }
 
 /* ===== Mga Gagawin (dashboard to-do list) ===== */
 html body .osca-todo { margin-bottom: 22px; padding: 18px 20px; border: 1px solid var(--osca-border); border-top: 4px solid var(--osca-gold); border-radius: var(--osca-radius); background: var(--osca-panel); box-shadow: var(--osca-shadow); }
@@ -1619,13 +1653,13 @@ html body .osca-todo-hint { display: block; margin-top: 2px; color: var(--osca-m
 html body .osca-todo-count { grid-area: count; justify-self: end; min-width: 34px; padding: 2px 10px; border-radius: 999px; font-size: .95rem; font-weight: 800; text-align: center; }
 html body .osca-todo-action { grid-area: action; justify-self: end; color: var(--osca-green-mid); font-size: .76rem; font-weight: 700; white-space: nowrap; }
 html body .osca-todo-item.tone-gold .osca-todo-icon, html body .osca-todo-item.tone-gold .osca-todo-count { background: var(--osca-gold-soft); color: var(--osca-status-pending); }
-html body .osca-todo-item.tone-green .osca-todo-icon, html body .osca-todo-item.tone-green .osca-todo-count { background: #e7f4e9; color: var(--osca-status-approved); }
-html body .osca-todo-item.tone-teal .osca-todo-icon, html body .osca-todo-item.tone-teal .osca-todo-count { background: #e0f2f5; color: var(--osca-status-interview); }
-html body .osca-todo-item.tone-red .osca-todo-icon, html body .osca-todo-item.tone-red .osca-todo-count { background: #fdecea; color: var(--osca-status-rejected); }
-html body .osca-todo-item.tone-slate .osca-todo-icon, html body .osca-todo-item.tone-slate .osca-todo-count { background: #eef2f0; color: var(--osca-status-other); }
+html body .osca-todo-item.tone-green .osca-todo-icon, html body .osca-todo-item.tone-green .osca-todo-count { background: var(--os-success-soft); color: var(--osca-status-approved); }
+html body .osca-todo-item.tone-teal .osca-todo-icon, html body .osca-todo-item.tone-teal .osca-todo-count { background: var(--os-info-soft); color: var(--osca-status-interview); }
+html body .osca-todo-item.tone-red .osca-todo-icon, html body .osca-todo-item.tone-red .osca-todo-count { background: var(--os-danger-soft); color: var(--osca-status-rejected); }
+html body .osca-todo-item.tone-slate .osca-todo-icon, html body .osca-todo-item.tone-slate .osca-todo-count { background: var(--os-neutral-soft); color: var(--osca-status-other); }
 html body .osca-todo-clear { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 10px; background: var(--osca-green-tint); color: var(--osca-green-mid); font-weight: 600; font-size: .9rem; }
-html body .osca-todo-clear-icon { display: grid; flex: 0 0 40px; width: 40px; height: 40px; place-items: center; border-radius: 50%; background: #e7f4e9; color: var(--osca-status-approved); font-size: 1.25rem; }
-@media (max-width: 575.98px) {
+html body .osca-todo-clear-icon { display: grid; flex: 0 0 40px; width: 40px; height: 40px; place-items: center; border-radius: 50%; background: var(--os-success-soft); color: var(--osca-status-approved); font-size: 1.25rem; }
+@media screen and (max-width: 575.98px) {
     html body .osca-todo { padding: 14px; }
     html body .osca-todo-list { grid-template-columns: 1fr; }
 }
@@ -1682,7 +1716,7 @@ html body:not(:has(#seniorSidebar)) :is(.osca-stat-label, .stat-mini-label, .sta
     align-self: center;
     margin: 0 !important;
     color: var(--osca-muted) !important;
-    font-size: .74rem !important; font-weight: 700 !important; letter-spacing: .05em !important; line-height: 1.3 !important;
+    font-size: .78rem !important; font-weight: 700 !important; letter-spacing: .05em !important; line-height: 1.3 !important;
     text-transform: uppercase;
 }
 /* Big number, below */
@@ -1738,11 +1772,11 @@ html body:not(:has(#seniorSidebar)) .osca-stat.is-active { box-shadow: 0 0 0 3px
 
 /* Banner grids: same rhythm everywhere, two per row on phones. */
 html body:not(:has(#seniorSidebar)) .osca-stat-grid { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)) !important; gap: 14px !important; }
-@media (max-width: 575.98px) {
+@media screen and (max-width: 575.98px) {
     html body:not(:has(#seniorSidebar)) :is(.osca-stat-grid, .masterlist-stats, .summary-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
     html body:not(:has(#seniorSidebar)) :is(.osca-stat, .stat-mini-card, .stat-banner-card, .head-stat-card, .summary-card, .report-stat-card, .masterlist-stat, .stat-card:not(.p-4), .metric-card) { min-height: 98px; padding: 14px 14px 12px !important; }
     html body:not(:has(#seniorSidebar)) :is(.osca-stat-value, .stat-mini-value, .stat-banner-value, .head-stat-value, .summary-card .summary-value, .report-stat-card .value, .masterlist-stat .value, .stat-card:not(.p-4) :is(h2, h3, h4, .fs-3, .fs-4, .fw-bold:not(.small)), .metric-card .card-body > :nth-child(2)) { font-size: 1.5rem !important; }
-    html body:not(:has(#seniorSidebar)) :is(.osca-stat-label, .stat-mini-label, .stat-banner-label, .head-stat-label, .summary-card .summary-label, .report-stat-card .label, .masterlist-stat .label, .stat-card:not(.p-4) :is(.metric-label, .text-muted, .small), .metric-card .card-body > :first-child) { font-size: .68rem !important; }
+    html body:not(:has(#seniorSidebar)) :is(.osca-stat-label, .stat-mini-label, .stat-banner-label, .head-stat-label, .summary-card .summary-label, .report-stat-card .label, .masterlist-stat .label, .stat-card:not(.p-4) :is(.metric-label, .text-muted, .small), .metric-card .card-body > :first-child) { font-size: .78rem !important; }
 }
 
 /* ===== Unified admin stat banners: same soft-card design as the Head dashboard ===== */
@@ -1878,7 +1912,7 @@ html body:not(:has(#seniorSidebar)) .osca-stat-grid {
     grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)) !important;
     gap: 16px !important;
 }
-@media (max-width: 575.98px) {
+@media screen and (max-width: 575.98px) {
     html body:not(:has(#seniorSidebar)) :is(.osca-stat-grid, .masterlist-stats, .summary-grid, .stat-banner-grid, .announcement-summary, .sb-stats, #svcStats, .val-stats) {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
         gap: 10px !important;
@@ -1907,13 +1941,13 @@ html body .sidebar-nav-sublabel {
     margin: 10px 0 2px;
     padding: 0 12px;
     color: rgba(255, 255, 255, .5);
-    font-size: .64rem;
+    font-size: .78rem;
     font-weight: 800;
     letter-spacing: .08em;
     text-transform: uppercase;
 }
 html body .sidebar-nav-group-links > .sidebar-nav-sublabel:first-child { margin-top: 2px; }
-@media (max-width: 991.98px) {
+@media screen and (max-width: 991.98px) {
     html body.osca-admin-nav .sidebar-mobile-backdrop { display: none !important; }
 }
 
@@ -1934,10 +1968,23 @@ html body :is(h3, .h3, .card-title, .osca-panel-title h2) { font-size: 1.15rem; 
 html body :is(.workspace-banner, .dashboard-header, .sa-topbar, .top-header) :is(h1, h4, h5) { font-family: var(--osca-serif) !important; font-weight: 700 !important; font-size: 1.5rem !important; line-height: 1.2; }
 html body :is(.osca-todo, .osca-calendar, .osca-panel) :is(h2, h3, .h5, .h6) { font-family: var(--osca-serif) !important; font-weight: 700 !important; font-size: 1.15rem !important; }
 /* One deep green for every sidebar, like the design. */
-html body :is(.enc-sidebar, .sa-sidebar, #saSidebar, .fed-sidebar, .mswdo-sidebar, #sidebarPanel):not(.theme-staff) { background: #183324 !important; background-image: none !important; }
+html body :is(.enc-sidebar, .sa-sidebar, #saSidebar, .fed-sidebar, .mswdo-sidebar, #sidebarPanel):not(.theme-staff) { background: var(--os-forest) !important; background-image: none !important; }
 
 /* Normal (lining) numbers everywhere, so 1 and 0 never look like I and O. */
 html { font-variant-numeric: lining-nums; }
 
 /* Label on the dark "Total Seniors" tile stays readable. */
 html body .senior-dashboard-summary .senior-summary-banner--total .metric-label { color: #e9e1cc !important; opacity: 1 !important; }
+
+/* Printed reports: summary tiles become plain boxed figures (no dark fills, ink-light).
+   The extra :not(#…) parts outweigh the screen rules for the dark first tile above. */
+@media print {
+    html:not(#osca-p) body:not(:has(#osca-p)) :is(.osca-stat, .stat-mini-card, .stat-mini, .stat-banner-card, .head-stat-card, .announcement-stat, .announcement-summary-item, .summary-card, .report-stat-card, .masterlist-stat, .stat-card, .metric-card, .dh-stat, .fed-stat, .kpi-card):not(#osca-p) {
+        background: #fff !important; background-image: none !important; box-shadow: none !important;
+        border: 1px solid #999 !important; border-radius: 0 !important; color: #000 !important; min-height: 0 !important;
+    }
+    html:not(#osca-p) body:not(:has(#osca-p)) :is(.osca-stat, .stat-mini-card, .stat-mini, .stat-banner-card, .head-stat-card, .announcement-stat, .announcement-summary-item, .summary-card, .report-stat-card, .masterlist-stat, .stat-card, .metric-card, .dh-stat, .fed-stat, .kpi-card):not(#osca-p) * {
+        color: #000 !important; background: transparent !important; box-shadow: none !important;
+    }
+    html:not(#osca-p) body:not(:has(#osca-p)) :is(.stat-mini-icon, .stat-banner-icon, .head-stat-icon, .stat-icon, .metric-icon, .osca-stat-icon):not(#osca-p) { display: none !important; }
+}

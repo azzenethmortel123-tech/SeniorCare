@@ -8,9 +8,9 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
     <style id="pageSizeStyle">@page { size: A4; margin: 0; }</style>
     <style>
-        :root { --green: #225026; --green-dark: #17381a; --gold: #c9a227; --line: #cbd5e1; --muted: #64748b; --paper-w: 210mm; --paper-h: 297mm; }
+        :root { --green: var(--os-forest-2, #225026); --green-dark: var(--os-forest, #17381a); --gold: var(--os-amber, #c9a227); --line: var(--os-border-strong, #cbd5e1); --muted: var(--os-text-2, #64748b); --paper-w: 210mm; --paper-h: 297mm; }
         * { box-sizing: border-box; }
-        body { margin: 0; background: #e9eee9; color: #0f172a; font-family: Arial, Helvetica, sans-serif; font-size: 14px; }
+        body { margin: 0; background: #e9eee9; color: var(--os-text, #0f172a); font-family: Arial, Helvetica, sans-serif; font-size: 14px; }
         .bar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px; border-bottom: 3px solid var(--gold); background: var(--green-dark); color: #fff; }
         .bar h1 { margin: 0 12px 0 0; font-size: 1rem; }
         .bar h1 small { display: block; color: #cfe3d1; font-size: .78rem; font-weight: 400; }
@@ -27,7 +27,7 @@
         .tb.save { border-color: #fff; background: #fff; color: var(--green-dark); font-weight: 700; }
         .tb.save:disabled { opacity: .6; cursor: default; }
         .tb.save.is-dirty { box-shadow: 0 0 0 3px rgba(201, 162, 39, .55); }
-        .save-state { color: rgba(255,255,255,.8); font-size: .74rem; line-height: 1.2; max-width: 150px; }
+        .save-state { color: rgba(255,255,255,.8); font-size: .78rem; line-height: 1.2; max-width: 150px; }
         @media (max-width: 1599px) {
             .tb .lbl { display: none; }
             .bar { gap: 6px; }
@@ -42,7 +42,7 @@
         }
         .save-state.is-dirty { color: #ffd76a; font-weight: 700; }
         .save-state.is-error { color: #ffb4a8; font-weight: 700; }
-        .bar select { height: 32px; border: 1px solid rgba(255,255,255,.35); border-radius: 4px; background: #fff; color: #0f172a; font-size: .84rem; }
+        .bar select { height: 32px; border: 1px solid rgba(255,255,255,.35); border-radius: 4px; background: #fff; color: var(--os-text, #0f172a); font-size: .84rem; }
         .layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 18px; padding: 18px; }
         .layout > * { min-width: 0; }
         .side { align-self: start; position: sticky; top: 74px; display: grid; gap: 12px; }
@@ -55,34 +55,31 @@
         .card li { margin-bottom: 4px; }
         .check { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 6px; font-size: .84rem; }
         .hint { color: var(--muted); font-size: .8rem; }
-        .flag-count { margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: .72rem; font-weight: 700; vertical-align: middle; }
+        .flag-count { margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--os-warning-soft, #fef3c7); color: var(--os-warning-ink, #92400e); font-size: .78rem; font-weight: 700; vertical-align: middle; }
         .doc-check { margin-bottom: 8px; padding: 8px 10px; border: 1px solid var(--line); border-left-width: 4px; border-radius: 6px; font-size: .8rem; }
-        .doc-check.is-ok { border-left-color: #1f6b35; }
-        .doc-check.is-warn { border-left-color: #d97706; background: #fffbeb; }
-        .doc-check.is-flagged { border-left-color: #b42318; background: #fef2f2; }
+        .doc-check.is-ok { border-left-color: var(--os-success, #1f6b35); }
+        .doc-check.is-warn { border-left-color: var(--os-warning, #d97706); background: var(--os-warning-soft, #fffbeb); }
+        .doc-check.is-flagged { border-left-color: var(--os-danger, #b42318); background: var(--os-danger-soft, #fef2f2); }
         .doc-check-name { font-weight: 700; word-break: break-word; }
-        .doc-check.is-ok .doc-check-name i { color: #1f6b35; }
-        .doc-check.is-warn .doc-check-name i { color: #d97706; }
-        .doc-check.is-flagged .doc-check-name i { color: #b42318; }
-        .doc-check-line { margin-top: 3px; color: #92400e; }
+        .doc-check.is-ok .doc-check-name i { color: var(--os-success, #1f6b35); }
+        .doc-check.is-warn .doc-check-name i { color: var(--os-warning, #d97706); }
+        .doc-check.is-flagged .doc-check-name i { color: var(--os-danger, #b42318); }
+        .doc-check-line { margin-top: 3px; color: var(--os-warning-ink, #92400e); }
         .doc-check-admin { margin-top: 4px; color: #7f1d1d; }
         .doc-check-admin small { display: block; color: var(--muted); }
-        .flag-link { padding: 0; border: 0; background: none; color: #b42318; font-size: .78rem; font-weight: 600; text-decoration: underline; cursor: pointer; }
-        .flag-form summary { margin-top: 4px; color: #b42318; font-weight: 600; cursor: pointer; }
+        .flag-link { padding: 0; border: 0; background: none; color: var(--os-danger, #b42318); font-size: .78rem; font-weight: 600; text-decoration: underline; cursor: pointer; }
+        .flag-form summary { margin-top: 4px; color: var(--os-danger, #b42318); font-weight: 600; cursor: pointer; }
         .flag-form form { display: grid; gap: 5px; margin-top: 6px; }
         .flag-form select, .flag-form input { width: 100%; height: 30px; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; font-size: .8rem; }
         /* The confirm pop-up's buttons (this page has no Bootstrap). */
         .osca-confirm .btn { padding: 8px 16px; border: 1px solid transparent; font-size: .9rem; cursor: pointer; }
-        .osca-confirm .btn-outline-secondary { border-color: #94a3b8; background: #fff; color: #334155; }
-        .osca-confirm .btn-danger { background: #b42318; color: #fff; }
-        .osca-confirm .btn-success { background: #1f6b35; color: #fff; }
-        .flag-form button { justify-self: start; padding: 5px 12px; border: 0; border-radius: 5px; background: #b42318; color: #fff; font-weight: 700; cursor: pointer; }
+        .flag-form button { justify-self: start; padding: 5px 12px; border: 0; border-radius: 5px; background: var(--os-danger, #b42318); color: #fff; font-weight: 700; cursor: pointer; }
         .pages { display: flex; flex-direction: column; gap: 18px; align-items: center; }
         .page { position: relative; display: flex; flex-direction: column; width: var(--paper-w); max-width: 100%; aspect-ratio: 210 / 297; padding: 14mm 14mm 12mm; background: #fff; box-shadow: 0 2px 10px rgba(15, 23, 42, .15); overflow: hidden; }
         .page-head { padding-bottom: 6px; margin-bottom: 8px; border-bottom: 2px solid var(--green); outline: none; }
-        .page-head:focus, .caption:focus, .text-body:focus { background: #fffbea; }
+        .page-head:focus, .caption:focus, .text-body:focus { background: var(--os-warning-soft, #fffbea); }
         .page-head .t1 { color: var(--green-dark); font-size: 15px; font-weight: 700; }
-        .page-head .t2 { color: #334155; font-size: 12px; }
+        .page-head .t2 { color: var(--os-text-soft, #334155); font-size: 12px; }
         .slots { display: grid; flex: 1 1 auto; gap: 8px; min-height: 0; }
         .slot { position: relative; display: flex; flex-direction: column; min-height: 0; }
         .frame { position: relative; display: flex; flex: 1 1 auto; align-items: center; justify-content: center; min-height: 0; overflow: hidden; border: 1px dashed transparent; }
@@ -92,12 +89,12 @@
         .handle { position: absolute; z-index: 4; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid #fff; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 1px rgba(15, 23, 42, .35); opacity: 0; touch-action: none; transition: opacity .15s; }
         .handle.nw, .handle.se { cursor: nwse-resize; }
         .handle.ne, .handle.sw { cursor: nesw-resize; }
-        .size-badge { position: absolute; left: 6px; bottom: 6px; z-index: 2; padding: 1px 7px; border-radius: 10px; background: rgba(23, 56, 26, .85); color: #fff; font-size: 11px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .15s; }
+        .size-badge { position: absolute; left: 6px; bottom: 6px; z-index: 2; padding: 1px 7px; border-radius: 10px; background: rgba(23, 56, 26, .85); color: #fff; font-size: 12.5px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .15s; }
         .slot.selected .frame { border-color: var(--green); border-style: solid; }
         .slot.selected .handle, .slot.selected .size-badge,
         .slot:hover .handle, .slot:focus-within .handle, .frame.resizing .handle,
         .slot:hover .size-badge, .frame.resizing .size-badge { opacity: 1; }
-        .note-box { position: absolute; z-index: 5; min-width: 60px; min-height: 26px; padding: 4px 6px; border: 1px dashed #94a3b8; border-radius: 3px; color: #0f172a; font-size: 14px; line-height: 1.35; outline: none; cursor: text; }
+        .note-box { position: absolute; z-index: 5; min-width: 60px; min-height: 26px; padding: 4px 6px; border: 1px dashed var(--os-text-3, #94a3b8); border-radius: 3px; color: var(--os-text, #0f172a); font-size: 14px; line-height: 1.35; outline: none; cursor: text; }
         .note-box.has-bg { background: #fff; }
         .note-box:focus-within, .note-box.dragging { border-color: var(--green); border-style: solid; box-shadow: 0 0 0 2px rgba(31, 107, 53, .2); }
         .note-box .note-text { min-height: 16px; outline: none; }
@@ -117,7 +114,7 @@
         .float-pic .note-bar button { width: 24px; height: 22px; border: 0; border-radius: 3px; background: transparent; color: #fff; font-size: 12px; cursor: pointer; }
         .float-pic .note-size { position: absolute; right: -6px; bottom: -6px; width: 12px; height: 12px; border: 2px solid #fff; border-radius: 2px; background: var(--green); cursor: nwse-resize; touch-action: none; display: none; }
         .tb-color { width: 32px; height: 32px; padding: 2px; border: 1px solid rgba(255,255,255,.35); border-radius: 4px; background: transparent; cursor: pointer; }
-        .caption { min-height: 18px; margin-top: 4px; color: #334155; font-size: 12px; text-align: center; outline: none; }
+        .caption { min-height: 18px; margin-top: 4px; color: var(--os-text-soft, #334155); font-size: 12px; text-align: center; outline: none; }
         .tools { position: absolute; top: 4px; right: 4px; z-index: 3; display: flex; gap: 3px; padding: 3px; border-radius: 4px; background: rgba(23, 56, 26, .9); opacity: 0; transition: opacity .15s; }
         .slot:hover .tools, .slot:focus-within .tools { opacity: 1; }
         .tools button { width: 28px; height: 28px; border: 0; border-radius: 3px; background: transparent; color: #fff; cursor: pointer; }
@@ -125,7 +122,7 @@
         .text-body { flex: 1 1 auto; font-size: 14px; line-height: 1.5; outline: none; }
         .loading { padding: 30px; color: var(--muted); text-align: center; }
         .empty { padding: 40px; border: 1px dashed var(--line); border-radius: 6px; background: #fff; color: var(--muted); text-align: center; }
-        .page-no { position: absolute; bottom: 5mm; right: 14mm; color: #94a3b8; font-size: 10px; }
+        .page-no { position: absolute; bottom: 5mm; right: 14mm; color: var(--os-text-3, #94a3b8); font-size: 12.5px; }
         @media (max-width: 991px) {
             .layout { grid-template-columns: minmax(0, 1fr); padding: 12px; }
             .side { position: static; }
@@ -211,8 +208,8 @@
                     @if($flaggedCount)<span class="flag-count">{{ $flaggedCount }} to look at</span>@endif
                 </h2>
                 <p class="hint mb-2">From the upload check. Flag a file if it looks wrong.</p>
-                @if(session('success') && empty($officeOriginals))<p class="hint mb-2" style="color:#1f6b35"><strong>{{ session('success') }}</strong></p>@endif
-                @error('reason')<p class="hint mb-2" style="color:#b42318"><strong>{{ $message }}</strong></p>@enderror
+                @if(session('success') && empty($officeOriginals))<p class="hint mb-2" style="color:var(--os-success, #1f6b35)"><strong>{{ session('success') }}</strong></p>@endif
+                @error('reason')<p class="hint mb-2" style="color:var(--os-danger, #b42318)"><strong>{{ $message }}</strong></p>@enderror
                 @foreach($flagRows as $row)
                     <div class="doc-check {{ $row['admin'] ? 'is-flagged' : ($row['auto'] ? 'is-warn' : 'is-ok') }}">
                         <div class="doc-check-name">
@@ -256,7 +253,7 @@
             <section class="card">
                 <h2><i class="bi bi-building"></i> Originals handed in at the office</h2>
                 <p class="hint mb-2">Required originals are not uploaded. Tick each one when the senior hands it in; the rest stay on the follow-up list.</p>
-                @if(session('success'))<p class="hint mb-2" style="color:#1f6b35"><strong>{{ session('success') }}</strong></p>@endif
+                @if(session('success'))<p class="hint mb-2" style="color:var(--os-success, #1f6b35)"><strong>{{ session('success') }}</strong></p>@endif
                 <form method="POST" action="{{ route('admin.applications.originals', $application->id) }}">
                     @csrf
                     @foreach($officeOriginals as $original)
@@ -271,7 +268,7 @@
                             </span>
                         </label>
                     @endforeach
-                    <button type="submit" style="margin-top:8px;padding:6px 14px;border:0;border-radius:6px;background:#1f6b35;color:#fff;font-weight:700;cursor:pointer">Save</button>
+                    <button type="submit" style="margin-top:8px;padding:6px 14px;border:0;border-radius:6px;background:var(--os-success, #1f6b35);color:#fff;font-weight:700;cursor:pointer">Save</button>
                 </form>
             </section>
         @endif

@@ -56,7 +56,7 @@
 
     @once
     <style>
-        .hr-senior-history > summary, .hr-senior-form > summary { display: flex; gap: 8px; align-items: center; padding: 12px 14px; border: 1px solid #cfe0d1; border-radius: 10px; background: #f4faf5; color: #1e4d23; font-weight: 700; cursor: pointer; list-style: none; }
+        .hr-senior-history > summary, .hr-senior-form > summary { display: flex; gap: 8px; align-items: center; padding: 12px 14px; border: 1px solid #cfe0d1; border-radius: 10px; background: var(--os-forest-soft, #f4faf5); color: var(--os-forest-2, #1e4d23); font-weight: 700; cursor: pointer; list-style: none; }
         .hr-senior-history > summary::-webkit-details-marker, .hr-senior-form > summary::-webkit-details-marker { display: none; }
         .hr-senior-form > summary { border-color: #e3c766; background: #fff8e1; color: #6b5200; }
         .hr-senior-history[open] > summary, .hr-senior-form[open] > summary { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }

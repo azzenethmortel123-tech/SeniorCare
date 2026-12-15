@@ -39,13 +39,13 @@
     <style>
         .sys-checks { margin: 0; padding: 0; list-style: none; }
         .sys-check { display: flex; gap: 12px; align-items: center; padding: 12px 18px; }
-        .sys-check + .sys-check { border-top: 1px solid var(--osca-border, #dbe5dc); }
-        .sys-check-icon { display: grid; flex: 0 0 38px; width: 38px; height: 38px; place-items: center; border-radius: 10px; background: var(--osca-green-soft, #eaf5ec); color: var(--osca-green, #1e4d23); }
-        .sys-check.is-warn .sys-check-icon { background: #fef3c7; color: #b45309; }
+        .sys-check + .sys-check { border-top: 1px solid var(--osca-border, var(--os-beige, #dbe5dc)); }
+        .sys-check-icon { display: grid; flex: 0 0 38px; width: 38px; height: 38px; place-items: center; border-radius: 10px; background: var(--osca-green-soft, var(--os-forest-soft, #eaf5ec)); color: var(--osca-green, var(--os-forest-2, #1e4d23)); }
+        .sys-check.is-warn .sys-check-icon { background: var(--os-warning-soft, #fef3c7); color: var(--os-warning, #b45309); }
         .sys-check-text { flex: 1 1 auto; min-width: 0; }
-        .sys-check-text strong { display: block; color: var(--osca-green-dark, #123015); font-size: .9rem; }
+        .sys-check-text strong { display: block; color: var(--osca-green-dark, var(--os-forest-hover, #123015)); font-size: .9rem; }
         .sys-check-text small { display: block; overflow: hidden; color: var(--osca-muted, #5b6b62); text-overflow: ellipsis; white-space: nowrap; }
-        .sys-check-state { flex: 0 0 auto; padding: 3px 10px; border-radius: 999px; background: #e7f4e9; color: #2f7d3a; font-size: .74rem; font-weight: 800; }
-        .sys-check.is-warn .sys-check-state { background: #fef3c7; color: #92400e; }
+        .sys-check-state { flex: 0 0 auto; padding: 3px 10px; border-radius: 999px; background: var(--os-success-soft, #e7f4e9); color: var(--os-success, #2f7d3a); font-size: .78rem; font-weight: 800; }
+        .sys-check.is-warn .sys-check-state { background: var(--os-warning-soft, #fef3c7); color: var(--os-warning-ink, #92400e); }
     </style>
 @endonce

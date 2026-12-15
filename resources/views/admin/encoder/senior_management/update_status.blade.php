@@ -9,13 +9,13 @@
 
     <style>
         :root {
-            --primary-green: #3f6212;
-            --hover-green: #4d7c0f;
-            --accent-lime: #a3e635;
-            --light-bg: #f4f6f9;
-            --text-dark: #0f172a;
-            --text-muted: #64748b;
-            --card-border: #cbd5e1;
+            --primary-green: var(--os-success, #3f6212);
+            --hover-green: var(--os-success, #4d7c0f);
+            --accent-lime: var(--os-amber, #a3e635);
+            --light-bg: var(--os-ivory, #f4f6f9);
+            --text-dark: var(--os-text, #0f172a);
+            --text-muted: var(--os-text-2, #64748b);
+            --card-border: var(--os-border-strong, #cbd5e1);
             --sidebar-width: 260px;
         }
 
@@ -72,13 +72,13 @@
         }
 
         .custom-table th {
-            background-color: #f8fafc;
-            color: #334155;
-            font-size: 0.7rem;
+            background-color: var(--os-ivory-2, #f8fafc);
+            color: var(--os-text-soft, #334155);
+            font-size: .78rem;
             text-transform: uppercase;
             font-weight: 700;
             padding: 8px 8px;
-            border: 1px solid #e2e8f0;
+            border: 1px solid var(--os-beige, #e2e8f0);
             white-space: nowrap;
             text-align: center;
             vertical-align: middle;
@@ -87,13 +87,13 @@
         .custom-table td {
             padding: 6px 8px;
             vertical-align: middle;
-            border: 1px solid #e2e8f0;
-            color: #1e293b;
+            border: 1px solid var(--os-beige, #e2e8f0);
+            color: var(--os-text, #1e293b);
             text-align: center;
         }
 
-        .custom-table tbody tr:nth-child(even) { background-color: #fafafa; }
-        .custom-table tbody tr:hover { background-color: #f1f5f9; }
+        .custom-table tbody tr:nth-child(even) { background-color: var(--os-ivory-2, #fafafa); }
+        .custom-table tbody tr:hover { background-color: var(--os-ivory, #f1f5f9); }
 
         .table-scroll-area {
             overflow-x: auto;
@@ -116,16 +116,9 @@
         .col-action { min-width: 150px; }
 
         .btn-primary, .btn-success {
-            background-color: var(--primary-green) !important;
-            border-color: var(--primary-green) !important;
-            color: #fff !important;
             border-radius: 4px;
             font-weight: 600;
             font-size: 0.85rem;
-        }
-        .btn-primary:hover, .btn-success:hover {
-            background-color: var(--hover-green) !important;
-            border-color: var(--hover-green) !important;
         }
         .btn-outline-secondary, .btn-outline-primary {
             border-radius: 4px;
@@ -167,7 +160,7 @@
         .form-control, .form-select {
             border-radius: 4px;
             font-size: 0.875rem;
-            border-color: #cbd5e1;
+            border-color: var(--os-border-strong, #cbd5e1);
         }
         .form-control:focus, .form-select:focus {
             border-color: var(--primary-green);
@@ -234,7 +227,7 @@
                         {{ session('admin_name') ?? 'Data Encoder' }}
                     </span>
                     <small class="text-secondary">
-                        <i class="bi bi-circle-fill text-success me-1" style="font-size: 0.45rem;"></i> Online
+                        <i class="bi bi-circle-fill text-success me-1" style="font-size: .78rem;"></i> Online
                     </small>
                 </div>
                 <div class="bg-secondary text-white rounded-1 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
@@ -266,26 +259,26 @@
             <!-- Status Count Cards -->
             <div class="row g-3 mb-3">
                 <div class="col-6 col-md-3">
-                    <a href="#tab-pending" data-bs-toggle="tab" class="stat-mini-card status-card-link" style="border-left: 4px solid #d97706;">
-                        <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.7rem; letter-spacing:0.5px;">Pending</div>
+                    <a href="#tab-pending" data-bs-toggle="tab" class="stat-mini-card status-card-link" style="border-left: 4px solid var(--os-warning, #d97706);">
+                        <div class="text-muted small fw-bold text-uppercase" style="font-size: .78rem; letter-spacing:0.5px;">Pending</div>
                         <div class="fs-3 fw-bold text-dark mt-1">{{ $counts['Pending'] ?? 0 }}</div>
                     </a>
                 </div>
                 <div class="col-6 col-md-3">
                     <a href="#tab-interview" data-bs-toggle="tab" class="stat-mini-card status-card-link" style="border-left: 4px solid #0284c7;">
-                        <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.7rem; letter-spacing:0.5px;">Interview</div>
+                        <div class="text-muted small fw-bold text-uppercase" style="font-size: .78rem; letter-spacing:0.5px;">Interview</div>
                         <div class="fs-3 fw-bold text-dark mt-1">{{ $counts['Interview'] ?? 0 }}</div>
                     </a>
                 </div>
                 <div class="col-6 col-md-3">
-                    <a href="#tab-rejected" data-bs-toggle="tab" class="stat-mini-card status-card-link" style="border-left: 4px solid #dc2626;">
-                        <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.7rem; letter-spacing:0.5px;">Rejected</div>
+                    <a href="#tab-rejected" data-bs-toggle="tab" class="stat-mini-card status-card-link" style="border-left: 4px solid var(--os-danger, #dc2626);">
+                        <div class="text-muted small fw-bold text-uppercase" style="font-size: .78rem; letter-spacing:0.5px;">Rejected</div>
                         <div class="fs-3 fw-bold text-dark mt-1">{{ $counts['Rejected'] ?? 0 }}</div>
                     </a>
                 </div>
                 <div class="col-6 col-md-3">
-                    <a href="#tab-approved" data-bs-toggle="tab" class="stat-mini-card status-card-link" style="border-left: 4px solid #16a34a;">
-                        <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.7rem; letter-spacing:0.5px;">Approved</div>
+                    <a href="#tab-approved" data-bs-toggle="tab" class="stat-mini-card status-card-link" style="border-left: 4px solid var(--os-success, #16a34a);">
+                        <div class="text-muted small fw-bold text-uppercase" style="font-size: .78rem; letter-spacing:0.5px;">Approved</div>
                         <div class="fs-3 fw-bold text-dark mt-1">{{ $counts['Approved'] ?? 0 }}</div>
                     </a>
                 </div>
@@ -379,7 +372,7 @@
                                                 </td>
                                                 <td class="col-social">
                                                     @if(($senior->social_pensioner ?? 'No') === 'Yes')
-                                                        <i class="bi bi-check-circle-fill" style="color:#225026;"></i>
+                                                        <i class="bi bi-check-circle-fill" style="color:var(--os-forest-2, #225026);"></i>
                                                     @else
                                                         <span class="text-muted small">—</span>
                                                     @endif

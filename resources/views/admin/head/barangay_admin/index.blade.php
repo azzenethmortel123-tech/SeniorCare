@@ -11,14 +11,14 @@
 
     <style>
         :root {
-            --primary-green: #225026;
-            --sidebar-green: #18371b;
-            --hover-green: #295b2e;
-            --light-bg: #f4f6f9;
+            --primary-green: var(--os-forest-2, #225026);
+            --sidebar-green: var(--os-forest, #18371b);
+            --hover-green: var(--os-forest-2, #295b2e);
+            --light-bg: var(--os-ivory, #f4f6f9);
             --accent-gold: #ffc107;
-            --text-dark: #0f172a;
-            --text-muted: #64748b;
-            --card-border: #e2e8f0;
+            --text-dark: var(--os-text, #0f172a);
+            --text-muted: var(--os-text-2, #64748b);
+            --card-border: var(--os-beige, #e2e8f0);
             --sidebar-width: 280px;
         }
 
@@ -110,7 +110,7 @@
         }
 
         .btn-logout:hover {
-            background: #ef4444;
+            background: var(--os-danger, #ef4444);
             color: #fff;
         }
 
@@ -166,7 +166,7 @@
         }
 
         .custom-table th {
-            background-color: #f8fafc;
+            background-color: var(--os-ivory-2, #f8fafc);
             color: var(--text-muted);
             font-size: 0.75rem;
             text-transform: uppercase;
@@ -180,11 +180,11 @@
         .custom-table td {
             padding: 14px 16px;
             vertical-align: middle;
-            border-bottom: 1px solid #f1f5f9;
+            border-bottom: 1px solid var(--os-ivory, #f1f5f9);
         }
 
         .custom-table tbody tr:hover {
-            background-color: #fafafa;
+            background-color: var(--os-ivory-2, #fafafa);
         }
 
         .btn-action {
@@ -240,7 +240,7 @@
             <div class="d-flex align-items-center gap-3">
                 <div class="text-end d-none d-sm-block">
                     <span class="d-block fw-bold text-dark" style="font-size: 0.9rem;">Head Administrator</span>
-                    <small class="text-success fw-semibold"><i class="bi bi-circle-fill me-1" style="font-size: 0.5rem;"></i> Online</small>
+                    <small class="text-success fw-semibold"><i class="bi bi-circle-fill me-1" style="font-size: .78rem;"></i> Online</small>
                 </div>
                 <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center shadow-sm" style="width: 44px; height: 44px;">
                     <i class="bi bi-person-fill fs-4"></i>

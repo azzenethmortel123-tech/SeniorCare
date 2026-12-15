@@ -6,8 +6,8 @@
     $validIdSideTexts = ['front' => __('Valid ID (front)'), 'page' => __('Valid ID (whole page)'), 'front2' => __('Second ID (front)'), 'page2' => __('Second ID (whole page)')];
 @endphp
 <style>
-    .valid-id-second { margin: 4px 0 8px; padding: 10px 12px; border: 1px dashed #9fcca5; border-radius: 8px; background: #f4faf5; }
-    .valid-id-second-note { margin: 0 0 8px; color: #17381a; font-size: .9rem; }
+    .valid-id-second { margin: 4px 0 8px; padding: 10px 12px; border: 1px dashed #9fcca5; border-radius: 8px; background: var(--os-forest-soft, #f4faf5); }
+    .valid-id-second-note { margin: 0 0 8px; color: var(--os-forest, #17381a); font-size: .9rem; }
 </style>
 <script>
     (function () {

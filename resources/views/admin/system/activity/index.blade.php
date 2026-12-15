@@ -49,10 +49,10 @@
                 </thead>
                 <tbody>
                 @forelse($logs as $log)
-                    <tr @if($log->isSecurityEvent()) style="background:#fff8f1;" @endif>
+                    <tr @if($log->isSecurityEvent()) style="background:var(--os-warning-soft, #fff8f1);" @endif>
                         <td class="fw-semibold">
                             @if($log->isSecurityEvent())
-                                <i class="bi bi-shield-exclamation me-1" style="color:{{ in_array($log->action, ['login_failed', 'account_locked'], true) ? '#b42318' : '#b45309' }};" aria-hidden="true"></i>
+                                <i class="bi bi-shield-exclamation me-1" style="color:{{ in_array($log->action, ['login_failed', 'account_locked'], true) ? 'var(--os-danger, #b42318)' : 'var(--os-warning, #b45309)' }};" aria-hidden="true"></i>
                             @endif
                             {{ $log->actionLabel() }}
                         </td>

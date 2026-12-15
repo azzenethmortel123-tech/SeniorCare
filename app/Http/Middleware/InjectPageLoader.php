@@ -54,6 +54,8 @@ class InjectPageLoader
                 .' data-push-unsubscribe="'.e((string) parse_url(route('push.unsubscribe'), PHP_URL_PATH)).'"'
                 .' data-push-token="'.e(csrf_token()).'"';
         }
+        // Labels for unlabeled form fields and names for icon-only buttons.
+        $script .= '<script src="'.e($path('assets/js/osca-a11y.js')).'?v=1" defer></script>';
         $script .= '<script src="'.e($path('assets/js/osca-pwa.js')).'?v=5" data-sw="'.e($path('sw.js')).'" data-scope="'
             .e(rtrim($path('/'), '/').'/').'" data-apk="'.e($apk).'" data-lang="'.($lang === 'tl' && session('portal_locale') === 'en' ? 'en' : $lang).'"'.$push.' defer></script>';
         // Signed-in admin pages lock after some minutes without activity; the PIN opens them again.
@@ -73,7 +75,7 @@ class InjectPageLoader
             $script .= '<script src="'.e($path('assets/js/osca-search-suggest.js')).'?v=1" data-endpoint="'
                 .e((string) parse_url(route('admin.search.seniors'), PHP_URL_PATH)).'" defer></script>';
             // Tables become tidy cards on phones (no sideways scrolling).
-            $script .= '<script src="'.e($path('assets/js/osca-mobile-tables.js')).'?v=3" defer></script>';
+            $script .= '<script src="'.e($path('assets/js/osca-mobile-tables.js')).'?v=4" defer></script>';
             // Filter forms refresh only their results while typing (no page reload, no blinking).
             $script .= '<script src="'.e($path('assets/js/osca-live-filter.js')).'?v=1" defer></script>';
             // The small profile box under the avatar at the upper right.
@@ -91,7 +93,7 @@ class InjectPageLoader
                         ];
                     }
                 }
-                $script .= '<script src="'.e($path('assets/js/osca-admin-profile.js')).'?v=7" data-profile="'
+                $script .= '<script src="'.e($path('assets/js/osca-admin-profile.js')).'?v=8" data-profile="'
                     .e(json_encode($profile + [
                         'upload' => (string) parse_url(route('admin.profile.photo.store'), PHP_URL_PATH),
                         'remove' => (string) parse_url(route('admin.profile.photo.destroy'), PHP_URL_PATH),
@@ -103,7 +105,7 @@ class InjectPageLoader
             // Every admin page has the notification bell: a page without one gets it, and the profile
             // script puts it next to the avatar at the upper right (it floats there when there is no avatar).
             // Not inside a side-panel preview (?preview=1) or the Messages pop-up (?embed=1): the page around it has its own bell.
-            if (! str_contains($content, 'data-osca-bell') && ! $request->boolean('preview') && ! $request->boolean('embed') && ! $request->is('admin/notifications*') && view()->exists('partials.admin_notification_bell')) {
+            if (! str_contains($content, 'data-osca-bell') && ! $request->boolean('preview') && ! $request->boolean('embed') && ! $request->routeIs('admin.seniors.profile') && ! $request->is('admin/notifications*') && view()->exists('partials.admin_notification_bell')) {
                 $bell = rescue(fn () => view('partials.admin_notification_bell')->render(), '', false);
                 if ($bell !== '') {
                     $script = '<div class="osca-bell-float" data-bell-float>'.$bell.'</div>'
@@ -138,7 +140,9 @@ class InjectPageLoader
         // Smooth page changes and button feedback (assets/css/osca-motion.css), in the head so it applies from the start.
         $head = stripos($content, '</head>');
         if ($head !== false && !str_contains($content, 'osca-motion.css')) {
-            $content = substr($content, 0, $head).'<link rel="stylesheet" href="'.e($path('assets/css/osca-motion.css')).'?v=3">'.substr($content, $head);
+            $content = substr($content, 0, $head).'<link rel="stylesheet" href="'.e($path('assets/css/osca-motion.css')).'?v=3">'
+                // Accessibility floor: visible keyboard focus, finger-sized targets, readable small print.
+                .'<link rel="stylesheet" href="'.e($path('assets/css/osca-a11y.css')).'?v=1">'.substr($content, $head);
         }
         // App manifest, phone bar colour and the iPhone home-screen icon.
         $head = stripos($content, '</head>');

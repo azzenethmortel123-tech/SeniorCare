@@ -26,7 +26,7 @@ body {
     scrollbar-width: thin;
 }
 
-@media (max-width: 991.98px) {
+@media screen and (max-width: 991.98px) {
     body {
         overflow-x: auto;
     }
@@ -79,7 +79,7 @@ body {
     }
 }
 
-@media (max-width: 768px) {
+@media screen and (max-width: 768px) {
     .auth-shell,
     .status-wrapper {
         grid-template-columns: 1fr;

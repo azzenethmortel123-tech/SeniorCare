@@ -140,14 +140,14 @@
     .archive-dialog { width: min(640px, calc(100vw - 24px)); max-width: none; max-height: calc(100vh - 32px); padding: 0; border: 0; border-radius: 16px; background: transparent; }
     .archive-dialog::backdrop { background: rgba(13, 36, 15, .55); backdrop-filter: blur(2px); }
     .archive-dialog-box { display: flex; flex-direction: column; max-height: calc(100vh - 32px); border: 1px solid var(--osca-border); border-top: 5px solid var(--osca-green-mid); border-radius: 16px; background: #fff; box-shadow: 0 24px 60px rgba(13, 36, 15, .3); }
-    .archive-dialog-head { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 18px 20px 12px; border-bottom: 1px solid #edf2ee; }
+    .archive-dialog-head { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 18px 20px 12px; border-bottom: 1px solid var(--os-forest-soft, #edf2ee); }
     .archive-dialog-head h2 { margin: 6px 0 0; color: var(--osca-green-dark); font-size: 1.12rem; font-weight: 800; }
     .archive-dialog-close { flex: 0 0 auto; width: 36px; height: 36px; padding: 0; border: 1px solid var(--osca-border); border-radius: 10px; background: var(--osca-green-soft); color: var(--osca-green-dark); }
     .archive-dialog-body { padding: 16px 20px; overflow-y: auto; }
     .archive-dialog-foot { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; padding: 0 20px 18px; }
     .archive-dialog-foot:empty { display: none; }
     .archive-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; margin: 0; }
-    .archive-detail-grid dt { color: var(--osca-muted); font-size: .7rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+    .archive-detail-grid dt { color: var(--osca-muted); font-size: .78rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
     .archive-detail-grid dd { margin: 2px 0 0; color: var(--osca-text); word-break: break-word; white-space: pre-line; }
     @media (max-width: 575.98px) { .archive-detail-grid { grid-template-columns: 1fr; } }
 </style>

@@ -35,7 +35,7 @@
         align-items: center;
         gap: 12px;
         padding: 12px 15px;
-        border-bottom: 1px solid #edf1ee;
+        border-bottom: 1px solid var(--os-forest-soft, #edf1ee);
         text-decoration: none;
         color: inherit;
         transition: background .16s ease;
@@ -55,16 +55,16 @@
     }
     .conv-content { min-width: 0; flex: 1; }
     .conv-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .88rem; }
-    .conv-preview { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 3px; color: #64748b; font-size: .76rem; }
-    .conv-time { align-self: flex-start; padding-top: 2px; color: #748079; white-space: nowrap; font-size: .68rem; }
-    .conv-empty { padding: 36px 16px; text-align: center; color: #64748b; }
-    .conv-empty-icon { width: 52px; height: 52px; display: grid; place-items: center; margin: 0 auto 10px; border-radius: 18px; background: #edf5ee; color: var(--primary); font-size: 1.3rem; }
+    .conv-preview { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 3px; color: var(--os-text-2, #64748b); font-size: .76rem; }
+    .conv-time { align-self: flex-start; padding-top: 2px; color: #748079; white-space: nowrap; font-size: .78rem; }
+    .conv-empty { padding: 36px 16px; text-align: center; color: var(--os-text-2, #64748b); }
+    .conv-empty-icon { width: 52px; height: 52px; display: grid; place-items: center; margin: 0 auto 10px; border-radius: 18px; background: var(--os-forest-soft, #edf5ee); color: var(--primary); font-size: 1.3rem; }
     .conv-empty { min-height: 230px; display:flex; flex-direction:column; align-items:center; justify-content:center; background:radial-gradient(ellipse at 50% 0%,rgba(220,239,222,.5),transparent 55%),#fff; }
     .conv-empty-icon { width:62px; height:62px; margin-bottom:12px; border:1px solid #d7e9d9; border-radius:21px; box-shadow:0 7px 18px rgba(34,80,38,.09); font-size:1.55rem; }
     .conv-empty strong { font-size:.94rem; }
     .conv-empty .small { max-width:250px; line-height:1.5; }
     .conv-empty-action { display:inline-flex; align-items:center; gap:7px; margin-top:14px; padding:8px 12px; border-radius:9px; background:var(--primary); color:#fff; text-decoration:none; font-size:.76rem; font-weight:650; }
-    .conv-empty-action:hover { background:#183c1c; color:#fff; }
+    .conv-empty-action:hover { background:var(--os-forest, #183c1c); color:#fff; }
     body.chat-embed .messages-header { padding: 12px 14px; }
     body.chat-embed .messages-header h4 { font-size: .95rem; }
     body.chat-embed .conv-row { padding: 11px 13px; }

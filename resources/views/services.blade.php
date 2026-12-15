@@ -11,18 +11,18 @@
 
 <style>
     :root {
-        --brand-green: #1e4d23;
-        --brand-green-dark: #123015;
-        --brand-green-soft: #eaf5ec;
-        --brand-gold: #d97706;
-        --brand-surface: #f8faf8;
-        --brand-text: #0f172a;
-        --brand-muted: #334155;
-        --brand-border: #d1dcd5;
+        --brand-green: var(--os-forest-2, #1e4d23);
+        --brand-green-dark: var(--os-forest-hover, #123015);
+        --brand-green-soft: var(--os-forest-soft, #eaf5ec);
+        --brand-gold: var(--os-warning, #d97706);
+        --brand-surface: var(--os-ivory-2, #f8faf8);
+        --brand-text: var(--os-text, #0f172a);
+        --brand-muted: var(--os-text-soft, #334155);
+        --brand-border: var(--os-border-strong, #d1dcd5);
     }
 
     body {
-        background: linear-gradient(180deg, #f7faf7 0%, #eef5ef 100%);
+        background: linear-gradient(180deg, var(--os-ivory-2, #f7faf7) 0%, var(--os-forest-soft, #eef5ef) 100%);
         color: var(--brand-text);
         font-family: 'Atkinson Hyperlegible', Arial, sans-serif;
         font-size: 1rem;
@@ -30,7 +30,7 @@
     }
 
     .page-hero {
-        background: linear-gradient(180deg, #ffffff 0%, #f1f7f2 100%);
+        background: linear-gradient(180deg, #ffffff 0%, var(--os-forest-soft, #f1f7f2) 100%);
         border-bottom: 1px solid var(--brand-border);
         padding: 52px 0 40px;
         text-align: center;
@@ -96,7 +96,7 @@
     }
 
     .benefit-card {
-        background: #f8faf9;
+        background: var(--os-ivory-2, #f8faf9);
         border: 1px solid #eaf0eb;
         border-radius: 14px;
         padding: 14px 16px;
@@ -105,7 +105,7 @@
         align-items: flex-start;
         gap: 12px;
         font-size: 0.9rem;
-        color: #334155;
+        color: var(--os-text-soft, #334155);
         line-height: 1.6;
         transition: background 0.2s ease, transform 0.2s ease;
     }
@@ -143,7 +143,7 @@
         align-items: flex-start;
         gap: 14px;
         font-size: 0.9rem;
-        color: #475569;
+        color: var(--os-text-soft, #475569);
         margin-bottom: 16px;
     }
 
@@ -193,7 +193,7 @@
         padding: 1.2rem;
         border: 1px solid var(--public-border);
         border-radius: 16px;
-        background: #fffdf7;
+        background: #fff;
         box-shadow: var(--public-shadow);
     }
     .public-service-card h4 { margin: 0 0 .45rem; color: var(--public-green-dark); font-size: 1.08rem; font-weight: 800; }
@@ -213,12 +213,12 @@
         border: 1px solid var(--public-green-dark);
         border-radius: 10px;
         background: var(--public-green-dark);
-        color: #fffdf7;
+        color: #fff;
         font-weight: 700;
         text-decoration: none;
     }
     .public-service-apply:hover, .public-service-apply:focus-visible { background: var(--public-green); color: #fff; }
-    .public-services-empty { padding: 1rem 1.2rem; border: 1px solid var(--public-border); border-radius: 14px; background: #fffdf7; color: var(--public-muted); }
+    .public-services-empty { padding: 1rem 1.2rem; border: 1px solid var(--public-border); border-radius: 14px; background: #fff; color: var(--public-muted); }
 </style>
 
 @include('includes.public-page-theme')

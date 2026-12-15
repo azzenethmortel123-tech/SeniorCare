@@ -9,18 +9,18 @@
 
     <style>
         :root {
-            --primary-green: #225026;
-            --sidebar-green: #18371b;
-            --hover-green: #295b2e;
+            --primary-green: var(--os-forest-2, #225026);
+            --sidebar-green: var(--os-forest, #18371b);
+            --hover-green: var(--os-forest-2, #295b2e);
             --soft-green: #eaf7ee;
             --soft-green-2: #d9f2e2;
             --green-accent: #2e7d4f;
             --green-accent-2: #5cbf79;
             --gold-soft: #f8e7b9;
-            --light-bg: #f4f6f9;
-            --text-dark: #0f172a;
-            --text-muted: #64748b;
-            --card-border: #cbd5e1;
+            --light-bg: var(--os-ivory, #f4f6f9);
+            --text-dark: var(--os-text, #0f172a);
+            --text-muted: var(--os-text-2, #64748b);
+            --card-border: var(--os-border-strong, #cbd5e1);
             --sidebar-width: 260px;
         }
 
@@ -98,7 +98,7 @@
         }
 
         .btn-logout {
-            color: #fca5a5;
+            color: var(--os-danger-soft, #fca5a5);
             background: rgba(239,68,68,0.1);
             border: 1px solid rgba(239,68,68,0.3);
             padding: 8px 12px;
@@ -114,7 +114,7 @@
         }
 
         .btn-logout:hover {
-            background: #ef4444;
+            background: var(--os-danger, #ef4444);
             color: #fff;
         }
 
@@ -193,7 +193,7 @@
 
         .dashboard-user-role {
             color: var(--text-muted);
-            font-size: .73rem;
+            font-size: .78rem;
         }
 
         .dashboard-header-actions #headBellWrap {
@@ -227,7 +227,7 @@
         }
 
         .metric-label {
-            font-size: 0.72rem;
+            font-size: .78rem;
             font-weight: 700;
             color: var(--text-muted);
             text-transform: uppercase;
@@ -284,12 +284,12 @@
         .custom-table td {
             padding: 6px 10px;
             vertical-align: middle;
-            border: 1px solid #e2e8f0;
-            color: #1e293b;
+            border: 1px solid var(--os-beige, #e2e8f0);
+            color: var(--os-text, #1e293b);
         }
 
-        .custom-table tbody tr:nth-child(even) { background-color: #fafafa; }
-        .custom-table tbody tr:hover { background-color: #f1f5f9; }
+        .custom-table tbody tr:nth-child(even) { background-color: var(--os-ivory-2, #fafafa); }
+        .custom-table tbody tr:hover { background-color: var(--os-ivory, #f1f5f9); }
 
         .summary-badge {
             display: inline-block;
@@ -302,10 +302,10 @@
             font-size: 0.78rem;
         }
 
-        .stat-val { font-weight: 700; color: #0f172a; }
-        .stat-zero { color: #94a3b8; }
+        .stat-val { font-weight: 700; color: var(--os-text, #0f172a); }
+        .stat-zero { color: var(--os-text-3, #94a3b8); }
         .peak-num { font-weight: 700; text-decoration: underline; }
-        .rank-num { font-weight: 700; color: #475569; display: inline-block; min-width: 18px; }
+        .rank-num { font-weight: 700; color: var(--os-text-soft, #475569); display: inline-block; min-width: 18px; }
 
         .chart-container {
             position: relative;
@@ -329,7 +329,7 @@
             }
 
             .dashboard-heading h1 { font-size: 1rem; }
-            .dashboard-heading p { max-width: 230px; font-size: .7rem; line-height: 1.3; }
+            .dashboard-heading p { max-width: 230px; font-size: .78rem; line-height: 1.3; }
             .dashboard-header-actions { gap: 8px; }
             .dashboard-user { gap: 0; padding-left: 8px; }
             .dashboard-user-avatar { width: 34px; height: 34px; }
@@ -363,7 +363,7 @@
                     <div class="dashboard-user-avatar"><i class="bi bi-person-fill"></i></div>
                     <div class="dashboard-user-copy">
                         <span class="dashboard-user-name">{{ session('role') === 'federation_president' ? 'Federation President' : 'Head Administrator' }}</span>
-                        <span class="dashboard-user-role"><i class="bi bi-circle-fill text-success me-1" style="font-size: .42rem;"></i>Online</span>
+                        <span class="dashboard-user-role"><i class="bi bi-circle-fill text-success me-1" style="font-size: .78rem;"></i>Online</span>
                     </div>
                 </div>
             </div>

@@ -2,12 +2,12 @@
      New pages extend layouts.senior instead; both share senior.partials.nav. --}}
 <style>
     :root {
-        --sidebar-green: #17381a;
-        --sidebar-green-soft: #225026;
-        --sidebar-green-deep: #0d240f;
+        --sidebar-green: var(--os-forest, #17381a);
+        --sidebar-green-soft: var(--os-forest-2, #225026);
+        --sidebar-green-deep: var(--os-forest-hover, #0d240f);
         --sidebar-hover: rgba(255,255,255,0.08);
-        --sidebar-gold: #f4d03f;
-        --sidebar-soft: #edf4ee;
+        --sidebar-gold: var(--os-amber, #f4d03f);
+        --sidebar-soft: var(--os-forest-soft, #edf4ee);
         --sidebar-accent: #dcecd e;
     }
 
@@ -116,7 +116,7 @@
     }
 
     .btn-logout {
-        color: #fca5a5;
+        color: var(--os-danger-soft, #fca5a5);
         background: rgba(239,68,68,0.1);
         border: 1px solid rgba(239,68,68,0.3);
         padding: 8px 12px;
@@ -132,7 +132,7 @@
     }
 
     .btn-logout:hover {
-        background: #ef4444;
+        background: var(--os-danger, #ef4444);
         color: #fff;
     }
 
@@ -144,7 +144,7 @@
         width: 42px;
         height: 42px;
         padding: 0;
-        border: 1px solid #cbd5e1;
+        border: 1px solid var(--os-border-strong, #cbd5e1);
         border-radius: 8px;
         background: #fff;
         color: var(--sidebar-green-soft);
@@ -352,8 +352,8 @@
         }
     }
 </style>
-<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261231f">
-<link rel="stylesheet" href="{{ asset('assets/css/senior-ui.css') }}?v=20261231f">
+<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261216a">
+<link rel="stylesheet" href="{{ asset('assets/css/senior-ui.css') }}?v=20261216a">
 @include('senior.partials.text_size_boot')
 @include('senior.partials.nav')
 @include('senior.partials.assistant')

@@ -5,17 +5,17 @@
 --}}
 @once
 <style>
-    .uh-card { margin-bottom: 20px; padding: 22px 26px; border: 1px solid #f0c9c0; border-left: 6px solid #b3261e; border-radius: 20px; background: #fff8f6; }
+    .uh-card { margin-bottom: 20px; padding: 22px 26px; border: 1px solid rgba(184, 58, 58, .3); border-left: 6px solid var(--os-danger, #B83A3A); border-radius: 20px; background: #FDF4F3; }
     .uh-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-    .uh-head h2 { display: flex; gap: 10px; align-items: center; margin: 0; color: #8a2c1f; font-size: 1.25rem; font-weight: 700; }
-    .uh-count { display: inline-grid; min-width: 32px; height: 32px; padding: 0 8px; place-items: center; border-radius: 999px; background: #b3261e; color: #fff; font-size: .95rem; }
+    .uh-head h2 { display: flex; gap: 10px; align-items: center; margin: 0; color: var(--os-danger-ink, #8E2A2A); font-size: 1.25rem; font-weight: 700; }
+    .uh-count { display: inline-grid; min-width: 32px; height: 32px; padding: 0 8px; place-items: center; border-radius: 999px; background: var(--os-danger, #B83A3A); color: #fff; font-size: .95rem; }
     .uh-note { margin: 0 0 10px; color: #6b4a44; font-size: .9rem; }
     .uh-row { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: space-between; padding: 10px 0; border-top: 1px solid #f3d8d2; }
-    .uh-row strong { color: #1e2b22; }
+    .uh-row strong { color: var(--os-text, #1e2b22); }
     .uh-row small { display: block; color: #6b4a44; }
-    .uh-btn { display: inline-flex; gap: 6px; align-items: center; padding: 9px 16px; border-radius: 999px; background: #b3261e; color: #fff !important; font-weight: 700; text-decoration: none; }
-    .uh-btn:hover { background: #8a1c15; }
-    .uh-empty { margin: 0; color: #1f4d33; }
+    .uh-btn { display: inline-flex; gap: 6px; align-items: center; padding: 9px 16px; border-radius: 999px; background: var(--os-forest, #123B2A); color: #fff !important; font-weight: 700; text-decoration: none; }
+    .uh-btn:hover { background: var(--os-forest-hover, #0C2C1F); }
+    .uh-empty { margin: 0; color: var(--os-forest-2, #1f4d33); }
 </style>
 @endonce
 

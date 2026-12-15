@@ -108,7 +108,7 @@
                             @forelse($security['recent_events'] as $event)
                                 <tr>
                                     <td class="fw-semibold">
-                                        <i class="bi bi-shield-exclamation me-1" style="color:{{ in_array($event->action, ['login_failed', 'account_locked'], true) ? '#b42318' : '#2f7d3a' }};" aria-hidden="true"></i>
+                                        <i class="bi bi-shield-exclamation me-1" style="color:{{ in_array($event->action, ['login_failed', 'account_locked'], true) ? 'var(--os-danger, #b42318)' : 'var(--os-success, #2f7d3a)' }};" aria-hidden="true"></i>
                                         {{ $event->actionLabel() }}
                                     </td>
                                     <td>
@@ -139,12 +139,12 @@
         </div>
     </div>
     <div class="osca-panel-body d-flex flex-wrap gap-2">
-        <a class="btn btn-outline-secondary" href="{{ route('admin.system.accounts.create') }}"><i class="bi bi-person-plus"></i> Create account</a>
-        <a class="btn btn-outline-secondary" href="{{ route('admin.system.unlock_requests') }}"><i class="bi bi-unlock"></i> Unlock requests</a>
-        <a class="btn btn-outline-secondary" href="{{ route('admin.system.reset_password') }}"><i class="bi bi-key"></i> Reset password</a>
-        <a class="btn btn-outline-secondary" href="{{ route('admin.system.settings', ['section' => 'backup']) }}"><i class="bi bi-cloud-arrow-down"></i> Database backup</a>
-        <a class="btn btn-outline-secondary" href="{{ route('admin.system.settings', ['section' => 'security']) }}"><i class="bi bi-shield-lock"></i> Security settings</a>
-        <a class="btn btn-outline-secondary" href="{{ route('admin.system.settings', ['section' => 'general']) }}"><i class="bi bi-cone-striped"></i> Maintenance mode</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.system.accounts.create') }}"><i class="bi bi-person-plus"></i> Create account</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.system.unlock_requests') }}"><i class="bi bi-unlock"></i> Unlock requests</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.system.reset_password') }}"><i class="bi bi-key"></i> Reset password</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.system.settings', ['section' => 'backup']) }}"><i class="bi bi-cloud-arrow-down"></i> Database backup</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.system.settings', ['section' => 'security']) }}"><i class="bi bi-shield-lock"></i> Security settings</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.system.settings', ['section' => 'general']) }}"><i class="bi bi-cone-striped"></i> Maintenance mode</a>
     </div>
 </section>
 @endsection

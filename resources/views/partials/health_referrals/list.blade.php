@@ -46,15 +46,15 @@
 @once
 <style>
     .hr-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-    .hr-chip { display: inline-flex; gap: 6px; align-items: center; padding: 6px 12px; border: 1px solid #cfe0d1; border-radius: 999px; background: #fff; color: #225026; font-size: .82rem; font-weight: 600; text-decoration: none; }
-    .hr-chip b { padding: 0 7px; border-radius: 999px; background: #e8f3ea; font-size: .75rem; }
-    .hr-chip.active { border-color: #225026; background: #225026; color: #fff; }
-    .hr-chip.active b { background: #c9a227; color: #1f2a12; }
+    .hr-chip { display: inline-flex; gap: 6px; align-items: center; padding: 6px 12px; border: 1px solid #cfe0d1; border-radius: 999px; background: #fff; color: var(--os-forest-2, #225026); font-size: .82rem; font-weight: 600; text-decoration: none; }
+    .hr-chip b { padding: 0 7px; border-radius: 999px; background: var(--os-forest-soft, #e8f3ea); font-size: .75rem; }
+    .hr-chip.active { border-color: var(--os-forest-2, #225026); background: var(--os-forest-2, #225026); color: #fff; }
+    .hr-chip.active b { background: var(--os-amber, #c9a227); color: #1f2a12; }
     @media (max-width: 767px) {
         .hr-table thead { display: none; }
         .hr-table tr { display: block; padding: 10px 12px; border-bottom: 1px solid #e5ece6; }
         .hr-table td { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border: 0; }
-        .hr-table td[data-label]::before { content: attr(data-label); color: #64748b; font-size: .75rem; font-weight: 700; }
+        .hr-table td[data-label]::before { content: attr(data-label); color: var(--os-text-2, #64748b); font-size: .75rem; font-weight: 700; }
         .hr-table td.text-end { justify-content: flex-end; padding-top: 8px; }
     }
 </style>

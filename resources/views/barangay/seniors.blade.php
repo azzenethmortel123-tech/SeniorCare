@@ -8,21 +8,21 @@
     .sitio-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 0; padding: 12px 16px; border-bottom: 1px solid var(--card-border); }
     .sitio-tab {
         padding: 8px 12px; border-radius: 4px; font-size: .8rem; font-weight: 600;
-        background: #fff; border: 1px solid var(--card-border); color: #475569; text-decoration: none;
+        background: #fff; border: 1px solid var(--card-border); color: var(--os-text-soft, #475569); text-decoration: none;
     }
-    .sitio-tab:hover { background: #edf5ee; color: var(--primary); }
-    .sitio-tab.active { background: #225026; color: #fff; border-color: #225026; }
-    .badge-deceased { background: #fee2e2; color: #b91c1c; }
-    .badge-transferred { background: #fef3c7; color: #92400e; }
-    .table thead th { background: #eef2ff; color: var(--primary); font-size: .72rem; text-transform: uppercase; font-weight: 700; }
+    .sitio-tab:hover { background: var(--os-forest-soft, #edf5ee); color: var(--primary); }
+    .sitio-tab.active { background: var(--os-forest-2, #225026); color: #fff; border-color: var(--os-forest-2, #225026); }
+    .badge-deceased { background: var(--os-danger-soft, #fee2e2); color: var(--os-danger, #b91c1c); }
+    .badge-transferred { background: var(--os-warning-soft, #fef3c7); color: var(--os-warning-ink, #92400e); }
+    .table thead th { background: #eef2ff; color: var(--primary); font-size: .78rem; text-transform: uppercase; font-weight: 700; }
     .masterlist-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 16px; }
     .masterlist-header h1 { font-size: 1.35rem; margin: 0 0 3px; }.masterlist-header p { margin: 0; color: var(--text-muted); font-size: .8rem; }
     .masterlist-actions { display: flex; gap: 8px; flex-wrap: wrap; }.masterlist-actions .btn { white-space: nowrap; }
     .masterlist-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
-    .masterlist-stat { background:#fff; border:1px solid var(--card-border); border-left:4px solid var(--primary); border-radius:4px; padding:14px 16px; min-height:78px; }.masterlist-stat.interview { border-left-color:#1683d8; }.masterlist-stat.rejected { border-left-color:#dc2626; }.masterlist-stat.approved { border-left-color:#16a34a; }.masterlist-stat .label { color:var(--text-muted); font-size:.7rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; }.masterlist-stat .value { color:var(--text-dark); font-size:1.55rem; font-weight:700; line-height:1; margin-top:7px; }
-    .masterlist-card { background:#fff; border:1px solid var(--card-border); border-radius:4px; overflow:hidden; }.masterlist-card-head { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 16px; border-bottom:1px solid var(--card-border); }.masterlist-card-head h6 { margin:0; font-weight:700; }.masterlist-card-head p { margin:3px 0 0; color:var(--text-muted); font-size:.78rem; }.masterlist-total { color:var(--text-muted); font-size:.8rem; white-space:nowrap; }.masterlist-legend { display:flex; flex-wrap:wrap; gap:14px; padding:10px 16px; border-bottom:1px solid var(--card-border); color:var(--text-muted); font-size:.75rem; }.masterlist-legend span { display:inline-flex; align-items:center; gap:5px; }.legend-dot { width:9px; height:9px; border-radius:50%; display:inline-block; }.legend-dot.red { background:#ef4444; }.legend-dot.yellow { background:#f4c430; }.legend-dot.green { background:#225026; }.legend-dot.gray { background:#94a3b8; }
-    .selection-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 16px; border-bottom:1px solid var(--card-border); background:#fbfcfb; }
-    .masterlist-filters { display:flex; align-items:center; gap:8px; padding:12px 16px; border-bottom:1px solid var(--card-border); background:#fbfcfb; }.masterlist-filters .search-wrap { position:relative; flex:1; }.masterlist-filters .search-wrap i { position:absolute; top:9px; left:11px; color:var(--text-muted); }.masterlist-filters input { padding-left:32px; }.masterlist-filters select { width:170px; }.masterlist-filters .btn { white-space:nowrap; }
+    .masterlist-stat { background:#fff; border:1px solid var(--card-border); border-left:4px solid var(--primary); border-radius:4px; padding:14px 16px; min-height:78px; }.masterlist-stat.interview { border-left-color:#1683d8; }.masterlist-stat.rejected { border-left-color:var(--os-danger, #dc2626); }.masterlist-stat.approved { border-left-color:var(--os-success, #16a34a); }.masterlist-stat .label { color:var(--text-muted); font-size:.78rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; }.masterlist-stat .value { color:var(--text-dark); font-size:1.55rem; font-weight:700; line-height:1; margin-top:7px; }
+    .masterlist-card { background:#fff; border:1px solid var(--card-border); border-radius:4px; overflow:hidden; }.masterlist-card-head { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 16px; border-bottom:1px solid var(--card-border); }.masterlist-card-head h6 { margin:0; font-weight:700; }.masterlist-card-head p { margin:3px 0 0; color:var(--text-muted); font-size:.78rem; }.masterlist-total { color:var(--text-muted); font-size:.8rem; white-space:nowrap; }.masterlist-legend { display:flex; flex-wrap:wrap; gap:14px; padding:10px 16px; border-bottom:1px solid var(--card-border); color:var(--text-muted); font-size:.75rem; }.masterlist-legend span { display:inline-flex; align-items:center; gap:5px; }.legend-dot { width:9px; height:9px; border-radius:50%; display:inline-block; }.legend-dot.red { background:var(--os-danger, #ef4444); }.legend-dot.yellow { background:var(--os-amber, #f4c430); }.legend-dot.green { background:var(--os-forest-2, #225026); }.legend-dot.gray { background:var(--os-text-3, #94a3b8); }
+    .selection-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 16px; border-bottom:1px solid var(--card-border); background:var(--os-ivory-2, #fbfcfb); }
+    .masterlist-filters { display:flex; align-items:center; gap:8px; padding:12px 16px; border-bottom:1px solid var(--card-border); background:var(--os-ivory-2, #fbfcfb); }.masterlist-filters .search-wrap { position:relative; flex:1; }.masterlist-filters .search-wrap i { position:absolute; top:9px; left:11px; color:var(--text-muted); }.masterlist-filters input { padding-left:32px; }.masterlist-filters select { width:170px; }.masterlist-filters .btn { white-space:nowrap; }
     @media (max-width: 1199.98px) { .masterlist-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     @media (max-width: 767.98px) { .masterlist-header { align-items:flex-start; flex-direction:column; }.masterlist-stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }.masterlist-card-head { align-items:flex-start; flex-direction:column; }.masterlist-total { align-self:flex-start; }.masterlist-filters { align-items:stretch; flex-direction:column; }.masterlist-filters select { width:100%; } }
 </style>
@@ -41,7 +41,7 @@
         <a href="{{ route('barangay.seniors.archive_requests') }}" class="btn btn-outline-primary btn-sm">
             <i class="bi bi-inbox me-1"></i> Archive Requests
         </a>
-        <a href="{{ route('barangay.seniors.register') }}" class="btn btn-sm" style="background:linear-gradient(135deg,#225026,#17381a); color:#fff;">
+        <a href="{{ route('barangay.seniors.register') }}" class="btn btn-sm" style="background:linear-gradient(135deg,var(--os-forest-2, #225026),var(--os-forest, #17381a)); color:#fff;">
             <i class="bi bi-person-plus-fill me-1"></i> Register Senior
         </a>
     </div>
@@ -215,15 +215,15 @@
                             <i class="bi bi-exclamation-octagon-fill ms-1 text-danger" title="Possible duplicate OSCA ID: {{ $senior->transfer_osca_id_no }}" aria-label="Possible duplicate OSCA ID"></i>
                         @endif
                         @if(!empty($senior->possible_duplicate_of) && ($senior->status ?? null) !== 'Approved')
-                            <i class="bi bi-people-fill ms-1" style="color:#b45309;" title="Possible duplicate: same name as another record" aria-label="Possible duplicate"></i>
+                            <i class="bi bi-people-fill ms-1" style="color:var(--os-warning, #b45309);" title="Possible duplicate: same name as another record" aria-label="Possible duplicate"></i>
                         @endif
                         @if(\App\Services\SeniorIdentityVerification::needsReview($senior->id_ocr_status ?? null, $senior->face_match_status ?? null))
-                            <i class="bi bi-shield-exclamation ms-1" style="color:#b45309;" title="Verify the ID at the interview" aria-label="Verify the ID"></i>
+                            <i class="bi bi-shield-exclamation ms-1" style="color:var(--os-warning, #b45309);" title="Verify the ID at the interview" aria-label="Verify the ID"></i>
                         @endif
                     </td>
                     <td class="text-end">
                         <div class="d-flex justify-content-end align-items-center gap-1 flex-wrap">
-                            <a href="{{ route('barangay.seniors.show', $senior->id) }}" class="btn btn-sm btn-outline-success" title="View registration details">
+                            <a href="{{ route('barangay.seniors.show', $senior->id) }}" class="btn btn-sm btn-outline-success" title="View profile" data-senior-view="{{ route('admin.seniors.profile', $senior->id, false) }}">
                                 <i class="bi bi-eye"></i><span class="visually-hidden">View</span>
                             </a>
                             @php
@@ -285,7 +285,7 @@
     .status-dialog-box { padding: 24px 22px 20px; border: 1px solid var(--osca-border); border-top: 5px solid var(--status-accent, var(--osca-green-mid)); border-radius: 16px; background: #fff; box-shadow: 0 24px 60px rgba(13, 36, 15, .3); text-align: center; }
     .status-dialog-box h2 { margin: 0 0 4px; color: var(--osca-green-dark); font-size: 1.12rem; font-weight: 800; }
     .status-dialog-box #statusDialogRemarksWrap { text-align: left; }
-    .status-dialog-icon { display: grid; width: 54px; height: 54px; margin: 0 auto 12px; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--status-accent, #2f7d3a) 14%, #fff); color: var(--status-accent, #2f7d3a); font-size: 1.5rem; }
+    .status-dialog-icon { display: grid; width: 54px; height: 54px; margin: 0 auto 12px; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--status-accent, var(--os-success, #2f7d3a)) 14%, #fff); color: var(--status-accent, var(--os-success, #2f7d3a)); font-size: 1.5rem; }
 </style>
 <script>
     (() => {
@@ -390,6 +390,7 @@
         </div>
     </div>
 </div>
+@include('partials.senior_view_modal')
 @endsection
 
 @push('scripts')

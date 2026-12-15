@@ -8,12 +8,12 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <style>
         @include('admin.encoder.partials.sidebar-styles')
-        body { margin: 0; background: #f4f6f9; color: #0f172a; font-family: Arial, Helvetica, sans-serif; font-size: .9rem; }
+        body { margin: 0; background: var(--os-ivory, #f4f6f9); color: var(--os-text, #0f172a); font-family: Arial, Helvetica, sans-serif; font-size: .9rem; }
         .main-workspace { margin-left: 260px; min-height: 100vh; }
-        .workspace-banner { display: flex; justify-content: space-between; align-items: center; padding: 14px 28px; border-bottom: 1px solid #cbd5e1; background: #fff; }
+        .workspace-banner { display: flex; justify-content: space-between; align-items: center; padding: 14px 28px; border-bottom: 1px solid var(--os-border-strong, #cbd5e1); background: #fff; }
         .dashboard-container { padding: 22px 28px; }
-        .workflow-card { border: 1px solid #cbd5e1; background: #fff; }
-        .workflow-card th { background: #f8fafc; color: #334155; font-size: .75rem; text-transform: uppercase; }
+        .workflow-card { border: 1px solid var(--os-border-strong, #cbd5e1); background: #fff; }
+        .workflow-card th { background: var(--os-ivory-2, #f8fafc); color: var(--os-text-soft, #334155); font-size: .75rem; text-transform: uppercase; }
         @media(max-width:991px) { .main-workspace { margin-left: 0; } .dashboard-container { padding: 16px; } .workspace-banner { padding: 12px 16px; } }
     </style>
 </head>

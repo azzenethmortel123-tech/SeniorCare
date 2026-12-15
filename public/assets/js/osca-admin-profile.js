@@ -11,7 +11,12 @@
     const script = document.currentScript;
     let profile = null;
     try { profile = JSON.parse(script && script.dataset.profile || 'null'); } catch (e) { profile = null; }
-    if (!profile) return;
+    // The sidebar bell stays hidden (osca-theme.css) until we know whether it moves to the header.
+    const keepSideBells = () => document.querySelectorAll('[data-osca-bell]').forEach((b) => b.classList.add('osca-bell-keep'));
+    if (!profile) {
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', keepSideBells); else keepSideBells();
+        return;
+    }
 
     const HEADER = 'header, .sa-topbar, .fed-topbar, .mswdo-topbar, .lgu-topbar, .treasurer-topbar, .top-header, .page-header, .dashboard-header';
     const AVATAR_ICON = 'i.bi-person-fill, i.bi-person-circle, i.bi-person-badge, i.bi-person, img.osca-avatar';
@@ -23,28 +28,28 @@
         css.textContent = `
             .osca-bell-placed { margin-right: 4px; }
             .osca-profile-trigger { cursor: pointer; border-radius: 12px; outline: none; }
-            .osca-profile-trigger:focus-visible { box-shadow: 0 0 0 3px rgba(201, 162, 39, .55); }
-            .osca-profile-chip { display: inline-grid; width: 42px; height: 42px; place-items: center; border: 0; border-radius: 50%; background: #225026; color: #fff; font-weight: 800; cursor: pointer; box-shadow: 0 0 0 2px #f4d03f; }
-            .osca-profile-box { position: fixed; z-index: 2100; width: 290px; max-width: calc(100vw - 24px); padding: 14px; border: 1px solid #d6e4d8; border-radius: 12px;
-                background: #fff; color: #17381a; box-shadow: 0 14px 34px rgba(18, 48, 21, .2); font-family: inherit; text-align: left; }
+            .osca-profile-trigger:focus-visible { box-shadow: 0 0 0 3px rgba(212, 154, 58, .55); }
+            .osca-profile-chip { display: inline-grid; width: 42px; height: 42px; place-items: center; border: 0; border-radius: 50%; background: var(--os-forest, #225026); color: #fff; font-weight: 800; cursor: pointer; box-shadow: 0 0 0 2px var(--os-amber, #f4d03f); }
+            .osca-profile-box { position: fixed; z-index: 2100; width: 290px; max-width: calc(100vw - 24px); padding: 14px; border: 1px solid var(--os-beige, #d6e4d8); border-radius: 12px;
+                background: #fff; color: var(--os-text, #17381a); box-shadow: 0 14px 34px rgba(18, 48, 21, .2); font-family: inherit; text-align: left; }
             .osca-profile-box[hidden] { display: none; }
-            .osca-profile-head { display: flex; gap: 10px; align-items: center; padding-bottom: 10px; margin-bottom: 8px; border-bottom: 1px solid #e6eee7; }
-            .osca-profile-head span { display: grid; flex: 0 0 44px; width: 44px; height: 44px; place-items: center; border-radius: 50%; background: #225026; color: #fff; font-weight: 800; box-shadow: 0 0 0 2px #f4d03f; }
+            .osca-profile-head { display: flex; gap: 10px; align-items: center; padding-bottom: 10px; margin-bottom: 8px; border-bottom: 1px solid var(--os-beige, #e6eee7); }
+            .osca-profile-head span { display: grid; flex: 0 0 44px; width: 44px; height: 44px; place-items: center; border-radius: 50%; background: var(--os-forest, #225026); color: #fff; font-weight: 800; box-shadow: 0 0 0 2px var(--os-amber, #f4d03f); }
             .osca-profile-head strong { display: block; font-size: .98rem; line-height: 1.2; }
-            .osca-profile-head small { display: block; color: #5c6f60; font-size: .8rem; }
+            .osca-profile-head small { display: block; color: var(--os-text-2, #5c6f60); font-size: .8rem; }
             .osca-profile-row { display: flex; gap: 9px; align-items: flex-start; padding: 5px 0; font-size: .86rem; line-height: 1.35; word-break: break-word; }
-            .osca-profile-row i { color: #2d6a33; margin-top: 1px; }
-            .osca-profile-row.is-empty { color: #8a968c; font-style: italic; }
+            .osca-profile-row i { color: var(--os-forest-2, #2d6a33); margin-top: 1px; }
+            .osca-profile-row.is-empty { color: var(--os-text-2, #8a968c); font-style: italic; }
             .osca-profile-head span img, .osca-profile-chip img, .osca-profile-photo { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
             .osca-profile-has-photo { overflow: hidden; padding: 0 !important; }
             .osca-profile-photo-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-            .osca-profile-photo-actions button { display: inline-flex; gap: 5px; align-items: center; padding: 5px 10px; border: 1px solid #225026; border-radius: 7px; background: #fff; color: #225026; font-size: .78rem; font-weight: 700; cursor: pointer; }
-            .osca-profile-photo-actions button.solid { background: #225026; color: #fff; }
+            .osca-profile-photo-actions button { display: inline-flex; gap: 5px; align-items: center; padding: 5px 10px; border: 1px solid var(--os-forest, #225026); border-radius: 7px; background: #fff; color: var(--os-forest, #225026); font-size: .78rem; font-weight: 700; cursor: pointer; }
+            .osca-profile-photo-actions button.solid { background: var(--os-forest, #225026); color: #fff; }
             .osca-profile-photo-actions button:disabled { opacity: .6; cursor: wait; }
-            .osca-profile-pin { display: inline-flex; gap: 5px; align-items: center; padding: 5px 10px; border: 1px solid #225026; border-radius: 7px; background: #fff; color: #225026; font-size: .78rem; font-weight: 700; text-decoration: none; }
+            .osca-profile-pin { display: inline-flex; gap: 5px; align-items: center; padding: 5px 10px; border: 1px solid var(--os-forest, #225026); border-radius: 7px; background: #fff; color: var(--os-forest, #225026); font-size: .78rem; font-weight: 700; text-decoration: none; }
             .osca-profile-msg { margin-top: 6px; font-size: .76rem; }
-            .osca-profile-msg.is-error { color: #b91c1c; }
-            .osca-profile-note { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e6eee7; color: #6b7a6e; font-size: .74rem; }
+            .osca-profile-msg.is-error { color: var(--os-danger, #b91c1c); }
+            .osca-profile-note { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--os-beige, #e6eee7); color: var(--os-text-2, #6b7a6e); font-size: .74rem; }
         `;
         document.head.appendChild(css);
     }
@@ -133,7 +138,18 @@
     /** A bell added to a page that had none: next to the avatar (before the name), like on the other pages. */
     function placeBell(found) {
         const holder = document.querySelector('[data-bell-float]');
-        if (!holder) return;
+        if (!holder) {
+            // Every role keeps its bell at the upper right, next to the avatar. Pages whose bell sits
+            // in the sidebar (encoder, barangay) get it moved there when the header has none of its own.
+            const sideBell = document.querySelector('aside [data-osca-bell], [class*="sidebar"] [data-osca-bell]');
+            if (!sideBell || (found && found.header.querySelector('[data-osca-bell]'))) return;
+            if (!found) { sideBell.classList.add('osca-bell-keep'); return; }
+            sideBell.classList.remove('ms-auto');
+            sideBell.classList.add('osca-bell-placed');
+            const first = found.targets.length > 1 ? found.targets[0] : found.anchor;
+            first.insertAdjacentElement('beforebegin', sideBell);
+            return;
+        }
         const bell = holder.querySelector('[data-osca-bell]');
         if (!bell || !found) { holder.classList.add('is-floating'); return; }
         bell.classList.remove('ms-auto');

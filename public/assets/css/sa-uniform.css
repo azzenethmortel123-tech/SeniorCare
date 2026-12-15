@@ -38,7 +38,7 @@ html body .sa-main .sa-card-header {
     border-bottom: 1px solid #e3ebe5;
     border-radius: 0 !important;
     background: #fff !important;
-    color: #17381a !important;
+    color: var(--os-forest, #17381a) !important;
     font-size: 1rem !important;
     font-weight: 700 !important;
     letter-spacing: 0 !important;
@@ -52,8 +52,8 @@ html body .sa-main .sa-card-header > span > i:first-child {
     place-items: center;
     margin-right: 4px !important;
     border-radius: 8px;
-    background: #e8f3ea;
-    color: #225026;
+    background: var(--os-forest-soft, #e8f3ea);
+    color: var(--os-forest-2, #225026);
     font-size: 1rem;
 }
 html body .sa-main .sa-card-header > span { display: inline-flex; align-items: center; gap: 4px; }
@@ -89,7 +89,7 @@ html body .sa-main :is(.btn-sa-primary, .btn-sa-outline, .btn-sa-danger, .btn-sa
     font-size: .8rem !important;
 }
 html body .sa-main :is(.btn-sa-primary, .btn-sa-outline, .btn-sa-danger, .btn-sa-success) .me-1 { margin-right: 0 !important; }
-html body .sa-main .btn-sa-outline { border-color: #b9cdbd !important; color: #225026 !important; background: #fff !important; }
+html body .sa-main .btn-sa-outline { border-color: #b9cdbd !important; color: var(--os-forest-2, #225026) !important; background: #fff !important; }
 html body .sa-main .btn-sa-outline:hover { background: #eef6ef !important; }
 html body .sa-main .sa-body a.btn, html body .sa-main .sa-topbar a.btn { text-decoration: none !important; }
 html body .sa-main .sa-body .btn { display: inline-flex; gap: 6px; align-items: center; justify-content: center; white-space: nowrap; }
@@ -105,16 +105,16 @@ html body .sa-main .sa-form-card { max-width: 720px; }
 .sa-pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .sa-pills > a, .sa-pills > button {
     display: inline-flex; gap: 6px; align-items: center; min-height: 34px; padding: 0 12px;
-    border: 1px solid #cfe0d2; border-radius: 999px; background: #fff; color: #225026;
+    border: 1px solid #cfe0d2; border-radius: 999px; background: #fff; color: var(--os-forest-2, #225026);
     font-size: .82rem; font-weight: 700; text-decoration: none; white-space: nowrap;
 }
-.sa-pills > a.active, .sa-pills > a[aria-current="page"] { border-color: #225026; background: #225026; color: #fff; }
+.sa-pills > a.active, .sa-pills > a[aria-current="page"] { border-color: var(--os-forest-2, #225026); background: var(--os-forest-2, #225026); color: #fff; }
 
 /* ── Empty table rows and notes ──────────────────────────────────── */
-html body .sa-main table.sa-table td[colspan] { padding: 28px 14px !important; color: #6b7a6e; text-align: center; }
-html body .sa-main .sa-intro { margin-bottom: 16px; padding: 12px 16px; border: 1px solid #dfe8e1; border-left: 4px solid #c9a227; border-radius: 10px; background: #fff; color: #3d4f43; font-size: .9rem; }
+html body .sa-main table.sa-table td[colspan] { padding: 28px 14px !important; color: var(--os-text-2, #6b7a6e); text-align: center; }
+html body .sa-main .sa-intro { margin-bottom: 16px; padding: 12px 16px; border: 1px solid #dfe8e1; border-left: 4px solid var(--os-amber, #c9a227); border-radius: 10px; background: #fff; color: #3d4f43; font-size: .9rem; }
 
-@media (max-width: 991px) {
+@media screen and (max-width: 991px) {
     .sa-topbar-actions { width: 100%; justify-content: flex-start; margin-left: 0; }
 }
 
@@ -138,7 +138,7 @@ html body:has(.sa-main) .sa-main table :is(th, td) {
     vertical-align: middle !important;
 }
 html body:has(.sa-main) .sa-main table th {
-    font-size: .7rem !important;
+    font-size: .78rem !important;
     font-weight: 600 !important;
     letter-spacing: .04em;
     text-transform: uppercase;
@@ -146,8 +146,8 @@ html body:has(.sa-main) .sa-main table th {
     color: #3f5544 !important;
 }
 html body:has(.sa-main) .sa-main table td :is(small, .small, .text-muted) { font-size: .76rem !important; }
-html body:has(.sa-main) .sa-main table td :is(.badge, .sa-badge) { font-size: .68rem !important; padding: 3px 7px !important; }
-html body:has(.sa-main) .sa-main table td :is(.btn, button, .btn-sa-outline, .btn-sa-primary) { font-size: .74rem !important; padding: 3px 8px !important; min-height: 0 !important; height: auto !important; }
+html body:has(.sa-main) .sa-main table td :is(.badge, .sa-badge) { font-size: .78rem !important; padding: 3px 7px !important; }
+html body:has(.sa-main) .sa-main table td :is(.btn, button, .btn-sa-outline, .btn-sa-primary) { font-size: .78rem !important; padding: 3px 8px !important; min-height: 0 !important; height: auto !important; }
 /* Long tables scroll inside their card; the header row stays in view. */
 html body:has(.sa-main) .sa-main :is(.sa-table-wrap, .table-responsive) {
     max-height: min(64vh, 620px);
@@ -175,14 +175,14 @@ html body:has(.sa-main) .sa-main nav[role="navigation"] { margin: 10px 12px; fon
 html body:has(.sa-main) .sa-main nav[role="navigation"] :is(a, span.inline-flex, span[aria-disabled], span[aria-current] > span) {
     display: inline-flex; align-items: center; height: 30px; padding: 0 10px !important;
     border: 1px solid #dfe8e1 !important; border-radius: 8px !important;
-    background: #fff; color: #225026 !important; font-size: .78rem !important; text-decoration: none !important;
+    background: #fff; color: var(--os-forest-2, #225026) !important; font-size: .78rem !important; text-decoration: none !important;
 }
-html body:has(.sa-main) .sa-main nav[role="navigation"] span[aria-current] > span { background: #225026; color: #fff !important; }
+html body:has(.sa-main) .sa-main nav[role="navigation"] span[aria-current] > span { background: var(--os-forest-2, #225026); color: #fff !important; }
 html body:has(.sa-main) .sa-main nav[role="navigation"] svg { width: 14px; height: 14px; }
 /* Laravel's page links come in two versions (phone and wide screen); show only the one that fits. */
 html body:has(.sa-main) .sa-main nav[role="navigation"] > div { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
 html body:has(.sa-main) .sa-main nav[role="navigation"] > div:last-child > div:last-child > span { display: inline-flex; gap: 4px; flex-wrap: wrap; box-shadow: none !important; }
-html body:has(.sa-main) .sa-main nav[role="navigation"] p { margin: 0; color: #64748b; font-size: .78rem; }
+html body:has(.sa-main) .sa-main nav[role="navigation"] p { margin: 0; color: var(--os-text-2, #64748b); font-size: .78rem; }
 @media (min-width: 640px) { html body:has(.sa-main) .sa-main nav[role="navigation"] > .sm\:hidden { display: none !important; } }
-@media (max-width: 639.98px) { html body:has(.sa-main) .sa-main nav[role="navigation"] > .hidden { display: none !important; } }
+@media screen and (max-width: 639.98px) { html body:has(.sa-main) .sa-main nav[role="navigation"] > .hidden { display: none !important; } }
 html body:has(.sa-main) .sa-main nav[role="navigation"] span[aria-disabled]:has(> span) { padding: 0 !important; border: 0 !important; background: transparent; }

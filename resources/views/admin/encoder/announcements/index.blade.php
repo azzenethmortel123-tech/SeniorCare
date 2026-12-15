@@ -8,14 +8,14 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <style>
         :root {
-            --enc-primary: #9bbd7d;
-            --enc-primary-strong: #7ea664;
+            --enc-primary: var(--os-forest-2, #1B4A35);
+            --enc-primary-strong: var(--os-forest-2, #1B4A35);
             --enc-soft-bg: #f4f8f1;
             --enc-panel: #ffffff;
             --enc-panel-2: #edf5e8;
             --enc-border: #dfead9;
-            --enc-text: #1f2937;
-            --enc-muted: #64748b;
+            --enc-text: var(--os-text, #1f2937);
+            --enc-muted: var(--os-text-2, #64748b);
             --enc-width: 260px;
         }
 
@@ -79,7 +79,7 @@
 
         .stat-mini-label {
             margin-top: 4px;
-            font-size: 0.68rem;
+            font-size: .78rem;
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.04em;
@@ -101,7 +101,7 @@
 
         .filter-label {
             display: block;
-            font-size: 0.72rem;
+            font-size: .78rem;
             text-transform: uppercase;
             font-weight: 700;
             letter-spacing: 0.06em;
@@ -127,29 +127,29 @@
         }
 
         .custom-table th {
-            background: #f8faf9;
-            color: #334155;
+            background: var(--os-ivory-2, #f8faf9);
+            color: var(--os-text-soft, #334155);
             font-size: 0.75rem;
             text-transform: uppercase;
             font-weight: 700;
             padding: 10px 12px;
-            border: 1px solid #e5efe7;
+            border: 1px solid var(--os-forest-soft, #e5efe7);
             white-space: nowrap;
         }
 
         .custom-table td {
             padding: 10px 12px;
-            border: 1px solid #e5efe7;
+            border: 1px solid var(--os-forest-soft, #e5efe7);
             vertical-align: middle;
-            color: #1e293b;
+            color: var(--os-text, #1e293b);
         }
 
         .custom-table tbody tr:nth-child(even) {
-            background: #fafdfb;
+            background: var(--os-ivory-2, #fafdfb);
         }
 
         .custom-table tbody tr:hover {
-            background: #f3faf4;
+            background: var(--os-forest-soft, #f3faf4);
         }
 
         .form-control,
@@ -163,7 +163,7 @@
         .form-select {
             border-color: var(--enc-border);
             font-size: 0.875rem;
-            background: #fbfdfb;
+            background: var(--os-ivory-2, #fbfdfb);
         }
 
         .form-control:focus,
@@ -174,15 +174,7 @@
 
         .btn-success,
         .btn-primary {
-            background-color: var(--enc-primary) !important;
-            border-color: var(--enc-primary) !important;
             font-weight: 700;
-        }
-
-        .btn-success:hover,
-        .btn-primary:hover {
-            background-color: var(--enc-primary-strong) !important;
-            border-color: var(--enc-primary-strong) !important;
         }
 
         .btn-outline-secondary,
@@ -190,12 +182,6 @@
         .btn-outline-danger {
             border-radius: 4px;
             font-weight: 600;
-        }
-
-        .btn-outline-success {
-            color: var(--enc-primary-strong);
-            border-color: rgba(47, 109, 74, 0.35);
-            background: #f6fbf7;
         }
 
         .badge {
@@ -215,7 +201,7 @@
         }
 
         .modal-header {
-            background: #f3faf4;
+            background: var(--os-forest-soft, #f3faf4);
             border-bottom: 1px solid var(--enc-border);
         }
 
@@ -247,7 +233,7 @@
             <div class="text-end d-none d-sm-block">
                 <span class="d-block fw-bold text-dark" style="font-size: 0.9rem;">Encoder</span>
                 <small class="text-success fw-semibold">
-                    <i class="bi bi-circle-fill me-1" style="font-size: 0.5rem;"></i> Online
+                    <i class="bi bi-circle-fill me-1" style="font-size: .78rem;"></i> Online
                 </small>
             </div>
             <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center shadow-sm" style="width:44px; height:44px;">

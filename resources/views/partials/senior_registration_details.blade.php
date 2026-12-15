@@ -219,7 +219,7 @@
                         <span class="osca-idflag {{ $regOcrFlag[0] }}"><i class="bi {{ $regOcrFlag[1] }}" aria-hidden="true"></i> {{ $regOcrFlag[2] }}</span>
                         <span class="osca-idflag {{ $regFaceFlag[0] }}"><i class="bi {{ $regFaceFlag[1] }}" aria-hidden="true"></i> {{ $regFaceFlag[2] }}</span>
                     </div>
-                    <div class="small mt-2 {{ $regNeedsReview ? 'fw-bold' : 'text-muted' }}" style="{{ $regNeedsReview ? 'color:#92400e' : '' }}">
+                    <div class="small mt-2 {{ $regNeedsReview ? 'fw-bold' : 'text-muted' }}" style="{{ $regNeedsReview ? 'color:var(--os-warning-ink, #92400e)' : '' }}">
                         {{ $regNeedsReview
                             ? 'Verify the original valid ID and the senior\'s face at the interview before approving.'
                             : 'This is only a guide; still verify the original ID at the interview.' }}
@@ -245,7 +245,7 @@
     @endphp
     <section class="osca-reg-section">
         <h3 class="osca-reg-title"><span class="osca-reg-step">8</span> Services Availed</h3>
-        <div class="osca-reg-body pb-3">
+        <div class="osca-reg-body p-3">
             @if($regAvailed->isEmpty())
                 <p class="text-muted small mb-0">No services or incentives availed yet.</p>
             @else

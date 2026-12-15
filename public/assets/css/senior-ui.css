@@ -1,4 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap');
+@import url('osca-tokens.css?v=20261215k');
 /* ==========================================================================
    OSCA SeniorCare — Senior portal UI (layouts/senior.blade.php)
    Designed for older users: large readable text, high contrast, big tap targets,
@@ -6,25 +7,25 @@
    ========================================================================== */
 
 :root {
-    --sc-green: #1f4d33;
-    --sc-green-dark: #183324;
-    --sc-green-soft: #ebf0e3;
-    --sc-green-tint: #f3ecdd;
-    --sc-gold: #c9a24a;
-    --sc-gold-dark: #7a5c1c;
-    --sc-gold-soft: #f3e7c6;
-    --sc-teal: #0e7490;
-    --sc-teal-soft: #e3f3f7;
-    --sc-red: #b42318;
-    --sc-red-soft: #fdecea;
-    --sc-ink: #1e2b22;
-    --sc-text: #3a463c;
-    --sc-muted: #55604f;
-    --sc-line: #e8dec4;
-    --sc-bg: #f7f1e3;
-    --sc-card: #fffdf7;
+    --sc-green: var(--os-forest-2);
+    --sc-green-dark: var(--os-forest);
+    --sc-green-soft: var(--os-forest-soft);
+    --sc-green-tint: #F2EEE3;
+    --sc-gold: var(--os-amber);
+    --sc-gold-dark: var(--os-gold);
+    --sc-gold-soft: var(--os-gold-soft);
+    --sc-teal: var(--os-info);
+    --sc-teal-soft: var(--os-info-soft);
+    --sc-red: var(--os-danger);
+    --sc-red-soft: var(--os-danger-soft);
+    --sc-ink: var(--os-text);
+    --sc-text: #3A4A40;
+    --sc-muted: var(--os-text-2);
+    --sc-line: var(--os-beige);
+    --sc-bg: var(--os-ivory);
+    --sc-card: #fff;
     --sc-radius: 16px;
-    --sc-shadow: 0 1px 2px rgba(24, 51, 36, .04), 0 10px 28px -18px rgba(24, 51, 36, .3);
+    --sc-shadow: 0 1px 2px rgba(18, 59, 42, .04), 0 10px 28px -18px rgba(18, 59, 42, .3);
     --sc-sidebar: 260px;   /* same as the older senior pages' content offset */
     --sc-bottom: 0px;
 }
@@ -47,7 +48,7 @@ body.sc-body {
 }
 .sc-body h1, .sc-body h2, .sc-body h3, .sc-body h4 { color: var(--sc-ink); font-weight: 600; line-height: 1.3; }
 .sc-body a { color: var(--sc-green); }
-.sc-skip { position: absolute; left: -999px; top: 8px; z-index: 3000; padding: 10px 16px; border-radius: 6px; background: var(--sc-gold); color: var(--sc-green-dark); font-weight: 600; }
+.sc-skip { position: absolute; left: -999px; top: 8px; z-index: 3000; padding: 10px 16px; border-radius: 6px; background: var(--sc-gold); color: var(--os-forest, #123B2A); font-weight: 600; }
 .sc-skip:focus { left: 12px; }
 .sc-body :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 3px solid var(--sc-gold); outline-offset: 2px; }
 
@@ -56,15 +57,15 @@ body.sc-body {
     position: fixed; inset: 0 auto 0 0; z-index: 1400;
     display: flex; flex-direction: column;
     width: var(--sc-sidebar);
-    background: linear-gradient(180deg, #17381a 0%, #0d240f 100%);
+    background: linear-gradient(180deg, var(--os-forest-2) 0%, var(--os-forest) 55%, var(--os-forest-hover) 100%);
     color: #fff;
 }
 .sc-brand { display: flex; gap: 12px; align-items: center; padding: 20px 18px 16px; border-bottom: 1px solid rgba(255, 255, 255, .12); }
 .sc-brand img { width: 44px; height: 44px; border-radius: 50%; object-fit: contain; background: #fff; }
 .sc-brand strong { display: block; font-size: 1.08rem; letter-spacing: .04em; }
-.sc-brand span { color: var(--sc-gold); font-size: .74rem; font-weight: 600; letter-spacing: .08em; }
+.sc-brand span { color: var(--sc-gold); font-size: .78rem; font-weight: 600; letter-spacing: .08em; }
 .sc-nav { flex: 1 1 auto; overflow-y: auto; padding: 12px 12px 8px; overscroll-behavior: contain; }
-.sc-nav-label { display: block; margin: 14px 10px 6px; color: rgba(255, 255, 255, .55); font-size: .72rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+.sc-nav-label { display: block; margin: 14px 10px 6px; color: rgba(255, 255, 255, .72); font-size: .78rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
 .sc-nav a {
     display: flex; align-items: center; gap: 12px;
     min-height: 46px; margin-bottom: 2px; padding: 9px 14px;
@@ -100,7 +101,7 @@ body.sc-body {
 .sc-topbar-title p { margin: 0; color: var(--sc-muted); font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sc-icon-btn { position: relative; display: grid; flex: 0 0 auto; width: 48px; height: 48px; place-items: center; padding: 0; border: 1px solid var(--sc-line); border-radius: 8px; background: var(--sc-green-tint); color: var(--sc-green); font-size: 1.3rem; }
 .sc-icon-btn:hover { background: var(--sc-green-soft); }
-.sc-icon-btn .sc-dot { position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; padding: 0 6px; border: 2px solid #fff; border-radius: 11px; background: var(--sc-red); color: #fff; font-size: .72rem; font-weight: 600; line-height: 18px; }
+.sc-icon-btn .sc-dot { position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; padding: 0 6px; border: 2px solid #fff; border-radius: 11px; background: var(--sc-red); color: #fff; font-size: .78rem; font-weight: 600; line-height: 18px; }
 .sc-menu-btn { display: none; }
 .sc-user { display: flex; gap: 10px; align-items: center; text-decoration: none; }
 .sc-user-name { color: var(--sc-ink); font-size: .92rem; font-weight: 600; line-height: 1.2; text-align: right; }
@@ -109,7 +110,7 @@ body.sc-body {
 .sc-notif-menu { width: min(360px, calc(100vw - 24px)); max-height: 440px; overflow-y: auto; padding: 0; border: 1px solid var(--sc-line); border-radius: 8px; box-shadow: 0 18px 44px rgba(13, 36, 15, .2); }
 .sc-notif-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: var(--sc-green); color: #fff; font-weight: 600; }
 .sc-notif-head button { border: 0; background: transparent; color: var(--sc-gold); font-weight: 600; }
-.sc-notif-item { display: block; padding: 12px 16px; border-bottom: 1px solid #edf2ee; color: var(--sc-text); text-decoration: none; }
+.sc-notif-item { display: block; padding: 12px 16px; border-bottom: 1px solid var(--os-forest-soft); color: var(--sc-text); text-decoration: none; }
 .sc-notif-item.unread { background: #f7fbf7; border-left: 4px solid var(--sc-gold); }
 .sc-notif-item strong { display: block; color: var(--sc-ink); }
 .sc-notif-item span { display: block; font-size: .88rem; }
@@ -140,17 +141,17 @@ body.sc-body {
 .sc-tile .sc-tile-count { margin-left: auto; padding: 2px 10px; border-radius: 6px; background: var(--sc-green); color: #fff; font-size: .82rem; font-weight: 600; }
 .sc-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px; align-items: start; }
 .sc-list { margin: 0; padding: 0; list-style: none; }
-.sc-list > li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid #edf2ee; }
+.sc-list > li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--os-forest-soft); }
 .sc-list > li:last-child { border-bottom: 0; }
 .sc-list-icon { display: grid; flex: 0 0 38px; width: 38px; height: 38px; place-items: center; border-radius: 8px; background: var(--sc-green-soft); color: var(--sc-green); font-size: 1.15rem; }
 .sc-list-body { flex: 1 1 auto; min-width: 0; }
 .sc-list-body strong { display: block; color: var(--sc-ink); }
 .sc-list-body span, .sc-list-body small { display: block; color: var(--sc-muted); }
 /* About OSCA: organizational structure in tiers, one row per group. */
-.sc-org-tier { padding: 14px 0; border-top: 1px solid #edf2ee; }
+.sc-org-tier { padding: 14px 0; border-top: 1px solid var(--os-forest-soft); }
 .sc-org-tier:first-of-type { border-top: 0; padding-top: 4px; }
 .sc-org-label { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; color: var(--sc-muted); font-size: .8rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
-.sc-org-label::after { content: ""; flex: 1 1 auto; height: 1px; background: #edf2ee; }
+.sc-org-label::after { content: ""; flex: 1 1 auto; height: 1px; background: var(--os-forest-soft); }
 .sc-org-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 10px; }
 .sc-org-card { display: flex; gap: 12px; align-items: center; height: 100%; padding: 10px 12px; border: 1px solid #e3ebe5; border-radius: 10px; background: #fff; }
 .sc-org-photo { flex: 0 0 56px; width: 56px; height: 56px; border-radius: 50%; object-fit: cover; border: 2px solid var(--sc-green-soft); background: var(--sc-green-soft); }
@@ -159,11 +160,11 @@ body.sc-body {
 .sc-empty { display: flex; gap: 10px; align-items: center; justify-content: center; padding: 10px; color: var(--sc-muted); font-size: .94rem; text-align: left; }
 .sc-empty i { flex: 0 0 auto; color: #9fb3a5; font-size: 1.3rem; }
 .sc-card.sc-empty { flex-direction: column; text-align: center; }
-.sc-pill { display: inline-flex; gap: 6px; align-items: center; padding: 5px 12px; border-radius: 6px; background: var(--sc-green-soft); color: var(--sc-green-dark); font-size: .88rem; font-weight: 600; white-space: nowrap; }
-.sc-pill.tone-gold { background: var(--sc-gold-soft); color: var(--sc-gold-dark); }
-.sc-pill.tone-teal { background: var(--sc-teal-soft); color: var(--sc-teal); }
-.sc-pill.tone-red { background: var(--sc-red-soft); color: var(--sc-red); }
-.sc-pill.tone-slate { background: #eef2f0; color: #475569; }
+.sc-pill { display: inline-flex; gap: 6px; align-items: center; padding: 5px 12px; border-radius: 999px; background: var(--os-success-soft); color: var(--os-success-ink); font-size: .88rem; font-weight: 600; white-space: nowrap; }
+.sc-pill.tone-gold { background: var(--os-warning-soft); color: var(--os-warning-ink); }
+.sc-pill.tone-teal { background: var(--os-info-soft); color: var(--os-info-ink); }
+.sc-pill.tone-red { background: var(--os-danger-soft); color: var(--os-danger-ink); }
+.sc-pill.tone-slate { background: var(--os-neutral-soft); color: var(--os-neutral-ink); }
 .sc-btn {
     display: inline-flex; gap: 8px; align-items: center; justify-content: center;
     min-height: 46px; padding: 8px 18px;
@@ -177,17 +178,17 @@ body.sc-body {
 .sc-btn.small { min-height: 38px; padding: 5px 12px; font-size: .88rem; }
 .sc-btn[disabled] { opacity: .55; cursor: not-allowed; }
 .sc-dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 4px 24px; margin: 0; }
-.sc-dl > div { padding: 9px 0; border-bottom: 1px solid #edf2ee; }
+.sc-dl > div { padding: 9px 0; border-bottom: 1px solid var(--os-forest-soft); }
 .sc-dl dt { color: var(--sc-muted); font-size: .85rem; font-weight: 500; }
 .sc-dl dd { margin: 2px 0 0; color: var(--sc-ink); font-size: 1rem; font-weight: 500; word-break: break-word; }
-.sc-notice { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 14px; padding: 12px 16px; border: 1px solid #f3d38a; border-left: 6px solid #d97706; border-radius: 8px; background: #fffbf0; }
+.sc-notice { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 14px; padding: 12px 16px; border: 1px solid #f3d38a; border-left: 6px solid var(--os-warning); border-radius: 8px; background: #fffbf0; }
 .sc-notice > i { color: var(--sc-gold-dark); font-size: 1.3rem; }
-.sc-notice.tone-info { border-color: #b9dfe6; border-left-color: var(--sc-teal); background: #f0f9fb; }
+.sc-notice.tone-info { border-color: #b9dfe6; border-left-color: var(--sc-teal); background: var(--os-info-soft); }
 .sc-notice.tone-info > i { color: var(--sc-teal); }
 .sc-notice.tone-red { border-color: #f4c7c2; border-left-color: var(--sc-red); background: #fff6f5; }
 .sc-notice.tone-red > i { color: var(--sc-red); }
-.sc-notice.tone-green { border-color: #c6e3cb; border-left-color: #2f7d3a; background: #f3faf4; }
-.sc-notice.tone-green > i { color: #2f7d3a; }
+.sc-notice.tone-green { border-color: #c6e3cb; border-left-color: var(--os-success); background: #f3faf4; }
+.sc-notice.tone-green > i { color: var(--os-success); }
 
 /* Forms */
 .sc-body .form-label, .sc-label { display: block; margin-bottom: 6px; color: var(--sc-ink); font-size: 1rem; font-weight: 600; }
@@ -220,7 +221,7 @@ body.sc-body {
 .sc-dialog { width: min(620px, calc(100vw - 24px)); max-height: calc(100vh - 32px); padding: 0; border: 0; border-radius: 8px; background: transparent; }
 .sc-dialog::backdrop { background: rgba(13, 36, 15, .55); backdrop-filter: blur(2px); }
 .sc-dialog-box { display: flex; flex-direction: column; max-height: calc(100vh - 32px); border-top: 6px solid var(--sc-green); border-radius: 8px; background: #fff; box-shadow: 0 24px 60px rgba(13, 36, 15, .3); }
-.sc-dialog-head { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 20px 22px 12px; border-bottom: 1px solid #edf2ee; }
+.sc-dialog-head { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 20px 22px 12px; border-bottom: 1px solid var(--os-forest-soft); }
 .sc-dialog-head h2 { margin: 0; font-size: 1.25rem; }
 .sc-dialog-body { padding: 18px 22px; overflow-y: auto; }
 .sc-dialog-foot { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; padding: 0 22px 20px; }
@@ -229,7 +230,7 @@ body.sc-body {
 .sc-bottomnav { display: none; }
 .sc-backdrop { display: none; }
 
-@media (max-width: 991.98px) {
+@media screen and (max-width: 991.98px) {
     :root { --sc-bottom: 78px; }
     html { font-size: 16.5px; }
     .sc-sidebar { inset: 0 0 0 auto; width: min(300px, 86vw); transform: translateX(105%); transition: transform .24s ease; box-shadow: -12px 0 32px rgba(13, 36, 15, .35); }
@@ -258,14 +259,14 @@ body.sc-body {
     .sc-bottomnav a, .sc-bottomnav button {
         display: flex; flex-direction: column; gap: 2px; align-items: center; justify-content: center;
         border: 0; border-radius: 8px; background: transparent;
-        color: var(--sc-muted); font-size: .72rem; font-weight: 600; text-decoration: none; line-height: 1.1;
+        color: var(--sc-muted); font-size: .78rem; font-weight: 600; text-decoration: none; line-height: 1.1;
     }
     .sc-bottomnav i { font-size: 1.45rem; }
     .sc-bottomnav .active { background: var(--sc-green-soft); color: var(--sc-green-dark); }
     .sc-bottomnav .active i { color: var(--sc-green); }
     .support-faq-widget, .sfw-launcher, [id^="sfw"].sfw-launcher { bottom: calc(var(--sc-bottom) + 12px) !important; }
 }
-@media (max-width: 575.98px) {
+@media screen and (max-width: 575.98px) {
     .sc-tiles { grid-template-columns: 1fr 1fr; gap: 10px; }
     .sc-tile { min-height: 128px; padding: 14px; }
     .sc-tile span { display: none; }
@@ -278,7 +279,7 @@ body.sc-body {
 
 /* ── Older senior pages (chat, health) that keep their own layout ─── */
 body:not(.sc-body):has(#seniorSidebar) { font-size: 1rem; }
-@media (max-width: 991.98px) {
+@media screen and (max-width: 991.98px) {
     body:not(.sc-body):has(.sc-bottomnav) { padding-bottom: var(--sc-bottom); }
     body:not(.sc-body) .sidebar-toggle-btn { width: 50px; height: 50px; border: 0; border-radius: 8px; background: var(--sc-green); color: #fff; font-size: 1.4rem; }
     body:not(.sc-body) .sidebar-backdrop { z-index: 1390; }
@@ -308,26 +309,26 @@ body:not(.sc-body):has(#seniorSidebar) { font-size: 1rem; }
 .sc-body .sc-tile, .sc-body .sc-tile:hover { color: var(--sc-text); }
 
 /* Keep the assistant button above the mobile bottom nav. */
-@media (max-width: 991.98px) {
+@media screen and (max-width: 991.98px) {
     body .senior-assistant-widget { right: 12px; bottom: calc(var(--sc-bottom) + 12px); }
 }
 
 /* Mobile refinements: aligned bottom-nav icons, compact stats, steps that fit. */
-@media (max-width: 991.98px) {
+@media screen and (max-width: 991.98px) {
     .sc-bottomnav a, .sc-bottomnav button { justify-content: flex-start; padding: 6px 2px 0; font-weight: 500; text-align: center; }
     .sc-card-head { flex-wrap: nowrap; }
     .sc-card-head h2 { min-width: 0; }
     .sc-card-head .sc-btn { flex: 0 0 auto; }
     .sc-card-head:has(> p) { flex-wrap: wrap; }
 }
-@media (max-width: 575.98px) {
+@media screen and (max-width: 575.98px) {
     .sc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .sc-stats > .sc-btn { grid-column: 1 / -1; width: 100%; margin-left: 0 !important; }
     .sc-stat { flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px; }
     .sc-stat i { width: 30px; height: 30px; }
     .sc-stat span { font-size: .78rem; line-height: 1.2; }
     .sc-steps { gap: 4px; overflow: visible; }
-    .sc-steps li { min-width: 0; font-size: .66rem; line-height: 1.2; overflow-wrap: break-word; }
+    .sc-steps li { min-width: 0; font-size: .78rem; line-height: 1.2; overflow-wrap: break-word; }
 }
 
 /* ── Messages (senior/chat) ─────────────────────────────────────────── */
@@ -365,7 +366,7 @@ body:not(.sc-body):has(#seniorSidebar) { font-size: 1rem; }
 .sc-chat-placeholder { display: flex; flex: 1 1 auto; flex-direction: column; gap: 4px; align-items: center; justify-content: center; padding: 24px; color: var(--sc-muted); text-align: center; }
 .sc-chat-placeholder i { font-size: 2rem; opacity: .5; }
 .sc-chat-placeholder strong { color: var(--sc-ink); font-weight: 500; }
-@media (max-width: 991.98px) {
+@media screen and (max-width: 991.98px) {
     .sc-chat { grid-template-columns: 1fr; height: calc(100vh - 68px - var(--sc-bottom) - 36px); min-height: 420px; }
     .sc-chat.has-thread .sc-chat-inbox { display: none; }
     .sc-chat:not(.has-thread) .sc-chat-thread { display: none; }
@@ -383,10 +384,10 @@ body:not(.sc-body):has(#seniorSidebar) { font-size: 1rem; }
 .sc-body .profile-card h2 { display: flex; align-items: center; margin-bottom: 14px; color: var(--sc-ink); font-size: 1.08rem; font-weight: 600; }
 .sc-body .profile-card h2 i { color: var(--sc-green); }
 .sc-body .section-note { color: var(--sc-muted); font-size: .92rem; }
-.sc-body .alert { display: block; margin-bottom: 14px; padding: 12px 16px; border: 1px solid var(--sc-line); border-left: 6px solid var(--sc-teal); border-radius: 8px; background: #f0f9fb; color: var(--sc-text); }
+.sc-body .alert { display: block; margin-bottom: 14px; padding: 12px 16px; border: 1px solid var(--sc-line); border-left: 6px solid var(--sc-teal); border-radius: 8px; background: var(--os-info-soft); color: var(--sc-text); }
 .sc-body .alert-success { border-left-color: var(--sc-green); background: var(--sc-green-tint); }
 .sc-body .alert-danger { border-left-color: var(--sc-red); background: var(--sc-red-soft); }
-.sc-body .alert-warning { border-left-color: #d97706; background: #fffbf0; }
+.sc-body .alert-warning { border-left-color: var(--os-warning); background: #fffbf0; }
 .sc-body .alert strong { font-weight: 600; }
 .sc-body .table { margin-bottom: 0; color: var(--sc-text); }
 .sc-body .table > :not(caption) > * > * { padding: 10px 12px; border-color: var(--sc-line); }
@@ -412,10 +413,10 @@ body:not(.sc-body):has(#seniorSidebar) { font-size: 1rem; }
 .sc-body .illness-note[data-level="review"] { color: var(--sc-gold-dark); }
 .sc-body .assistance-table th, .sc-body .assistance-table td { text-align: center; vertical-align: middle; }
 .sc-body .assistance-table th:first-child, .sc-body .assistance-table td:first-child { text-align: left; }
-@media (max-width: 991.98px) {
+@media screen and (max-width: 991.98px) {
     .sc-body .profile-card { padding: 16px 14px; }
 }
-@media (max-width: 680px) {
+@media screen and (max-width: 680px) {
     .sc-body .illness-row { grid-template-columns: 1fr; gap: 8px; }
     .sc-body .assistance-table { min-width: 620px; }
 }
@@ -449,10 +450,10 @@ body:not(.sc-body):has(#seniorSidebar) { font-size: 1rem; }
 .sc-mini-dl div { display: grid; grid-template-columns: 120px 1fr; gap: 8px; }
 .sc-mini-dl dt { color: var(--sc-muted); font-weight: 400; }
 .sc-mini-dl dd { margin: 0; overflow-wrap: anywhere; }
-@media (max-width: 1199.98px) {
+@media screen and (max-width: 1199.98px) {
     .sc-split { grid-template-columns: 1fr; }
 }
-@media (max-width: 575.98px) {
+@media screen and (max-width: 575.98px) {
     .sc-choice-group { grid-template-columns: 1fr; }
     .sc-check-row { flex-wrap: wrap; }
     .sc-check-row .form-select { width: 100%; }
@@ -460,7 +461,7 @@ body:not(.sc-body):has(#seniorSidebar) { font-size: 1rem; }
 }
 /* The chat page is already a conversation with OSCA, so the floating assistant would only cover the Send button. */
 body:has(.sc-chat) .senior-assistant-widget { display: none; }
-@media (max-width: 991.98px) {
+@media screen and (max-width: 991.98px) {
     .sc-chat { height: calc(100dvh - 68px - var(--sc-bottom) - 36px); }
 }
 /* Saved health profile: the three short cards sit side by side on wide screens. */
@@ -488,14 +489,14 @@ body.sc-nav-open .senior-assistant-widget { display: none; }
 .sc-row-actions .sc-btn { width: auto; }
 .sc-dialog { text-align: left; }
 .sc-card:has(> .sc-table-wrap:only-child) { padding: 0; overflow: hidden; }
-@media (max-width: 767.98px) {
+@media screen and (max-width: 767.98px) {
     /* Each row becomes a small card with labelled cells. */
     .sc-table thead { display: none; }
     .sc-table, .sc-table tbody, .sc-table tr, .sc-table td { display: block; width: 100%; }
     .sc-table tr { padding: 10px 14px; border-bottom: 1px solid var(--sc-line); }
     .sc-table tbody tr:last-child { border-bottom: 0; }
     .sc-table td { padding: 3px 0; border: 0; }
-    .sc-table td[data-label]:not(:first-child)::before { content: attr(data-label); display: block; color: var(--sc-muted); font-size: .72rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+    .sc-table td[data-label]:not(:first-child)::before { content: attr(data-label); display: block; color: var(--sc-muted); font-size: .78rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
     .sc-table td.text-end { padding-top: 8px; text-align: left; }
     .sc-row-actions { display: flex; }
     .sc-row-actions .sc-btn { flex: 1 1 0; }
@@ -505,16 +506,16 @@ body.sc-nav-open .senior-assistant-widget { display: none; }
 /* My Applications: tighter cards and summary. */
 .sc-app { padding: 14px 16px; }
 .sc-app .sc-app-head h3 { font-size: 1.02rem; font-weight: 500; }
-@media (max-width: 575.98px) {
+@media screen and (max-width: 575.98px) {
     .sc-stats { grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
     .sc-stat { flex-direction: row; align-items: center; gap: 6px; padding: 6px 8px; }
     .sc-stat i { display: none; }
     .sc-stat b { font-size: 1rem; }
-    .sc-stat span { font-size: .72rem; }
+    .sc-stat span { font-size: .78rem; }
     .sc-stats > .sc-btn { padding: 8px 12px; font-size: .9rem; }
     .sc-app { padding: 12px; }
 }
-@media (max-width: 767.98px) {
+@media screen and (max-width: 767.98px) {
     .sc-card:not(:has(> .sc-table-wrap:only-child)) .sc-table tr { padding-left: 0; padding-right: 0; }
     /* Status and date side by side to keep each history row short. */
     .sc-table tr:has(> td:nth-child(4)) { display: flex; flex-wrap: wrap; }
@@ -528,10 +529,10 @@ body.sc-nav-open .senior-assistant-widget { display: none; }
 /* ---------- Organized pages (Dec 2026) ---------- */
 /* Main button of a page: always in the same place, right under the page title. */
 .sc-page-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin: -4px 0 14px; }
-@media (max-width: 575px) { .sc-page-actions { justify-content: stretch; } .sc-page-actions > * { flex: 1 1 auto; justify-content: center; } }
+@media screen and (max-width: 575px) { .sc-page-actions { justify-content: stretch; } .sc-page-actions > * { flex: 1 1 auto; justify-content: center; } }
 
 /* Status badges: one colour per kind of status (see App\Services\SeniorStatusBadge). */
-.sc-pill.tone-green { background: var(--sc-green-soft); color: var(--sc-green-dark); }
+.sc-pill.tone-green { background: var(--os-success-soft); color: var(--os-success-ink); }
 .sc-pill > i { font-size: .9em; }
 
 /* "Nothing here yet": icon, message, next step. */
@@ -559,7 +560,7 @@ body.sc-nav-open .senior-assistant-widget { display: none; }
 .sc-todo-item .sc-btn { white-space: nowrap; }
 .sc-todo-clear { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border: 1px dashed var(--sc-line); border-radius: 8px; background: #fff; color: var(--sc-muted); }
 .sc-todo-clear i { color: var(--sc-green); font-size: 1.2rem; }
-@media (max-width: 575px) { .sc-todo-item { align-items: start; } .sc-todo-item .sc-btn { grid-column: 1 / -1; width: 100%; justify-content: center; } }
+@media screen and (max-width: 575px) { .sc-todo-item { align-items: start; } .sc-todo-item .sc-btn { grid-column: 1 / -1; width: 100%; justify-content: center; } }
 
 /* ---- Profile: round photo / initials, empty values with an "Add" link ---- */
 .osca-avatar { display: inline-grid; flex: 0 0 auto; place-items: center; border: 3px solid #fff; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--sc-gold, #f4d03f), 0 4px 12px rgba(18, 48, 21, .15); }
@@ -570,14 +571,14 @@ body.sc-nav-open .senior-assistant-widget { display: none; }
 .sc-blank { color: var(--sc-muted); font-weight: 400; font-style: italic; }
 .sc-blank a { font-style: normal; font-weight: 600; color: var(--sc-green); text-decoration: none; }
 .sc-blank a:hover { text-decoration: underline; }
-@media (max-width: 575px) { .sc-profile-hero { flex-direction: column; text-align: center; } .sc-profile-meta { justify-content: center; } }
+@media screen and (max-width: 575px) { .sc-profile-hero { flex-direction: column; text-align: center; } .sc-profile-meta { justify-content: center; } }
 
 /* ===== SeniorCare look (2026-12): cream background, deep green, gold, serif titles ===== */
 :root { --sc-serif: 'Atkinson Hyperlegible', Arial, sans-serif; }
 body { font-family: 'Atkinson Hyperlegible', Arial, sans-serif !important; background: var(--sc-bg); }
 :is(h1, h2, h3, .sc-card-head h2, .sc-page-title, .sc-hello h2) { font-family: var(--sc-serif) !important; font-weight: 600 !important; letter-spacing: 0; }
 :is(.sc-card-head h2) { font-size: 1.35rem; }
-#seniorSidebar { background: #183324 !important; background-image: none !important; }
+#seniorSidebar { background: var(--os-forest) !important; background-image: none !important; }
 
 /* Normal (lining) numbers everywhere, so 1 and 0 never look like I and O. */
 html { font-variant-numeric: lining-nums; }
@@ -589,10 +590,10 @@ html { font-variant-numeric: lining-nums; }
 .sc-section-title h2 i { color: var(--sc-green); margin-right: 6px; }
 .sc-my-apps .sc-app { margin-bottom: 14px; }
 .sc-appreq { margin-top: 12px; padding: 10px 14px; border-radius: 8px; border-left: 4px solid #7fb88a; background: var(--sc-green-tint); font-size: .95rem; }
-.sc-appreq.is-partial { border-left-color: #c9a24a; background: #fbf3df; }
+.sc-appreq.is-partial { border-left-color: var(--os-amber); background: #fbf3df; }
 .sc-appreq-head { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; }
 .sc-appreq.is-complete .sc-appreq-head i { color: var(--sc-green); }
-.sc-appreq.is-partial .sc-appreq-head i { color: #a8822f; }
+.sc-appreq.is-partial .sc-appreq-head i { color: var(--os-gold); }
 .sc-appreq-list { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
 .sc-appreq-list > span:first-child { color: var(--sc-muted); font-size: .88rem; margin-right: 2px; }
 .sc-appreq-item { display: inline-flex; gap: 4px; align-items: center; padding: 3px 10px; border: 1px solid #e0d6bd; border-radius: 999px; background: #fff; font-size: .86rem; }
@@ -608,13 +609,13 @@ html { font-variant-numeric: lining-nums; }
 .sc-app-install:not(:has(> :not([hidden]))) { display: none; }
 .sc-app-install .sc-btn { justify-content: center; }
 .sc-app-install .sc-btn[hidden] { display: none !important; }
-.sc-app-install .sc-push-toggle.is-on { background: #eaf5ec; border-color: #2f7d3a; color: #1e4d23; }
+.sc-app-install .sc-push-toggle.is-on { background: var(--os-forest-soft); border-color: var(--os-success); color: var(--os-forest-2); }
 .sc-app-install .sc-push-toggle:disabled { opacity: .8; cursor: default; }
 
 /* ------------------------------------------------------------------ Phone polish
    Clean, app-like look on phones: one font for headings and text, a compact header,
    tidy cards with even spacing, nothing covered by the chat button. */
-@media (max-width: 991.98px) {
+@media screen and (max-width: 991.98px) {
     /* The closed side menu no longer throws a shadow along the right edge of every page. */
     .sc-sidebar { box-shadow: none; }
     .sc-sidebar.show { box-shadow: -12px 0 32px rgba(13, 36, 15, .35); }
@@ -623,7 +624,7 @@ html { font-variant-numeric: lining-nums; }
     .senior-assistant-widget:not([style*="top"]) { bottom: calc(var(--sc-bottom) + 14px + env(safe-area-inset-bottom)) !important; right: 14px !important; }
     .senior-assistant-toggle { width: 54px !important; height: 54px !important; font-size: 1.35rem !important; }
 }
-@media (max-width: 767.98px) {
+@media screen and (max-width: 767.98px) {
     /* One clear font on phones (like Facebook): bold sans headings instead of the decorative serif. */
     .sc-body :is(h1, h2, h3, .sc-card-head h2, .sc-page-title, .sc-hello h2, .sh-card-head h2, .sh-id-name, .sh-action strong) {
         font-family: 'Atkinson Hyperlegible', Arial, sans-serif !important;

@@ -7,18 +7,18 @@
 @section('content')
 <style>
     .hd-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-    .hd-tab { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border: 1px solid #cfe0d2; border-radius: 999px; background: #fff; color: #225026; font-size: .82rem; font-weight: 700; text-decoration: none; }
-    .hd-tab.active { border-color: #225026; background: #225026; color: #fff; }
+    .hd-tab { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border: 1px solid #cfe0d2; border-radius: 999px; background: #fff; color: var(--os-forest-2, #225026); font-size: .82rem; font-weight: 700; text-decoration: none; }
+    .hd-tab.active { border-color: var(--os-forest-2, #225026); background: var(--os-forest-2, #225026); color: #fff; }
     .hd-status { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: .75rem; font-weight: 700; white-space: nowrap; }
-    .hd-status.is-open { background: #fdf3d0; color: #7a5c00; }
+    .hd-status.is-open { background: var(--os-warning-soft, #fdf3d0); color: var(--os-warning-ink, #7a5c00); }
     .hd-status.is-in_progress { background: #e0ecfb; color: #1d4f91; }
-    .hd-status.is-escalated { background: #fdecec; color: #9b1c1c; }
-    .hd-status.is-resolved, .hd-status.is-closed { background: #e3f1e5; color: #1f6b2a; }
-    .hd-sub { display: block; color: #64748b; font-size: .78rem; }
+    .hd-status.is-escalated { background: var(--os-danger-soft, #fdecec); color: var(--os-danger-ink, #9b1c1c); }
+    .hd-status.is-resolved, .hd-status.is-closed { background: var(--os-forest-soft, #e3f1e5); color: var(--os-forest-2, #1f6b2a); }
+    .hd-sub { display: block; color: var(--os-text-2, #64748b); font-size: .78rem; }
     @media (max-width: 767px) {
         .hd-table thead { display: none; }
         .hd-table, .hd-table tbody, .hd-table tr, .hd-table td { display: block; width: 100%; }
-        .hd-table tr { margin-bottom: 10px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; }
+        .hd-table tr { margin-bottom: 10px; padding: 10px 12px; border: 1px solid var(--os-border-strong, #cbd5e1); border-radius: 4px; background: #fff; }
         .hd-table td { padding: 3px 0 !important; border: 0 !important; }
     }
 </style>

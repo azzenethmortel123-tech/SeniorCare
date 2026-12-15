@@ -6,7 +6,7 @@
     <title>@yield('title', 'Federation President') | OSCA SeniorCare</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('assets/css/dashboard-summary-cards.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/dashboard-summary-cards.css') }}?v=20261216a">
     <style>
         :root { --fed-width: 260px; --fed-bg: #245e69; --fed-hover: #317481; --fed-text: #e5f2f2; }
         * { box-sizing: border-box; }
@@ -15,7 +15,7 @@
         .fed-brand { display: flex; align-items: center; gap: 11px; padding: 18px 16px; border-bottom: 1px solid var(--fed-hover); }
         .fed-brand img { width: 42px; height: 42px; object-fit: contain; border-radius: 50%; }
         .fed-brand-name { margin: 0; color: #fff; font-size: 1rem; font-weight: 800; letter-spacing: .03em; }
-        .fed-brand-role { color: #c6e0e2; font-size: .66rem; font-weight: 700; letter-spacing: .06em; }
+        .fed-brand-role { color: #c6e0e2; font-size: .78rem; font-weight: 700; letter-spacing: .06em; }
         .fed-nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 12px 10px; }
         .fed-link, .fed-nav-group > summary { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; margin-bottom: 4px; padding: 9px 12px; border: 0; border-radius: 5px; background: transparent; color: var(--fed-text); font-size: .87rem; font-weight: 650; text-align: left; text-decoration: none; cursor: pointer; list-style: none; }
         .fed-nav-group > summary::-webkit-details-marker { display: none; }
@@ -28,7 +28,7 @@
         .fed-subnav { margin: 1px 0 8px 20px; padding-left: 8px; border-left: 1px solid #317481; }
         .fed-subnav .fed-link { min-height: 36px; padding: 7px 9px; font-size: .81rem; }
         .fed-footer { padding: 14px 16px; border-top: 1px solid var(--fed-hover); }
-        .fed-logout { width: 100%; padding: 8px 12px; border: 1px solid #b71c1c; border-radius: 5px; background: #c62828; color: #fff; font-weight: 700; }
+        .fed-logout { width: 100%; padding: 8px 12px; border: 1px solid var(--os-danger, #b71c1c); border-radius: 5px; background: var(--os-danger, #c62828); color: #fff; font-weight: 700; }
         .fed-logout:hover { background: #a91f1f; color: #fff; }
         .fed-main { min-height: 100vh; margin-left: var(--fed-width); }
         .fed-topbar { position: sticky; top: 0; z-index: 1020; display: flex; justify-content: space-between; align-items: center; min-height: 68px; padding: 12px 26px; border-bottom: 1px solid #d6e0e2; background: #fff; }
@@ -45,7 +45,7 @@
         }
     </style>
     @stack('styles')
-    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261215c">
+    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261216a">
 </head>
 <body>
     @include('admin.federation.partials.sidebar')

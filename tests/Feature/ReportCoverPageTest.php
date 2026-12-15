@@ -51,6 +51,12 @@ class ReportCoverPageTest extends TestCase
             ->assertSee('November 2026')
             ->assertSee('Prepared by:', false)
             ->assertSee('Ana Head')
+            // Formal signature block and page footer on every printed report.
+            ->assertSee('data-cover-signatures', false)
+            ->assertSee('Reviewed by:', false)
+            ->assertSee('Approved by:', false)
+            ->assertSee('Page " counter(page) " of " counter(pages)', false)
+            ->assertSee('OSCA Bansud · SeniorCare · Official report', false)
             ->assertSee('Cover page description')
             ->assertSee('data-cover-preview', false)
             ->assertSee('data-cover-preview-description', false)

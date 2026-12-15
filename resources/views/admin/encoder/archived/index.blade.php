@@ -7,8 +7,8 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <style>
-        :root { --green:#225026; --bg:#f4f6f9; --border:#cbd5e1; --muted:#64748b; --width:260px; }
-        body { margin:0; background:var(--bg); color:#0f172a; font-family:Arial,Helvetica,sans-serif; font-size:.86rem; }
+        :root { --green:var(--os-forest-2, #225026); --bg:var(--os-ivory, #f4f6f9); --border:var(--os-border-strong, #cbd5e1); --muted:var(--os-text-2, #64748b); --width:260px; }
+        body { margin:0; background:var(--bg); color:var(--os-text, #0f172a); font-family:Arial,Helvetica,sans-serif; font-size:.86rem; }
         .main-workspace { margin-left:var(--width); min-height:100vh; }
         .workspace-banner { display:flex; justify-content:space-between; align-items:center; padding:14px 28px; border-bottom:1px solid var(--border); background:#fff; }
         .dashboard-container { padding:20px 28px; }

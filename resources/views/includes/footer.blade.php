@@ -24,6 +24,13 @@
                 @if(!$officePhone && !$officeEmail)<span>Visit the OSCA office at the Municipal Hall.</span>@endif
             </div>
             <div class="pub-footer-col">
+                <span class="pub-footer-label">PAGES</span>
+                <a href="{{ url('services') }}">Services</a>
+                <a href="{{ url('osca') }}">OSCA Officials</a>
+                <a href="{{ url('about') }}">About</a>
+                <a href="{{ route('privacy.notice') }}">Data Privacy Notice</a>
+            </div>
+            <div class="pub-footer-col">
                 <span class="pub-footer-label">PORTALS</span>
                 <a href="{{ route('senior.login.form') }}">Senior Login</a>
                 <a href="{{ route('admin.login') }}">Admin Login</a>
@@ -49,18 +56,18 @@
     <button type="button" class="privacy-notice-dismiss" id="privacyNoticeDismiss">OK</button>
 </aside>
 <style>
-    .pub-footer { background: #12271b; color: #d9d2be; }
+    .pub-footer { background: var(--os-forest, #123B2A); color: #E2DCCB; }
     .pub-footer-inner { display: flex; flex-direction: column; gap: 32px; max-width: 1200px; margin: 0 auto; padding: 64px 32px 32px; }
     .pub-footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 32px; }
     .pub-footer-col { display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.6; }
-    .pub-footer-col a { color: #d9d2be; text-decoration: underline; text-underline-offset: 3px; }
-    .pub-footer-col a:hover { color: #f7f1e3; }
-    .pub-footer-brand { color: #f7f1e3; font-family: 'Atkinson Hyperlegible', Arial, sans-serif; font-size: 26px; font-weight: 600; }
-    .pub-footer-label { color: #c9a24a; font-size: 12px; letter-spacing: 2px; }
-    .pub-footer-privacy { max-width: 820px; margin: 0; color: #a9a38f; font-size: 13px; line-height: 1.6; }
-    .pub-footer-privacy strong { color: #c9a24a; font-weight: 600; }
+    .pub-footer-col a { color: #E2DCCB; text-decoration: underline; text-underline-offset: 3px; }
+    .pub-footer-col a:hover { color: var(--os-ivory, #F7F3E9); }
+    .pub-footer-brand { color: var(--os-ivory, #F7F3E9); font-family: 'Atkinson Hyperlegible', Arial, sans-serif; font-size: 26px; font-weight: 600; }
+    .pub-footer-label { color: var(--os-amber, #D49A3A); font-size: 12px; letter-spacing: 2px; }
+    .pub-footer-privacy { max-width: 820px; margin: 0; color: #B9B39F; font-size: 13px; line-height: 1.6; }
+    .pub-footer-privacy strong { color: var(--os-amber, #D49A3A); font-weight: 600; }
     .pub-footer-rule { height: 1px; background: rgba(201, 162, 74, .3); }
-    .pub-footer-copy { color: #a9a38f; font-size: 13px; }
+    .pub-footer-copy { color: #B9B39F; font-size: 13px; }
     @media (max-width: 575px) { .pub-footer-inner { padding: 48px 16px 28px; } }
     .privacy-notice-banner {
         position: fixed;
@@ -78,28 +85,28 @@
         border-radius: 20px;
         background: rgba(18, 39, 27, .97);
         box-shadow: 0 12px 36px rgba(0, 0, 0, .35);
-        color: #f7f1e3;
+        color: var(--os-ivory, #F7F3E9);
     }
     .privacy-notice-banner[hidden] { display: none !important; }
     .privacy-notice-message { display: flex; gap: 14px; align-items: flex-start; }
-    .privacy-notice-message > i { flex: none; margin-top: 3px; color: #f2c700; font-size: 1.35rem; }
-    .privacy-notice-message p { margin: 0; color: #f7f1e3; font-size: 15px; line-height: 1.55; }
-    .privacy-notice-message a { color: #f2c700; font-weight: 700; text-underline-offset: 3px; }
-    .privacy-notice-message a:hover { color: #ffe66d; }
+    .privacy-notice-message > i { flex: none; margin-top: 3px; color: var(--os-amber, #D49A3A); font-size: 1.35rem; }
+    .privacy-notice-message p { margin: 0; color: var(--os-ivory, #F7F3E9); font-size: 15px; line-height: 1.55; }
+    .privacy-notice-message a { color: var(--os-amber, #D49A3A); font-weight: 700; text-underline-offset: 3px; }
+    .privacy-notice-message a:hover { color: #fff; }
     .privacy-notice-dismiss {
         width: 100%;
         min-height: 48px;
         margin-top: 16px;
         border: 0;
         border-radius: 999px;
-        background: #f2c700;
-        color: #183324;
+        background: var(--os-ivory, #F7F3E9);
+        color: var(--os-forest, #123B2A);
         font: inherit;
         font-size: 16px;
         font-weight: 700;
         cursor: pointer;
     }
-    .privacy-notice-dismiss:hover { background: #ffe04a; }
+    .privacy-notice-dismiss:hover { background: #fff; }
     .privacy-notice-dismiss:focus-visible { outline: 3px solid #fff !important; outline-offset: 3px !important; }
     @media (max-width: 575px) {
         .privacy-notice-banner { right: 10px; bottom: max(12px, env(safe-area-inset-bottom)); left: 10px; width: calc(100% - 20px); padding: 16px; }

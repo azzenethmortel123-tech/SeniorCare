@@ -1539,9 +1539,7 @@ class AdminPortalController extends Controller
 
     public function showSenior($id)
     {
-        $senior = DB::table('seniors')
-            ->where('id', $id)
-            ->first();
+        $senior = \App\Models\Senior::with(['barangay', 'sitioZone'])->find($id);
 
         if (!$senior) {
             return redirect()
@@ -1549,85 +1547,7 @@ class AdminPortalController extends Controller
                 ->with('error', 'Senior not found.');
         }
 
-        $barangay = DB::table('barangays')
-            ->where('id', $senior->barangay_id)
-            ->first();
-
-        $illnesses = DB::table('senior_illnesses')
-            ->where('senior_id', $id)
-            ->get();
-
-        $assistances = DB::table('senior_assistances')
-            ->where('senior_id', $id)
-            ->get();
-
-        $documents = DB::table('senior_documents')
-            ->where('senior_id', $id)
-            ->get();
-
-        $serviceHistory = DB::table('service_applications')
-            ->where('senior_id', $id)
-            ->orderByDesc('created_at')
-            ->get();
-
-        $statusHistory = DB::table('senior_status_logs')
-            ->where('senior_id', $id)
-            ->orderByDesc('created_at')
-            ->get();
-
-        $accountHistory = collect(
-            DB::table('system_activity_logs')
-                ->where('target_type', 'senior')
-                ->where('target_id', $id)
-                ->orderByDesc('created_at')
-                ->get()
-        )
-            ->map(function ($log) {
-                $label = match ($log->action ?? null) {
-                    'created_account' => 'Account created',
-                    'updated_account' => 'Account updated',
-                    'activated_account' => 'Account activated',
-                    'deactivated_account' => 'Account deactivated',
-                    'reset_password' => 'Password reset',
-                    'updated_settings' => 'Settings updated',
-                    default => str_replace('_', ' ', ucwords($log->action ?? 'Account update')),
-                };
-
-                return [
-                    'title' => $label,
-                    'description' => $log->description ?? 'No details provided.',
-                    'date' => $log->created_at,
-                    'tone' => 'neutral',
-                ];
-            })
-            ->merge(
-                $statusHistory->map(function ($log) {
-                    return [
-                        'title' => 'Status updated',
-                        'description' => trim(($log->old_status ?? '—') . ' → ' . ($log->new_status ?? '—')),
-                        'date' => $log->created_at,
-                        'tone' => 'success',
-                    ];
-                })
-            )
-            ->sortByDesc(function ($item) {
-                return $item['date'];
-            })
-            ->take(12)
-            ->values();
-
-        return view(
-            'admin.head.seniors.show',
-            compact(
-                'senior',
-                'barangay',
-                'illnesses',
-                'assistances',
-                'documents',
-                'serviceHistory',
-                'accountHistory'
-            )
-        );
+        return view('admin.head.seniors.show', \App\Services\SeniorProfileData::for($senior));
     }
 
     public function editSenior($id)

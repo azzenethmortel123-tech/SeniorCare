@@ -297,7 +297,7 @@
             <div class="osca-reg-body row g-3">
                 {{-- Encoded from a printed form: an online account only when the senior agrees. --}}
                 <div class="col-12">
-                    <div class="form-check p-3 border rounded-3" style="background:#f4faf5">
+                    <div class="form-check p-3 border rounded-3" style="background:var(--os-forest-soft, #f4faf5)">
                         <input type="hidden" name="account_choice" value="1">
                         <input class="form-check-input ms-0 me-2" type="checkbox" name="account_consent" value="1" id="account_consent" @checked(old('account_consent', '1'))>
                         <label class="form-check-label" for="account_consent">

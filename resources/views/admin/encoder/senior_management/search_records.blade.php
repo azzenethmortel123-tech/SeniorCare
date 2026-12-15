@@ -9,13 +9,13 @@
 
     <style>
         :root {
-            --primary-green: #3f6212;
-            --hover-green: #4d7c0f;
-            --accent-lime: #a3e635;
-            --light-bg: #f4f6f9;
-            --text-dark: #0f172a;
-            --text-muted: #64748b;
-            --card-border: #cbd5e1;
+            --primary-green: var(--os-success, #3f6212);
+            --hover-green: var(--os-success, #4d7c0f);
+            --accent-lime: var(--os-amber, #a3e635);
+            --light-bg: var(--os-ivory, #f4f6f9);
+            --text-dark: var(--os-text, #0f172a);
+            --text-muted: var(--os-text-2, #64748b);
+            --card-border: var(--os-border-strong, #cbd5e1);
             --sidebar-width: 260px;
         }
 
@@ -71,13 +71,13 @@
         }
 
         .custom-table th {
-            background-color: #f8fafc;
-            color: #334155;
-            font-size: 0.7rem;
+            background-color: var(--os-ivory-2, #f8fafc);
+            color: var(--os-text-soft, #334155);
+            font-size: .78rem;
             text-transform: uppercase;
             font-weight: 700;
             padding: 8px 8px;
-            border: 1px solid #e2e8f0;
+            border: 1px solid var(--os-beige, #e2e8f0);
             white-space: nowrap;
             text-align: center;
             vertical-align: middle;
@@ -86,25 +86,18 @@
         .custom-table td {
             padding: 6px 8px;
             vertical-align: middle;
-            border: 1px solid #e2e8f0;
-            color: #1e293b;
+            border: 1px solid var(--os-beige, #e2e8f0);
+            color: var(--os-text, #1e293b);
             text-align: center;
         }
 
-        .custom-table tbody tr:nth-child(even) { background-color: #fafafa; }
-        .custom-table tbody tr:hover { background-color: #f1f5f9; }
+        .custom-table tbody tr:nth-child(even) { background-color: var(--os-ivory-2, #fafafa); }
+        .custom-table tbody tr:hover { background-color: var(--os-ivory, #f1f5f9); }
 
         .btn-primary, .btn-success {
-            background-color: var(--primary-green) !important;
-            border-color: var(--primary-green) !important;
-            color: #fff !important;
             border-radius: 4px;
             font-weight: 600;
             font-size: 0.85rem;
-        }
-        .btn-primary:hover, .btn-success:hover {
-            background-color: var(--hover-green) !important;
-            border-color: var(--hover-green) !important;
         }
         .btn-outline-secondary {
             border-radius: 4px;
@@ -162,7 +155,7 @@
         .form-control, .form-select {
             border-radius: 4px;
             font-size: 0.875rem;
-            border-color: #cbd5e1;
+            border-color: var(--os-border-strong, #cbd5e1);
         }
         .form-control:focus, .form-select:focus {
             border-color: var(--primary-green);
@@ -186,7 +179,7 @@
             gap: 4px;
             padding: 12px 16px;
             border-bottom: 1px solid var(--card-border);
-            background: #fafafa;
+            background: var(--os-ivory-2, #fafafa);
         }
         .brgy-tab {
             display: inline-flex;
@@ -214,7 +207,7 @@
         .brgy-tab .badge-count {
             background: rgba(0,0,0,0.08);
             color: inherit;
-            font-size: 0.7rem;
+            font-size: .78rem;
             font-weight: 700;
             padding: 1px 6px;
             border-radius: 10px;
@@ -252,7 +245,7 @@
             border-bottom: 1px solid var(--card-border);
             font-size: 0.8rem;
             color: var(--text-dark);
-            background: #fafafa;
+            background: var(--os-ivory-2, #fafafa);
         }
 
         /* Scrollable table */
@@ -269,14 +262,14 @@
             z-index: 2;
         }
         thead .sticky-left {
-            background: #f8fafc;
+            background: var(--os-ivory-2, #f8fafc);
             z-index: 3;
         }
         tbody tr:nth-child(even) .sticky-left {
-            background: #fafafa;
+            background: var(--os-ivory-2, #fafafa);
         }
         tbody tr:hover .sticky-left {
-            background: #f1f5f9;
+            background: var(--os-ivory, #f1f5f9);
         }
         .col-no { left: 0; min-width: 40px; }
         .col-oscaid { left: 40px; min-width: 90px; }
@@ -294,7 +287,7 @@
         .col-action { min-width: 70px; }
 
         .section-divider {
-            border-left: 2px solid #cbd5e1 !important;
+            border-left: 2px solid var(--os-border-strong, #cbd5e1) !important;
         }
 
         @media (max-width: 991px) {
@@ -330,7 +323,7 @@
                 <div class="text-end d-none d-sm-block">
                     <span class="d-block fw-bold text-dark" style="font-size: 0.85rem;">Encoder</span>
                     <small class="text-secondary">
-                        <i class="bi bi-circle-fill text-success me-1" style="font-size: 0.45rem;"></i> Online
+                        <i class="bi bi-circle-fill text-success me-1" style="font-size: .78rem;"></i> Online
                     </small>
                 </div>
                 <div class="bg-secondary text-white rounded-1 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
@@ -426,7 +419,7 @@
                 @foreach($statusBanners as $banner)
                     <div class="col-6 col-md-4 col-xl">
                         <a href="{{ route('admin.encoder.senior_management.search.records', array_merge($bannerBase, ['barangay' => $barangayTab, 'status' => $banner['status']])) }}" class="stat-mini-card status-link {{ $banner['tone'] }}">
-                            <div class="text-muted small fw-bold text-uppercase" style="font-size: 0.7rem; letter-spacing:0.5px;">{{ $banner['label'] }}</div>
+                            <div class="text-muted small fw-bold text-uppercase" style="font-size: .78rem; letter-spacing:0.5px;">{{ $banner['label'] }}</div>
                             <div class="fs-3 fw-bold text-dark mt-1">{{ number_format($banner['value']) }}</div>
                         </a>
                     </div>
@@ -462,10 +455,10 @@
 
                 <!-- Legend Strip -->
                 <div class="legend-strip">
-                    <span><span class="legend-dot" style="background:#ef4444;"></span>Deceased</span>
-                    <span><span class="legend-dot" style="background:#f4d03f;"></span>SSS / GSIS / PVAO</span>
-                    <span><span class="legend-dot" style="background:#225026;"></span>Social Pensioner</span>
-                    <span><span class="legend-dot" style="background:#94a3b8;"></span>Not Validated</span>
+                    <span><span class="legend-dot" style="background:var(--os-danger, #ef4444);"></span>Deceased</span>
+                    <span><span class="legend-dot" style="background:var(--os-amber, #f4d03f);"></span>SSS / GSIS / PVAO</span>
+                    <span><span class="legend-dot" style="background:var(--os-forest-2, #225026);"></span>Social Pensioner</span>
+                    <span><span class="legend-dot" style="background:var(--os-text-3, #94a3b8);"></span>Not Validated</span>
                 </div>
 
                 <div class="table-toolbar">
@@ -525,7 +518,7 @@
                                     </td>
                                     <td class="col-social">
                                         @if(($senior->social_pensioner ?? 'No') === 'Yes')
-                                            <i class="bi bi-check-circle-fill" style="color:#225026;"></i>
+                                            <i class="bi bi-check-circle-fill" style="color:var(--os-forest-2, #225026);"></i>
                                         @else
                                             <span class="text-muted small">—</span>
                                         @endif
@@ -561,11 +554,11 @@
                                             <span class="badge bg-secondary-subtle text-secondary border d-block mt-1">Inactive</span>
                                         @endif
                                         @if(\App\Services\SeniorIdentityVerification::needsReview($senior->id_ocr_status ?? null, $senior->face_match_status ?? null))
-                            <i class="bi bi-shield-exclamation ms-1" style="color:#b45309;" title="Verify the ID or face at the interview" aria-label="Verify the ID or face"></i>
+                            <i class="bi bi-shield-exclamation ms-1" style="color:var(--os-warning, #b45309);" title="Verify the ID or face at the interview" aria-label="Verify the ID or face"></i>
                         @endif
                                     </td>
                                     <td class="col-action">
-                                        <a href="{{ route('admin.encoder.senior_management.show', $senior->id) }}" class="btn-view">
+                                        <a href="{{ route('admin.encoder.senior_management.show', $senior->id) }}" class="btn-view" data-senior-view="{{ route('admin.seniors.profile', $senior->id, false) }}">
                                             View
                                         </a>
                                     </td>
@@ -592,5 +585,6 @@
     const sidebarPanel = document.getElementById('sidebarPanel');
     if (sidebarToggle) sidebarToggle.addEventListener('click', () => sidebarPanel.classList.toggle('show'));
 </script>
+@include('partials.senior_view_modal')
 </body>
 </html>

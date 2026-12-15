@@ -2,16 +2,16 @@
 
 <style>
     :root {
-        --brand-green: #1e4d23;
-        --brand-green-dark: #123015;
-        --brand-green-soft: #eaf5ec;
-        --brand-gold: #d97706;
-        --brand-border: #d1dcd5;
-        --brand-text: #0f172a;
+        --brand-green: var(--os-forest-2, #1e4d23);
+        --brand-green-dark: var(--os-forest-hover, #123015);
+        --brand-green-soft: var(--os-forest-soft, #eaf5ec);
+        --brand-gold: var(--os-warning, #d97706);
+        --brand-border: var(--os-border-strong, #d1dcd5);
+        --brand-text: var(--os-text, #0f172a);
     }
 
     body {
-        background: linear-gradient(180deg, #f7faf7 0%, #eef5ef 100%);
+        background: linear-gradient(180deg, var(--os-ivory-2, #f7faf7) 0%, var(--os-forest-soft, #eef5ef) 100%);
         color: var(--brand-text);
         font-family: 'Atkinson Hyperlegible', Arial, sans-serif;
         font-size: 1rem;
@@ -19,7 +19,7 @@
     }
 
     .page-hero {
-        background: linear-gradient(180deg, #fff 0%, #f1f7f2 100%);
+        background: linear-gradient(180deg, #fff 0%, var(--os-forest-soft, #f1f7f2) 100%);
         border-bottom: 1px solid var(--brand-border);
         padding: 52px 0 40px;
         text-align: center;
@@ -100,10 +100,10 @@
         align-items: flex-start;
         gap: 12px;
         padding: 15px 16px;
-        background: #f8faf9;
+        background: var(--os-ivory-2, #f8faf9);
         border: 1px solid #eaf0eb;
         border-radius: 14px;
-        color: #334155;
+        color: var(--os-text-soft, #334155);
         font-size: .9rem;
         line-height: 1.65;
     }
@@ -128,7 +128,7 @@
         align-items: flex-start;
         gap: 14px;
         font-size: .9rem;
-        color: #475569;
+        color: var(--os-text-soft, #475569);
         margin-bottom: 16px;
     }
 

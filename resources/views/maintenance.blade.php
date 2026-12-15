@@ -19,7 +19,7 @@
 
         .maintenance-accent {
             height: 5px;
-            background: linear-gradient(90deg, #d97706, #f59e0b 28%, #1e4d23 76%, #123015);
+            background: linear-gradient(90deg, var(--os-warning, #d97706), var(--os-warning, #f59e0b) 28%, var(--os-forest-2, #1e4d23) 76%, var(--os-forest-hover, #123015));
         }
 
         .maintenance-header {
@@ -32,7 +32,7 @@
             display: inline-flex;
             align-items: center;
             gap: .75rem;
-            color: #123015;
+            color: var(--os-forest-hover, #123015);
             font-size: 1.1rem;
             font-weight: 800;
             text-decoration: none;
@@ -43,7 +43,7 @@
             height: 42px;
             border: 1px solid rgba(217, 119, 6, .35);
             border-radius: 12px;
-            background: #eaf5ec;
+            background: var(--os-forest-soft, #eaf5ec);
             object-fit: contain;
         }
 
@@ -58,7 +58,7 @@
             width: min(100%, 700px);
             padding: clamp(2rem, 6vw, 4rem);
             border: 1px solid #d5e0d6;
-            border-top: 5px solid #d97706;
+            border-top: 5px solid var(--os-warning, #d97706);
             border-radius: 20px;
             background: #fff;
             box-shadow: 0 20px 50px rgba(15, 23, 42, .09);
@@ -73,8 +73,8 @@
             margin: 0 auto 1.25rem;
             border: 1px solid rgba(30, 77, 35, .14);
             border-radius: 22px;
-            background: #eaf5ec;
-            color: #1e4d23;
+            background: var(--os-forest-soft, #eaf5ec);
+            color: var(--os-forest-2, #1e4d23);
             font-size: 2rem;
         }
 
@@ -89,7 +89,7 @@
 
         .maintenance-card h1 {
             margin: 0 0 1rem;
-            color: #123015;
+            color: var(--os-forest-hover, #123015);
             font-size: clamp(1.7rem, 4vw, 2.5rem);
             font-weight: 800;
             letter-spacing: -.035em;
@@ -97,7 +97,7 @@
 
         .maintenance-card p {
             margin: 0;
-            color: #334155;
+            color: var(--os-text-soft, #334155);
             font-size: 1.05rem;
             line-height: 1.75;
         }
@@ -105,7 +105,7 @@
         .maintenance-footer {
             padding: 1.25rem;
             border-top: 1px solid rgba(255, 255, 255, .12);
-            background: linear-gradient(135deg, #123015, #1e4d23);
+            background: linear-gradient(135deg, var(--os-forest-hover, #123015), var(--os-forest-2, #1e4d23));
             color: rgba(255, 255, 255, .75);
             font-size: .85rem;
             text-align: center;

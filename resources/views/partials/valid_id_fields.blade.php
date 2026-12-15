@@ -60,7 +60,7 @@
     @if($oscaOnly)
     <label for="valid_id_number">OSCA ID number <span class="required-mark">*</span></label>
     <input type="text" name="valid_id_number" id="valid_id_number" class="{{ $control }}" value="" maxlength="40" autocomplete="off" readonly
-           style="background:#f1f5f9;" placeholder="Binabasa mula sa harap ng OSCA ID" data-valid-id-number data-osca-number>
+           style="background:var(--os-ivory, #f1f5f9);" placeholder="Binabasa mula sa harap ng OSCA ID" data-valid-id-number data-osca-number>
     <small class="{{ $hint }} d-block mt-1">Ito ang itatalang OSCA ID number mo. Kung mali o walang nabasa, kunan ulit nang malinaw ang harap ng OSCA ID.</small>
     @else
     <label for="valid_id_number">{{ __('ID number') }}</label>

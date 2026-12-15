@@ -10,8 +10,8 @@
         body { margin: 0; }
         .main-workspace { margin-left: 260px; min-height: 100vh; }
         .workspace-banner { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 26px; top: 0; z-index: 1020; }
-        .change-from { color: #94a3b8; text-decoration: line-through; }
-        .change-to { color: #123015; font-weight: 700; }
+        .change-from { color: var(--os-text-3, #94a3b8); text-decoration: line-through; }
+        .change-to { color: var(--os-forest-hover, #123015); font-weight: 700; }
         .pc-dialog { width: min(460px, calc(100vw - 24px)); padding: 0; border: 0; border-radius: 16px; background: transparent; }
         .pc-dialog::backdrop { background: rgba(13, 36, 15, .55); backdrop-filter: blur(2px); }
         .pc-box { padding: 22px; border: 1px solid var(--osca-border); border-top: 5px solid var(--osca-status-rejected); border-radius: 16px; background: #fff; box-shadow: 0 24px 60px rgba(13, 36, 15, .3); }

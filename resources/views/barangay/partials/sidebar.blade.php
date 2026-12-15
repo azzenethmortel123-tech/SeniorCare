@@ -1,13 +1,13 @@
 {{-- Pages that do not use layouts.barangay (e.g. OSCA ID Notifications) get the shared theme here. --}}
 @if(!View::hasSection('content'))
-<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261215c">
+<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261216a">
 @endif
 <aside class="enc-sidebar theme-barangay" id="sidebarPanel">
     <div class="enc-logo-area" style="background: linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.02) 100%);">
         <img src="{{ osca_logo() }}" alt="OSCA SeniorCare logo" style="width:42px;height:42px;object-fit:contain;border-radius:50%;">
         <div class="enc-logo-copy">
             <h5 class="enc-brand-title">SENIORCARE</h5>
-            <span class="text-white-50 d-block" style="font-size:0.7rem; font-weight:700; letter-spacing:0.08em;">BARANGAY ADMIN</span>
+            <span class="text-white-50 d-block" style="font-size:.78rem; font-weight:700; letter-spacing:0.08em;">BARANGAY ADMIN</span>
         </div>
         @include('partials.admin_notification_bell')
     </div>

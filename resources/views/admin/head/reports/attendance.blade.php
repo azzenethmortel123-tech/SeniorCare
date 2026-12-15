@@ -149,7 +149,7 @@
 
         .filter-label {
             font-weight: 700;
-            font-size: 0.72rem;
+            font-size: .78rem;
             text-transform: uppercase;
             letter-spacing: 0.5px;
             color: var(--text-muted);
@@ -232,7 +232,7 @@
         }
 
         .metric-label {
-            font-size: 0.72rem;
+            font-size: .78rem;
             font-weight: 700;
             color: var(--text-muted);
             text-transform: uppercase;

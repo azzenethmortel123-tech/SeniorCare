@@ -11,13 +11,13 @@
 
     <style>
         :root {
-            --primary-green: #3f6212;
-            --hover-green: #4d7c0f;
-            --accent-lime: #a3e635;
-            --light-bg: #f4f6f9;
-            --text-dark: #0f172a;
-            --text-muted: #64748b;
-            --card-border: #cbd5e1;
+            --primary-green: var(--os-success, #3f6212);
+            --hover-green: var(--os-success, #4d7c0f);
+            --accent-lime: var(--os-amber, #a3e635);
+            --light-bg: var(--os-ivory, #f4f6f9);
+            --text-dark: var(--os-text, #0f172a);
+            --text-muted: var(--os-text-2, #64748b);
+            --card-border: var(--os-border-strong, #cbd5e1);
             --sidebar-width: 260px;
         }
 
@@ -60,7 +60,7 @@
         }
 
         .metric-label {
-            font-size: 0.72rem;
+            font-size: .78rem;
             font-weight: 700;
             color: var(--text-muted);
             text-transform: uppercase;
@@ -83,8 +83,8 @@
             align-items: center;
             justify-content: center;
             font-size: 1.25rem;
-            background: #f1f5f9;
-            color: #334155;
+            background: var(--os-ivory, #f1f5f9);
+            color: var(--os-text-soft, #334155);
             flex-shrink: 0;
         }
 
@@ -99,7 +99,7 @@
 
         .filter-label {
             font-weight: 700;
-            font-size: 0.72rem;
+            font-size: .78rem;
             text-transform: uppercase;
             letter-spacing: 0.5px;
             color: var(--text-muted);
@@ -113,39 +113,39 @@
         }
 
         .custom-table th {
-            background-color: #f8fafc;
-            color: #334155;
+            background-color: var(--os-ivory-2, #f8fafc);
+            color: var(--os-text-soft, #334155);
             font-size: 0.75rem;
             text-transform: uppercase;
             font-weight: 700;
             padding: 8px 10px;
-            border: 1px solid #e2e8f0;
+            border: 1px solid var(--os-beige, #e2e8f0);
             white-space: nowrap;
         }
 
         .custom-table td {
             padding: 6px 10px;
             vertical-align: middle;
-            border: 1px solid #e2e8f0;
-            color: #1e293b;
+            border: 1px solid var(--os-beige, #e2e8f0);
+            color: var(--os-text, #1e293b);
         }
 
-        .custom-table tbody tr:nth-child(even) { background-color: #fafafa; }
-        .custom-table tbody tr:hover { background-color: #f1f5f9; }
+        .custom-table tbody tr:nth-child(even) { background-color: var(--os-ivory-2, #fafafa); }
+        .custom-table tbody tr:hover { background-color: var(--os-ivory, #f1f5f9); }
 
         .summary-badge {
             display: inline-block;
             padding: 3px 8px;
-            border: 1px solid #cbd5e1;
-            background: #f8fafc;
-            color: #334155;
+            border: 1px solid var(--os-border-strong, #cbd5e1);
+            background: var(--os-ivory-2, #f8fafc);
+            color: var(--os-text-soft, #334155);
             border-radius: 3px;
             font-weight: 600;
             font-size: 0.78rem;
         }
 
         .badge-id {
-            background-color: #e2e8f0;
+            background-color: var(--os-beige, #e2e8f0);
             color: var(--primary-green);
             font-family: monospace;
             font-weight: 700;
@@ -163,16 +163,9 @@
         }
 
         .btn-primary, .btn-success {
-            background-color: var(--primary-green) !important;
-            border-color: var(--primary-green) !important;
-            color: #fff !important;
             border-radius: 4px;
             font-weight: 600;
             font-size: 0.85rem;
-        }
-        .btn-primary:hover, .btn-success:hover {
-            background-color: var(--hover-green) !important;
-            border-color: var(--hover-green) !important;
         }
         .btn-outline-secondary, .btn-outline-primary {
             border-radius: 4px;
@@ -183,7 +176,7 @@
         .form-control, .form-select {
             border-radius: 4px;
             font-size: 0.875rem;
-            border-color: #cbd5e1;
+            border-color: var(--os-border-strong, #cbd5e1);
         }
         .form-control:focus, .form-select:focus {
             border-color: var(--primary-green);
@@ -301,7 +294,7 @@
             .content-card, .table-card { border: none !important; box-shadow: none !important; padding: 0 !important; }
             .print-header { display: block !important; text-align: center; margin-bottom: 16px; border-bottom: 2px solid #000; padding-bottom: 10px; }
             .print-footer { display: block !important; }
-            .custom-table th { background: #e8e8e8 !important; color: #000 !important; border: 1px solid #000 !important; font-size: 8.5pt !important; }
+            .custom-table th { background: var(--os-beige, #e8e8e8) !important; color: #000 !important; border: 1px solid #000 !important; font-size: 8.5pt !important; }
             .custom-table td { border: 1px solid #555 !important; color: #000 !important; font-size: 9pt !important; }
             .badge { border: 1px solid #333 !important; color: #000 !important; background: transparent !important; }
             a { text-decoration: none; color: #000; }

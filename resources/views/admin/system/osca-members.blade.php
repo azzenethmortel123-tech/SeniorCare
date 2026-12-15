@@ -15,8 +15,8 @@
         }
         .om-tile:hover { border-color: #b9cdc8; box-shadow: 0 4px 14px rgba(16, 40, 30, .06); }
         .om-tile-name { font-weight: 700; color: var(--sa-text-dark); font-size: .92rem; line-height: 1.25; }
-        .om-tile-sub { font-size: .74rem; color: #6b7a80; line-height: 1.3; }
-        .om-tile-kicker { font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--sa-accent); }
+        .om-tile-sub { font-size: .78rem; color: #6b7a80; line-height: 1.3; }
+        .om-tile-kicker { font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--sa-accent); }
         .om-tile-actions { display: flex; gap: 6px; justify-content: center; margin-top: auto; padding-top: 4px; }
         .om-tile .om-photo-btn { align-self: center; }
         .om-tile .om-account { text-align: center; margin-top: 0; }
@@ -25,7 +25,7 @@
         .om-photo { display: flex; flex-direction: column; align-items: center; gap: 4px; }
         .om-photo-btn {
             position: relative; width: 64px; height: 64px; padding: 0; border: 2px solid var(--sa-border);
-            border-radius: 50%; background: #e8f0e9; color: #1e4d24; cursor: pointer; overflow: visible;
+            border-radius: 50%; background: #e8f0e9; color: var(--os-forest-2, #1e4d24); cursor: pointer; overflow: visible;
             transition: border-color .15s, box-shadow .15s;
         }
         .om-photo-btn:hover, .om-photo-btn:focus-visible { border-color: var(--sa-accent); box-shadow: 0 0 0 3px rgba(31,111,92,.18); outline: none; }
@@ -36,11 +36,11 @@
             position: absolute; right: -4px; bottom: -4px; width: 26px; height: 26px; border-radius: 50%;
             background: var(--sa-accent); color: #fff; border: 2px solid #fff; display: flex; align-items: center; justify-content: center; font-size: .75rem;
         }
-        .om-photo-link { border: 0; background: none; padding: 0; font-size: .74rem; font-weight: 600; color: var(--sa-accent); line-height: 1.2; }
+        .om-photo-link { border: 0; background: none; padding: 0; font-size: .78rem; font-weight: 600; color: var(--sa-accent); line-height: 1.2; }
         .om-photo-link:hover { text-decoration: underline; }
-        .om-photo-link.is-danger { color: #b42318; font-weight: 500; }
-        .om-photo-status { font-size: .72rem; color: #6b7a80; min-height: 1em; text-align: center; }
-        .om-photo-status.is-error { color: #b42318; }
+        .om-photo-link.is-danger { color: var(--os-danger, #b42318); font-weight: 500; }
+        .om-photo-status { font-size: .78rem; color: #6b7a80; min-height: 1em; text-align: center; }
+        .om-photo-status.is-error { color: var(--os-danger, #b42318); }
         .om-photo.is-busy .om-photo-btn { opacity: .6; pointer-events: none; }
 
         /* Add Member photo box */

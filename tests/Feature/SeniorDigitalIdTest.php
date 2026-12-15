@@ -1,0 +1,105 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Services\SeniorDigitalId;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+
+class SeniorDigitalIdTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Schema::create('barangays', fn (Blueprint $t) => [$t->id(), $t->string('name')]);
+        Schema::create('sitio_zones', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('barangay_id'), $t->string('name')]);
+        Schema::create('seniors', function (Blueprint $t) {
+            $t->id();
+            $t->string('osca_id_no')->nullable();
+            $t->string('first_name');
+            $t->string('middle_name')->nullable();
+            $t->string('last_name');
+            $t->date('birthdate')->nullable();
+            $t->integer('age')->nullable();
+            $t->string('gender')->nullable();
+            $t->unsignedBigInteger('barangay_id')->nullable();
+            $t->unsignedBigInteger('sitio_zone_id')->nullable();
+            $t->string('address_line')->nullable();
+            $t->string('status')->default('Approved');
+            $t->boolean('active')->default(1);
+            $t->boolean('is_deceased')->default(0);
+        });
+        Schema::create('senior_documents', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('senior_id'), $t->string('doc_type'), $t->string('file_path')]);
+        Schema::create('senior_id_handoffs', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('senior_id'), $t->timestamps()]);
+        Schema::create('osca_members', function (Blueprint $t) {
+            $t->id();
+            $t->string('group_key');
+            $t->string('position');
+            $t->string('member_name');
+            $t->timestamp('archived_at')->nullable();
+        });
+
+        DB::table('barangays')->insert(['id' => 1, 'name' => 'Poblacion']);
+        DB::table('sitio_zones')->insert(['id' => 1, 'barangay_id' => 1, 'name' => 'Zone 1']);
+        DB::table('osca_members')->insert([
+            ['group_key' => 'office_leader', 'position' => 'OSCA Head', 'member_name' => 'Gavina C. Cay', 'archived_at' => null],
+            ['group_key' => 'executive', 'position' => 'Municipal Mayor', 'member_name' => 'Old Mayor', 'archived_at' => now()],
+            ['group_key' => 'executive', 'position' => 'Municipal Mayor', 'member_name' => 'Ronaldo M. Morada', 'archived_at' => null],
+        ]);
+        DB::table('seniors')->insert([
+            ['id' => 1, 'osca_id_no' => 'BAN-0042', 'first_name' => 'Ana', 'middle_name' => 'Reyes', 'last_name' => 'Santos', 'birthdate' => '1950-03-15', 'gender' => 'Female', 'barangay_id' => 1, 'sitio_zone_id' => 1, 'address_line' => 'Purok 3', 'status' => 'Approved'],
+            ['id' => 2, 'osca_id_no' => null, 'first_name' => 'Ben', 'middle_name' => null, 'last_name' => 'Cruz', 'birthdate' => '1955-01-01', 'gender' => 'Male', 'barangay_id' => 1, 'sitio_zone_id' => null, 'address_line' => null, 'status' => 'Pending'],
+        ]);
+        DB::table('senior_id_handoffs')->insert(['senior_id' => 1, 'created_at' => '2026-11-02 09:00:00', 'updated_at' => '2026-11-02 09:00:00']);
+    }
+
+    public function test_the_id_is_filled_from_the_senior_record(): void
+    {
+        $id = SeniorDigitalId::for(DB::table('seniors')->find(1));
+
+        $this->assertSame('BAN-0042', $id['controlNo']);
+        $this->assertSame('November 02, 2026', $id['dateIssued']);
+        $this->assertSame('ANA REYES SANTOS', $id['name']);
+        $this->assertSame('PUROK 3, ZONE 1, BRGY. POBLACION', $id['address']);
+        $this->assertStringStartsWith('March 15, 1950 / ', $id['birth']);
+        $this->assertSame('FEMALE', $id['sex']);
+        $this->assertSame([
+            ['name' => 'GAVINA C. CAY', 'position' => 'OSCA HEAD'],
+            ['name' => 'HON. RONALDO M. MORADA', 'position' => 'MUNICIPAL MAYOR'],
+        ], $id['officials'], 'Archived officials are skipped and the mayor gets "HON."');
+    }
+
+    public function test_no_id_until_approved_with_an_osca_number(): void
+    {
+        $this->assertNull(SeniorDigitalId::for(DB::table('seniors')->find(2)));
+
+        DB::table('seniors')->where('id', 1)->update(['status' => 'Deactivated']);
+        $this->assertNull(SeniorDigitalId::for(DB::table('seniors')->find(1)));
+    }
+
+    public function test_the_pop_up_shows_both_sides_or_a_not_yet_message(): void
+    {
+        $html = Blade::render("@include('senior.partials.digital_id', ['senior' => \$senior])", ['senior' => DB::table('seniors')->find(1)]);
+        $this->assertStringContainsString('data-sid-open', $html);
+        $this->assertStringContainsString('MUNICIPALITY OF BANSUD', $html);
+        $this->assertStringContainsString('ANA REYES SANTOS', $html);
+        $this->assertStringContainsString('PUROK 3, ZONE 1, BRGY. POBLACION', $html);
+        $this->assertStringContainsString(', BANSUD, ORIENTAL MINDORO', $html);
+        $this->assertStringContainsString('<span>THIS CARD IS NON-</span><span>TRANSFERABLE AND</span>', $html);
+        $this->assertStringContainsString('BENEFITS AND PRIVILEGES UNDER RA 9994', $html);
+        $this->assertStringContainsString('20% discount for medicines', $html);
+        $this->assertStringContainsString('Persons and Corporation violating RA 9994 shall be penalized.', $html);
+        $this->assertStringContainsString('HON. RONALDO M. MORADA', $html);
+        $this->assertStringContainsString('data-sid-flip', $html);
+        $this->assertStringContainsString('Signature/Thumbmark', $html);
+
+        $pending = Blade::render("@include('senior.partials.digital_id', ['senior' => \$senior])", ['senior' => DB::table('seniors')->find(2)]);
+        $this->assertStringContainsString('Wala pa po kayong OSCA ID', $pending);
+        $this->assertStringNotContainsString('MUNICIPALITY OF BANSUD', $pending);
+        $this->assertStringNotContainsString('class="sid-flip"', $pending);
+    }
+}

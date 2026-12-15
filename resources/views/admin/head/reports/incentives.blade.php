@@ -219,7 +219,7 @@
         .incentive-state.is-scheduled { background: #225026; color: #fff; }
         .incentive-state.is-claimed { border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; }
         .incentive-state.is-rejected { border: 1px solid #e6b8b8; background: #fdf0f0; color: #a12626; }
-        .incentive-soon { display: block; margin-top: 3px; color: #a12626; font-size: .74rem; font-weight: 700; }
+        .incentive-soon { display: block; margin-top: 3px; color: #a12626; font-size: .78rem; font-weight: 700; }
         .incentive-sub { display: block; color: var(--text-muted); font-size: .76rem; }
         .incentive-action { white-space: nowrap; }
         .incentive-action form { display: inline; }

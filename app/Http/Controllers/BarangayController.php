@@ -195,7 +195,28 @@ class BarangayController extends Controller
             ->where('barangay_id', $barangayId)
             ->findOrFail($id);
 
-        return view('barangay.senior_show', compact('senior', 'barangayName'));
+        return view('barangay.senior_show', \App\Services\SeniorProfileData::for($senior));
+    }
+
+    public function editSenior(int $id)
+    {
+        [$barangayId] = $this->barangayContext();
+        $senior = Senior::with('barangay')->where('barangay_id', $barangayId)->findOrFail($id);
+
+        return view('barangay.senior_edit', compact('senior'));
+    }
+
+    public function updateSenior(Request $request, int $id)
+    {
+        [$barangayId] = $this->barangayContext();
+        $senior = Senior::where('barangay_id', $barangayId)->findOrFail($id);
+        $changes = \App\Services\SeniorInfoEdit::apply($request, $senior, lockBarangay: true);
+
+        return redirect()
+            ->route('barangay.seniors.show', $senior->id)
+            ->with('success', $changes
+                ? 'Updated the information of ' . $senior->first_name . '.'
+                : 'No changes to save for ' . $senior->first_name . '.');
     }
 
     public function printRegistrationForm(int $id)

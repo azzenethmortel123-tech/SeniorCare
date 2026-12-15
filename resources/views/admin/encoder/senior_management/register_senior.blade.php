@@ -10,13 +10,13 @@
 
     <style>
         :root {
-            --primary-green: #3f6212;
-            --hover-green: #4d7c0f;
-            --accent-lime: #a3e635;
-            --light-bg: #f4f6f9;
-            --text-dark: #0f172a;
-            --text-muted: #64748b;
-            --card-border: #cbd5e1;
+            --primary-green: var(--os-success, #3f6212);
+            --hover-green: var(--os-success, #4d7c0f);
+            --accent-lime: var(--os-amber, #a3e635);
+            --light-bg: var(--os-ivory, #f4f6f9);
+            --text-dark: var(--os-text, #0f172a);
+            --text-muted: var(--os-text-2, #64748b);
+            --card-border: var(--os-border-strong, #cbd5e1);
             --sidebar-width: 260px;
         }
 
@@ -88,7 +88,7 @@
         .form-control, .form-select {
             border-radius: 4px;
             font-size: 0.875rem;
-            border-color: #cbd5e1;
+            border-color: var(--os-border-strong, #cbd5e1);
         }
         .form-control:focus, .form-select:focus {
             border-color: var(--primary-green);
@@ -96,17 +96,12 @@
         }
 
         .btn-primary, .btn-success, .btn-save {
-            background-color: var(--primary-green) !important;
-            border-color: var(--primary-green) !important;
-            color: #fff !important;
             border-radius: 4px;
             font-weight: 600;
             font-size: 0.9rem;
             padding: 10px 20px;
         }
         .btn-primary:hover, .btn-success:hover, .btn-save:hover {
-            background-color: var(--hover-green) !important;
-            border-color: var(--hover-green) !important;
         }
         .btn-outline-secondary, .btn-outline-primary {
             border-radius: 4px;
@@ -127,18 +122,18 @@
         /* Illness table rows */
         .disabled-row {
             opacity: 0.55;
-            background: #f8fafc;
+            background: var(--os-ivory-2, #f8fafc);
         }
         .disabled-row:not(.disabled-row) {
             opacity: 1;
         }
 
         table.table-bordered th {
-            background: #f8fafc;
+            background: var(--os-ivory-2, #f8fafc);
             font-size: 0.75rem;
             text-transform: uppercase;
             font-weight: 700;
-            color: #334155;
+            color: var(--os-text-soft, #334155);
             padding: 8px 10px;
         }
         table.table-bordered td {
@@ -176,7 +171,7 @@
                 <div class="text-end d-none d-sm-block">
                     <span class="d-block fw-bold text-dark" style="font-size: 0.85rem;">Encoder</span>
                     <small class="text-secondary">
-                        <i class="bi bi-circle-fill text-success me-1" style="font-size: 0.45rem;"></i> Online
+                        <i class="bi bi-circle-fill text-success me-1" style="font-size: .78rem;"></i> Online
                     </small>
                 </div>
                 <div class="bg-secondary text-white rounded-1 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">

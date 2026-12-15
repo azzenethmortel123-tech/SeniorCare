@@ -9,13 +9,13 @@
 
     <style>
         :root {
-            --primary-green: #3f6212;
-            --hover-green: #4d7c0f;
-            --accent-lime: #a3e635;
-            --light-bg: #f4f6f9;
-            --text-dark: #0f172a;
-            --text-muted: #64748b;
-            --card-border: #cbd5e1;
+            --primary-green: var(--os-success, #3f6212);
+            --hover-green: var(--os-success, #4d7c0f);
+            --accent-lime: var(--os-amber, #a3e635);
+            --light-bg: var(--os-ivory, #f4f6f9);
+            --text-dark: var(--os-text, #0f172a);
+            --text-muted: var(--os-text-2, #64748b);
+            --card-border: var(--os-border-strong, #cbd5e1);
             --sidebar-width: 260px;
         }
 
@@ -47,16 +47,9 @@
         .dashboard-container { padding: 20px 28px; }
 
         .btn-primary, .btn-success {
-            background-color: var(--primary-green) !important;
-            border-color: var(--primary-green) !important;
-            color: #fff !important;
             border-radius: 4px;
             font-weight: 600;
             font-size: 0.85rem;
-        }
-        .btn-primary:hover, .btn-success:hover {
-            background-color: var(--hover-green) !important;
-            border-color: var(--hover-green) !important;
         }
         .btn-outline-secondary, .btn-outline-primary, .btn-outline-danger {
             border-radius: 4px;
@@ -81,7 +74,7 @@
         .form-control, .form-select {
             border-radius: 4px;
             font-size: 0.875rem;
-            border-color: #cbd5e1;
+            border-color: var(--os-border-strong, #cbd5e1);
         }
         .form-control:focus, .form-select:focus {
             border-color: var(--primary-green);
@@ -125,7 +118,7 @@
             left: calc(50% + 20px);
             width: calc(100% - 40px);
             height: 2px;
-            background: #e2e8f0;
+            background: var(--os-beige, #e2e8f0);
         }
         .stage-step.done:not(:last-child)::after {
             background: var(--primary-green);
@@ -134,7 +127,7 @@
             width: 36px;
             height: 36px;
             border-radius: 50%;
-            border: 2px solid #cbd5e1;
+            border: 2px solid var(--os-border-strong, #cbd5e1);
             background: #fff;
             color: var(--text-muted);
             display: flex;
@@ -156,8 +149,8 @@
             color: #fff;
         }
         .stage-step.rejected .stage-circle {
-            border-color: #dc2626;
-            background: #dc2626;
+            border-color: var(--os-danger, #dc2626);
+            background: var(--os-danger, #dc2626);
             color: #fff;
         }
         .stage-label {
@@ -172,7 +165,7 @@
             color: var(--text-dark);
         }
         .stage-step.rejected .stage-label {
-            color: #dc2626;
+            color: var(--os-danger, #dc2626);
         }
 
         /* Sheet cards */
@@ -187,7 +180,7 @@
             font-size: 0.88rem;
             padding: 12px 16px;
             border-bottom: 1px solid var(--card-border);
-            background: #f8fafc;
+            background: var(--os-ivory-2, #f8fafc);
             color: var(--text-dark);
             display: flex;
             align-items: center;
@@ -207,7 +200,7 @@
         }
         .sheet-label {
             display: block;
-            font-size: 0.7rem;
+            font-size: .78rem;
             font-weight: 700;
             color: var(--text-muted);
             text-transform: uppercase;
@@ -235,7 +228,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background: #f1f5f9;
+            background: var(--os-ivory, #f1f5f9);
             border-radius: 4px;
             border: 1px solid var(--card-border);
             font-size: 1.5rem;
@@ -248,7 +241,7 @@
             align-items: center;
             gap: 16px;
             padding: 16px 20px;
-            background: linear-gradient(135deg, #3f6212 0%, #4d7c0f 100%);
+            background: linear-gradient(135deg, var(--os-success, #3f6212) 0%, var(--os-success, #4d7c0f) 100%);
             color: #fff;
             border-radius: 4px;
         }
@@ -449,7 +442,7 @@
             @endif
             @if(in_array($status, ['Approved', 'Rejected'], true))
             @if($status === 'Pending')
-                <div class="card border mb-3" style="background:#f8fafc; border-color: var(--card-border) !important;">
+                <div class="card border mb-3" style="background:var(--os-ivory-2, #f8fafc); border-color: var(--card-border) !important;">
                     <div class="card-body">
                         <h6 class="fw-bold mb-2"><i class="bi bi-arrow-right-circle-fill me-2" style="color:var(--primary-green);"></i>Stage 2: Send to Interview</h6>
                         <p class="small text-muted mb-3">
@@ -466,7 +459,7 @@
                     </div>
                 </div>
             @elseif($status === 'Interview')
-                <div class="card border mb-3" style="background:#eff6ff; border-color: #bfdbfe !important;">
+                <div class="card border mb-3" style="background:var(--os-info-soft, #eff6ff); border-color: #bfdbfe !important;">
                     <div class="card-body">
                         <h6 class="fw-bold mb-2 text-primary"><i class="bi bi-clipboard2-check-fill me-2"></i>Stage 3: Interview Result</h6>
                         <p class="small text-muted mb-3">After the interview, choose the result.</p>
@@ -621,7 +614,7 @@
                     </div>
                 </div>
             @elseif($status === 'Rejected')
-                <div class="card border mb-3" style="background:#fef2f2; border-color: #fecaca !important;">
+                <div class="card border mb-3" style="background:var(--os-danger-soft, #fef2f2); border-color: #fecaca !important;">
                     <div class="card-body d-flex align-items-center gap-3">
                         <i class="bi bi-x-octagon-fill text-danger fs-3"></i>
                         <div>

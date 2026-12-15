@@ -2,7 +2,7 @@
 {{-- Included by several layouts and sidebars; render it once per page. --}}
 {{-- Floating chat — uses admin/chat views (inbox + show) via embed mode --}}
 <style>
-body { --admin-chat-green: #225026; --admin-chat-green-dark: #183c1c; }
+body { --admin-chat-green: var(--os-forest-2, #225026); --admin-chat-green-dark: var(--os-forest, #183c1c); }
 .float-chat-btn {
     position: fixed;
     bottom: 20px;
@@ -52,7 +52,7 @@ body { --admin-chat-green: #225026; --admin-chat-green-dark: #183c1c; }
     to { opacity: 1; transform: translateY(0) scale(1); }
 }
 .float-chat-header {
-    background: linear-gradient(120deg, #225026, #32713a);
+    background: linear-gradient(120deg, var(--os-forest-2, #225026), var(--os-forest-2, #32713a));
     color: #fff;
     padding: 10px 12px;
     display: flex;
@@ -72,7 +72,7 @@ body { --admin-chat-green: #225026; --admin-chat-green-dark: #183c1c; }
     font-size: 1.12rem;
 }
 .float-chat-brand strong { display: block; font-size: .96rem; line-height: 1.2; }
-.float-chat-brand small { display: block; margin-top: 2px; color: rgba(255,255,255,.76); font-size: .72rem; font-weight: 400; }
+.float-chat-brand small { display: block; margin-top: 2px; color: rgba(255,255,255,.76); font-size: .78rem; font-weight: 400; }
 .float-chat-actions { display: flex; align-items: center; gap: 4px; }
 .float-chat-header button {
     width: 34px;

@@ -40,21 +40,21 @@
         <style>
             .osca-ev { margin: 0 auto; max-width: 1100px; }
             .osca-ev-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
-            .osca-ev-label { color: #225026; font-size: .8rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+            .osca-ev-label { color: var(--os-forest-2, #225026); font-size: .8rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
             .osca-ev-nav { display: flex; gap: 6px; }
-            .osca-ev-arrow { display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid #cfe4d2; border-radius: 50%; background: #fff; color: #225026; cursor: pointer; }
+            .osca-ev-arrow { display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid #cfe4d2; border-radius: 50%; background: #fff; color: var(--os-forest-2, #225026); cursor: pointer; }
             .osca-ev-arrow:hover { background: #edf7ef; }
             .osca-ev-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; border-radius: 14px; scrollbar-width: none; }
             .osca-ev-track::-webkit-scrollbar { display: none; }
-            .osca-ev-slide { position: relative; flex: 0 0 100%; margin: 0; scroll-snap-align: start; aspect-ratio: 16 / 7; background: #17381a; overflow: hidden; }
+            .osca-ev-slide { position: relative; flex: 0 0 100%; margin: 0; scroll-snap-align: start; aspect-ratio: 16 / 7; background: var(--os-forest, #17381a); overflow: hidden; }
             .osca-ev-slide img { width: 100%; height: 100%; object-fit: cover; display: block; }
             .osca-ev-slide figcaption { position: absolute; inset: auto 0 0 0; display: flex; flex-direction: column; gap: 3px; padding: 40px 20px 16px; background: linear-gradient(to top, rgba(10, 28, 12, .9), rgba(10, 28, 12, 0)); color: #fff; }
             .osca-ev-slide figcaption strong { font-size: 1.15rem; line-height: 1.25; }
             .osca-ev-desc { color: #e5efe6; font-size: .9rem; line-height: 1.4; }
-            .osca-ev-date { color: #f4d03f; font-size: .85rem; font-weight: 600; }
+            .osca-ev-date { color: var(--os-amber, #f4d03f); font-size: .85rem; font-weight: 600; }
             .osca-ev-dots { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
-            .osca-ev-dot { width: 9px; height: 9px; padding: 0; border: 0; border-radius: 999px; background: #c9d8cb; cursor: pointer; transition: width .2s; }
-            .osca-ev-dot.active { width: 24px; background: #225026; }
+            .osca-ev-dot { width: 9px; height: 9px; padding: 0; border: 0; border-radius: 999px; background: var(--os-border-strong, #c9d8cb); cursor: pointer; transition: width .2s; }
+            .osca-ev-dot.active { width: 24px; background: var(--os-forest-2, #225026); }
             @media (max-width: 575px) {
                 .osca-ev-slide { aspect-ratio: 4 / 3; }
                 .osca-ev-slide figcaption { padding: 30px 14px 12px; }

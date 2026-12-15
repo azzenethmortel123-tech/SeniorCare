@@ -4,7 +4,7 @@
         $phValue = $senior->has_philhealth ?? null;
         $phService = $phValue === 'No' ? \App\Services\PhilHealthAdvice::service() : null;
         $phApplication = $phValue === 'No' ? \App\Services\PhilHealthAdvice::openApplication((int) $senior->id) : null;
-        $phCanEdit = in_array(session('role'), ['barangay_admin', 'encoder'], true);
+        $phCanEdit = ($canEdit ?? true) && in_array(session('role'), ['barangay_admin', 'encoder'], true);
     @endphp
     <div class="alert {{ $phValue === 'Yes' ? 'alert-success' : 'alert-warning' }} mb-3">
         <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">

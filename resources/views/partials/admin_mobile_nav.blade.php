@@ -4,7 +4,7 @@
      pages without one get a floating button. Styles: assets/css/osca-mobile-nav.css, loaded here so every
      page has them (some pages do not load osca-theme.css). --}}
 @once
-<link rel="stylesheet" href="{{ asset('assets/css/osca-mobile-nav.css') }}?v=1">
+<link rel="stylesheet" href="{{ asset('assets/css/osca-mobile-nav.css') }}?v=20261216a">
 <script>
 (() => {
     const SIDEBARS = '#sidebarPanel, #fedSidebar, #saSidebar, #mswdoSidebar';

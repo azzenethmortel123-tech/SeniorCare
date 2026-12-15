@@ -6,8 +6,8 @@
     <title>@yield('title', 'Barangay Portal') - OSCA SeniorCare</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('assets/css/mobile-responsive.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/dashboard-summary-cards.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/mobile-responsive.css') }}?v=20261216a">
+    <link rel="stylesheet" href="{{ asset('assets/css/dashboard-summary-cards.css') }}?v=20261216a">
     <style>
         @include('admin.encoder.partials.sidebar-styles')
     </style>
@@ -15,13 +15,13 @@
         :root {
             --brgy-primary: #1d4d2a;
             --brgy-primary-strong: #2b6536;
-            --brgy-primary-soft: #edf7ee;
+            --brgy-primary-soft: var(--os-forest-soft, #edf7ee);
             --brgy-accent: #d9b84f;
             --brgy-soft-bg: #f5f8f4;
             --brgy-panel: #ffffff;
             --brgy-border: #dfe9e0;
-            --brgy-text: #1f2937;
-            --brgy-muted: #64748b;
+            --brgy-text: var(--os-text, #1f2937);
+            --brgy-muted: var(--os-text-2, #64748b);
             --brgy-width: 260px;
         }
 
@@ -84,8 +84,8 @@
         }
 
         .custom-table th {
-            background: linear-gradient(180deg, #f8faf9 0%, #f0f7f1 100%);
-            color: #334155;
+            background: linear-gradient(180deg, var(--os-ivory-2, #f8faf9) 0%, var(--os-forest-soft, #f0f7f1) 100%);
+            color: var(--os-text-soft, #334155);
             font-size: 0.75rem;
             text-transform: uppercase;
             font-weight: 700;
@@ -98,11 +98,11 @@
             padding: 9px 12px;
             vertical-align: middle;
             border: 1px solid #e4efe6;
-            color: #1e293b;
+            color: var(--os-text, #1e293b);
         }
 
-        .custom-table tbody tr:nth-child(even) { background-color: #fafdfb; }
-        .custom-table tbody tr:hover { background-color: #f3faf4; }
+        .custom-table tbody tr:nth-child(even) { background-color: var(--os-ivory-2, #fafdfb); }
+        .custom-table tbody tr:hover { background-color: var(--os-forest-soft, #f3faf4); }
 
         .metric-card {
             display: flex;
@@ -119,7 +119,7 @@
         }
 
         .metric-label {
-            font-size: 0.72rem;
+            font-size: .78rem;
             font-weight: 700;
             color: var(--brgy-muted);
             text-transform: uppercase;
@@ -148,11 +148,11 @@
             flex-shrink: 0;
         }
 
-        .metric-success { border-left-color: #16a34a; }
-        .metric-warning { border-left-color: #f59e0b; }
+        .metric-success { border-left-color: var(--os-success, #16a34a); }
+        .metric-warning { border-left-color: var(--os-warning, #f59e0b); }
         .metric-info { border-left-color: #3b82f6; }
-        .metric-danger { border-left-color: #dc2626; }
-        .metric-neutral { border-left-color: #64748b; }
+        .metric-danger { border-left-color: var(--os-danger, #dc2626); }
+        .metric-neutral { border-left-color: var(--os-text-2, #64748b); }
 
         .info-banner {
             border-left: 4px solid var(--brgy-accent);
@@ -200,7 +200,7 @@
             .welcome-card { padding: 20px; }
         }
 
-        body.chat-embed { background: #f8fafc; }
+        body.chat-embed { background: var(--os-ivory-2, #f8fafc); }
         body.chat-embed .enc-sidebar,
         body.chat-embed .sidebar-backdrop,
         body.chat-embed .sidebar-toggle-btn,
@@ -210,10 +210,10 @@
         body.chat-embed .page-wrap { padding: 12px; }
     </style>
     @stack('styles')
-    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261215c">
+    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261216a">
 </head>
 <body class="{{ request('embed') ? 'chat-embed' : '' }}">
-<button class="sidebar-toggle-btn d-lg-none" id="sidebarToggle" type="button" aria-label="Toggle menu" aria-controls="sidebarPanel" aria-expanded="false" style="position: fixed; top: 12px; left: 14px; z-index: 1501; width: 42px; height: 42px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: var(--enc-primary); box-shadow: 0 4px 12px rgba(15,23,42,.12); display: none; align-items: center; justify-content: center;">
+<button class="sidebar-toggle-btn d-lg-none" id="sidebarToggle" type="button" aria-label="Toggle menu" aria-controls="sidebarPanel" aria-expanded="false" style="position: fixed; top: 12px; left: 14px; z-index: 1501; width: 42px; height: 42px; border: 1px solid var(--os-border-strong, #cbd5e1); border-radius: 8px; background: #fff; color: var(--enc-primary); box-shadow: 0 4px 12px rgba(15,23,42,.12); display: none; align-items: center; justify-content: center;">
     <i class="bi bi-list" id="sidebarToggleIcon"></i>
 </button>
 <div class="sidebar-backdrop d-lg-none" id="sidebarBackdrop" style="position: fixed; inset: 0; z-index: 1390; background: rgba(15,23,42,.42); opacity: 0; visibility: hidden; transition: .2s;"></div>
@@ -233,7 +233,7 @@
             </div>
             <div class="text-end d-none d-sm-block">
                 <span class="d-block fw-bold text-dark" style="font-size: .85rem;">{{ session('brgy_staff_name') ?: session('admin', 'Barangay Administrator') }}</span>
-                <small class="text-secondary"><i class="bi bi-circle-fill text-success me-1" style="font-size: .45rem;"></i> Online</small>
+                <small class="text-secondary"><i class="bi bi-circle-fill text-success me-1" style="font-size: .78rem;"></i> Online</small>
             </div>
             <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center shadow-sm" style="width: 44px; height: 44px;">
                 <i class="bi bi-person-fill fs-4"></i>

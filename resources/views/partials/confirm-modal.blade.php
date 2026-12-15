@@ -20,15 +20,15 @@
     .osca-confirm { width: min(440px, calc(100vw - 32px)); max-width: none; padding: 0; border: 0; border-radius: 16px; background: transparent; overflow: visible; }
     .osca-confirm::backdrop { background: rgba(13, 36, 15, .55); backdrop-filter: blur(2px); }
     .osca-confirm[open] { animation: osca-confirm-in .18s ease-out; }
-    .osca-confirm-box { margin: 0; padding: 28px 26px 22px; border: 1px solid #dbe5dc; border-top: 5px solid var(--osca-confirm-accent, #d97706); border-radius: 16px; background: #fff; box-shadow: 0 24px 60px rgba(13, 36, 15, .3); text-align: center; }
-    .osca-confirm-icon { display: grid; width: 58px; height: 58px; margin: 0 auto 14px; place-items: center; border-radius: 50%; background: var(--osca-confirm-soft, #fef3c7); color: var(--osca-confirm-accent, #b45309); font-size: 1.6rem; }
-    .osca-confirm-box h2 { margin: 0 0 6px; color: #123015; font-size: 1.15rem; font-weight: 800; }
-    .osca-confirm-box p { margin: 0; color: #475569; font-size: .94rem; line-height: 1.5; white-space: pre-line; }
+    .osca-confirm-box { margin: 0; padding: 28px 26px 22px; border: 1px solid var(--os-beige, #dbe5dc); border-top: 5px solid var(--osca-confirm-accent, var(--os-warning, #d97706)); border-radius: 16px; background: #fff; box-shadow: 0 24px 60px rgba(13, 36, 15, .3); text-align: center; }
+    .osca-confirm-icon { display: grid; width: 58px; height: 58px; margin: 0 auto 14px; place-items: center; border-radius: 50%; background: var(--osca-confirm-soft, var(--os-warning-soft, #fef3c7)); color: var(--osca-confirm-accent, var(--os-warning, #b45309)); font-size: 1.6rem; }
+    .osca-confirm-box h2 { margin: 0 0 6px; color: var(--os-forest-hover, #123015); font-size: 1.15rem; font-weight: 800; }
+    .osca-confirm-box p { margin: 0; color: var(--os-text-soft, #475569); font-size: .94rem; line-height: 1.5; white-space: pre-line; }
     .osca-confirm-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 22px; }
     .osca-confirm-actions .btn { min-width: 130px; min-height: 42px; border-radius: 10px; font-weight: 700; }
-    .osca-confirm.tone-danger { --osca-confirm-accent: #b42318; --osca-confirm-soft: #fdecea; }
-    .osca-confirm.tone-success { --osca-confirm-accent: #2f7d3a; --osca-confirm-soft: #e7f4e9; }
-    .osca-confirm.tone-warning { --osca-confirm-accent: #d97706; --osca-confirm-soft: #fef3c7; }
+    .osca-confirm.tone-danger { --osca-confirm-accent: var(--os-danger, #b42318); --osca-confirm-soft: var(--os-danger-soft, #fdecea); }
+    .osca-confirm.tone-success { --osca-confirm-accent: var(--os-success, #2f7d3a); --osca-confirm-soft: var(--os-success-soft, #e7f4e9); }
+    .osca-confirm.tone-warning { --osca-confirm-accent: var(--os-warning, #d97706); --osca-confirm-soft: var(--os-warning-soft, #fef3c7); }
     @keyframes osca-confirm-in { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
     @media (max-width: 575.98px) { .osca-confirm-actions .btn { flex: 1 1 0; min-width: 0; } }
     @media (prefers-reduced-motion: reduce) { .osca-confirm[open] { animation: none; } }

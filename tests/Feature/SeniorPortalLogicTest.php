@@ -549,6 +549,7 @@ class SeniorPortalLogicTest extends TestCase
             'updated_at' => now(),
         ]);
 
+        session(['role' => 'encoder']);
         $request = Request::create('/admin/seniors/1/health-profile', 'GET');
         app()->instance('request', $request);
 
@@ -560,6 +561,23 @@ class SeniorPortalLogicTest extends TestCase
         app()->instance('request', $request);
         $view = $this->invokeProtectedMethod($controller, 'showProfile', [Senior::findOrFail(1), true]);
         $this->assertTrue($view->getData()['isEditing']);
+
+        // The Head Admin only views it, even with ?edit=1.
+        session(['role' => 'head_admin']);
+        $view = $this->invokeProtectedMethod($controller, 'showProfile', [Senior::findOrFail(1), true]);
+        $this->assertFalse($view->getData()['isEditing']);
+        $this->assertFalse($view->getData()['canEdit']);
+    }
+
+    public function test_head_admin_cannot_save_a_health_profile(): void
+    {
+        $this->withoutMiddleware(\App\Http\Middleware\EnsureAdminRole::class)
+            ->withSession(['admin_id' => 1, 'role' => 'head_admin'])
+            ->post('/admin/seniors/1/health-profile', ['blood_type' => 'O+'])
+            ->assertForbidden();
+
+        $route = app('router')->getRoutes()->getByName('admin.health-profile.update');
+        $this->assertContains('admin.role:encoder,barangay_admin', $route->gatherMiddleware());
     }
 
     public function test_encoder_has_no_allowance_creation_route(): void

@@ -6,7 +6,7 @@
     <title>Senior Registration Form - {{ $senior->last_name }}, {{ $senior->first_name }}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261216a">
     <style>
         body {
             background: #f3f5f2;

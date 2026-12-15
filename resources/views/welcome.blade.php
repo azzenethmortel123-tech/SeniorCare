@@ -21,6 +21,15 @@
     ];
     // Helpful Links: set by the System Admin in System Settings → Helpful Links.
     $helpfulLinks = rescue(fn () => \App\Services\PublicLinks::all(), [], false);
+    // Vision and Mission: written by the System Admin (General Settings); hidden until filled in.
+    $officeVision = trim((string) \App\Services\SystemSettingsService::get('office_vision'));
+    $officeMission = trim((string) \App\Services\SystemSettingsService::get('office_mission'));
+    // OSCA leaders (System Admin → About OSCA Members), shown as polaroids.
+    $landingLeaders = rescue(function () {
+        $members = \App\Services\OscaDirectory::officeMembers();
+
+        return $members->get('executive', collect())->concat($members->get('office_leader', collect()))->values();
+    }, collect(), false);
 @endphp
 
 <style>
@@ -29,34 +38,40 @@
     .lp-kicker { color: var(--pub-gold-text); font-size: 12px; letter-spacing: 3px; text-transform: uppercase; }
     .lp-h2 { margin: 0; color: var(--pub-green); font-size: clamp(2.1rem, 1.4rem + 2.4vw, 3.25rem); line-height: 1.05; }
 
-    /* Hero */
-    .lp-hero { position: relative; }
-    .lp-hero-ring { position: absolute; top: -220px; right: -180px; width: 760px; height: 760px; border: 90px solid rgba(201, 162, 74, .10); border-radius: 50%; pointer-events: none; }
-    .lp-hero-inner { position: relative; display: flex; flex-wrap: wrap; gap: 56px; align-items: center; padding-top: 88px; padding-bottom: 104px; }
-    .lp-hero-text { display: flex; flex: 1 1 520px; flex-direction: column; gap: 26px; min-width: 0; }
-    .lp-badge { display: flex; align-self: flex-start; gap: 10px; align-items: center; padding: 10px 18px; border: 1px solid #e2d6b8; border-radius: 999px; background: var(--pub-card); color: var(--pub-green); font-size: 12px; font-weight: 600; letter-spacing: 2px; }
-    .lp-hero h1 { margin: 0; color: var(--pub-green); font-size: clamp(2.3rem, 1.4rem + 3.4vw, 4rem); line-height: 1.08; letter-spacing: 0; }
-    .lp-hero h1 span { white-space: nowrap; }
-    .lp-hero h1 span { background: linear-gradient(transparent 68%, rgba(201, 162, 74, .45) 68%); color: var(--pub-green-2); }
-    .lp-lead { max-width: 560px; margin: 0; color: #4a5547; font-size: 19px; line-height: 1.65; }
+    /* Hero: the office photo fills the band; a forest-green gradient from the upper left keeps the text readable */
+    .lp-hero { position: relative; isolation: isolate; overflow: hidden; background: var(--pub-green); }
+    .lp-hero-bg { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: center 40%; }
+    .lp-hero::before { position: absolute; inset: 0; z-index: -1; content: "";
+        background:
+            linear-gradient(160deg, rgba(12, 44, 31, .96) 0%, rgba(18, 59, 42, .88) 32%, rgba(18, 59, 42, .55) 58%, rgba(18, 59, 42, .12) 85%, rgba(18, 59, 42, 0) 100%),
+            linear-gradient(0deg, rgba(12, 44, 31, .55) 0%, rgba(12, 44, 31, 0) 35%); }
+    .lp-hero-inner { position: relative; display: flex; min-height: clamp(560px, 78vh, 760px); align-items: center; padding-top: 72px; padding-bottom: 88px; }
+    .lp-hero-text { display: flex; max-width: 640px; flex-direction: column; gap: 24px; min-width: 0; }
+    .lp-badge { display: flex; align-self: flex-start; gap: 10px; align-items: center; padding: 10px 18px; border: 1px solid rgba(247, 243, 233, .35); border-radius: 999px; background: rgba(12, 44, 31, .45); color: var(--pub-cream); font-size: 12px; font-weight: 700; letter-spacing: 2px; backdrop-filter: blur(4px); }
+    .lp-badge i { color: var(--pub-gold); }
+    .lp-hero h1 { margin: 0; color: #fff; font-size: clamp(2.4rem, 1.4rem + 3.6vw, 4.2rem); line-height: 1.06; letter-spacing: 0; text-shadow: 0 2px 18px rgba(0, 0, 0, .25); }
+    .lp-hero h1 span { white-space: nowrap; color: var(--pub-gold); }
+    .lp-lead { max-width: 540px; margin: 0; color: #EAE3D2; font-size: 19px; line-height: 1.65; }
     .lp-actions { display: flex; flex-wrap: wrap; gap: 12px; }
-    .lp-btn { display: inline-flex; gap: 10px; align-items: center; padding: 18px 26px; border: 1px solid #d8cba9; border-radius: 14px; background: var(--pub-card); color: var(--pub-green); font-size: 16px; font-weight: 600; text-decoration: none; }
+    .lp-btn { display: inline-flex; gap: 10px; align-items: center; min-height: 56px; padding: 0 26px; border: 1px solid #D6CFBE; border-radius: 14px; background: var(--pub-card); color: var(--pub-green); font-size: 16px; font-weight: 700; text-decoration: none; }
     .lp-btn:hover { border-color: var(--pub-gold); color: var(--pub-green); }
     .lp-btn.is-primary { border-color: var(--pub-green); background: var(--pub-green); color: var(--pub-cream); }
     .lp-btn.is-primary i { color: var(--pub-gold); }
-    .lp-btn.is-primary:hover { background: #12271b; color: var(--pub-cream); }
+    .lp-btn.is-primary:hover { background: var(--os-forest-hover); color: var(--pub-cream); }
+    .lp-hero .lp-btn { border-color: rgba(247, 243, 233, .55); background: rgba(12, 44, 31, .35); color: #fff; backdrop-filter: blur(4px); }
+    .lp-hero .lp-btn:hover { border-color: #fff; background: rgba(12, 44, 31, .6); color: #fff; }
+    .lp-hero .lp-btn.is-primary { border-color: var(--pub-cream); background: var(--pub-cream); color: var(--pub-green); }
+    .lp-hero .lp-btn.is-primary i { color: var(--pub-green-2); }
+    .lp-hero .lp-btn.is-primary:hover { background: #fff; color: var(--pub-green); }
     .lp-btn[hidden] { display: none !important; }
     button.lp-btn { font-family: inherit; cursor: pointer; }
-    .lp-rule { height: 1px; margin-top: 8px; background: #e2d6b8; }
-    .lp-trust { display: flex; flex-wrap: wrap; gap: 28px; color: #3a463c; font-size: 15px; font-weight: 500; }
+    .lp-trust { display: flex; flex-wrap: wrap; gap: 24px; padding-top: 18px; border-top: 1px solid rgba(247, 243, 233, .2); color: #EAE3D2; font-size: 15px; font-weight: 600; }
     .lp-trust span { display: flex; gap: 8px; align-items: center; }
-    .lp-trust i { color: var(--pub-green-2); }
-    .lp-photo { position: relative; flex: 1 1 400px; min-width: 0; padding-bottom: 48px; }
-    .lp-photo img { display: block; box-sizing: border-box; width: 100%; height: 540px; border: 6px solid var(--pub-card); border-radius: 300px 300px 28px 28px; box-shadow: 0 30px 60px -30px rgba(24, 51, 36, .5); object-fit: cover; object-position: center bottom; }
-    .lp-photo-card { position: absolute; right: 24px; bottom: 0; left: 24px; display: flex; gap: 16px; align-items: center; padding: 20px 22px; border: 1px solid var(--pub-line); border-radius: 18px; background: var(--pub-card); box-shadow: 0 16px 40px -20px rgba(24, 51, 36, .4); }
-    .lp-photo-card .lp-pin { display: grid; flex: none; width: 52px; height: 52px; place-items: center; border-radius: 14px; background: var(--pub-green); color: var(--pub-gold); font-size: 22px; }
-    .lp-photo-card strong { display: block; color: var(--pub-green); font-family: var(--pub-serif); font-size: 24px; font-weight: 600; }
-    .lp-photo-card small { color: var(--pub-muted); font-size: 15px; }
+    .lp-trust i { color: var(--pub-gold); }
+    .lp-place { position: absolute; right: 32px; bottom: 24px; display: flex; gap: 10px; align-items: center; padding: 10px 16px; border-radius: 12px; background: rgba(12, 44, 31, .6); color: #fff; font-size: 14px; backdrop-filter: blur(4px); }
+    .lp-place i { color: var(--pub-gold); }
+    .lp-place strong { display: block; font-size: 15px; }
+    .lp-place small { color: #EAE3D2; }
 
     /* Sections */
     .lp-section { padding-top: 112px; padding-bottom: 96px; }
@@ -87,12 +102,12 @@
     .lp-class-head { display: flex; gap: 14px; align-items: center; }
     .lp-class-icon { display: grid; flex: none; width: 48px; height: 48px; place-items: center; border-radius: 14px; background: var(--pub-green); color: var(--pub-gold); font-size: 22px; }
     .lp-class ul { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
-    .lp-class li { display: flex; gap: 8px; color: #3a463c; font-size: 15px; }
+    .lp-class li { display: flex; gap: 8px; color: var(--os-text); font-size: 15px; }
     .lp-class li::before { content: ''; flex: none; width: 6px; height: 6px; margin-top: 9px; border-radius: 50%; background: var(--pub-gold); }
     .lp-link { display: inline-flex; gap: 6px; align-items: center; color: var(--pub-gold-text); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 
     /* How it works */
-    .lp-how { border-top: 1px solid #e2d6b8; border-bottom: 1px solid #e2d6b8; background: #efe6d0; }
+    .lp-how { border-top: 1px solid var(--os-beige); border-bottom: 1px solid var(--os-beige); background: var(--os-beige); }
     .lp-how-inner { display: flex; flex-direction: column; gap: 48px; padding-top: 96px; padding-bottom: 96px; }
     .lp-center { display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; }
     .lp-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 40px; }
@@ -108,19 +123,35 @@
     .lp-assist-text { display: flex; flex: 1 1 380px; flex-direction: column; gap: 20px; min-width: 0; }
     .lp-assist-text .lp-kicker { color: var(--pub-gold); }
     .lp-assist-text h2 { margin: 0; color: var(--pub-cream); font-size: clamp(2rem, 1.4rem + 2vw, 3rem); line-height: 1.08; }
-    .lp-assist-text p { margin: 0; color: #d9d2be; font-size: 16px; line-height: 1.65; }
-    .lp-assist-text a { align-self: flex-start; padding: 16px 28px; border-radius: 999px; background: var(--pub-gold); color: var(--pub-green); font-size: 15px; font-weight: 600; text-decoration: none; }
+    .lp-assist-text p { margin: 0; color: #E2DCCB; font-size: 16px; line-height: 1.65; }
+    .lp-assist-text a { align-self: flex-start; padding: 16px 28px; border-radius: 999px; background: var(--pub-cream); color: var(--pub-green); font-size: 15px; font-weight: 600; text-decoration: none; }
     .lp-chat { display: flex; flex: 1 1 360px; flex-direction: column; gap: 12px; min-width: 0; padding: 24px; border-radius: 20px; background: var(--pub-cream); }
     .landing-chat-message { align-self: flex-start; max-width: 88%; padding: 12px 16px; border: 1px solid var(--pub-line); border-radius: 16px 16px 16px 4px; background: var(--pub-card); color: var(--pub-ink); font-size: 14px; line-height: 1.5; }
     .landing-chat-message.user { align-self: flex-end; border-color: var(--pub-green); border-radius: 16px 16px 4px 16px; background: var(--pub-green); color: var(--pub-cream); }
     .landing-chat-message a { color: var(--pub-gold-text) !important; }
     .lp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-    .landing-chat-question { padding: 7px 12px; border: 1px solid #d8cba9; border-radius: 999px; background: var(--pub-card); color: var(--pub-green); font-size: 13px; font-weight: 500; }
+    .landing-chat-question { padding: 7px 12px; border: 1px solid #D6CFBE; border-radius: 999px; background: var(--pub-card); color: var(--pub-green); font-size: 13px; font-weight: 500; }
     .landing-chat-question:hover { border-color: var(--pub-gold); }
     .lp-chat-label { margin-top: 4px; color: var(--pub-muted); font-size: 13px; font-weight: 700; }
-    .lp-chat-open { display: flex; gap: 8px; align-items: center; width: 100%; min-height: 50px; padding: 0 16px; border: 1px solid #d8cba9; border-radius: 999px; background: #fff; color: var(--pub-muted); font: inherit; font-size: 15px; text-align: left; cursor: text; }
+    .lp-chat-open { display: flex; gap: 8px; align-items: center; width: 100%; min-height: 50px; padding: 0 16px; border: 1px solid #D6CFBE; border-radius: 999px; background: #fff; color: var(--pub-muted); font: inherit; font-size: 15px; text-align: left; cursor: text; }
     .lp-chat-open:hover { border-color: var(--pub-gold); }
     .lp-chat-open i { color: var(--pub-green); }
+
+    /* Vision and Mission */
+    .lp-vm { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 20px; }
+    .lp-vm-card { display: flex; flex-direction: column; gap: 14px; padding: 40px; border: 1px solid var(--pub-line); border-radius: 24px; background: var(--pub-card); }
+    .lp-vm-card.is-dark { border-color: var(--pub-green); background: var(--pub-green); }
+    .lp-vm-card .lp-vm-icon { display: grid; width: 56px; height: 56px; place-items: center; border-radius: 16px; background: var(--os-gold-soft); color: var(--pub-gold-text); font-size: 26px; }
+    .lp-vm-card.is-dark .lp-vm-icon { background: rgba(247, 243, 233, .12); color: var(--pub-gold); }
+    .lp-vm-card h3 { margin: 0; color: var(--pub-green); font-size: 28px; }
+    .lp-vm-card.is-dark h3 { color: var(--pub-cream); }
+    .lp-vm-card p { margin: 0; color: var(--pub-ink); font-size: 18px; line-height: 1.7; }
+    .lp-vm-card.is-dark p { color: #EAE3D2; }
+
+    /* Leaders (polaroids) */
+    .lp-leaders { border-top: 1px solid var(--os-beige); background: #fff; }
+    .lp-leaders-inner { display: flex; flex-direction: column; gap: 48px; padding-top: 96px; padding-bottom: 96px; }
+    .lp-leaders .osca-polaroid-grid { max-width: 1040px; margin: 0 auto; }
 
     /* Closing */
     .lp-closing { display: flex; flex-direction: column; gap: 20px; align-items: center; max-width: 900px; margin: 0 auto; padding: 0 32px 112px; text-align: center; }
@@ -131,48 +162,75 @@
 
     @media (max-width: 767px) {
         .lp-wrap { padding-left: 16px; padding-right: 16px; }
-        .lp-hero-inner { gap: 36px; padding-top: 48px; padding-bottom: 64px; }
-        .lp-photo img { height: 380px; }
+        .lp-hero::before { background: linear-gradient(180deg, rgba(12, 44, 31, .94) 0%, rgba(18, 59, 42, .86) 55%, rgba(18, 59, 42, .55) 100%); }
+        .lp-hero-inner { min-height: 0; padding-top: 48px; padding-bottom: 96px; }
+        .lp-hero .lp-btn { min-height: 52px; padding: 0 20px; }
+        .lp-place { right: 16px; bottom: 16px; left: 16px; }
         .lp-section { padding-top: 72px; padding-bottom: 64px; }
         .lp-how-inner { padding-top: 64px; padding-bottom: 64px; }
         .lp-assist { padding: 32px 20px; border-radius: 24px; }
         .lp-card { padding: 24px; }
         .lp-btn { padding: 15px 20px; }
         .lp-closing { padding: 0 16px 80px; }
+        .lp-vm-card { padding: 28px 24px; }
+        .lp-vm-card p { font-size: 17px; }
+        .lp-leaders-inner { padding-top: 64px; padding-bottom: 64px; }
     }
 </style>
 
 <div class="lp">
     <section id="top" class="lp-hero">
-        <div class="lp-hero-ring" aria-hidden="true"></div>
+        {{-- The photo is set by the System Admin (General Settings → Home Page Photo). --}}
+        <img class="lp-hero-bg" src="{{ \App\Services\SystemSettingsService::landingHeroUrl() }}" alt="" fetchpriority="high">
         <div class="lp-wrap lp-hero-inner">
             <div class="lp-hero-text">
-                <span class="lp-badge"><i class="bi bi-shield" style="color:#7a5c1c" aria-hidden="true"></i>OSCA BANSUD · BANSUD, ORIENTAL MINDORO</span>
+                <span class="lp-badge"><i class="bi bi-shield-check" aria-hidden="true"></i>OSCA BANSUD · BANSUD, ORIENTAL MINDORO</span>
                 <h1>SeniorCare <span>E-Services</span> System.</h1>
                 <p class="lp-lead">Mag-register, alamin ang mga serbisyo, at makipag-ugnayan sa OSCA sa iisang ligtas at madaling gamiting portal.</p>
                 <div class="lp-actions">
                     <a href="{{ route('senior.register') }}" class="lp-btn is-primary"><i class="bi bi-person-plus" aria-hidden="true"></i>Register Now</a>
-                    <a href="{{ route('login.choice') }}" class="lp-btn">Log In</a>
-                    <a href="#assist" class="lp-btn" data-assistant-ask="">Ask a Question</a>
+                    <a href="{{ route('login.choice') }}" class="lp-btn"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>Log In</a>
+                    <a href="#assist" class="lp-btn" data-assistant-ask=""><i class="bi bi-chat-dots" aria-hidden="true"></i>Ask a Question</a>
                     {{-- Shown only when this phone or computer can install the site as an app (assets/js/osca-pwa.js). --}}
                     <button type="button" class="lp-btn" data-pwa-install hidden><i class="bi bi-phone" aria-hidden="true"></i>Install the App</button>
                     <a href="#" class="lp-btn" data-pwa-apk hidden><i class="bi bi-android2" aria-hidden="true"></i>Install the App</a>
                 </div>
-                <div class="lp-rule"></div>
                 <div class="lp-trust">
                     <span><i class="bi bi-check-circle" aria-hidden="true"></i>Official OSCA Portal</span>
                     <span><i class="bi bi-lock" aria-hidden="true"></i>Data Privacy Protected</span>
                 </div>
             </div>
-            <div class="lp-photo">
-                <img src="{{ asset('assets/img/osca_office.jpg') }}" alt="Bansud Municipal Hall with the Philippine flag">
-                <div class="lp-photo-card">
-                    <span class="lp-pin" aria-hidden="true"><i class="bi bi-geo-alt"></i></span>
-                    <span><strong>OSCA Bansud Office</strong><small>Poblacion, Bansud, Oriental Mindoro</small></span>
-                </div>
-            </div>
         </div>
+        <div class="lp-place"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i><span><strong>OSCA Bansud Office</strong><small>Poblacion, Bansud, Oriental Mindoro</small></span></div>
     </section>
+
+    @if($officeVision !== '' || $officeMission !== '')
+        <section id="vision-mission" class="lp-wrap lp-section" aria-labelledby="vmTitle">
+            <div class="lp-section-head">
+                <div>
+                    <span class="lp-kicker">OSCA Bansud</span>
+                    <h2 class="lp-h2" id="vmTitle">Vision and Mission</h2>
+                </div>
+                <p>Ang layunin at direksyon ng Office for Senior Citizens Affairs ng Bansud.</p>
+            </div>
+            <div class="lp-vm">
+                @if($officeVision !== '')
+                    <article class="lp-vm-card is-dark">
+                        <span class="lp-vm-icon" aria-hidden="true"><i class="bi bi-eye"></i></span>
+                        <h3>Vision</h3>
+                        <p>{!! nl2br(e($officeVision)) !!}</p>
+                    </article>
+                @endif
+                @if($officeMission !== '')
+                    <article class="lp-vm-card">
+                        <span class="lp-vm-icon" aria-hidden="true"><i class="bi bi-flag"></i></span>
+                        <h3>Mission</h3>
+                        <p>{!! nl2br(e($officeMission)) !!}</p>
+                    </article>
+                @endif
+            </div>
+        </section>
+    @endif
 
     <section id="services" class="lp-wrap lp-section">
         <div class="lp-section-head">
@@ -234,6 +292,23 @@
             </div>
         </div>
     </section>
+
+    @if($landingLeaders->isNotEmpty())
+        <section id="leaders" class="lp-leaders" aria-labelledby="leadersTitle">
+            <div class="lp-wrap lp-leaders-inner">
+                <div class="lp-center">
+                    <span class="lp-kicker">Our OSCA</span>
+                    <h2 class="lp-h2" id="leadersTitle">Ang ating mga namumuno</h2>
+                    <a href="{{ url('osca') }}" class="lp-link">Tingnan ang lahat ng opisyal at kawani <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                </div>
+                <div class="osca-polaroid-grid is-center">
+                    @foreach($landingLeaders as $leader)
+                        @include('partials.osca_polaroid', ['name' => $leader->member_name, 'role' => $leader->position, 'photo' => $leader->photo_url, 'icon' => $leader->group_key === 'executive' ? 'bi-person-badge-fill' : 'bi-person-fill', 'featured' => $leader->group_key === 'executive'])
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
 
     @if(isset($eventHistory) && $eventHistory->isNotEmpty())
         <section class="lp-wrap lp-events" aria-label="Events">

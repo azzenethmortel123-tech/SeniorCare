@@ -1,12 +1,12 @@
-<link rel="stylesheet" href="{{ asset('assets/css/mobile-responsive.css') }}">
-<link rel="stylesheet" href="{{ asset('assets/css/dashboard-summary-cards.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/css/mobile-responsive.css') }}?v=20261216a">
+<link rel="stylesheet" href="{{ asset('assets/css/dashboard-summary-cards.css') }}?v=20261216a">
 @if(session('role') === 'head_admin')
-    <link rel="stylesheet" href="{{ asset('assets/css/head-admin-ui.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/head-admin-ui.css') }}?v=20261216a">
 @endif
 <style>
     #sidebarPanel.sidebar-panel {
         --head-sidebar-bg: #244b30;
-        --head-sidebar-hover: #315f3b;
+        --head-sidebar-hover: var(--os-forest-2, #315f3b);
         --head-sidebar-active: #477f50;
         --head-sidebar-active-text: #fff;
     }
@@ -212,9 +212,9 @@
         justify-content: center;
         gap: 8px;
         padding: 8px 12px;
-        border: 1px solid #b71c1c;
+        border: 1px solid var(--os-danger, #b71c1c);
         border-radius: 5px;
-        background: #c62828;
+        background: var(--os-danger, #c62828);
         color: #fff;
         font-weight: 700;
         text-decoration: none;
@@ -247,7 +247,7 @@
             <img src="{{ osca_logo() }}" alt="OSCA SeniorCare logo" style="width:42px;height:42px;object-fit:contain;border-radius:50%;">
             <div>
                 <h5 class="sidebar-brand-title">SENIORCARE</h5>
-                <span class="text-white-50 d-block" style="font-size: 0.725rem; font-weight: 600;">
+                <span class="text-white-50 d-block" style="font-size: .78rem; font-weight: 600;">
                     {{ session('role') === 'federation_president' ? 'FEDERATION PRESIDENT' : 'OSCA HEAD ADMIN' }}
                 </span>
             </div>
@@ -437,7 +437,7 @@
         }
     }
 </style>
-<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261215c">
+<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261216a">
 
 @include('partials.admin_floating_chat')
 @include('partials.admin_mobile_nav')

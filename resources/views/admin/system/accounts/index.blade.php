@@ -19,11 +19,11 @@
     <style>
         .sa-pill-radio {
             display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; margin: 0; cursor: pointer;
-            border: 1px solid #cfe0d2; border-radius: 999px; background: #fff; color: #225026; font-size: .82rem; font-weight: 700; white-space: nowrap;
+            border: 1px solid #cfe0d2; border-radius: 999px; background: #fff; color: var(--os-forest-2, #225026); font-size: .82rem; font-weight: 700; white-space: nowrap;
         }
-        .sa-pill-radio:hover { border-color: #225026; }
-        .sa-pill-radio:has(input:checked) { border-color: #225026; background: #225026; color: #fff; }
-        .sa-pill-radio:has(input:focus-visible) { outline: 2px solid #c9a227; outline-offset: 2px; }
+        .sa-pill-radio:hover { border-color: var(--os-forest-2, #225026); }
+        .sa-pill-radio:has(input:checked) { border-color: var(--os-forest-2, #225026); background: var(--os-forest-2, #225026); color: #fff; }
+        .sa-pill-radio:has(input:focus-visible) { outline: 2px solid var(--os-amber, #c9a227); outline-offset: 2px; }
         .osca-confirm-modal .modal-dialog {
             display: flex;
             align-items: center;
@@ -45,12 +45,12 @@
             align-items: center;
             justify-content: center;
             border-radius: 50%;
-            background: #fff0a8;
-            color: #a16207;
+            background: var(--os-warning-soft, #fff0a8);
+            color: var(--os-warning-ink, #a16207);
             font-size: 1.45rem;
         }
         .osca-confirm-modal h5 { color: #806b16; font-weight: 800; margin-bottom: 6px; }
-        .osca-confirm-modal p { color: #64748b; margin-bottom: 0; }
+        .osca-confirm-modal p { color: var(--os-text-2, #64748b); margin-bottom: 0; }
         .osca-confirm-modal .modal-footer { justify-content: center; gap: 8px; border-top: 0; padding: 12px 28px 24px; }
 
         .create-account-modal .modal-dialog {

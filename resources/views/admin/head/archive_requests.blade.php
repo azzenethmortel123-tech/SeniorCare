@@ -7,15 +7,15 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <style>
-        body { margin:0; background:#f4f6f9; color:#0f172a; font-family:Arial,Helvetica,sans-serif; font-size:.88rem; }
+        body { margin:0; background:var(--os-ivory, #f4f6f9); color:var(--os-text, #0f172a); font-family:Arial,Helvetica,sans-serif; font-size:.88rem; }
         .main-workspace { margin-left:260px; min-height:100vh; padding-bottom:24px; }
-        .workspace-banner { display:flex; align-items:center; justify-content:space-between; padding:14px 28px; background:#fff; border-bottom:1px solid #cbd5e1; }
+        .workspace-banner { display:flex; align-items:center; justify-content:space-between; padding:14px 28px; background:#fff; border-bottom:1px solid var(--os-border-strong, #cbd5e1); }
         .dashboard-container { padding:20px 28px; }
-        .request-card { border:1px solid #cbd5e1; background:#fff; }
+        .request-card { border:1px solid var(--os-border-strong, #cbd5e1); background:#fff; }
         .request-table { width:100%; border-collapse:collapse; font-size:.8rem; }
-        .request-table th,.request-table td { padding:9px; border:1px solid #e2e8f0; vertical-align:middle; }
-        .request-table th { background:#f8fafc; color:#334155; font-size:.68rem; text-transform:uppercase; white-space:nowrap; }
-        .request-table tbody tr:nth-child(even) { background:#fafafa; }
+        .request-table th,.request-table td { padding:9px; border:1px solid var(--os-beige, #e2e8f0); vertical-align:middle; }
+        .request-table th { background:var(--os-ivory-2, #f8fafc); color:var(--os-text-soft, #334155); font-size:.78rem; text-transform:uppercase; white-space:nowrap; }
+        .request-table tbody tr:nth-child(even) { background:var(--os-ivory-2, #fafafa); }
         @media(max-width:991px){.main-workspace{margin-left:0}.dashboard-container{padding:15px}.workspace-banner{padding:12px 15px}}
     </style>
 </head>

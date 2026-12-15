@@ -86,7 +86,7 @@
                                 <td class="fw-semibold">{{ $row->name }}</td>
                                 <td>{{ $row->barangay }}</td>
                                 <td>{{ $row->by }}</td>
-                                <td><span class="dh-pill">{{ $row->status }}</span></td>
+                                <td><x-status-badge :status="$row->status" /></td>
                                 <td class="text-end"><a href="{{ route('admin.seniors.show', $row->id) }}" class="dh-link">Review</a></td>
                             </tr>
                         @endforeach
@@ -125,7 +125,7 @@
             <div class="dh-row">
                 <span><strong>{{ $request->service }}</strong><small>{{ $request->who }}</small></span>
                 <span class="dh-actions">
-                    <span class="dh-pill is-grey">{{ $request->step }}</span>
+                    <x-status-badge :status="$request->step" />
                     <a href="{{ route('admin.head.services', ['search' => $request->service]) }}" class="dh-btn is-light">Details</a>
                 </span>
             </div>
@@ -168,7 +168,7 @@
                                 <td class="text-nowrap">{{ $activity->created_at ? \Carbon\Carbon::parse($activity->created_at)->format('M d, g:i A') : '—' }}</td>
                                 <td class="fw-semibold">{{ $activity->last_name }}, {{ $activity->first_name }}</td>
                                 <td>{{ $activity->barangay_name ?? '—' }}</td>
-                                <td><span class="dh-pill {{ $activity->new_status === 'Approved' ? 'is-green' : 'is-red' }}">{{ $activity->new_status }}</span></td>
+                                <td><x-status-badge :status="$activity->new_status" /></td>
                                 <td>{{ $activity->reason ?: '—' }}</td>
                             </tr>
                         @endforeach

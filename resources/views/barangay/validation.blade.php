@@ -10,13 +10,13 @@
     .vl-head { padding: 16px; }
     .vl-head h6 { margin: 0 0 2px; font-weight: 700; }
     .vl-count { display: flex; align-items: baseline; gap: 8px; margin-top: 10px; }
-    .vl-count strong { font-size: 1.6rem; line-height: 1; color: #183324; font-variant-numeric: tabular-nums; }
-    .vl-bar { height: 8px; margin-top: 8px; border-radius: 99px; background: #ece6d6; overflow: hidden; }
-    .vl-bar span { display: block; height: 100%; background: #2f7d3a; }
+    .vl-count strong { font-size: 1.6rem; line-height: 1; color: var(--os-forest, #183324); font-variant-numeric: tabular-nums; }
+    .vl-bar { height: 8px; margin-top: 8px; border-radius: 99px; background: var(--os-beige, #ece6d6); overflow: hidden; }
+    .vl-bar span { display: block; height: 100%; background: var(--os-success, #2f7d3a); }
     .vl-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .vl-tabs { display: inline-flex; border: 1px solid #d6cfbd; border-radius: 10px; overflow: hidden; background: #fff; }
     .vl-tabs a { padding: 9px 14px; font-weight: 700; color: #3c4a3f; text-decoration: none; min-height: 42px; display: inline-flex; align-items: center; gap: 6px; }
-    .vl-tabs a.active { background: #2f7d3a; color: #fff; }
+    .vl-tabs a.active { background: var(--os-success, #2f7d3a); color: #fff; }
     .vl-search { position: relative; flex: 1 1 240px; }
     .vl-search i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #7a7a6e; z-index: 1; pointer-events: none; }
     .vl-search input.form-control { padding-left: 38px !important; min-height: 42px; }
@@ -24,17 +24,17 @@
     .vl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 14px; background: #fff; border: 1px solid #e4dcc8; border-radius: 12px; }
     .vl-row .form-check-input { width: 1.35rem; height: 1.35rem; margin: 0; flex: 0 0 auto; }
     .vl-name { flex: 1 1 220px; min-width: 0; }
-    .vl-name strong { display: block; color: #183324; }
-    .vl-name small { color: #6b7280; }
+    .vl-name strong { display: block; color: var(--os-forest, #183324); }
+    .vl-name small { color: var(--os-text-2, #6b7280); }
     .vl-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .vl-actions .btn { min-height: 42px; font-weight: 700; border-radius: 10px; }
-    .btn-osca { background: #2f7d3a; border-color: #2f7d3a; color: #fff; }
-    .btn-osca:hover { background: #256530; border-color: #256530; color: #fff; }
+    .btn-osca { background: var(--os-success, #2f7d3a); border-color: var(--os-success, #2f7d3a); color: #fff; }
+    .btn-osca:hover { background: var(--os-forest-2, #256530); border-color: var(--os-forest-2, #256530); color: #fff; }
     .vl-badge { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: .78rem; font-weight: 700; }
-    .vl-badge.living { background: #e7f4e9; color: #2f7d3a; }
-    .vl-badge.deceased { background: #fdecea; color: #b42318; }
-    .vl-badge.transferred, .vl-badge.not_found { background: #fef3c7; color: #92400e; }
-    .vl-bulk { position: sticky; bottom: 12px; z-index: 6; display: none; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: 12px; background: #183324; color: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.2); }
+    .vl-badge.living { background: var(--os-success-soft, #e7f4e9); color: var(--os-success, #2f7d3a); }
+    .vl-badge.deceased { background: var(--os-danger-soft, #fdecea); color: var(--os-danger, #b42318); }
+    .vl-badge.transferred, .vl-badge.not_found { background: var(--os-warning-soft, #fef3c7); color: var(--os-warning-ink, #92400e); }
+    .vl-bulk { position: sticky; bottom: 12px; z-index: 6; display: none; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: 12px; background: var(--os-forest, #183324); color: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.2); }
     .vl-bulk.show { display: flex; }
     .vl-modal { z-index: 3000; }
     body.vl-modal-open .modal-backdrop { z-index: 2990; }
@@ -42,8 +42,8 @@
     .vl-choice { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .vl-choice label { display: grid; place-items: center; gap: 4px; padding: 12px 6px; border: 2px solid #e4dcc8; border-radius: 12px; cursor: pointer; font-weight: 700; text-align: center; }
     .vl-choice input { position: absolute; opacity: 0; pointer-events: none; }
-    .vl-choice input:checked + label { border-color: #2f7d3a; background: #e7f4e9; }
-    .vl-choice input:focus-visible + label { outline: 3px solid #c9a227; }
+    .vl-choice input:checked + label { border-color: var(--os-success, #2f7d3a); background: var(--os-success-soft, #e7f4e9); }
+    .vl-choice input:focus-visible + label { outline: 3px solid var(--os-amber, #c9a227); }
     @media (max-width: 575.98px) {
         .vl-actions { width: 100%; }
         .vl-actions .btn, .vl-actions form { flex: 1 1 0; }

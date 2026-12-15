@@ -66,8 +66,8 @@
 
 <div class="content-card">
     <div class="d-flex justify-content-between align-items-center px-4 py-3 border-bottom">
-        <h6 class="fw-bold m-0"><i class="bi bi-clipboard-check-fill me-2" style="color:#225026;"></i> Participant List</h6>
-        <span class="badge rounded-pill px-3 py-2" style="background:#edf5ee;color:#17381a;font-weight:600;">
+        <h6 class="fw-bold m-0"><i class="bi bi-clipboard-check-fill me-2" style="color:var(--os-forest-2, #225026);"></i> Participant List</h6>
+        <span class="badge rounded-pill px-3 py-2" style="background:var(--os-forest-soft, #edf5ee);color:var(--os-forest, #17381a);font-weight:600;">
             {{ $participants->count() }} seniors
         </span>
     </div>
@@ -126,7 +126,7 @@
 </div>
 
 <div class="info-banner d-flex align-items-start gap-3 mt-4">
-    <i class="bi bi-info-circle-fill fs-5" style="color:#225026;"></i>
+    <i class="bi bi-info-circle-fill fs-5" style="color:var(--os-forest-2, #225026);"></i>
     <div>
         <strong class="d-block">Barangay Attendance</strong>
         <span class="text-muted small">

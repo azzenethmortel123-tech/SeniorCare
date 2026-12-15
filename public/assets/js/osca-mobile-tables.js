@@ -6,7 +6,7 @@
  */
 (() => {
     const css = `
-@media (max-width: 767.98px) {
+@media screen and (max-width: 767.98px) {
   table.osca-stack, table.osca-stack > tbody { display: block; width: 100% !important; min-width: 0 !important; max-width: 100%; }
   table.osca-stack > thead { display: none; }
   table.osca-stack > tbody > tr { display: block; margin: 0 0 10px; padding: 10px 14px; border: 1px solid #e6dfcf; border-radius: 14px; background: #fff; box-shadow: 0 1px 2px rgba(13, 36, 15, .06); }

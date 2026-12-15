@@ -79,7 +79,7 @@
 .enc-sidebar .enc-section-title {
     color: var(--enc-muted);
     text-transform: uppercase;
-    font-size: 0.64rem;
+    font-size: .78rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     padding: 12px 12px 6px;

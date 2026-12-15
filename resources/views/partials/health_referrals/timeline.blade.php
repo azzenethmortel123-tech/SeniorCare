@@ -35,17 +35,17 @@
 @once
 <style>
     .hr-timeline { position: relative; margin: 0; padding: 0; list-style: none; }
-    .hr-timeline::before { content: ""; position: absolute; top: 6px; bottom: 6px; left: 17px; width: 2px; background: #dbe5dc; }
+    .hr-timeline::before { content: ""; position: absolute; top: 6px; bottom: 6px; left: 17px; width: 2px; background: var(--os-beige, #dbe5dc); }
     .hr-item { position: relative; display: flex; gap: 12px; padding-bottom: 14px; }
-    .hr-dot { position: relative; z-index: 1; display: grid; flex: 0 0 36px; width: 36px; height: 36px; place-items: center; border-radius: 50%; background: #225026; color: #fff; }
-    .hr-item.is-barangay_admin .hr-dot { background: #c9a227; color: #1f2a12; }
-    .hr-item.is-senior .hr-dot { background: #e8f3ea; color: #225026; border: 2px solid #225026; }
-    .hr-body { flex: 1 1 auto; min-width: 0; padding: 10px 12px; border: 1px solid #dbe5dc; border-radius: 10px; background: #fff; }
+    .hr-dot { position: relative; z-index: 1; display: grid; flex: 0 0 36px; width: 36px; height: 36px; place-items: center; border-radius: 50%; background: var(--os-forest-2, #225026); color: #fff; }
+    .hr-item.is-barangay_admin .hr-dot { background: var(--os-amber, #c9a227); color: #1f2a12; }
+    .hr-item.is-senior .hr-dot { background: var(--os-forest-soft, #e8f3ea); color: var(--os-forest-2, #225026); border: 2px solid var(--os-forest-2, #225026); }
+    .hr-body { flex: 1 1 auto; min-width: 0; padding: 10px 12px; border: 1px solid var(--os-beige, #dbe5dc); border-radius: 10px; background: #fff; }
     .hr-files { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-    .hr-file { display: inline-flex; gap: 8px; align-items: center; max-width: 100%; padding: 6px 10px; border: 1px solid #cfe0d1; border-radius: 8px; background: #f4faf5; color: #225026; text-decoration: none; }
-    .hr-file:hover { background: #e8f3ea; }
+    .hr-file { display: inline-flex; gap: 8px; align-items: center; max-width: 100%; padding: 6px 10px; border: 1px solid #cfe0d1; border-radius: 8px; background: var(--os-forest-soft, #f4faf5); color: var(--os-forest-2, #225026); text-decoration: none; }
+    .hr-file:hover { background: var(--os-forest-soft, #e8f3ea); }
     .hr-file i { font-size: 1.3rem; }
     .hr-file span { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
-    .hr-file small { overflow: hidden; color: #64748b; font-size: .72rem; text-overflow: ellipsis; white-space: nowrap; }
+    .hr-file small { overflow: hidden; color: var(--os-text-2, #64748b); font-size: .78rem; text-overflow: ellipsis; white-space: nowrap; }
 </style>
 @endonce

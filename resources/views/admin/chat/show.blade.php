@@ -7,11 +7,11 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
     <style>
-        :root { --primary-green: #225026; --light-bg: #f4f6f9; }
+        :root { --primary-green: var(--os-forest-2, #225026); --light-bg: var(--os-ivory, #f4f6f9); }
         body { background: var(--light-bg); font-family: Arial, Helvetica, sans-serif; margin: 0; color: #17251b; }
         body.head-chat-page { font-size: .88rem; }
         .head-chat-workspace { min-height: 100vh; margin-left: 260px; }
-        .workspace-banner { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 28px; background: #fff; border-bottom: 1px solid #cbd5e1; }
+        .workspace-banner { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 28px; background: #fff; border-bottom: 1px solid var(--os-border-strong, #cbd5e1); }
         #headBellWrap #adminBellBtn { color: #52685a !important; }
         .head-chat-content { padding: 20px 28px; }
         body.head-chat-page .page { max-width: 100%; margin: 0 auto; padding: 0; }
@@ -23,7 +23,7 @@
         }
         .page { max-width: 640px; margin: 12px auto; padding: 0 10px; }
         .chat-wrap {
-            background: #fff; border-radius: 6px; border: 1px solid #d9e1dc;
+            background: #fff; border-radius: 6px; border: 1px solid var(--os-beige, #d9e1dc);
             box-shadow: 0 1px 4px rgba(20,40,26,.06); overflow: hidden;
             display: flex; flex-direction: column; height: 64vh; min-height: 320px;
         }
@@ -36,9 +36,9 @@
             margin-bottom: 6px; font-size: 0.8rem; line-height: 1.4;
         }
         .bubble-me { background: var(--primary-green); color: #fff; margin-left: auto; border-bottom-right-radius: 4px; }
-        .bubble-them { background: #fff; border: 1px solid #e2e8f0; margin-right: auto; border-bottom-left-radius: 4px; }
-        .bubble-meta { font-size: 0.65rem; opacity: 0.85; margin-bottom: 3px; font-weight: 600; }
-        .chat-foot { padding: 7px 9px; border-top: 1px solid #d9e1dc; }
+        .bubble-them { background: #fff; border: 1px solid var(--os-beige, #e2e8f0); margin-right: auto; border-bottom-left-radius: 4px; }
+        .bubble-meta { font-size: .78rem; opacity: 0.85; margin-bottom: 3px; font-weight: 600; }
+        .chat-foot { padding: 7px 9px; border-top: 1px solid var(--os-beige, #d9e1dc); }
         .chat-foot .form-control { min-height: 36px; border-radius: 5px; font-size: .8rem; }
         .chat-foot .btn { min-height: 36px; border-radius: 5px; }
 

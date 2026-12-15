@@ -1,7 +1,7 @@
 /* Admin mobile navigation for every portal (script: partials/admin_mobile_nav). Loaded by the partial itself,
    so it works on pages that do not load osca-theme.css. */
 html body .osca-nav-close, html body .osca-nav-fab, html body .osca-nav-backdrop { display: none; }
-@media (max-width: 991.98px) {
+@media screen and (max-width: 991.98px) {
     html body.osca-admin-nav .osca-nav-sidebar {
         position: fixed !important; top: 0 !important; left: 0 !important; bottom: 0 !important;
         z-index: 1450 !important;
@@ -20,7 +20,7 @@ html body .osca-nav-close, html body .osca-nav-fab, html body .osca-nav-backdrop
         position: sticky !important; bottom: 0; z-index: 2;
         margin-top: auto !important;
         padding-top: 10px !important; padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important;
-        background: var(--osca-green-dark, #17381a) !important;
+        background: var(--osca-green-dark, var(--os-forest, #17381a)) !important;
     }
     html body.osca-admin-nav .osca-nav-sidebar.show {
         transform: translateX(0) !important;
@@ -56,14 +56,14 @@ html body .osca-nav-close, html body .osca-nav-fab, html body .osca-nav-backdrop
         background: rgba(255,255,255,.12); color: #fff; font-size: 1rem;
     }
     html body.osca-admin-nav .enc-sidebar.theme-staff .osca-nav-close,
-    html body.osca-admin-nav .mswdo-sidebar .osca-nav-close { border-color: var(--osca-border, #dbe5dc); background: var(--osca-green-soft, #e8f3ea); color: var(--osca-green-dark, #17381a); }
+    html body.osca-admin-nav .mswdo-sidebar .osca-nav-close { border-color: var(--osca-border, var(--os-beige, #dbe5dc)); background: var(--osca-green-soft, var(--os-forest-soft, #e8f3ea)); color: var(--osca-green-dark, var(--os-forest, #17381a)); }
     html body.osca-admin-nav .osca-nav-sidebar :is(.sidebar-logo-area, .enc-logo-area, .sa-brand, .fed-brand) { padding-right: 56px !important; }
 
     /* Every menu button looks the same. */
     html body.osca-admin-nav .osca-nav-toggle {
         display: inline-grid !important; flex: 0 0 auto; width: 42px; height: 42px; place-items: center; padding: 0 !important;
-        border: 1px solid var(--osca-border, #dbe5dc) !important; border-radius: 12px !important;
-        background: var(--osca-green-soft, #e8f3ea) !important; color: var(--osca-green-dark, #17381a) !important; font-size: 1.25rem;
+        border: 1px solid var(--osca-border, var(--os-beige, #dbe5dc)) !important; border-radius: 12px !important;
+        background: var(--osca-green-soft, var(--os-forest-soft, #e8f3ea)) !important; color: var(--osca-green-dark, var(--os-forest, #17381a)) !important; font-size: 1.25rem;
         box-shadow: none !important;
     }
     html body.osca-admin-nav .osca-nav-toggle i { font-size: 1.35rem !important; line-height: 1; }
@@ -72,7 +72,7 @@ html body .osca-nav-close, html body .osca-nav-fab, html body .osca-nav-backdrop
     html body.osca-admin-nav .osca-nav-fab {
         position: fixed; top: 12px; left: 12px; z-index: 1430;
         display: grid; width: 46px; height: 46px; place-items: center; padding: 0;
-        border: 0; border-radius: 14px; background: var(--osca-green, #225026); color: #fff; font-size: 1.4rem;
+        border: 0; border-radius: 14px; background: var(--osca-green, var(--os-forest-2, #225026)); color: #fff; font-size: 1.4rem;
         box-shadow: var(--osca-shadow-lg, 0 12px 30px rgba(13, 36, 15, .25));
     }
 
@@ -83,7 +83,7 @@ html body .osca-nav-close, html body .osca-nav-fab, html body .osca-nav-backdrop
     html body.osca-admin-nav :is(.dashboard-container, .page-wrap, .fed-content, .sa-body, .mswdo-content) { padding-left: 14px !important; padding-right: 14px !important; }
     html body.osca-admin-nav :is(.osca-stat-grid) { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 }
-@media (max-width: 575.98px) {
+@media screen and (max-width: 575.98px) {
     html body.osca-admin-nav :is(.dashboard-header, .workspace-banner, .fed-topbar, .sa-topbar, .mswdo-topbar) h1 { font-size: 1rem; }
     html body.osca-admin-nav .table-responsive, html body.osca-admin-nav .osca-table-wrap { -webkit-overflow-scrolling: touch; }
 }

@@ -1,8 +1,9 @@
 @page {
-    size: {{ $printPageSize ?? 'A4 portrait' }};
+    /* Orientation only, so A4 or Letter can be chosen in the print window. */
+    size: {{ str_replace(['A4 ', 'a4 '], '', $printPageSize ?? 'portrait') }};
     margin: 14mm 13mm 20mm;
     @bottom-right {
-        content: "Page " counter(page);
+        content: "Page " counter(page) " of " counter(pages);
         font-family: "Times New Roman", Times, serif;
         font-size: 10pt;
         color: #000;

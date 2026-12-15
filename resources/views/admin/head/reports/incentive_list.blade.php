@@ -19,7 +19,7 @@
         .list-meta { margin-bottom: 14px; color: #334155; font-size: .88rem; text-align: center; }
         table { width: 100%; border-collapse: collapse; font-size: .82rem; }
         th, td { padding: 6px 7px; border: 1px solid #94a3b8; vertical-align: middle; }
-        th { background: #eef4ef; font-size: .74rem; text-transform: uppercase; }
+        th { background: #eef4ef; font-size: .78rem; text-transform: uppercase; }
         td.num { text-align: right; white-space: nowrap; }
         td.sign { min-width: 130px; }
         tfoot td { font-weight: 700; }

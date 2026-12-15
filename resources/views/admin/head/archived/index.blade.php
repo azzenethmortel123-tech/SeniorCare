@@ -8,12 +8,12 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
     <style>
         :root {
-            --primary-green: #225026;
-            --sidebar-green: #18371b;
-            --light-bg: #f4f6f9;
-            --text-dark: #0f172a;
-            --text-muted: #64748b;
-            --border: #cbd5e1;
+            --primary-green: var(--os-forest-2, #225026);
+            --sidebar-green: var(--os-forest, #18371b);
+            --light-bg: var(--os-ivory, #f4f6f9);
+            --text-dark: var(--os-text, #0f172a);
+            --text-muted: var(--os-text-2, #64748b);
+            --border: var(--os-border-strong, #cbd5e1);
             --sidebar-width: 260px;
         }
         body { margin: 0; background: var(--light-bg); color: var(--text-dark); font-family: Arial, Helvetica, sans-serif; font-size: .86rem; }
@@ -25,11 +25,11 @@
         .sidebar-brand-title { margin:0; color:#fff; font-size:1.15rem; font-weight:700; }
         .sidebar-nav { padding:12px 10px; }
         .sidebar-nav .nav-link { display:flex; align-items:center; gap:10px; margin-bottom:4px; padding:10px 14px; border-radius:4px; color:rgba(255,255,255,.8); font-size:.88rem; font-weight:600; text-decoration:none; }
-        .sidebar-nav .nav-link:hover { color:#fff; background:#295b2e; }
+        .sidebar-nav .nav-link:hover { color:#fff; background:var(--os-forest-2, #295b2e); }
         .sidebar-nav .nav-link.active { background:#fff; color:var(--sidebar-green)!important; }
         .sidebar-footer { padding:14px 16px; border-top:1px solid rgba(255,255,255,.1); }
-        .btn-logout { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:8px 12px; border:1px solid rgba(239,68,68,.3); border-radius:4px; background:rgba(239,68,68,.1); color:#fca5a5; font-size:.85rem; font-weight:600; text-decoration:none; }
-        .btn-logout:hover { background:#ef4444; color:#fff; }
+        .btn-logout { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:8px 12px; border:1px solid rgba(239,68,68,.3); border-radius:4px; background:rgba(239,68,68,.1); color:var(--os-danger-soft, #fca5a5); font-size:.85rem; font-weight:600; text-decoration:none; }
+        .btn-logout:hover { background:var(--os-danger, #ef4444); color:#fff; }
         @media (max-width:991px) { .main-workspace { margin-left:0; } .dashboard-container { padding:15px; } .workspace-banner { padding:12px 15px; } }
     </style>
 </head>

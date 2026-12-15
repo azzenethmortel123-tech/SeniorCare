@@ -9,13 +9,13 @@
 
     <style>
         :root {
-            --primary-green: #3f6212;
-            --hover-green: #4d7c0f;
-            --accent-lime: #a3e635;
-            --light-bg: #f4f6f9;
-            --text-dark: #0f172a;
-            --text-muted: #64748b;
-            --card-border: #cbd5e1;
+            --primary-green: var(--os-success, #3f6212);
+            --hover-green: var(--os-success, #4d7c0f);
+            --accent-lime: var(--os-amber, #a3e635);
+            --light-bg: var(--os-ivory, #f4f6f9);
+            --text-dark: var(--os-text, #0f172a);
+            --text-muted: var(--os-text-2, #64748b);
+            --card-border: var(--os-border-strong, #cbd5e1);
             --sidebar-width: 260px;
         }
 
@@ -58,7 +58,7 @@
         }
 
         .metric-label {
-            font-size: 0.72rem;
+            font-size: .78rem;
             font-weight: 700;
             color: var(--text-muted);
             text-transform: uppercase;
@@ -81,8 +81,8 @@
             align-items: center;
             justify-content: center;
             font-size: 1.25rem;
-            background: #f1f5f9;
-            color: #334155;
+            background: var(--os-ivory, #f1f5f9);
+            color: var(--os-text-soft, #334155);
             flex-shrink: 0;
         }
 
@@ -97,7 +97,7 @@
 
         .filter-label {
             font-weight: 700;
-            font-size: 0.72rem;
+            font-size: .78rem;
             text-transform: uppercase;
             letter-spacing: 0.5px;
             color: var(--text-muted);
@@ -111,39 +111,39 @@
         }
 
         .custom-table th {
-            background-color: #f8fafc;
-            color: #334155;
+            background-color: var(--os-ivory-2, #f8fafc);
+            color: var(--os-text-soft, #334155);
             font-size: 0.75rem;
             text-transform: uppercase;
             font-weight: 700;
             padding: 8px 10px;
-            border: 1px solid #e2e8f0;
+            border: 1px solid var(--os-beige, #e2e8f0);
             white-space: nowrap;
         }
 
         .custom-table td {
             padding: 6px 10px;
             vertical-align: middle;
-            border: 1px solid #e2e8f0;
-            color: #1e293b;
+            border: 1px solid var(--os-beige, #e2e8f0);
+            color: var(--os-text, #1e293b);
         }
 
-        .custom-table tbody tr:nth-child(even) { background-color: #fafafa; }
-        .custom-table tbody tr:hover { background-color: #f1f5f9; }
+        .custom-table tbody tr:nth-child(even) { background-color: var(--os-ivory-2, #fafafa); }
+        .custom-table tbody tr:hover { background-color: var(--os-ivory, #f1f5f9); }
 
         .summary-badge {
             display: inline-block;
             padding: 3px 8px;
-            border: 1px solid #cbd5e1;
-            background: #f8fafc;
-            color: #334155;
+            border: 1px solid var(--os-border-strong, #cbd5e1);
+            background: var(--os-ivory-2, #f8fafc);
+            color: var(--os-text-soft, #334155);
             border-radius: 3px;
             font-weight: 600;
             font-size: 0.78rem;
         }
 
         .badge-id {
-            background-color: #e2e8f0;
+            background-color: var(--os-beige, #e2e8f0);
             color: var(--primary-green);
             font-family: monospace;
             font-weight: 700;
@@ -161,16 +161,9 @@
         }
 
         .btn-primary, .btn-success {
-            background-color: var(--primary-green) !important;
-            border-color: var(--primary-green) !important;
-            color: #fff !important;
             border-radius: 4px;
             font-weight: 600;
             font-size: 0.85rem;
-        }
-        .btn-primary:hover, .btn-success:hover {
-            background-color: var(--hover-green) !important;
-            border-color: var(--hover-green) !important;
         }
         .btn-outline-secondary, .btn-outline-primary {
             border-radius: 4px;
@@ -181,7 +174,7 @@
         .form-control, .form-select {
             border-radius: 4px;
             font-size: 0.875rem;
-            border-color: #cbd5e1;
+            border-color: var(--os-border-strong, #cbd5e1);
         }
         .form-control:focus, .form-select:focus {
             border-color: var(--primary-green);
@@ -299,7 +292,7 @@
             .content-card, .table-card { border: none !important; box-shadow: none !important; padding: 0 !important; }
             .print-header { display: block !important; text-align: center; margin-bottom: 16px; border-bottom: 2px solid #000; padding-bottom: 10px; }
             .print-footer { display: block !important; }
-            .custom-table th { background: #e8e8e8 !important; color: #000 !important; border: 1px solid #000 !important; font-size: 8.5pt !important; }
+            .custom-table th { background: var(--os-beige, #e8e8e8) !important; color: #000 !important; border: 1px solid #000 !important; font-size: 8.5pt !important; }
             .custom-table td { border: 1px solid #555 !important; color: #000 !important; font-size: 9pt !important; }
             .badge { border: 1px solid #333 !important; color: #000 !important; background: transparent !important; }
             a { text-decoration: none; color: #000; }
@@ -335,7 +328,7 @@
                 <div class="text-end d-none d-sm-block">
                     <span class="d-block fw-bold text-dark" style="font-size: 0.85rem;">Encoder</span>
                     <small class="text-secondary">
-                        <i class="bi bi-circle-fill text-success me-1" style="font-size: 0.45rem;"></i> Online
+                        <i class="bi bi-circle-fill text-success me-1" style="font-size: .78rem;"></i> Online
                     </small>
                 </div>
                 <div class="bg-secondary text-white rounded-1 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
@@ -360,125 +353,11 @@
             </div>
 
             <div class="content-card">
-            <form method="POST" action="{{ route('admin.encoder.senior_management.edit.pending.submit', $senior->id) }}">
-                @csrf
-                <div class="row g-3">
-                    <div class="col-md-4">
-                        <label class="form-label">Last Name</label>
-                        <input type="text" name="last_name" value="{{ $senior->last_name }}" class="form-control" required>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">First Name</label>
-                        <input type="text" name="first_name" value="{{ $senior->first_name }}" class="form-control" required>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Middle Name</label>
-                        <input type="text" name="middle_name" value="{{ $senior->middle_name }}" class="form-control">
-                    </div>
-
-                    <div class="col-md-4">
-                        <label class="form-label">Birthdate</label>
-                        <input type="date" name="birthdate" value="{{ \Carbon\Carbon::parse($senior->birthdate)->format('Y-m-d') }}" class="form-control" required>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Birthplace</label>
-                        <input type="text" name="birthplace" value="{{ $senior->birthplace }}" class="form-control" required>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Gender</label>
-                        <select name="gender" class="form-select">
-                            <option value="Male" {{ $senior->gender=='Male'?'selected':'' }}>Lalaki / Male</option>
-                            <option value="Female" {{ $senior->gender=='Female'?'selected':'' }}>Babae / Female</option>
-                        </select>
-                    </div>
-
-                    <div class="col-md-4">
-                        <label class="form-label">Civil Status</label>
-                        <input type="text" name="civil_status" value="{{ $senior->civil_status }}" class="form-control">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Spouse Name</label>
-                        <input type="text" name="spouse_name" value="{{ $senior->spouse_name }}" class="form-control">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Barangay</label>
-                        <select name="barangay_id" class="form-select">
-                            @foreach($barangays as $b)
-                                <option value="{{ $b->id }}" {{ $senior->barangay_id == $b->id ? 'selected' : '' }}>{{ $b->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <div class="col-md-4">
-                        <label class="form-label">Education Level</label>
-                        <input type="text" name="education_level" value="{{ $senior->education_level }}" class="form-control">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Annual Income</label>
-                        <input type="text" name="annual_income" value="{{ $senior->annual_income }}" class="form-control">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Email</label>
-                        <input type="email" name="email" value="{{ $senior->email }}" class="form-control">
-                    </div>
-
-                    <div class="col-md-4">
-                        <label class="form-label">Phone</label>
-                        <input type="text" name="phone" value="{{ $senior->phone }}" class="form-control">
-                    </div>
-                </div>
-
-                <hr class="my-4">
-                <div class="mb-3">
-                    <h5 class="mb-0"><i class="bi bi-clipboard-data"></i> Masterlist Info</h5>
-                </div>
-                <div class="row g-3">
-                    <div class="col-md-3">
-                        <label class="form-label">IP (Indigenous Person)</label>
-                        <select name="ip_status" class="form-select">
-                            <option value="No" {{ ($senior->ip_status ?? 'No') == 'No' ? 'selected' : '' }}>No</option>
-                            <option value="Yes" {{ ($senior->ip_status ?? '') == 'Yes' ? 'selected' : '' }}>Yes</option>
-                        </select>
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label">Social Pensioner</label>
-                        <select name="social_pensioner" class="form-select">
-                            <option value="No" {{ ($senior->social_pensioner ?? 'No') == 'No' ? 'selected' : '' }}>No</option>
-                            <option value="Yes" {{ ($senior->social_pensioner ?? '') == 'Yes' ? 'selected' : '' }}>Yes</option>
-                        </select>
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label">SSS, GSIS, or PVAO</label>
-                        <select name="sss_gsis_pvao" class="form-select">
-                            <option value="No" {{ ($senior->sss_gsis_pvao ?? 'No') == 'No' ? 'selected' : '' }}>No</option>
-                            <option value="Yes" {{ ($senior->sss_gsis_pvao ?? '') == 'Yes' ? 'selected' : '' }}>Yes</option>
-                        </select>
-                    </div>
-
-                    <div class="col-md-3">
-                        <label class="form-label d-block">PWD?</label>
-                        <div class="form-check form-switch mt-2">
-                            <input class="form-check-input" type="checkbox" role="switch" name="is_pwd" value="1"
-                                   id="is_pwd" {{ $senior->is_pwd ? 'checked' : '' }}>
-                            <label class="form-check-label" for="is_pwd">Person with Disability</label>
-                        </div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label">Remarks</label>
-                        <input type="text" name="remarks" value="{{ $senior->remarks }}" class="form-control" placeholder="e.g. Transferred, For validation, etc.">
-                    </div>
-                </div>
-
-                <div class="alert alert-info mt-3 mb-0">
-                    Registration status is confirmed by the senior's Barangay. OSCA IDs are issued by the Head Admin after Barangay validation.
-                </div>
-
-                <div class="mt-4">
-                    <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Save Changes</button>
-                    <a href="{{ route('admin.encoder.senior_management.show', $senior->id) }}" class="btn btn-outline-secondary">Cancel</a>
-                </div>
-            </form>
+            @include('partials.senior_info_form', [
+                'action' => route('admin.encoder.senior_management.edit.pending.submit', $senior->id),
+                'cancelUrl' => route('admin.encoder.senior_management.show', $senior->id),
+                'barangays' => $barangays,
+            ])
             </div>
 
         </div>

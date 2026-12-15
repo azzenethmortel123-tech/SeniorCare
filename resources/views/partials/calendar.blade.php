@@ -107,41 +107,41 @@
 <style>
     .ocal { margin: 16px 0; padding: 16px; border: 1px solid #dfe8e1; border-radius: 14px; background: #fff; box-shadow: 0 2px 10px rgba(18, 48, 21, .05); }
     .ocal-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-    .ocal-head h2 { margin: 0; color: #17381a; font-size: 1.1rem; font-weight: 800; }
-    .ocal-head h2 i { color: #225026; }
-    .ocal-head small { color: #6b7a6e; }
+    .ocal-head h2 { margin: 0; color: var(--os-forest, #17381a); font-size: 1.1rem; font-weight: 800; }
+    .ocal-head h2 i { color: var(--os-forest-2, #225026); }
+    .ocal-head small { color: var(--os-text-2, #6b7a6e); }
     .ocal-nav { display: flex; gap: 8px; align-items: center; }
-    .ocal-nav strong { min-width: 130px; color: #17381a; text-align: center; }
-    .ocal-btn { display: inline-grid; min-width: 36px; height: 36px; padding: 0 10px; place-items: center; border: 1px solid #cfe0d2; border-radius: 9px; background: #fff; color: #225026; font-weight: 700; text-decoration: none; }
-    .ocal-btn:hover { background: #eef6ef; color: #17381a; }
+    .ocal-nav strong { min-width: 130px; color: var(--os-forest, #17381a); text-align: center; }
+    .ocal-btn { display: inline-grid; min-width: 36px; height: 36px; padding: 0 10px; place-items: center; border: 1px solid #cfe0d2; border-radius: 9px; background: #fff; color: var(--os-forest-2, #225026); font-weight: 700; text-decoration: none; }
+    .ocal-btn:hover { background: #eef6ef; color: var(--os-forest, #17381a); }
     .ocal-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
     .ocal-chip { display: inline-flex; gap: 6px; align-items: center; min-height: 32px; padding: 0 11px; border: 1px solid var(--c); border-radius: 999px; background: #fff; color: var(--c); font-size: .8rem; font-weight: 700; cursor: pointer; }
     .ocal-chip.is-on { background: var(--c); color: #fff; }
     .ocal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-    .ocal-dow { padding: 4px 0; color: #6b7a6e; font-size: .74rem; font-weight: 800; text-align: center; text-transform: uppercase; }
-    .ocal-day { display: flex; flex-direction: column; gap: 3px; min-height: 92px; padding: 6px; border: 1px solid #e6eee7; border-radius: 9px; background: #fff; color: #17381a; text-align: left; cursor: pointer; overflow: hidden; }
+    .ocal-dow { padding: 4px 0; color: var(--os-text-2, #6b7a6e); font-size: .78rem; font-weight: 800; text-align: center; text-transform: uppercase; }
+    .ocal-day { display: flex; flex-direction: column; gap: 3px; min-height: 92px; padding: 6px; border: 1px solid #e6eee7; border-radius: 9px; background: #fff; color: var(--os-forest, #17381a); text-align: left; cursor: pointer; overflow: hidden; }
     .ocal-day:hover { border-color: #9fc2a4; }
     .ocal-day.is-blank { border: 0; background: transparent; cursor: default; }
     .ocal-day.is-empty { cursor: default; }
-    .ocal-day.is-today { border-color: #c9a227; box-shadow: inset 0 0 0 1px #c9a227; }
-    .ocal-day.is-selected { background: #f1f8f2; border-color: #225026; }
+    .ocal-day.is-today { border-color: var(--os-amber, #c9a227); box-shadow: inset 0 0 0 1px var(--os-amber, #c9a227); }
+    .ocal-day.is-selected { background: #f1f8f2; border-color: var(--os-forest-2, #225026); }
     .ocal-num { font-size: .82rem; font-weight: 800; }
     .ocal-pills { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-    .ocal-pill { overflow: hidden; padding: 1px 6px; border-radius: 5px; background: color-mix(in srgb, var(--c) 14%, #fff); color: var(--c); font-size: .7rem; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; border-left: 3px solid var(--c); }
-    .ocal-more { color: #6b7a6e; font-size: .7rem; font-weight: 700; }
+    .ocal-pill { overflow: hidden; padding: 1px 6px; border-radius: 5px; background: color-mix(in srgb, var(--c) 14%, #fff); color: var(--c); font-size: .78rem; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; border-left: 3px solid var(--c); }
+    .ocal-more { color: var(--os-text-2, #6b7a6e); font-size: .78rem; font-weight: 700; }
     .ocal-dots { display: none; gap: 3px; flex-wrap: wrap; }
     .ocal-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
     .ocal [data-type].is-hidden-type { display: none !important; }
     .ocal-details { margin-top: 12px; }
-    .ocal-list h3 { margin: 0 0 8px; color: #225026; font-size: .95rem; font-weight: 800; }
+    .ocal-list h3 { margin: 0 0 8px; color: var(--os-forest-2, #225026); font-size: .95rem; font-weight: 800; }
     .ocal-entry { display: flex; gap: 10px; align-items: flex-start; padding: 9px 11px; border: 1px solid #e6eee7; border-left: 4px solid var(--c); border-radius: 9px; }
     .ocal-entry + .ocal-entry { margin-top: 6px; }
     .ocal-entry > i { color: var(--c); font-size: 1.05rem; margin-top: 1px; }
     .ocal-entry > div { flex: 1 1 auto; min-width: 0; }
-    .ocal-entry strong { display: block; color: #17381a; font-size: .9rem; }
+    .ocal-entry strong { display: block; color: var(--os-forest, #17381a); font-size: .9rem; }
     .ocal-entry small { display: block; color: #5c6f60; font-size: .8rem; }
-    .ocal-aud { padding: 2px 8px; border-radius: 999px; background: #eef2f0; color: #3d4f43; font-size: .7rem; font-weight: 700; white-space: nowrap; }
-    .ocal-none { margin: 0; color: #6b7a6e; font-size: .88rem; }
+    .ocal-aud { padding: 2px 8px; border-radius: 999px; background: var(--os-neutral-soft, #eef2f0); color: #3d4f43; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+    .ocal-none { margin: 0; color: var(--os-text-2, #6b7a6e); font-size: .88rem; }
     @media (max-width: 767px) {
         .ocal-day { min-height: 48px; align-items: center; }
         .ocal-pills { display: none; }

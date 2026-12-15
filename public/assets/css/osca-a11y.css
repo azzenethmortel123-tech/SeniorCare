@@ -1,0 +1,43 @@
+/*
+ * Accessibility floor for every page (added to each page by InjectPageLoader).
+ * Keyboard focus that always shows, touch targets big enough to tap, readable small print.
+ */
+
+/* Keyboard focus: a clear gold ring on anything you can tab to. */
+html body :is(a[href], button, summary, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 3px solid var(--os-amber, #D49A3A) !important;
+    outline-offset: 2px;
+}
+html body :is(input:not([type="hidden"]), select, textarea):focus-visible {
+    outline: 2px solid var(--os-amber, #D49A3A);
+    outline-offset: 1px;
+}
+/* Inputs drawn inside a framed box already light up the box instead. */
+html body :is(.au-input, .sc-search, .announcement-search) :is(input, select):focus-visible { outline: 0; }
+
+/* Skip link must read clearly on gold. */
+html body a.sc-skip { color: var(--os-forest, #123B2A) !important; }
+
+/* Small text links that work as buttons: give them a finger-sized hit area. */
+html body :is(.lc-home, .au-linkbtn, .au-links a, .dh-link, .sh-link, .lp-link, .about-link) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+}
+html body .osca-bell-btn { min-width: 40px; }
+html body :is(.btn-view, .senior-view-btn, .btn-sm) { min-height: 32px; }
+html body .lp-footer a, html body footer :is(ul, nav) a { display: inline-block; padding-block: 5px; }
+
+/* Small print never goes below 12.5px, wherever it sits. */
+html body :is(small, .small) { font-size: max(.875em, 12.5px); }
+html body .badge { font-size: max(.75em, 12.5px); }
+html body .form-text { font-size: max(.875em, 12.5px); }
+
+@media (prefers-reduced-motion: reduce) {
+    html body *, html body *::before, html body *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

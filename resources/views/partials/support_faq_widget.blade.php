@@ -11,7 +11,7 @@
         width: 56px;
         height: 56px;
         border-radius: 50%;
-        background: linear-gradient(135deg, #1e4d24 0%, #143018 100%);
+        background: linear-gradient(135deg, var(--os-forest-2, #1e4d24) 0%, var(--os-forest-hover, #143018) 100%);
         color: #fff;
         border: none;
         box-shadow: 0 8px 22px rgba(30, 77, 36, 0.26);
@@ -28,9 +28,9 @@
         position: absolute;
         top: -2px;
         right: -2px;
-        background: #c9a227;
-        color: #143018;
-        font-size: 0.65rem;
+        background: var(--os-amber, #c9a227);
+        color: var(--os-forest-hover, #143018);
+        font-size: .78rem;
         font-weight: 800;
         width: 18px;
         height: 18px;
@@ -52,7 +52,7 @@
         background: #fff;
         border-radius: 12px;
         box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
-        border: 1px solid #dfe7e3;
+        border: 1px solid var(--os-beige, #dfe7e3);
         display: none;
         flex-direction: column;
         overflow: hidden;
@@ -62,7 +62,7 @@
     .sfw-panel.show { display: flex; }
 
     .sfw-header {
-        background: linear-gradient(135deg, #1e4d24 0%, #143018 100%);
+        background: linear-gradient(135deg, var(--os-forest-2, #1e4d24) 0%, var(--os-forest-hover, #143018) 100%);
         color: #fff;
         padding: 10px 12px;
         display: flex;
@@ -76,7 +76,7 @@
         margin: 0;
     }
     .sfw-header .sfw-sub {
-        font-size: 0.72rem;
+        font-size: .78rem;
         color: rgba(255,255,255,0.7);
         margin: 2px 0 0;
     }
@@ -119,11 +119,11 @@
 
     .sfw-support-action {
         border: 1px solid #d7e6d7;
-        background: linear-gradient(135deg, #f4faf4 0%, #edf5ee 100%);
-        color: #1e4d24;
+        background: linear-gradient(135deg, #f4faf4 0%, var(--os-forest-soft, #edf5ee) 100%);
+        color: var(--os-forest-2, #1e4d24);
         padding: 6px 8px;
         border-radius: 10px;
-        font-size: 0.72rem;
+        font-size: .78rem;
         font-weight: 700;
         text-align: left;
         cursor: pointer;
@@ -131,17 +131,17 @@
 
     .sfw-support-action:hover {
         background: #eaf3eb;
-        border-color: #1e4d24;
+        border-color: var(--os-forest-2, #1e4d24);
     }
     .sfw-bubble.bot {
         background: #fff;
         border: 1px solid #e2e8e4;
-        color: #1e293b;
+        color: var(--os-text, #1e293b);
         align-self: flex-start;
         border-bottom-left-radius: 4px;
     }
     .sfw-bubble.user {
-        background: #1e4d24;
+        background: var(--os-forest-2, #1e4d24);
         color: #fff;
         align-self: flex-end;
         border-bottom-right-radius: 4px;
@@ -160,12 +160,12 @@
         border: 1px solid #cfe0d0;
         border-radius: 8px;
         background: #f4faf4;
-        color: #1e4d24;
-        font-size: .72rem;
+        color: var(--os-forest-2, #1e4d24);
+        font-size: .78rem;
         font-weight: 700;
         text-decoration: none;
     }
-    .sfw-bubble-link:hover { background: #e4f0e5; color: #143018; }
+    .sfw-bubble-link:hover { background: #e4f0e5; color: var(--os-forest-hover, #143018); }
 
     /* ===== Collapsible suggestions ===== */
     .sfw-suggestions {
@@ -180,13 +180,13 @@
         align-items: center;
         justify-content: space-between;
         padding: 8px 10px;
-        background: #edf4ee;
+        background: var(--os-forest-soft, #edf4ee);
         border: none;
         border-bottom: 1px solid #e2e8e4;
         cursor: pointer;
         font-size: 0.78rem;
         font-weight: 700;
-        color: #1e4d24;
+        color: var(--os-forest-2, #1e4d24);
         transition: background 0.15s;
     }
     .sfw-suggestions-toggle:hover {
@@ -220,20 +220,20 @@
 
     .sfw-chip {
         border: 1px solid #cfe0d0;
-        background: #f7faf7;
+        background: var(--os-ivory-2, #f7faf7);
         color: #243b30;
         border-radius: 999px;
         padding: 5px 8px;
-        font-size: 0.72rem;
+        font-size: .78rem;
         font-weight: 600;
         cursor: pointer;
         white-space: nowrap;
         transition: all 0.15s;
     }
     .sfw-chip:hover {
-        background: #edf4ee;
-        border-color: #1e4d24;
-        color: #1e4d24;
+        background: var(--os-forest-soft, #edf4ee);
+        border-color: var(--os-forest-2, #1e4d24);
+        color: var(--os-forest-2, #1e4d24);
     }
 
     .sfw-input-row {
@@ -254,12 +254,12 @@
     }
     .sfw-input-row input:focus {
         outline: none;
-        border-color: #1e4d24;
+        border-color: var(--os-forest-2, #1e4d24);
         background: #fff;
         box-shadow: 0 0 0 3px rgba(30, 77, 36, 0.1);
     }
     .sfw-send {
-        background: #1e4d24;
+        background: var(--os-forest-2, #1e4d24);
         color: #fff;
         border: none;
         border-radius: 10px;
@@ -271,7 +271,7 @@
         justify-content: center;
         transition: background 0.15s;
     }
-    .sfw-send:hover { background: #143018; }
+    .sfw-send:hover { background: var(--os-forest-hover, #143018); }
 
     @media (max-width: 480px) {
         .sfw-panel {

@@ -9,13 +9,13 @@
 <style>
     .fr-summary th, .fr-summary td { white-space: nowrap; }
     .fr-cat { display: inline-block; min-width: 26px; padding: 1px 7px; border-radius: 3px; font-size: .78rem; font-weight: 700; text-align: center; }
-    .fr-cat.is-claimed { background: #e3f1e5; color: #1f6b2a; }
-    .fr-cat.is-waiting { background: #fdf3d0; color: #7a5c00; }
-    .fr-cat.is-noshow { background: #fdecec; color: #9b1c1c; }
-    .fr-barangay { margin-bottom: 8px; border: 1px solid #e2e8f0; border-radius: 4px; }
+    .fr-cat.is-claimed { background: var(--os-forest-soft, #e3f1e5); color: var(--os-forest-2, #1f6b2a); }
+    .fr-cat.is-waiting { background: var(--os-warning-soft, #fdf3d0); color: var(--os-warning-ink, #7a5c00); }
+    .fr-cat.is-noshow { background: var(--os-danger-soft, #fdecec); color: var(--os-danger-ink, #9b1c1c); }
+    .fr-barangay { margin-bottom: 8px; border: 1px solid var(--os-beige, #e2e8f0); border-radius: 4px; }
     .fr-barangay > summary { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 10px 12px; cursor: pointer; font-weight: 700; list-style: none; }
     .fr-barangay > summary::-webkit-details-marker { display: none; }
-    .fr-barangay[open] > summary { border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
+    .fr-barangay[open] > summary { border-bottom: 1px solid var(--os-beige, #e2e8f0); background: var(--os-ivory-2, #f8fafc); }
     .fr-group-title { margin: 10px 12px 6px; font-size: .82rem; font-weight: 700; text-transform: uppercase; }
 </style>
 <div>

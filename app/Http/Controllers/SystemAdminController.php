@@ -987,6 +987,9 @@ class SystemAdminController extends Controller
             'office_hours'        => SystemSettingsService::get('office_hours'),
             'office_phone'        => SystemSettingsService::get('office_phone'),
             'office_email'        => SystemSettingsService::get('office_email'),
+            'office_vision'       => SystemSettingsService::get('office_vision'),
+            'office_mission'      => SystemSettingsService::get('office_mission'),
+            'landing_hero_image'  => SystemSettingsService::get('landing_hero_image'),
             'smtp_enabled'        => SystemSettingsService::get('smtp_enabled', '0'),
             'smtp_host'           => SystemSettingsService::get('smtp_host', ''),
             'smtp_port'           => SystemSettingsService::get('smtp_port', '587'),
@@ -1065,8 +1068,26 @@ class SystemAdminController extends Controller
             'office_hours'        => 'nullable|string|max:150',
             'office_phone'        => 'nullable|string|max:60',
             'office_email'        => 'nullable|email|max:150',
+            'office_vision'       => 'nullable|string|max:1000',
+            'office_mission'      => 'nullable|string|max:1500',
+            'landing_hero_image'  => 'nullable|image|mimes:jpg,jpeg,png,webp|max:6144',
+            'landing_hero_reset'  => 'nullable|in:1',
+        ], [
+            'landing_hero_image.image' => 'The home page photo must be a JPG, PNG or WEBP image.',
+            'landing_hero_image.max' => 'The home page photo can be up to 6 MB.',
         ]);
-        foreach (['office_address', 'office_hours', 'office_phone', 'office_email'] as $officeKey) {
+        // Home page photo: a new upload replaces the old one; "Use the default photo" removes it.
+        $oldHero = (string) SystemSettingsService::get('landing_hero_image');
+        if ($request->hasFile('landing_hero_image')) {
+            SystemSettingsService::set('landing_hero_image', $request->file('landing_hero_image')->store('site', 'public'));
+        } elseif ($request->input('landing_hero_reset') === '1') {
+            SystemSettingsService::set('landing_hero_image', '');
+        }
+        $newHero = (string) SystemSettingsService::get('landing_hero_image');
+        if ($oldHero !== '' && $oldHero !== $newHero) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($oldHero);
+        }
+        foreach (['office_address', 'office_hours', 'office_phone', 'office_email', 'office_vision', 'office_mission'] as $officeKey) {
             if ($request->has($officeKey)) {
                 SystemSettingsService::set($officeKey, trim((string) $request->input($officeKey)));
             }

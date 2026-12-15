@@ -13,40 +13,40 @@
 <style>
     .svc-modal .modal-body { padding: 16px 20px !important; }
     .svc-modal .modal-header { padding: 14px 20px; }
-    #serviceForm .btn-check:checked + .btn { background: #225026 !important; border-color: #225026 !important; color: #fff !important; }
-    #serviceForm .btn-check + .btn { background: #fff; color: #225026; border-color: #9fc2a4; }
+    #serviceForm .btn-check:checked + .btn { background: var(--os-forest-2, #225026) !important; border-color: var(--os-forest-2, #225026) !important; color: #fff !important; }
+    #serviceForm .btn-check + .btn { background: #fff; color: var(--os-forest-2, #225026); border-color: #9fc2a4; }
     .svc-class-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
     .svc-class-card { display: flex; gap: 12px; align-items: center; width: 100%; padding: 14px; border: 1px solid #dfe8e1; border-radius: 12px; background: #fff; text-align: left; transition: border-color .15s, box-shadow .15s; }
-    .svc-class-card:hover { border-color: #2d6a33; box-shadow: 0 4px 14px rgba(34, 80, 38, .1); }
+    .svc-class-card:hover { border-color: var(--os-forest-2, #2d6a33); box-shadow: 0 4px 14px rgba(34, 80, 38, .1); }
     .svc-class-card.is-hidden { opacity: .6; }
-    .svc-class-icon { display: grid; flex: 0 0 44px; width: 44px; height: 44px; place-items: center; border-radius: 10px; background: #e8f3ea; color: #225026; font-size: 1.3rem; }
-    .svc-class-card strong { display: block; color: #17381a; }
-    .svc-class-card small { color: #6b7a6e; }
-    .svc-class-add { justify-content: center; border-style: dashed; color: #225026; font-weight: 700; }
+    .svc-class-icon { display: grid; flex: 0 0 44px; width: 44px; height: 44px; place-items: center; border-radius: 10px; background: var(--os-forest-soft, #e8f3ea); color: var(--os-forest-2, #225026); font-size: 1.3rem; }
+    .svc-class-card strong { display: block; color: var(--os-forest, #17381a); }
+    .svc-class-card small { color: var(--os-text-2, #6b7a6e); }
+    .svc-class-add { justify-content: center; border-style: dashed; color: var(--os-forest-2, #225026); font-weight: 700; }
     .svc-sub-row, .svc-item { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid #e3ebe5; border-radius: 10px; background: #fff; }
     .svc-sub-row + .svc-sub-row, .svc-item + .svc-item { margin-top: 8px; }
     .svc-sub-row > div, .svc-item > div:first-child { flex: 1 1 220px; min-width: 0; }
-    .svc-sub-row strong, .svc-item strong { color: #17381a; }
-    .svc-muted { color: #6b7a6e; font-size: .85rem; }
-    .svc-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #eef5ef; color: #225026; font-size: .75rem; font-weight: 700; }
+    .svc-sub-row strong, .svc-item strong { color: var(--os-forest, #17381a); }
+    .svc-muted { color: var(--os-text-2, #6b7a6e); font-size: .85rem; }
+    .svc-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--os-forest-soft, #eef5ef); color: var(--os-forest-2, #225026); font-size: .75rem; font-weight: 700; }
     .svc-chip.gold { background: #fdf3d3; color: #7a5a00; }
     .svc-chip.grey { background: #eef0f1; color: #5c6670; }
     .svc-icon-pick { display: flex; flex-wrap: wrap; gap: 6px; }
-    .svc-icon-pick label { display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid #d5e0d7; border-radius: 8px; cursor: pointer; font-size: 1.15rem; color: #225026; }
+    .svc-icon-pick label { display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid #d5e0d7; border-radius: 8px; cursor: pointer; font-size: 1.15rem; color: var(--os-forest-2, #225026); }
     .svc-icon-pick input { position: absolute; opacity: 0; pointer-events: none; }
-    .svc-icon-pick input:checked + label { border-color: #225026; background: #e8f3ea; box-shadow: 0 0 0 2px rgba(34, 80, 38, .2); }
-    .svc-section-title { margin: 14px 0 8px; color: #225026; font-size: .8rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+    .svc-icon-pick input:checked + label { border-color: var(--os-forest-2, #225026); background: var(--os-forest-soft, #e8f3ea); box-shadow: 0 0 0 2px rgba(34, 80, 38, .2); }
+    .svc-section-title { margin: 14px 0 8px; color: var(--os-forest-2, #225026); font-size: .8rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
     .svc-req-row2 { display: grid; grid-template-columns: minmax(180px, 2fr) minmax(100px, 1fr) minmax(110px, 1fr) 76px auto; gap: 6px; align-items: start; padding: 8px; border: 1px solid #e3ebe5; border-radius: 8px; }
     .svc-req-row2 + .svc-req-row2 { margin-top: 6px; }
     .svc-req-row2 [data-req-other] { grid-column: 1 / -1; }
     .svc-ids { grid-column: 1 / -1; padding: 8px 10px; border: 1px dashed #c9d8cc; border-radius: 8px; background: #f8fbf8; }
     .svc-ids[hidden] { display: none; }
-    .svc-ids-head { display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: space-between; align-items: center; font-size: .85rem; color: #225026; }
-    .svc-ids-quick { color: #94a3b8; font-size: .8rem; }
-    .svc-ids-quick .btn-link { font-size: .8rem; color: #225026; text-decoration: none; }
-    .svc-ids-rule { margin: 2px 0 6px; color: #6b7a6e; font-size: .78rem; }
+    .svc-ids-head { display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: space-between; align-items: center; font-size: .85rem; color: var(--os-forest-2, #225026); }
+    .svc-ids-quick { color: var(--os-text-3, #94a3b8); font-size: .8rem; }
+    .svc-ids-quick .btn-link { font-size: .8rem; color: var(--os-forest-2, #225026); text-decoration: none; }
+    .svc-ids-rule { margin: 2px 0 6px; color: var(--os-text-2, #6b7a6e); font-size: .78rem; }
     .svc-ids-group { margin: 0 0 6px; padding: 0; border: 0; }
-    .svc-ids-group legend { float: none; width: auto; margin: 0 0 2px; color: #4f5f52; font-size: .72rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+    .svc-ids-group legend { float: none; width: auto; margin: 0 0 2px; color: #4f5f52; font-size: .78rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
     .svc-ids-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 2px 12px; }
     .svc-ids-group legend { grid-column: 1 / -1; }
     .svc-ids-item { display: flex; gap: 6px; align-items: flex-start; font-size: .82rem; line-height: 1.3; cursor: pointer; }

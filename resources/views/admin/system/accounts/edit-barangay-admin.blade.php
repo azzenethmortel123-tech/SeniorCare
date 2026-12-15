@@ -24,7 +24,7 @@
                 <div class="row g-3">
                     {{-- Fixed details: shown as plain text, not boxes. --}}
                     <div class="col-12">
-                        <div class="d-flex flex-wrap gap-4 px-3 py-2 rounded-3" style="background:#f4f7f5;border:1px solid #e1e8e4;">
+                        <div class="d-flex flex-wrap gap-4 px-3 py-2 rounded-3" style="background:var(--os-ivory, #f4f7f5);border:1px solid #e1e8e4;">
                             <div>
                                 <div class="small fw-bold text-muted">Barangay</div>
                                 <div class="fw-semibold"><i class="bi bi-house-door me-1 text-success"></i>{{ $account->barangay_name }}</div>

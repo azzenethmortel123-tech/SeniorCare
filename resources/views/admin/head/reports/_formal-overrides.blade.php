@@ -22,7 +22,7 @@
     display: block;
     grid-column: 1 / -1;
     color: var(--primary-green);
-    font-size: 0.7rem;
+    font-size: .78rem;
     font-weight: 700;
     letter-spacing: 0.8px;
     text-transform: uppercase;

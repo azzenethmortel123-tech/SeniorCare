@@ -99,66 +99,66 @@
 @once
 <style>
     .osca-bell { position: relative; display: inline-flex; }
-    .osca-bell-btn { position: relative; display: grid; width: 40px; height: 40px; place-items: center; padding: 0; border: 1px solid #dbe5dc; border-radius: 12px; background: #eaf5ec; color: #1e4d23; font-size: 1.1rem; transition: background .15s ease, transform .15s ease; }
+    .osca-bell-btn { position: relative; display: grid; width: 40px; height: 40px; place-items: center; padding: 0; border: 1px solid var(--os-beige, #dbe5dc); border-radius: 12px; background: var(--os-forest-soft, #eaf5ec); color: var(--os-forest-2, #1e4d23); font-size: 1.1rem; transition: background .15s ease, transform .15s ease; }
     .osca-bell-btn:hover { background: #dcefe0; transform: translateY(-1px); }
-    .osca-bell-btn:focus-visible { outline: 3px solid #f5b83d; outline-offset: 2px; }
+    .osca-bell-btn:focus-visible { outline: 3px solid var(--os-amber, #f5b83d); outline-offset: 2px; }
     /* Inside the dark sidebars (encoder, staff) */
     .enc-sidebar .osca-bell-btn, .sidebar-panel .osca-bell-btn, .sa-sidebar .osca-bell-btn, .fed-sidebar .osca-bell-btn { border-color: rgba(255,255,255,.18); background: rgba(255,255,255,.1); color: #fff; }
-    .osca-bell-badge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border: 2px solid #fff; border-radius: 999px; background: #b42318; color: #fff; font-size: .66rem; font-weight: 800; line-height: 16px; text-align: center; }
+    .osca-bell-badge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border: 2px solid #fff; border-radius: 999px; background: var(--os-danger, #b42318); color: #fff; font-size: .78rem; font-weight: 800; line-height: 16px; text-align: center; }
 
     /* Opened by our own script (no Bootstrap needed), positioned fixed so sidebars and headers never clip it. */
-    .osca-bell-menu { position: fixed; z-index: 12000; width: min(380px, calc(100vw - 24px)); max-height: calc(100vh - 24px); display: flex; flex-direction: column; padding: 0; overflow: hidden; background: #fff; text-align: left; border: 1px solid #dbe5dc; border-radius: 14px; box-shadow: 0 18px 44px rgba(13, 36, 15, .2); }
-    .osca-bell-head { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid #e6ede7; background: linear-gradient(135deg, #1e4d23, #123015); color: #fff; }
+    .osca-bell-menu { position: fixed; z-index: 12000; width: min(380px, calc(100vw - 24px)); max-height: calc(100vh - 24px); display: flex; flex-direction: column; padding: 0; overflow: hidden; background: #fff; text-align: left; border: 1px solid var(--os-beige, #dbe5dc); border-radius: 14px; box-shadow: 0 18px 44px rgba(13, 36, 15, .2); }
+    .osca-bell-head { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--os-beige, #e6ede7); background: linear-gradient(135deg, var(--os-forest-2, #1e4d23), var(--os-forest, #123015)); color: #fff; }
     .osca-bell-head strong { display: block; font-size: .98rem; }
     .osca-bell-head span { color: rgba(255,255,255,.75); font-size: .76rem; }
-    .osca-bell-link { padding: 4px 10px; border: 1px solid rgba(255,255,255,.3); border-radius: 999px; background: rgba(255,255,255,.1); color: #fff; font-size: .74rem; font-weight: 700; }
+    .osca-bell-link { padding: 4px 10px; border: 1px solid rgba(255,255,255,.3); border-radius: 999px; background: rgba(255,255,255,.1); color: #fff; font-size: .78rem; font-weight: 700; }
     .osca-bell-link:hover { background: rgba(255,255,255,.2); }
 
     .osca-bell-birthdays { padding: 10px 16px; border-bottom: 1px solid #f3e3bf; background: #fffbf0; }
-    .osca-bell-section-title { margin-bottom: 6px; color: #92400e; font-size: .74rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
-    .osca-bell-birthday { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 3px 0; color: #1f2937; font-size: .82rem; }
-    .osca-bell-birthday small { color: #64748b; }
-    .osca-bell-chip { padding: 1px 8px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: .68rem; font-weight: 700; }
-    .osca-bell-chip.is-done { background: #e7f4e9; color: #2f7d3a; }
-    .osca-bell-more { color: #92400e; font-size: .74rem; font-weight: 700; }
+    .osca-bell-section-title { margin-bottom: 6px; color: var(--os-warning-ink, #92400e); font-size: .78rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+    .osca-bell-birthday { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 3px 0; color: var(--os-text, #1f2937); font-size: .82rem; }
+    .osca-bell-birthday small { color: var(--os-text-2, #64748b); }
+    .osca-bell-chip { padding: 1px 8px; border-radius: 999px; background: var(--os-warning-soft, #fef3c7); color: var(--os-warning-ink, #92400e); font-size: .78rem; font-weight: 700; }
+    .osca-bell-chip.is-done { background: var(--os-success-soft, #e7f4e9); color: var(--os-success, #2f7d3a); }
+    .osca-bell-more { color: var(--os-warning-ink, #92400e); font-size: .78rem; font-weight: 700; }
 
     .osca-bell-menu[hidden] { display: none; }
     .osca-bell-list { flex: 1 1 auto; max-height: 360px; overflow-y: auto; }
-    .osca-bell-item { position: relative; display: flex; gap: 11px; align-items: flex-start; padding: 12px 16px; border-bottom: 1px solid #f0f4f1; color: #0f172a; text-decoration: none; transition: background .12s ease; }
-    .osca-bell-item:hover { background: #f3f8f3; color: #0f172a; }
+    .osca-bell-item { position: relative; display: flex; gap: 11px; align-items: flex-start; padding: 12px 16px; border-bottom: 1px solid #f0f4f1; color: var(--os-text, #0f172a); text-decoration: none; transition: background .12s ease; }
+    .osca-bell-item:hover { background: var(--os-forest-soft, #f3f8f3); color: var(--os-text, #0f172a); }
     .osca-bell-item.is-unread { background: #f7fbf7; }
     .osca-bell-icon { display: grid; flex: 0 0 36px; width: 36px; height: 36px; place-items: center; border-radius: 10px; font-size: .95rem; }
-    .osca-bell-icon.tone-green { background: #e7f4e9; color: #2f7d3a; }
-    .osca-bell-icon.tone-gold { background: #fef3c7; color: #b45309; }
-    .osca-bell-icon.tone-teal { background: #e0f2f5; color: #0e7490; }
-    .osca-bell-icon.tone-red { background: #fdecea; color: #b42318; }
-    .osca-bell-icon.tone-slate { background: #eef2f0; color: #475569; }
+    .osca-bell-icon.tone-green { background: var(--os-success-soft, #e7f4e9); color: var(--os-success, #2f7d3a); }
+    .osca-bell-icon.tone-gold { background: var(--os-warning-soft, #fef3c7); color: var(--os-warning, #b45309); }
+    .osca-bell-icon.tone-teal { background: var(--os-info-soft, #e0f2f5); color: var(--os-info, #0e7490); }
+    .osca-bell-icon.tone-red { background: var(--os-danger-soft, #fdecea); color: var(--os-danger, #b42318); }
+    .osca-bell-icon.tone-slate { background: var(--os-neutral-soft, #eef2f0); color: var(--os-text-2, #475569); }
     .osca-bell-text { display: flex; flex: 1 1 auto; min-width: 0; flex-direction: column; gap: 2px; }
     .osca-bell-title { font-size: .85rem; font-weight: 600; line-height: 1.3; }
     .osca-bell-item.is-unread .osca-bell-title { font-weight: 800; }
-    .osca-bell-message { display: -webkit-box; overflow: hidden; color: #475569; font-size: .78rem; line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-    .osca-bell-time { color: #94a3b8; font-size: .7rem; }
-    .osca-bell-dot { flex: 0 0 9px; width: 9px; height: 9px; margin-top: 6px; border-radius: 50%; background: #d97706; }
-    .osca-bell-empty { padding: 34px 16px; color: #64748b; font-size: .86rem; text-align: center; }
-    .osca-bell-empty i { display: block; margin-bottom: 6px; color: #94a3b8; font-size: 1.6rem; }
-    .osca-bell-push { display: flex; width: 100%; gap: 8px; align-items: center; justify-content: center; padding: 10px 16px; border: 0; border-top: 1px solid #e6ede7; background: #fffaf0; color: #7a5a00; font-size: .82rem; font-weight: 700; cursor: pointer; }
+    .osca-bell-message { display: -webkit-box; overflow: hidden; color: var(--os-text-2, #475569); font-size: .78rem; line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .osca-bell-time { color: var(--os-text-3, #94a3b8); font-size: .78rem; }
+    .osca-bell-dot { flex: 0 0 9px; width: 9px; height: 9px; margin-top: 6px; border-radius: 50%; background: var(--os-warning, #d97706); }
+    .osca-bell-empty { padding: 34px 16px; color: var(--os-text-2, #64748b); font-size: .86rem; text-align: center; }
+    .osca-bell-empty i { display: block; margin-bottom: 6px; color: var(--os-text-3, #94a3b8); font-size: 1.6rem; }
+    .osca-bell-push { display: flex; width: 100%; gap: 8px; align-items: center; justify-content: center; padding: 10px 16px; border: 0; border-top: 1px solid var(--os-beige, #e6ede7); background: #fffaf0; color: #7a5a00; font-size: .82rem; font-weight: 700; cursor: pointer; }
     .osca-bell-push[hidden] { display: none; }
     .osca-bell-push:hover { background: #fdf1d6; }
-    .osca-bell-push.is-on { background: #f3faf4; color: #1e4d23; }
+    .osca-bell-push.is-on { background: var(--os-forest-soft, #f3faf4); color: var(--os-forest-2, #1e4d23); }
     .osca-bell-push:disabled { cursor: default; opacity: .75; }
-    .osca-bell-footer { display: block; padding: 11px 16px; background: #f8faf8; color: #1e4d23; font-size: .82rem; font-weight: 700; text-align: center; text-decoration: none; }
-    .osca-bell-footer:hover { background: #eaf5ec; color: #123015; }
+    .osca-bell-footer { display: block; padding: 11px 16px; background: var(--os-ivory-2, #f8faf8); color: var(--os-forest-2, #1e4d23); font-size: .82rem; font-weight: 700; text-align: center; text-decoration: none; }
+    .osca-bell-footer:hover { background: var(--os-forest-soft, #eaf5ec); color: var(--os-forest, #123015); }
 
     .osca-toasts { position: fixed; top: 84px; right: 20px; z-index: 12010; display: grid; gap: 10px; width: min(370px, calc(100vw - 28px)); pointer-events: none; }
-    .osca-toast { display: flex; gap: 11px; align-items: flex-start; padding: 13px 12px 13px 14px; border: 1px solid #dbe5dc; border-left: 4px solid #d97706; border-radius: 12px; background: #fff; box-shadow: 0 14px 34px rgba(13, 36, 15, .2); color: #0f172a; pointer-events: auto; animation: osca-toast-in .25s ease-out; transition: opacity .2s ease, transform .2s ease; }
+    .osca-toast { display: flex; gap: 11px; align-items: flex-start; padding: 13px 12px 13px 14px; border: 1px solid var(--os-beige, #dbe5dc); border-left: 4px solid var(--os-warning, #d97706); border-radius: 12px; background: #fff; box-shadow: 0 14px 34px rgba(13, 36, 15, .2); color: var(--os-text, #0f172a); pointer-events: auto; animation: osca-toast-in .25s ease-out; transition: opacity .2s ease, transform .2s ease; }
     .osca-toast.is-leaving { opacity: 0; transform: translateX(18px); }
     .osca-toast-body { display: flex; flex: 1 1 auto; min-width: 0; flex-direction: column; gap: 2px; }
-    .osca-toast-kicker { color: #b45309; font-size: .68rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+    .osca-toast-kicker { color: var(--os-warning, #b45309); font-size: .78rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
     .osca-toast-body strong { font-size: .88rem; }
-    .osca-toast-message { display: -webkit-box; overflow: hidden; color: #475569; font-size: .8rem; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-    .osca-toast-open { margin-top: 4px; color: #1e4d23; font-size: .78rem; font-weight: 700; text-decoration: none; }
+    .osca-toast-message { display: -webkit-box; overflow: hidden; color: var(--os-text-2, #475569); font-size: .8rem; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .osca-toast-open { margin-top: 4px; color: var(--os-forest-2, #1e4d23); font-size: .78rem; font-weight: 700; text-decoration: none; }
     .osca-toast-open:hover { text-decoration: underline; }
-    .osca-toast-close { flex: 0 0 auto; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: #f1f5f2; color: #475569; font-size: 1rem; line-height: 1; }
+    .osca-toast-close { flex: 0 0 auto; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: #f1f5f2; color: var(--os-text-2, #475569); font-size: 1rem; line-height: 1; }
     @keyframes osca-toast-in { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
     @media (max-width: 575.98px) { .osca-toasts { top: 70px; right: 12px; } }
     @media (prefers-reduced-motion: reduce) { .osca-toast { animation: none; transition: none; } }

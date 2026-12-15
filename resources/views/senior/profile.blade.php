@@ -39,6 +39,7 @@
             </div>
         </div>
         <div class="d-flex flex-wrap gap-2 sc-inline">
+            @include('senior.partials.digital_id', ['senior' => $senior, 'buttonClass' => 'sc-btn small'])
             @if($profilePhotoUrl)
                 <a href="{{ $profilePhotoUrl }}" target="_blank" rel="noopener" class="sc-btn outline small"><i class="bi bi-eye"></i> {{ __('View photo') }}</a>
                 <a href="{{ $profilePhotoUrl }}" download class="sc-btn outline small"><i class="bi bi-download"></i> {{ __('Download') }}</a>

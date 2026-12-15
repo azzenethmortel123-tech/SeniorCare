@@ -1,5 +1,5 @@
 {{-- Contact details shown in the admin's profile box (upper right of the admin pages). $account is optional. --}}
-<div class="sa-section-label small fw-bold text-uppercase mt-3 mb-2" style="color:#225026;letter-spacing:.05em">Contact details <span class="text-muted fw-normal text-lowercase">(shown in the profile box)</span></div>
+<div class="sa-section-label small fw-bold text-uppercase mt-3 mb-2" style="color:var(--os-forest-2, #225026);letter-spacing:.05em">Contact details <span class="text-muted fw-normal text-lowercase">(shown in the profile box)</span></div>
 <div class="row g-2 mb-2">
     <div class="col-sm-6">
         <label for="contactNumber" class="small fw-bold text-muted d-block mb-1">Contact number</label>

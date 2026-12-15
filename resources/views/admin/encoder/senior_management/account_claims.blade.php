@@ -6,10 +6,10 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
     <style>
-        body{background:#f4f6f9;color:#0f172a;font-family:Arial,Helvetica,sans-serif;font-size:.92rem}
-        .main-workspace{margin-left:260px;min-height:100vh}.workspace-banner{background:#fff;padding:16px 28px;border-bottom:1px solid #cbd5e1}
-        .dashboard-container{padding:22px 28px}.claim-card{background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:18px;margin-bottom:14px}
-        .private-data{background:#f8fafc;border:1px solid #e2e8f0;border-radius:4px;padding:12px}.status-pill{font-size:.75rem;text-transform:uppercase;font-weight:700}
+        body{background:var(--os-ivory, #f4f6f9);color:var(--os-text, #0f172a);font-family:Arial,Helvetica,sans-serif;font-size:.92rem}
+        .main-workspace{margin-left:260px;min-height:100vh}.workspace-banner{background:#fff;padding:16px 28px;border-bottom:1px solid var(--os-border-strong, #cbd5e1)}
+        .dashboard-container{padding:22px 28px}.claim-card{background:#fff;border:1px solid var(--os-border-strong, #cbd5e1);border-radius:6px;padding:18px;margin-bottom:14px}
+        .private-data{background:var(--os-ivory-2, #f8fafc);border:1px solid var(--os-beige, #e2e8f0);border-radius:4px;padding:12px}.status-pill{font-size:.75rem;text-transform:uppercase;font-weight:700}
         .filter-panel{background:#fff;border:1px solid #dbe3eb;border-radius:8px;padding:16px;margin-bottom:16px}
         .claims-table td{vertical-align:middle}.claims-table .applicant-name{min-width:180px}.claims-table .review-cell{min-width:130px}
         .claim-details{max-width:560px}.claim-details summary{cursor:pointer;color:#176b3a;font-weight:600}

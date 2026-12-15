@@ -6,16 +6,16 @@
 <style>
     html { font-variant-numeric: lining-nums; }
     :root {
-        --public-green: #1f4d33;
-        --public-green-dark: #183324;
-        --public-green-soft: #ebf0e3;
-        --public-gold: #a8822f;
-        --public-gold-bright: #c9a24a;
-        --public-gold-soft: #f3e7c6;
-        --public-surface: #f7f1e3;
-        --public-border: #e8dec4;
-        --public-text: #1e2b22;
-        --public-muted: #55604f;
+        --public-green: var(--os-forest-2, #1f4d33);
+        --public-green-dark: var(--os-forest, #183324);
+        --public-green-soft: var(--os-forest-soft, #ebf0e3);
+        --public-gold: var(--os-gold, #a8822f);
+        --public-gold-bright: var(--os-amber, #c9a24a);
+        --public-gold-soft: var(--os-gold-soft, #f3e7c6);
+        --public-surface: var(--os-ivory, #f7f1e3);
+        --public-border: var(--os-beige, #e8dec4);
+        --public-text: var(--os-text, #1e2b22);
+        --public-muted: var(--os-text-2, #55604f);
         --public-radius: 20px;
         --public-shadow: 0 10px 28px rgba(18, 48, 21, .07);
         --public-shadow-lg: 0 22px 48px rgba(18, 48, 21, .14);
@@ -95,7 +95,7 @@
 
     .page-breadcrumb i {
         color: var(--public-gold);
-        font-size: .7rem;
+        font-size: .78rem;
     }
 
     .portal-chip {
@@ -274,7 +274,7 @@
         border: 1px solid rgba(217, 119, 6, .25);
         border-radius: 999px;
         background: var(--public-gold-soft);
-        color: #92400e;
+        color: var(--os-warning-ink, #92400e);
         font-size: .75rem;
         font-weight: 800;
         letter-spacing: .03em;
@@ -289,7 +289,7 @@
         padding: .9rem 1rem;
         border: 1px solid #e2eae3;
         border-radius: 12px;
-        background: #f8faf8;
+        background: var(--os-ivory-2, #f8faf8);
         color: var(--public-muted);
         font-size: .95rem;
         transition: background .15s ease, border-color .15s ease;
@@ -406,7 +406,7 @@
     .card-top-tier {
         flex: 0 1 320px;
         border-top: 4px solid var(--public-gold) !important;
-        background: linear-gradient(180deg, #fffdf7 0%, #fff 60%) !important;
+        background: linear-gradient(180deg, #fff 0%, #fff 60%) !important;
     }
 
     .card-exec-tier {

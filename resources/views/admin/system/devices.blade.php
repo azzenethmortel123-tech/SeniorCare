@@ -33,7 +33,7 @@
             <p class="text-muted small">Phones and computers where you signed in to the System Admin portal are listed here. Only your own account is shown.</p>
             <div class="d-grid gap-2">
                 @forelse($devices as $device)
-                    <article class="border rounded-4 p-3 d-flex flex-wrap gap-3 align-items-center" style="border-color:{{ $device->current ? '#f2caca' : '#dfe7e3' }} !important;background:{{ $device->current ? '#fffafa' : '#fff' }};">
+                    <article class="border rounded-4 p-3 d-flex flex-wrap gap-3 align-items-center" style="border-color:{{ $device->current ? 'var(--os-danger-soft, #f2caca)' : 'var(--os-beige, #dfe7e3)' }} !important;background:{{ $device->current ? '#fffafa' : '#fff' }};">
                         <span class="d-grid flex-shrink-0 rounded-3 bg-light text-danger" style="width:44px;height:44px;place-items:center;">
                             <i class="bi bi-laptop fs-5" aria-hidden="true"></i>
                         </span>

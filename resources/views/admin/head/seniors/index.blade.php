@@ -9,13 +9,13 @@
 
     <style>
         :root {
-            --primary-green: #225026;
-            --sidebar-green: #18371b;
-            --hover-green: #295b2e;
-            --light-bg: #f4f6f9;
-            --text-dark: #0f172a;
-            --text-muted: #64748b;
-            --card-border: #cbd5e1;
+            --primary-green: var(--os-forest-2, #225026);
+            --sidebar-green: var(--os-forest, #18371b);
+            --hover-green: var(--os-forest-2, #295b2e);
+            --light-bg: var(--os-ivory, #f4f6f9);
+            --text-dark: var(--os-text, #0f172a);
+            --text-muted: var(--os-text-2, #64748b);
+            --card-border: var(--os-border-strong, #cbd5e1);
             --sidebar-width: 260px;
         }
 
@@ -93,7 +93,7 @@
         }
 
         .btn-logout {
-            color: #fca5a5;
+            color: var(--os-danger-soft, #fca5a5);
             background: rgba(239,68,68,0.1);
             border: 1px solid rgba(239,68,68,0.3);
             padding: 8px 12px;
@@ -109,7 +109,7 @@
         }
 
         .btn-logout:hover {
-            background: #ef4444;
+            background: var(--os-danger, #ef4444);
             color: #fff;
         }
 
@@ -157,7 +157,7 @@
 
         .filter-container .filter-label {
             margin: 0;
-            font-size: .68rem;
+            font-size: .78rem;
             white-space: nowrap;
         }
 
@@ -169,7 +169,7 @@
             height: 30px;
             padding-top: 3px;
             padding-bottom: 3px;
-            font-size: .74rem;
+            font-size: .78rem;
         }
 
         .filter-container .search-field {
@@ -219,7 +219,7 @@
         }
 
         .stat-banner-card.warning {
-            border-left-color: #f59e0b;
+            border-left-color: var(--os-warning, #f59e0b);
         }
 
         .stat-banner-card.info {
@@ -227,17 +227,17 @@
         }
 
         .stat-banner-card.success {
-            border-left-color: #16a34a;
+            border-left-color: var(--os-success, #16a34a);
         }
 
-        .stat-banner-card.danger { border-left-color: #dc2626; }
-        .stat-banner-card.neutral { border-left-color: #64748b; }
+        .stat-banner-card.danger { border-left-color: var(--os-danger, #dc2626); }
+        .stat-banner-card.neutral { border-left-color: var(--os-text-2, #64748b); }
 
         .stat-banner-icon {
             width: 42px;
             height: 42px;
             border-radius: 8px;
-            background: #edf7ee;
+            background: var(--os-forest-soft, #edf7ee);
             color: var(--primary-green);
             display: flex;
             align-items: center;
@@ -247,22 +247,22 @@
         }
 
         .stat-banner-card.warning .stat-banner-icon {
-            background: #fff7ed;
-            color: #b45309;
+            background: var(--os-warning-soft, #fff7ed);
+            color: var(--os-warning, #b45309);
         }
 
         .stat-banner-card.info .stat-banner-icon {
-            background: #eff6ff;
-            color: #1d4ed8;
+            background: var(--os-info-soft, #eff6ff);
+            color: var(--os-info, #1d4ed8);
         }
 
         .stat-banner-card.success .stat-banner-icon {
-            background: #ecfdf5;
-            color: #15803d;
+            background: var(--os-forest-soft, #ecfdf5);
+            color: var(--os-success, #15803d);
         }
 
-        .stat-banner-card.danger .stat-banner-icon { background: #fef2f2; color: #b91c1c; }
-        .stat-banner-card.neutral .stat-banner-icon { background: #f1f5f9; color: #475569; }
+        .stat-banner-card.danger .stat-banner-icon { background: var(--os-danger-soft, #fef2f2); color: var(--os-danger, #b91c1c); }
+        .stat-banner-card.neutral .stat-banner-icon { background: var(--os-ivory, #f1f5f9); color: var(--os-text-soft, #475569); }
 
         .stat-banner-value {
             font-size: 1.35rem;
@@ -273,7 +273,7 @@
         }
 
         .stat-banner-label {
-            font-size: 0.72rem;
+            font-size: .78rem;
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.5px;
@@ -283,7 +283,7 @@
 
         .filter-label {
             font-weight: 700;
-            font-size: 0.72rem;
+            font-size: .78rem;
             text-transform: uppercase;
             letter-spacing: 0.5px;
             color: var(--text-muted);
@@ -307,13 +307,13 @@
         }
 
         .custom-table th {
-            background-color: #f8fafc;
-            color: #334155;
+            background-color: var(--os-ivory-2, #f8fafc);
+            color: var(--os-text-soft, #334155);
             font-size: 0.75rem;
             text-transform: uppercase;
             font-weight: 700;
             padding: 8px;
-            border: 1px solid #e2e8f0;
+            border: 1px solid var(--os-beige, #e2e8f0);
             white-space: nowrap;
             text-align: center;
             vertical-align: middle;
@@ -322,13 +322,13 @@
         .custom-table td {
             padding: 6px 8px;
             vertical-align: middle;
-            border: 1px solid #e2e8f0;
-            color: #1e293b;
+            border: 1px solid var(--os-beige, #e2e8f0);
+            color: var(--os-text, #1e293b);
             text-align: center;
         }
 
-        .custom-table tbody tr:nth-child(even) { background-color: #fafafa; }
-        .custom-table tbody tr:hover { background-color: #f1f5f9; }
+        .custom-table tbody tr:nth-child(even) { background-color: var(--os-ivory-2, #fafafa); }
+        .custom-table tbody tr:hover { background-color: var(--os-ivory, #f1f5f9); }
 
         .table-scroll-area {
             overflow-x: auto;
@@ -342,9 +342,9 @@
             z-index: 2;
         }
 
-        thead .sticky-left { background: #f8fafc; z-index: 3; }
-        tbody tr:nth-child(even) .sticky-left { background: #fafafa; }
-        tbody tr:hover .sticky-left { background: #f1f5f9; }
+        thead .sticky-left { background: var(--os-ivory-2, #f8fafc); z-index: 3; }
+        tbody tr:nth-child(even) .sticky-left { background: var(--os-ivory-2, #fafafa); }
+        tbody tr:hover .sticky-left { background: var(--os-ivory, #f1f5f9); }
         .col-no { left: 0; min-width: 40px; }
         .col-oscaid { left: 40px; min-width: 90px; }
         .col-surname { left: 130px; min-width: 110px; box-shadow: 2px 0 4px rgba(0,0,0,0.04); }
@@ -359,7 +359,7 @@
         .col-remarks { min-width: 140px; }
         .col-status { min-width: 90px; }
         .col-action { min-width: 70px; }
-        .section-divider { border-left: 2px solid #cbd5e1 !important; }
+        .section-divider { border-left: 2px solid var(--os-border-strong, #cbd5e1) !important; }
 
         .btn-view {
             display: inline-block;
@@ -385,14 +385,14 @@
             padding: 8px 12px;
             border-top: 1px solid var(--card-border);
             border-bottom: 1px solid var(--card-border);
-            background: #fafafa;
+            background: var(--os-ivory-2, #fafafa);
             color: var(--text-dark);
             font-size: 0.8rem;
         }
 
         .masterlist-toolbar .toolbar-note {
             color: var(--text-muted);
-            font-size: 0.72rem;
+            font-size: .78rem;
         }
 
         .brgy-tabs {
@@ -401,7 +401,7 @@
             gap: 4px;
             padding: 10px 12px;
             border-bottom: 1px solid var(--card-border);
-            background: #fafafa;
+            background: var(--os-ivory-2, #fafafa);
         }
 
         .brgy-tab {
@@ -430,7 +430,7 @@
             border-radius: 2px;
             background: rgba(0, 0, 0, 0.08);
             color: inherit;
-            font-size: 0.68rem;
+            font-size: .78rem;
         }
 
         .brgy-tab.active .badge-count { background: rgba(255, 255, 255, 0.24); }
@@ -449,7 +449,7 @@
         }
 
         .badge-id {
-            background-color: #e2e8f0;
+            background-color: var(--os-beige, #e2e8f0);
             color: var(--primary-green);
             font-family: monospace;
             font-weight: 700;
@@ -464,28 +464,6 @@
             padding: 4px 8px;
             font-weight: 600;
             border-radius: 3px;
-        }
-
-        .senior-preview-offcanvas {
-            width: min(820px, 92vw) !important;
-            border-left: 1px solid var(--card-border);
-        }
-
-        .senior-preview-offcanvas .offcanvas-body {
-            padding: 0;
-            background: var(--light-bg);
-        }
-
-        .senior-preview-frame {
-            display: block;
-            width: 100%;
-            height: 100%;
-            min-height: 100%;
-            border: 0;
-        }
-
-        @media (max-width: 860px) {
-            .senior-preview-offcanvas { width: min(760px, 94vw) !important; }
         }
 
         @media (max-width: 991px) {
@@ -526,7 +504,7 @@
             }
 
             .stat-banner-label {
-                font-size: 0.6rem;
+                font-size: .78rem;
                 letter-spacing: 0.25px;
             }
 
@@ -581,7 +559,7 @@
                 </div>
                 <div class="text-end d-none d-sm-block">
                     <span class="d-block fw-bold text-dark" style="font-size: 0.85rem;">Head Administrator</span>
-                    <small class="text-secondary"><i class="bi bi-circle-fill text-success me-1" style="font-size: 0.45rem;"></i> Online</small>
+                    <small class="text-secondary"><i class="bi bi-circle-fill text-success me-1" style="font-size: .78rem;"></i> Online</small>
                 </div>
                 <div class="bg-secondary text-white rounded-1 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
                     <i class="bi bi-person-fill fs-5"></i>
@@ -821,7 +799,7 @@
                                     </td>
                                     <td class="col-social">
                                         @if(($senior->social_pensioner ?? 'No') === 'Yes')
-                                            <i class="bi bi-check-circle-fill" style="color:#225026;"></i>
+                                            <i class="bi bi-check-circle-fill" style="color:var(--os-forest-2, #225026);"></i>
                                         @else
                                             <span class="text-muted small">—</span>
                                         @endif
@@ -859,11 +837,7 @@
                                     <td class="col-action">
                                         <button type="button"
                                                 class="btn-view senior-view-btn"
-                                                data-preview-url="{{ route('admin.seniors.show', ['id' => $senior->id, 'preview' => 1], false) }}"
-                                                data-preview-name="{{ $senior->last_name }}, {{ $senior->first_name }}"
-                                                data-bs-toggle="offcanvas"
-                                                data-bs-target="#seniorPreviewPanel"
-                                                aria-controls="seniorPreviewPanel">
+                                                data-senior-view="{{ route('admin.seniors.profile', $senior->id, false) }}">
                                             View
                                         </button>
                                     </td>
@@ -892,18 +866,7 @@
     </main>
 </div>
 
-<div class="offcanvas offcanvas-end senior-preview-offcanvas" tabindex="-1" id="seniorPreviewPanel" aria-labelledby="seniorPreviewTitle">
-    <div class="offcanvas-header border-bottom bg-white">
-        <div>
-            <h5 class="offcanvas-title fw-bold mb-0" id="seniorPreviewTitle">Senior Profile</h5>
-            <small class="text-muted">Profile details and activity history</small>
-        </div>
-        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-    </div>
-    <div class="offcanvas-body">
-        <iframe class="senior-preview-frame" id="seniorPreviewFrame" title="Senior profile preview"></iframe>
-    </div>
-</div>
+@include('partials.senior_view_modal')
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script>
@@ -911,13 +874,6 @@
     const sidebarToggle = document.getElementById('sidebarToggle');
     const sidebarPanel = document.getElementById('sidebarPanel');
 
-    // Delegated, so it still works after the list is refreshed while searching.
-    document.addEventListener('click', (event) => {
-        const button = event.target.closest('.senior-view-btn');
-        if (!button) return;
-        document.getElementById('seniorPreviewTitle').textContent = button.dataset.previewName || 'Senior Profile';
-        document.getElementById('seniorPreviewFrame').src = button.dataset.previewUrl;
-    });
     if (sidebarToggle && sidebarPanel) {
         sidebarToggle.addEventListener('click', () => sidebarPanel.classList.toggle('show'));
     }

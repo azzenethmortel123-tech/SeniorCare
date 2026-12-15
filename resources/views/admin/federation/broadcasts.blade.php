@@ -17,11 +17,11 @@
     .bc-dialog { width: min(720px, calc(100vw - 24px)); max-width: none; max-height: calc(100vh - 32px); padding: 0; border: 0; border-radius: 16px; background: transparent; }
     .bc-dialog::backdrop { background: rgba(13, 36, 15, .55); backdrop-filter: blur(2px); }
     .bc-dialog-box { display: flex; flex-direction: column; max-height: calc(100vh - 32px); border: 1px solid var(--osca-border); border-top: 5px solid var(--osca-green-mid); border-radius: 16px; background: #fff; box-shadow: 0 24px 60px rgba(13, 36, 15, .3); }
-    .bc-dialog-head { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 18px 20px 12px; border-bottom: 1px solid #edf2ee; }
+    .bc-dialog-head { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 18px 20px 12px; border-bottom: 1px solid var(--os-forest-soft, #edf2ee); }
     .bc-dialog-head h2 { margin: 4px 0 0; color: var(--osca-green-dark); font-size: 1.15rem; font-weight: 800; }
     .bc-dialog-body { padding: 16px 20px 20px; overflow-y: auto; }
     .bc-dialog-close { flex: 0 0 auto; width: 36px; height: 36px; padding: 0; border: 1px solid var(--osca-border); border-radius: 10px; background: var(--osca-green-soft); color: var(--osca-green-dark); }
-    .bc-section-title { margin: 18px 0 8px; color: var(--osca-muted); font-size: .74rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+    .bc-section-title { margin: 18px 0 8px; color: var(--osca-muted); font-size: .78rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
     .bc-receipts { max-height: 240px; overflow-y: auto; border: 1px solid var(--osca-border); border-radius: 10px; }
     .bc-receipts table { margin: 0; }
     .bc-receipts thead th { position: sticky; top: 0; z-index: 1; background: #f6f9f6; }

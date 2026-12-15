@@ -6,19 +6,19 @@
 @section('content')
 <style>
     .hd-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; }
-    .hd-card { margin-bottom: 14px; padding: 16px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; }
-    .hd-card h2 { margin: 0 0 10px; color: #17381a; font-size: 1rem; font-weight: 700; }
-    .hd-msg { margin-bottom: 10px; padding: 10px 12px; border-radius: 6px; background: #f8fafc; border: 1px solid #e2e8f0; }
-    .hd-msg.is-requester { background: #fffbea; border-color: #f2e2a4; }
-    .hd-msg.is-internal { background: #f1f5f9; border-style: dashed; }
-    .hd-msg small { display: block; margin-bottom: 4px; color: #64748b; }
+    .hd-card { margin-bottom: 14px; padding: 16px; border: 1px solid var(--os-border-strong, #cbd5e1); border-radius: 4px; background: #fff; }
+    .hd-card h2 { margin: 0 0 10px; color: var(--os-forest, #17381a); font-size: 1rem; font-weight: 700; }
+    .hd-msg { margin-bottom: 10px; padding: 10px 12px; border-radius: 6px; background: var(--os-ivory-2, #f8fafc); border: 1px solid var(--os-beige, #e2e8f0); }
+    .hd-msg.is-requester { background: var(--os-warning-soft, #fffbea); border-color: #f2e2a4; }
+    .hd-msg.is-internal { background: var(--os-ivory, #f1f5f9); border-style: dashed; }
+    .hd-msg small { display: block; margin-bottom: 4px; color: var(--os-text-2, #64748b); }
     .hd-status { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: .75rem; font-weight: 700; }
-    .hd-status.is-open { background: #fdf3d0; color: #7a5c00; }
+    .hd-status.is-open { background: var(--os-warning-soft, #fdf3d0); color: var(--os-warning-ink, #7a5c00); }
     .hd-status.is-in_progress { background: #e0ecfb; color: #1d4f91; }
-    .hd-status.is-escalated { background: #fdecec; color: #9b1c1c; }
-    .hd-status.is-resolved, .hd-status.is-closed { background: #e3f1e5; color: #1f6b2a; }
+    .hd-status.is-escalated { background: var(--os-danger-soft, #fdecec); color: var(--os-danger-ink, #9b1c1c); }
+    .hd-status.is-resolved, .hd-status.is-closed { background: var(--os-forest-soft, #e3f1e5); color: var(--os-forest-2, #1f6b2a); }
     .hd-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0; font-size: .86rem; }
-    .hd-facts dt { color: #64748b; }
+    .hd-facts dt { color: var(--os-text-2, #64748b); }
     .hd-facts dd { margin: 0; font-weight: 600; }
     .hd-actions form { margin-bottom: 8px; }
     .hd-actions .btn { width: 100%; text-align: left; }

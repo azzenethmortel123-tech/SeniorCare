@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="{{ asset('assets/css/dashboard-summary-cards.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/css/dashboard-summary-cards.css') }}?v=20261216a">
 <style>
     #sidebarPanel.theme-encoder .enc-nav {
         padding: 8px;
@@ -45,13 +45,13 @@
         color: rgba(255, 255, 255, .56);
     }
 </style>
-<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261215c">
+<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261216a">
 <aside class="enc-sidebar theme-encoder" id="sidebarPanel">
     <div class="enc-logo-area">
         <img src="{{ osca_logo() }}" alt="OSCA SeniorCare logo" style="width:42px;height:42px;object-fit:contain;border-radius:50%;">
         <div class="enc-logo-copy">
             <h5 class="enc-brand-title">SENIORCARE</h5>
-            <span class="text-white-50 d-block" style="font-size:0.7rem; font-weight:600;">ENCODER PORTAL</span>
+            <span class="text-white-50 d-block" style="font-size:.78rem; font-weight:600;">ENCODER PORTAL</span>
         </div>
         @include('partials.admin_notification_bell')
     </div>

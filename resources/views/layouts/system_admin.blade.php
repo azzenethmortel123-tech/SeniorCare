@@ -6,8 +6,8 @@
     <title>@yield('title', 'System Admin') | OSCA SeniorCare</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('assets/css/mobile-responsive.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/dashboard-summary-cards.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/mobile-responsive.css') }}?v=20261216a">
+    <link rel="stylesheet" href="{{ asset('assets/css/dashboard-summary-cards.css') }}?v=20261216a">
     <style>
         :root {
             --sa-navy: #0a1f2e;
@@ -54,7 +54,7 @@
             border-bottom: 1px solid rgba(255,255,255,0.08);
             color: #fff;
         }
-        .sa-brand .tag { color: var(--sa-text-muted-light); font-size: 0.72rem; letter-spacing: 0.6px; text-transform: uppercase; }
+        .sa-brand .tag { color: var(--sa-text-muted-light); font-size: .78rem; letter-spacing: 0.6px; text-transform: uppercase; }
         .sa-brand .name { font-weight: 700; font-size: 1.02rem; }
 
         .sa-nav {
@@ -93,7 +93,7 @@
             padding: 10px 14px;
             color: var(--sa-text-muted-light);
             cursor: pointer;
-            font-size: 0.7rem;
+            font-size: .78rem;
             letter-spacing: 0.6px;
             text-transform: uppercase;
             font-weight: 700;
@@ -103,7 +103,7 @@
         .sa-nav-group > summary::marker { content: ""; }
         .sa-nav-group > summary:hover,
         .sa-nav-group[open] > summary { color: #fff; background: #123a3a; }
-        .sa-nav-group > summary .sa-group-chevron { margin-left: auto; font-size: .72rem; transition: transform .15s ease; }
+        .sa-nav-group > summary .sa-group-chevron { margin-left: auto; font-size: .78rem; transition: transform .15s ease; }
         .sa-nav-group[open] > summary .sa-group-chevron { transform: rotate(180deg); }
         .sa-nav-group-links { padding-left: 7px; }
         .sa-nav-group-links a { border-left: 3px solid transparent; }
@@ -111,7 +111,7 @@
 
         .sa-nav-section-label {
             color: var(--sa-text-muted-light);
-            font-size: 0.66rem;
+            font-size: .78rem;
             letter-spacing: 0.6px;
             text-transform: uppercase;
             padding: 14px 14px 6px;
@@ -121,8 +121,8 @@
         .sa-sidebar-footer { padding: 14px; border-top: 1px solid rgba(255,255,255,0.08); }
         .sa-sidebar-footer form button {
             width: 100%;
-            background: #c62828;
-            border: 1px solid #b71c1c;
+            background: var(--os-danger, #c62828);
+            border: 1px solid var(--os-danger, #b71c1c);
             color: #fff;
             padding: 8px 12px;
             border-radius: var(--radius-sm);
@@ -144,7 +144,7 @@
             position: sticky; top: 0; z-index: 1020;
         }
         .sa-topbar h4 { margin: 0; font-size: 1.15rem; font-weight: 700; color: var(--sa-navy); }
-        .sa-topbar small { color: #64748b; }
+        .sa-topbar small { color: var(--os-text-2, #64748b); }
 
         .sa-body { padding: 26px 32px; max-width: 1180px; }
         .sa-main, .sa-body, .sa-card { min-width: 0; max-width: 100%; }
@@ -173,7 +173,7 @@
             padding: 16px 18px;
         }
         .sa-tile .num { font-size: 1.5rem; font-weight: 800; color: var(--sa-navy); }
-        .sa-tile .label { font-size: 0.75rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px; font-weight: 700; }
+        .sa-tile .label { font-size: 0.75rem; color: var(--os-text-2, #64748b); text-transform: uppercase; letter-spacing: 0.4px; font-weight: 700; }
 
         /* ── Formal tables — minimal rounding, clean borders ────────── */
         .sa-table-wrap { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
@@ -187,7 +187,7 @@
             background: var(--sa-teal);
             color: #fff;
             font-weight: 700;
-            font-size: 0.72rem;
+            font-size: .78rem;
             text-transform: uppercase;
             letter-spacing: 0.4px;
             padding: 10px 14px;
@@ -215,50 +215,50 @@
         .btn-sa-primary:hover { background: var(--sa-accent-hover); color: #fff; }
         .btn-sa-outline {
             background: #fff;
-            border: 1px solid #94a3b8;
-            color: #334155;
+            border: 1px solid var(--os-text-3, #94a3b8);
+            color: var(--os-text-soft, #334155);
             font-weight: 600;
             font-size: 0.85rem;
             padding: 6px 14px;
             border-radius: var(--radius-sm);
         }
-        .btn-sa-outline:hover { background: #f1f5f9; }
+        .btn-sa-outline:hover { background: var(--os-ivory, #f1f5f9); }
         .btn-sa-danger {
             background: #fff;
-            border: 1px solid #dc2626;
-            color: #dc2626;
+            border: 1px solid var(--os-danger, #dc2626);
+            color: var(--os-danger, #dc2626);
             font-weight: 600;
             font-size: 0.82rem;
             padding: 6px 14px;
             border-radius: var(--radius-sm);
         }
-        .btn-sa-danger:hover { background: #dc2626; color: #fff; }
+        .btn-sa-danger:hover { background: var(--os-danger, #dc2626); color: #fff; }
         .btn-sa-success {
             background: #fff;
-            border: 1px solid #15803d;
-            color: #15803d;
+            border: 1px solid var(--os-success, #15803d);
+            color: var(--os-success, #15803d);
             font-weight: 600;
             font-size: 0.82rem;
             padding: 6px 14px;
             border-radius: var(--radius-sm);
         }
-        .btn-sa-success:hover { background: #15803d; color: #fff; }
+        .btn-sa-success:hover { background: var(--os-success, #15803d); color: #fff; }
 
         .sa-badge {
             display: inline-block;
-            font-size: 0.72rem;
+            font-size: .78rem;
             font-weight: 700;
             padding: 3px 9px;
             border-radius: var(--radius-sm);
             border: 1px solid transparent;
         }
-        .sa-badge-active { background: #ecfdf5; color: #15803d; border-color: #bbf7d0; }
-        .sa-badge-inactive { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+        .sa-badge-active { background: var(--os-forest-soft, #ecfdf5); color: var(--os-success, #15803d); border-color: #bbf7d0; }
+        .sa-badge-inactive { background: var(--os-danger-soft, #fef2f2); color: var(--os-danger, #b91c1c); border-color: #fecaca; }
         .sa-badge-role { background: #eef2ff; color: #3730a3; border-color: #c7d2fe; }
 
         .form-control, .form-select {
             border-radius: var(--radius-sm);
-            border: 1px solid #cbd5e1;
+            border: 1px solid var(--os-border-strong, #cbd5e1);
         }
         .form-control:focus, .form-select:focus {
             border-color: var(--sa-accent);
@@ -280,32 +280,32 @@
         }
     </style>
     @yield('extra_style')
-    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261215c">
-    <link rel="stylesheet" href="{{ asset('assets/css/sa-uniform.css') }}?v=7">
+    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261216a">
+    <link rel="stylesheet" href="{{ asset('assets/css/sa-uniform.css') }}?v=20261216a">
     <style>
         /* Flat SeniorCare sidebar: section labels, plain links, gold edge on the active page. */
-        html body #saSidebar.sa-flat { background: #183324 !important; background-image: none !important; box-shadow: none !important; }
+        html body #saSidebar.sa-flat { background: var(--os-forest) !important; background-image: none !important; box-shadow: none !important; }
         html body #saSidebar.sa-flat .sa-brand { display: flex; gap: 12px; align-items: center; padding: 20px 20px 18px; border-bottom: 1px solid rgba(247, 241, 227, .1) !important; }
-        html body #saSidebar.sa-flat .sa-brand-logo { width: 40px; height: 40px; flex: none; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px rgba(201, 162, 74, .6); }
-        html body #saSidebar.sa-flat .sa-brand .name { color: #f7f1e3 !important; font-family: 'Atkinson Hyperlegible', Arial, sans-serif; font-size: 1.45rem; font-weight: 600 !important; letter-spacing: 0; line-height: 1; }
-        html body #saSidebar.sa-flat .sa-brand .tag { margin-top: 4px; color: #c9a24a !important; font-size: .66rem !important; font-weight: 500 !important; letter-spacing: .18em !important; }
+        html body #saSidebar.sa-flat .sa-brand-logo { width: 40px; height: 40px; flex: none; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px rgba(212, 154, 58, .6); }
+        html body #saSidebar.sa-flat .sa-brand .name { color: #fff !important; font-family: var(--os-font); font-size: 1.05rem !important; font-weight: 700 !important; letter-spacing: .05em !important; line-height: 1.15; text-transform: uppercase; }
+        html body #saSidebar.sa-flat .sa-brand .tag { margin-top: 3px; color: var(--os-amber) !important; font-size: .78rem !important; font-weight: 700 !important; letter-spacing: .09em !important; }
         html body #saSidebar.sa-flat .sa-nav { padding: 4px 12px 14px; scrollbar-width: thin; scrollbar-color: rgba(247, 241, 227, .18) transparent; }
         html body #saSidebar.sa-flat .sa-nav::-webkit-scrollbar { width: 6px; }
         html body #saSidebar.sa-flat .sa-nav::-webkit-scrollbar-track { background: transparent !important; }
-        html body #saSidebar.sa-flat .sa-nav-section-label { padding: 16px 12px 5px; color: rgba(233, 225, 204, .55) !important; font-size: .64rem; font-weight: 500 !important; letter-spacing: .2em; text-transform: uppercase; }
-        html body #saSidebar.sa-flat .sa-nav a { min-height: 0 !important; margin: 0 0 1px; padding: 7px 12px !important; line-height: 1.35; border-radius: 10px !important; color: rgba(247, 241, 227, .82) !important; font-size: .88rem; font-weight: 400 !important; }
-        html body #saSidebar.sa-flat .sa-nav a i { width: 18px; color: rgba(233, 225, 204, .6) !important; }
+        html body #saSidebar.sa-flat .sa-nav-section-label { padding: 16px 12px 5px; color: rgba(233, 225, 204, .55) !important; font-size: .78rem; font-weight: 500 !important; letter-spacing: .2em; text-transform: uppercase; }
+        html body #saSidebar.sa-flat .sa-nav a { min-height: 0 !important; margin: 0 0 1px; padding: 7px 12px !important; line-height: 1.35; border-radius: 10px !important; color: rgba(247, 241, 227, .82) !important; font-size: .9rem; font-weight: 600 !important; }
+        html body #saSidebar.sa-flat .sa-nav a i { width: 18px; color: var(--os-amber) !important; }
         html body #saSidebar.sa-flat .sa-nav a:hover { background: rgba(247, 241, 227, .07) !important; color: #fff !important; }
-        html body #saSidebar.sa-flat .sa-nav a.active { background: rgba(247, 241, 227, .1) !important; color: #fff !important; font-weight: 500 !important; box-shadow: inset 3px 0 0 #c9a24a !important; }
-        html body #saSidebar.sa-flat .sa-nav a.active i { color: #c9a24a !important; }
+        html body #saSidebar.sa-flat .sa-nav a.active { background: rgba(247, 241, 227, .1) !important; color: #fff !important; font-weight: 700 !important; box-shadow: inset 4px 0 0 var(--os-amber) !important; }
+        html body #saSidebar.sa-flat .sa-nav a.active i { color: var(--os-amber) !important; }
         html body #saSidebar.sa-flat .sa-sidebar-footer { padding: 14px 16px 16px; border-top: 1px solid rgba(247, 241, 227, .1) !important; }
         html body #saSidebar.sa-flat .sa-user { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
-        html body #saSidebar.sa-flat .sa-user-avatar { display: grid; width: 38px; height: 38px; flex: none; place-items: center; border-radius: 50%; background: #c9a24a; color: #183324; font-weight: 600 !important; }
+        html body #saSidebar.sa-flat .sa-user-avatar { display: grid; width: 38px; height: 38px; flex: none; place-items: center; border-radius: 50%; background: var(--os-amber); color: var(--os-forest); font-weight: 600 !important; }
         html body #saSidebar.sa-flat .sa-user-text { min-width: 0; }
-        html body #saSidebar.sa-flat .sa-user-text strong { display: block; overflow: hidden; color: #f7f1e3; font-size: .9rem; text-overflow: ellipsis; white-space: nowrap; }
+        html body #saSidebar.sa-flat .sa-user-text strong { display: block; overflow: hidden; color: var(--os-ivory, #f7f1e3); font-size: .9rem; text-overflow: ellipsis; white-space: nowrap; }
         html body #saSidebar.sa-flat .sa-user-text small { color: rgba(233, 225, 204, .65); font-size: .76rem; }
-        html body #saSidebar.sa-flat .sa-sidebar-footer form button { padding: 8px 12px; border: 1px solid rgba(247, 241, 227, .22) !important; border-radius: 10px !important; background: transparent !important; color: #f7f1e3 !important; font-size: .84rem; font-weight: 500 !important; }
-        html body #saSidebar.sa-flat .sa-sidebar-footer form button:hover { border-color: #b42318 !important; background: #b42318 !important; color: #fff !important; }
+        html body #saSidebar.sa-flat .sa-sidebar-footer form button { padding: 8px 12px; border: 1px solid rgba(247, 241, 227, .22) !important; border-radius: 10px !important; background: transparent !important; color: var(--os-ivory, #f7f1e3) !important; font-size: .84rem; font-weight: 500 !important; }
+        html body #saSidebar.sa-flat .sa-sidebar-footer form button:hover { border-color: var(--os-danger) !important; background: var(--os-danger) !important; color: #fff !important; }
     </style>
 </head>
 <body>

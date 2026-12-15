@@ -23,6 +23,11 @@ class SystemSettingsService
         'office_hours' => 'Monday to Friday, 8:00 AM – 5:00 PM',
         'office_phone' => '',
         'office_email' => '',
+        // Vision and Mission on the landing page; the section stays hidden until the System Admin fills them in.
+        'office_vision' => '',
+        'office_mission' => '',
+        // Photo behind the home page hero (storage/app/public path); empty = the built-in office photo.
+        'landing_hero_image' => '',
         'maintenance_message' => 'Ang sistema ay pansamantalang hindi magagamit dahil sa maintenance. Bumalik po mamaya.',
         'smtp_enabled' => '0',
         'smtp_host' => '',
@@ -54,6 +59,17 @@ class SystemSettingsService
         }
 
         return preg_match('#^https?://#i', $url) ? rtrim($url, '/') : 'https://' . rtrim($url, '/');
+    }
+
+    /** The home page hero photo: the one the System Admin uploaded, else the built-in OSCA office photo. */
+    public static function landingHeroUrl(): string
+    {
+        $path = trim((string) self::get('landing_hero_image'));
+        if ($path !== '' && \Illuminate\Support\Facades\Storage::disk('public')->exists($path)) {
+            return asset('storage/' . $path) . '?v=' . substr(md5($path), 0, 8);
+        }
+
+        return asset('assets/img/osca_office.jpg');
     }
 
     public static function get(string $key, ?string $default = null): ?string

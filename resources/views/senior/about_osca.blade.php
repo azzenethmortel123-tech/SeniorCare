@@ -33,24 +33,29 @@
         @foreach([['executive', 'Local Chief Executive', 'bi-person-badge'], ['office_leader', 'Office Leaders', 'bi-person'], ['office_staff', 'Office Staff', 'bi-person']] as [$group, $label, $icon])
             <div class="sc-org-tier {{ $group === 'executive' ? 'is-top' : '' }}">
                 <h3 class="sc-org-label">{{ __($label) }}</h3>
-                <div class="sc-org-grid">
-                    @forelse($officeMembers->get($group, collect()) as $member)
-                        <div class="sc-org-card">@if($member->photo_url)<img class="sc-org-photo" src="{{ $member->photo_url }}" alt="{{ $member->member_name }}" loading="lazy">@else<span class="sc-list-icon"><i class="bi {{ $icon }}"></i></span>@endif<span class="sc-list-body"><strong>{{ $member->member_name }}</strong><span>{{ $member->position }}</span></span></div>
-                    @empty
-                        <p class="text-muted mb-0">{{ __('No members assigned yet.') }}</p>
-                    @endforelse
-                </div>
+                @php $people = $officeMembers->get($group, collect()); @endphp
+                @if($people->isEmpty())
+                    <p class="text-muted mb-0">{{ __('No members assigned yet.') }}</p>
+                @else
+                    <div class="osca-polaroid-grid {{ $group === 'executive' ? 'is-center' : 'is-small' }}">
+                        @foreach($people as $member)
+                            @include('partials.osca_polaroid', ['name' => $member->member_name, 'role' => $member->position, 'photo' => $member->photo_url, 'icon' => $icon, 'featured' => $group === 'executive'])
+                        @endforeach
+                    </div>
+                @endif
             </div>
         @endforeach
         <div class="sc-org-tier">
             <h3 class="sc-org-label">{{ __('Barangay Presidents') }}</h3>
-            <div class="sc-org-grid">
-                @forelse($barangayMembers as $member)
-                    <div class="sc-org-card">@if($member->photo_url)<img class="sc-org-photo" src="{{ $member->photo_url }}" alt="{{ $member->name }}" loading="lazy">@else<span class="sc-list-icon"><i class="bi bi-geo-alt"></i></span>@endif<span class="sc-list-body"><strong>{{ $member->name ?: __('Not assigned yet') }}</strong><span>{{ $member->barangay }}</span></span></div>
-                @empty
-                    <p class="text-muted mb-0">{{ __('No barangay representatives assigned yet.') }}</p>
-                @endforelse
-            </div>
+            @if($barangayMembers->isEmpty())
+                <p class="text-muted mb-0">{{ __('No barangay representatives assigned yet.') }}</p>
+            @else
+                <div class="osca-polaroid-grid is-small">
+                    @foreach($barangayMembers as $member)
+                        @include('partials.osca_polaroid', ['name' => $member->name ?: __('Not assigned yet'), 'role' => $member->barangay, 'photo' => $member->photo_url, 'icon' => 'bi-person-fill'])
+                    @endforeach
+                </div>
+            @endif
         </div>
     </section>
 @endsection

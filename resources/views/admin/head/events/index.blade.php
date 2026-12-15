@@ -9,13 +9,13 @@
 
     <style>
         :root {
-            --primary-green: #225026;
-            --sidebar-green: #18371b;
-            --hover-green: #295b2e;
-            --light-bg: #f4f6f9;
-            --text-dark: #0f172a;
-            --text-muted: #64748b;
-            --card-border: #cbd5e1;
+            --primary-green: var(--os-forest-2, #225026);
+            --sidebar-green: var(--os-forest, #18371b);
+            --hover-green: var(--os-forest-2, #295b2e);
+            --light-bg: var(--os-ivory, #f4f6f9);
+            --text-dark: var(--os-text, #0f172a);
+            --text-muted: var(--os-text-2, #64748b);
+            --card-border: var(--os-border-strong, #cbd5e1);
             --sidebar-width: 260px;
         }
 
@@ -93,7 +93,7 @@
         }
 
         .btn-logout {
-            color: #fca5a5;
+            color: var(--os-danger-soft, #fca5a5);
             background: rgba(239,68,68,0.1);
             border: 1px solid rgba(239,68,68,0.3);
             padding: 8px 12px;
@@ -109,7 +109,7 @@
         }
 
         .btn-logout:hover {
-            background: #ef4444;
+            background: var(--os-danger, #ef4444);
             color: #fff;
         }
 
@@ -149,7 +149,7 @@
 
         .filter-label {
             font-weight: 700;
-            font-size: 0.72rem;
+            font-size: .78rem;
             text-transform: uppercase;
             letter-spacing: 0.5px;
             color: var(--text-muted);
@@ -171,28 +171,28 @@
         }
 
         .custom-table th {
-            background-color: #f8fafc;
-            color: #334155;
+            background-color: var(--os-ivory-2, #f8fafc);
+            color: var(--os-text-soft, #334155);
             font-size: 0.75rem;
             text-transform: uppercase;
             font-weight: 700;
             padding: 10px;
-            border: 1px solid #e2e8f0;
+            border: 1px solid var(--os-beige, #e2e8f0);
             white-space: nowrap;
         }
 
         .custom-table td {
             padding: 8px 10px;
             vertical-align: middle;
-            border: 1px solid #e2e8f0;
-            color: #1e293b;
+            border: 1px solid var(--os-beige, #e2e8f0);
+            color: var(--os-text, #1e293b);
         }
 
-        .custom-table tbody tr:nth-child(even) { background-color: #fafafa; }
-        .custom-table tbody tr:hover { background-color: #f1f5f9; }
+        .custom-table tbody tr:nth-child(even) { background-color: var(--os-ivory-2, #fafafa); }
+        .custom-table tbody tr:hover { background-color: var(--os-ivory, #f1f5f9); }
 
         .badge-id {
-            background-color: #e2e8f0;
+            background-color: var(--os-beige, #e2e8f0);
             color: var(--primary-green);
             font-family: monospace;
             font-weight: 700;
@@ -212,9 +212,9 @@
         .summary-badge {
             display: inline-block;
             padding: 3px 8px;
-            border: 1px solid #cbd5e1;
-            background: #f8fafc;
-            color: #334155;
+            border: 1px solid var(--os-border-strong, #cbd5e1);
+            background: var(--os-ivory-2, #f8fafc);
+            color: var(--os-text-soft, #334155);
             border-radius: 3px;
             font-weight: 600;
             font-size: 0.78rem;
@@ -232,7 +232,7 @@
         }
 
         .metric-label {
-            font-size: 0.72rem;
+            font-size: .78rem;
             font-weight: 700;
             color: var(--text-muted);
             text-transform: uppercase;
@@ -255,23 +255,16 @@
             align-items: center;
             justify-content: center;
             font-size: 1.25rem;
-            background: #f1f5f9;
-            color: #334155;
+            background: var(--os-ivory, #f1f5f9);
+            color: var(--os-text-soft, #334155);
             flex-shrink: 0;
         }
 
         /* Buttons consistent with dashboard */
         .btn-primary, .btn-success {
-            background-color: var(--primary-green) !important;
-            border-color: var(--primary-green) !important;
-            color: #fff !important;
             border-radius: 4px;
             font-weight: 600;
             font-size: 0.85rem;
-        }
-        .btn-primary:hover, .btn-success:hover {
-            background-color: var(--hover-green) !important;
-            border-color: var(--hover-green) !important;
         }
         .btn-outline-secondary, .btn-outline-primary {
             border-radius: 4px;
@@ -282,7 +275,7 @@
         .form-control, .form-select {
             border-radius: 4px;
             font-size: 0.875rem;
-            border-color: #cbd5e1;
+            border-color: var(--os-border-strong, #cbd5e1);
         }
         .form-control:focus, .form-select:focus {
             border-color: var(--primary-green);
@@ -326,8 +319,8 @@
         .events-page .custom-table { font-size: 0.8rem; }
         .events-page .custom-table th { padding: 7px 8px; }
         .events-page .custom-table td { padding: 6px 8px; }
-        .events-page .badge { border-radius: 2px; font-size: 0.7rem; font-weight: 600; }
-        .events-page .action-btn { padding: 3px 7px; font-size: 0.72rem; }
+        .events-page .badge { border-radius: 2px; font-size: .78rem; font-weight: 600; }
+        .events-page .action-btn { padding: 3px 7px; font-size: .78rem; }
         .events-page .stat-mini-card {
             display: flex;
             align-items: center;
@@ -357,15 +350,15 @@
             width: 34px;
             height: 34px;
             flex: 0 0 auto;
-            border: 1px solid #cbd5e1;
+            border: 1px solid var(--os-border-strong, #cbd5e1);
             border-radius: 2px;
-            background: #f1f5f3 !important;
+            background: var(--os-ivory, #f1f5f3) !important;
             color: var(--primary-green) !important;
             font-size: 1rem;
         }
         .events-page .stat-mini-value { color: var(--text-dark); font-size: 1.2rem; font-weight: 800; line-height: 1; }
-        .events-page .stat-mini-label { margin-top: 4px; color: var(--text-muted); font-size: .68rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
-        .events-page .audience-badge { border-color: #cbd5e1 !important; background: #f8fafc !important; color: #334155 !important; border-radius: 2px; }
+        .events-page .stat-mini-label { margin-top: 4px; color: var(--text-muted); font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+        .events-page .audience-badge { border-color: var(--os-border-strong, #cbd5e1) !important; background: var(--os-ivory-2, #f8fafc) !important; color: var(--os-text-soft, #334155) !important; border-radius: 2px; }
 
         @media (max-width: 991px) {
             .sidebar-panel { margin-left: calc(-1 * var(--sidebar-width)); }
@@ -398,7 +391,7 @@
                 <div class="text-end d-none d-sm-block">
                     <span class="d-block fw-bold text-dark" style="font-size: 0.9rem;">Head Administrator</span>
                     <small class="text-success fw-semibold">
-                        <i class="bi bi-circle-fill me-1" style="font-size: 0.5rem;"></i> Online
+                        <i class="bi bi-circle-fill me-1" style="font-size: .78rem;"></i> Online
                     </small>
                 </div>
                 <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center shadow-sm"

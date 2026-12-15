@@ -7,28 +7,28 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <style>
-        body { margin:0; background:#f4f6f9; color:#0f172a; font-family:Arial,Helvetica,sans-serif; font-size:.88rem; }
+        body { margin:0; background:var(--os-ivory, #f4f6f9); color:var(--os-text, #0f172a); font-family:Arial,Helvetica,sans-serif; font-size:.88rem; }
         .main-workspace { margin-left:260px; min-height:100vh; padding-bottom:24px; }
-        .workspace-banner { display:flex; align-items:center; justify-content:space-between; padding:14px 28px; background:#fff; border-bottom:1px solid #cbd5e1; }
+        .workspace-banner { display:flex; align-items:center; justify-content:space-between; padding:14px 28px; background:#fff; border-bottom:1px solid var(--os-border-strong, #cbd5e1); }
         .dashboard-container { padding:20px 28px; display:grid; gap:16px; }
-        .val-card { border:1px solid #cbd5e1; background:#fff; border-radius:12px; overflow:hidden; }
-        .val-card-head { padding:14px 16px; border-bottom:1px solid #e2e8f0; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
+        .val-card { border:1px solid var(--os-border-strong, #cbd5e1); background:#fff; border-radius:12px; overflow:hidden; }
+        .val-card-head { padding:14px 16px; border-bottom:1px solid var(--os-beige, #e2e8f0); display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
         .val-card-head h6 { margin:0; font-weight:700; }
         .val-body { padding:16px; }
         .val-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; }
-        .val-stat { border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px; }
+        .val-stat { border:1px solid var(--os-beige, #e2e8f0); border-radius:10px; padding:10px 12px; }
         .val-stat strong { display:block; font-size:1.4rem; line-height:1.1; font-variant-numeric:tabular-nums; }
-        .val-stat span { color:#64748b; font-size:.75rem; }
-        .val-bar { height:8px; border-radius:99px; background:#ece6d6; overflow:hidden; }
-        .val-bar span { display:block; height:100%; background:#2f7d3a; }
+        .val-stat span { color:var(--os-text-2, #64748b); font-size:.75rem; }
+        .val-bar { height:8px; border-radius:99px; background:var(--os-beige, #ece6d6); overflow:hidden; }
+        .val-bar span { display:block; height:100%; background:var(--os-success, #2f7d3a); }
         .val-table { width:100%; border-collapse:collapse; font-size:.8rem; }
-        .val-table th,.val-table td { padding:9px; border-bottom:1px solid #e2e8f0; vertical-align:middle; }
-        .val-table th { background:#f8fafc; color:#334155; font-size:.68rem; text-transform:uppercase; white-space:nowrap; }
+        .val-table th,.val-table td { padding:9px; border-bottom:1px solid var(--os-beige, #e2e8f0); vertical-align:middle; }
+        .val-table th { background:var(--os-ivory-2, #f8fafc); color:var(--os-text-soft, #334155); font-size:.78rem; text-transform:uppercase; white-space:nowrap; }
         .val-table td.num, .val-table th.num { text-align:right; font-variant-numeric:tabular-nums; }
         .val-table .bar-cell { min-width:120px; }
-        .btn-osca { background:#2f7d3a; border-color:#2f7d3a; color:#fff; font-weight:700; }
-        .btn-osca:hover { background:#256530; border-color:#256530; color:#fff; }
-        .tone-ok { color:#2f7d3a; } .tone-bad { color:#b42318; } .tone-warn { color:#b45309; } .tone-muted { color:#64748b; }
+        .btn-osca { background:var(--os-success, #2f7d3a); border-color:var(--os-success, #2f7d3a); color:#fff; font-weight:700; }
+        .btn-osca:hover { background:var(--os-forest-2, #256530); border-color:var(--os-forest-2, #256530); color:#fff; }
+        .tone-ok { color:var(--os-success, #2f7d3a); } .tone-bad { color:var(--os-danger, #b42318); } .tone-warn { color:var(--os-warning, #b45309); } .tone-muted { color:var(--os-text-2, #64748b); }
         @media(max-width:991px){.main-workspace{margin-left:0}.dashboard-container{padding:15px}.workspace-banner{padding:12px 15px}}
     </style>
 </head>

@@ -7,25 +7,23 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
     <style>
-        :root { --primary-green:#3f6212; --hover-green:#4d7c0f; --light-bg:#f4f6f9; --text-dark:#0f172a; --card-border:#cbd5e1; --sidebar-width:260px; }
+        :root { --primary-green:var(--os-success, #3f6212); --hover-green:var(--os-success, #4d7c0f); --light-bg:var(--os-ivory, #f4f6f9); --text-dark:var(--os-text, #0f172a); --card-border:var(--os-border-strong, #cbd5e1); --sidebar-width:260px; }
         body { background:var(--light-bg); color:var(--text-dark); font-family:Arial,Helvetica,sans-serif; font-size:.9rem; }
         .main-workspace { margin-left:var(--sidebar-width); min-height:100vh; }
         .workspace-banner { background:#fff; padding:14px 28px; border-bottom:1px solid var(--card-border); display:flex; justify-content:space-between; align-items:center; }
         .dashboard-container { padding:20px 28px; }
         .content-card { background:#fff; border:1px solid var(--card-border); border-radius:4px; overflow:hidden; }
         .form-control { border-radius:4px; border-color:var(--card-border); }
-        .btn-primary { background:var(--primary-green)!important; border-color:var(--primary-green)!important; }
-        .btn-primary:hover { background:var(--hover-green)!important; border-color:var(--hover-green)!important; }
-        .import-icon { width:52px; height:52px; display:grid; place-items:center; border-radius:4px; background:#ecfccb; color:var(--primary-green); font-size:1.5rem; }
-        .template-panel { background:linear-gradient(135deg,#f7fee7 0%,#f0fdf4 100%); border:1px solid #d9f0bd; border-radius:8px; padding:20px; }
+        .import-icon { width:52px; height:52px; display:grid; place-items:center; border-radius:4px; background:var(--os-success-soft, #ecfccb); color:var(--primary-green); font-size:1.5rem; }
+        .template-panel { background:linear-gradient(135deg,#f7fee7 0%,var(--os-success-soft, #f0fdf4) 100%); border:1px solid #d9f0bd; border-radius:8px; padding:20px; }
         .template-panel h6 { color:#365314; font-weight:800; margin-bottom:6px; }
         .template-panel p { color:#4d6331; font-size:.84rem; margin-bottom:0; }
         .field-group { background:#fff; border:1px solid #e2e8d5; border-radius:6px; padding:12px; height:100%; }
-        .field-group-title { color:#3f6212; font-size:.74rem; font-weight:800; letter-spacing:.05em; text-transform:uppercase; margin-bottom:8px; }
-        .field-chip { display:inline-block; background:#f1f5e9; border:1px solid #dce8c8; border-radius:4px; color:#52653a; font-family:Consolas,monospace; font-size:.72rem; margin:2px; padding:3px 6px; }
+        .field-group-title { color:var(--os-success, #3f6212); font-size:.78rem; font-weight:800; letter-spacing:.05em; text-transform:uppercase; margin-bottom:8px; }
+        .field-chip { display:inline-block; background:#f1f5e9; border:1px solid #dce8c8; border-radius:4px; color:#52653a; font-family:Consolas,monospace; font-size:.78rem; margin:2px; padding:3px 6px; }
         .sample-table { font-size:.78rem; white-space:nowrap; }
-        .sample-table th { background:#3f6212; color:#fff; font-size:.7rem; letter-spacing:.03em; padding:9px; }
-        .sample-table td { padding:9px; color:#475569; }
+        .sample-table th { background:var(--os-success, #3f6212); color:#fff; font-size:.78rem; letter-spacing:.03em; padding:9px; }
+        .sample-table td { padding:9px; color:var(--os-text-soft, #475569); }
         .download-card { border:1px solid #d9e2d1; border-radius:8px; padding:14px; background:#fff; }
         @media (max-width:991px) { .main-workspace{margin-left:0;} .dashboard-container{padding:15px;} .workspace-banner{padding:12px 15px;} }
         @include('admin.encoder.partials.sidebar-styles')

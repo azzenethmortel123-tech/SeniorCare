@@ -7,9 +7,9 @@
     <link rel="icon" type="image/png" href="{{ osca_logo() }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
     <style>
-        :root { --green: #225026; --green-dark: #17381a; --gold: #f4d03f; --line: #cbd5e1; --muted: #64748b; }
+        :root { --green: var(--os-forest-2, #225026); --green-dark: var(--os-forest, #17381a); --gold: var(--os-amber, #f4d03f); --line: var(--os-border-strong, #cbd5e1); --muted: var(--os-text-2, #64748b); }
         * { box-sizing: border-box; }
-        body { margin: 0; padding: 24px 16px; background: #edf5ee; color: #1e293b; font-family: Arial, Helvetica, sans-serif; font-size: 16px; }
+        body { margin: 0; padding: 24px 16px; background: var(--os-forest-soft, #edf5ee); color: var(--os-text, #1e293b); font-family: Arial, Helvetica, sans-serif; font-size: 16px; }
         .wrap { width: min(680px, 100%); margin: 0 auto; }
         .brand { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; color: var(--green-dark); font-weight: 800; text-decoration: none; }
         .brand img { width: 40px; height: 40px; border-radius: 50%; }
@@ -19,12 +19,12 @@
         input { flex: 1 1 220px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 4px; font-size: 1rem; text-transform: uppercase; }
         button { padding: 11px 18px; border: 0; border-radius: 4px; background: var(--green); color: #fff; font-weight: 700; font-size: 1rem; cursor: pointer; }
         .status { display: inline-block; padding: 4px 10px; border-radius: 4px; font-weight: 700; }
-        .status.is-open { background: #fdf3d0; color: #7a5c00; }
+        .status.is-open { background: var(--os-warning-soft, #fdf3d0); color: var(--os-warning-ink, #7a5c00); }
         .status.is-in_progress { background: #e0ecfb; color: #1d4f91; }
-        .status.is-escalated { background: #fdecec; color: #9b1c1c; }
-        .status.is-resolved, .status.is-closed { background: #e3f1e5; color: #1f6b2a; }
-        .msg { margin-top: 10px; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 6px; background: #f8fafc; }
-        .msg.is-you { background: #fffbea; border-color: #f2e2a4; }
+        .status.is-escalated { background: var(--os-danger-soft, #fdecec); color: var(--os-danger-ink, #9b1c1c); }
+        .status.is-resolved, .status.is-closed { background: var(--os-forest-soft, #e3f1e5); color: var(--os-forest-2, #1f6b2a); }
+        .msg { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--os-beige, #e2e8f0); border-radius: 6px; background: var(--os-ivory-2, #f8fafc); }
+        .msg.is-you { background: var(--os-warning-soft, #fffbea); border-color: #f2e2a4; }
         .msg small { display: block; margin-bottom: 4px; color: var(--muted); }
         .notice { padding: 10px 12px; border-radius: 4px; background: #eef7ef; color: #1f4d25; }
         .muted { color: var(--muted); }

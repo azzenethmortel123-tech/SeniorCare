@@ -51,7 +51,7 @@ html body #seniorSidebar .sidebar-nav-label {
     display: block;
     margin: 14px 8px 6px;
     color: rgba(255, 255, 255, .55);
-    font-size: .74rem;
+    font-size: .78rem;
     font-weight: 800;
     letter-spacing: .08em;
     text-transform: uppercase;
@@ -169,7 +169,7 @@ html body:has(#seniorSidebar) .badge { padding: .45em .75em; font-size: .85rem; 
 .senior-notice.tone-info i { color: #0e7490; }
 
 /* ── Mobile: aligned with partials/sidebar_mobile_toggle ───────────── */
-@media (max-width: 991.98px) {
+@media screen and (max-width: 991.98px) {
     html body:has(#seniorSidebar) :is(.main-workspace, .main-content) { margin-left: 0 !important; }
     html body #seniorSidebar.sidebar-panel { width: min(300px, 88vw); }
     html body .sidebar-toggle-btn {
@@ -190,7 +190,7 @@ html body:has(#seniorSidebar) .badge { padding: .45em .75em; font-size: .85rem; 
     html body:has(#seniorSidebar) :is(.page, .content-area, .dashboard-container, .page-wrap) { padding: 18px 14px 32px; }
     html body:has(#seniorSidebar) .table-responsive { -webkit-overflow-scrolling: touch; }
 }
-@media (max-width: 575.98px) {
+@media screen and (max-width: 575.98px) {
     html:has(#seniorSidebar) { font-size: 16.5px; }
     html body:has(#seniorSidebar) .btn:not(.btn-sm) { width: auto; }
     .senior-progress { grid-template-columns: 1fr; }

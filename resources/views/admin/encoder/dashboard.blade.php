@@ -9,14 +9,14 @@
 
     <style>
         :root {
-            --enc-primary: #a9ca8e;
-            --enc-primary-strong: #8bb06d;
+            --enc-primary: var(--os-forest-2, #1B4A35);
+            --enc-primary-strong: var(--os-forest-2, #1B4A35);
             --enc-soft-bg: #f6faf4;
             --enc-panel: #ffffff;
             --enc-panel-2: #edf7ea;
             --enc-border: #e1ecdc;
-            --enc-text: #1f2937;
-            --enc-muted: #64748b;
+            --enc-text: var(--os-text, #1f2937);
+            --enc-muted: var(--os-text-2, #64748b);
             --enc-width: 260px;
         }
 
@@ -61,7 +61,7 @@
         }
 
         .metric-label {
-            font-size: 0.72rem;
+            font-size: .78rem;
             font-weight: 700;
             color: var(--enc-muted);
             text-transform: uppercase;
@@ -92,8 +92,8 @@
 
         .bg-icon-green { background: #e6f8eb; color: var(--enc-primary-strong); }
         .bg-icon-amber { background: #fff7d6; color: #8a6b00; }
-        .bg-icon-blue  { background: #edf7ee; color: var(--enc-primary); }
-        .bg-icon-red   { background: #fff1f2; color: #b91c1c; }
+        .bg-icon-blue  { background: var(--os-forest-soft, #edf7ee); color: var(--enc-primary); }
+        .bg-icon-red   { background: #fff1f2; color: var(--os-danger, #b91c1c); }
         .bg-icon-purple{ background: #eef4ff; color: #4f46e5; }
 
         .table-card, .content-card, .filter-container {
@@ -107,7 +107,7 @@
 
         .filter-label {
             font-weight: 700;
-            font-size: 0.72rem;
+            font-size: .78rem;
             text-transform: uppercase;
             letter-spacing: 0.5px;
             color: var(--enc-muted);
@@ -121,39 +121,39 @@
         }
 
         .custom-table th {
-            background-color: #f8faf9;
-            color: #334155;
+            background-color: var(--os-ivory-2, #f8faf9);
+            color: var(--os-text-soft, #334155);
             font-size: 0.75rem;
             text-transform: uppercase;
             font-weight: 700;
             padding: 8px 10px;
-            border: 1px solid #e5efe7;
+            border: 1px solid var(--os-forest-soft, #e5efe7);
             white-space: nowrap;
         }
 
         .custom-table td {
             padding: 7px 10px;
             vertical-align: middle;
-            border: 1px solid #e5efe7;
-            color: #1e293b;
+            border: 1px solid var(--os-forest-soft, #e5efe7);
+            color: var(--os-text, #1e293b);
         }
 
-        .custom-table tbody tr:nth-child(even) { background-color: #fafdfb; }
-        .custom-table tbody tr:hover { background-color: #f3faf4; }
+        .custom-table tbody tr:nth-child(even) { background-color: var(--os-ivory-2, #fafdfb); }
+        .custom-table tbody tr:hover { background-color: var(--os-forest-soft, #f3faf4); }
 
         .summary-badge {
             display: inline-block;
             padding: 3px 8px;
             border: 1px solid var(--enc-border);
-            background: #f8faf9;
-            color: #334155;
+            background: var(--os-ivory-2, #f8faf9);
+            color: var(--os-text-soft, #334155);
             border-radius: 3px;
             font-weight: 600;
             font-size: 0.78rem;
         }
 
         .badge-id {
-            background-color: #e2e8f0;
+            background-color: var(--os-beige, #e2e8f0);
             color: var(--enc-primary-strong);
             font-family: monospace;
             font-weight: 700;
@@ -202,33 +202,22 @@
         }
 
         .btn-primary, .btn-success {
-            background-color: var(--enc-primary) !important;
-            border-color: var(--enc-primary) !important;
-            color: #fff !important;
             border-radius: 4px;
             font-weight: 700;
             font-size: 0.85rem;
             box-shadow: none;
         }
-        .btn-primary:hover, .btn-success:hover {
-            background-color: var(--enc-primary-strong) !important;
-            border-color: var(--enc-primary-strong) !important;
-            color: #fff !important;
-        }
         .btn-outline-secondary, .btn-outline-primary {
             border-radius: 4px;
             font-size: 0.85rem;
             font-weight: 600;
-            color: var(--enc-primary-strong);
-            border-color: rgba(94, 138, 107, 0.4);
-            background: #f8fbf9;
         }
 
         .form-control, .form-select {
             border-radius: 4px;
             font-size: 0.875rem;
             border-color: var(--enc-border);
-            background: #fbfdfb;
+            background: var(--os-ivory-2, #fbfdfb);
         }
         .form-control:focus, .form-select:focus {
             border-color: rgba(139, 176, 145, 0.6);
@@ -307,7 +296,7 @@
         }
 
         @include('admin.encoder.partials.sidebar-styles')
-        .dh-title { margin: 2px 0 0; color: #183324; font-family: 'Atkinson Hyperlegible', Arial, sans-serif; font-size: 1.9rem; font-weight: 600; line-height: 1; }
+        .dh-title { margin: 2px 0 0; color: var(--os-forest, #183324); font-family: 'Atkinson Hyperlegible', Arial, sans-serif; font-size: 1.9rem; font-weight: 600; line-height: 1; }
     </style>
 </head>
 <body>
@@ -333,7 +322,7 @@
                         {{ session('full_name') ?: 'Data Encoder' }}
                     </span>
                     <small class="text-secondary">
-                        <i class="bi bi-circle-fill text-success me-1" style="font-size: 0.45rem;"></i> Online
+                        <i class="bi bi-circle-fill text-success me-1" style="font-size: .78rem;"></i> Online
                     </small>
                 </div>
                 <div class="bg-secondary text-white rounded-1 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">

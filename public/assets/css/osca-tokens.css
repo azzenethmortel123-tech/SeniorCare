@@ -1,0 +1,586 @@
+/*
+ * OSCA SeniorCare — design tokens + shared components.
+ * One source for colours, type, radius, shadows and the look of buttons,
+ * badges, alerts, modals, forms and pagination. Every portal gets it through
+ * osca-theme.css; public pages may link it directly.
+ *
+ * Button colours follow what the button DOES, not the brand:
+ *   green  (.btn-success / .btn-approve)  Approve, Confirm, Submit, Save
+ *   red    (.btn-danger  / .btn-reject)   Reject, Delete, Remove, Decline
+ *   amber  (.btn-warning / .btn-review)   Review, Follow-up, Pending
+ *   blue   (.btn-info    / .btn-view)     View details, Download, Export
+ *   gray   (.btn-secondary / .btn-cancel) Cancel, Close, Back
+ *   forest (.btn-primary)                 General primary / navigation
+ *   gold   (.btn-accent)                  Highlights only, never a status
+ */
+:root {
+    /* Official palette */
+    --os-forest: #123B2A;
+    --os-forest-2: #1B4A35;
+    --os-gold: #87591A;
+    --os-amber: #D49A3A;
+    --os-ivory: #F7F3E9;
+    --os-beige: #EAE6DC;
+    --os-white: #FFFFFF;
+    --os-text: #26372D;
+    --os-text-2: #56625A;
+    --os-text-soft: #3A4A40;     /* body text a step lighter than headings */
+    --os-text-3: #66726A;        /* placeholders, faint icons (4.5:1 on ivory) */
+    --os-border-strong: #D6CFBE; /* input borders, dividers that must show */
+    --os-ivory-2: #FBF9F4;       /* table heads, subtle stripes */
+
+    /* Functional */
+    --os-success: #1F6B3D;
+    --os-warning: #8F5E17;
+    --os-danger: #B83A3A;
+    --os-info: #3478A5;
+    --os-neutral: #56625A;
+
+    /* Pressed / hover shades */
+    --os-forest-hover: #0C2C1F;
+    --os-success-hover: #1F633A;
+    --os-warning-hover: #976317;
+    --os-danger-hover: #9A2F2F;
+    --os-info-hover: #2A6289;
+    --os-neutral-hover: #545F57;
+    --os-gold-hover: #7D561D;
+
+    /* Soft tints (badges, alerts, row highlights) */
+    --os-success-soft: #E5F1E9;
+    --os-warning-soft: #F8EEDC;
+    --os-danger-soft: #F7E4E4;
+    --os-info-soft: #E3EEF6;
+    --os-neutral-soft: #ECEEEB;
+    --os-gold-soft: #F4E9D6;
+    --os-forest-soft: #E6EEE9;
+
+    /* Darker text on the soft tints (readable, AA) */
+    --os-success-ink: #1D5C36;
+    --os-warning-ink: #7A4F10;
+    --os-danger-ink: #8E2A2A;
+    --os-info-ink: #1F5579;
+    --os-neutral-ink: #4A544D;
+
+    /* Shape + depth */
+    --os-radius: 14px;
+    --os-radius-sm: 10px;
+    --os-radius-pill: 999px;
+    --os-shadow: 0 1px 2px rgba(18, 59, 42, .05), 0 8px 24px -16px rgba(18, 59, 42, .28);
+    --os-shadow-lg: 0 18px 44px -20px rgba(18, 59, 42, .45);
+    --os-focus: 0 0 0 3px rgba(212, 154, 58, .55);
+
+    /* Type */
+    --os-font: 'Atkinson Hyperlegible', Arial, sans-serif;
+    --os-text-xs: .78rem;
+    --os-text-sm: .875rem;
+    --os-text-md: 1rem;
+    --os-text-lg: 1.125rem;
+    --os-text-xl: 1.35rem;
+    --os-text-2xl: 1.7rem;
+
+    /* Spacing scale */
+    --os-space-1: 4px;
+    --os-space-2: 8px;
+    --os-space-3: 12px;
+    --os-space-4: 16px;
+    --os-space-5: 24px;
+    --os-space-6: 32px;
+
+    /* ── Names the existing pages already use, pointed at the palette ── */
+    --osca-green: var(--os-forest-2);
+    --osca-green-dark: var(--os-forest);
+    --osca-green-deep: #0C2C1F;
+    --osca-green-mid: #2C6447;
+    --osca-green-soft: var(--os-forest-soft);
+    --osca-green-tint: #F2EEE3;
+    --osca-gold: var(--os-gold);
+    --osca-gold-bright: var(--os-amber);
+    --osca-gold-soft: var(--os-gold-soft);
+    --osca-surface: var(--os-ivory);
+    --osca-panel: var(--os-white);
+    --osca-border: var(--os-beige);
+    --osca-border-strong: #D6CFBE;
+    --osca-text: var(--os-text);
+    --osca-text-soft: #3A4A40;
+    --osca-muted: var(--os-text-2);
+    --osca-danger: var(--os-danger);
+    --osca-radius: var(--os-radius);
+    --osca-radius-sm: var(--os-radius-sm);
+    --osca-shadow: var(--os-shadow);
+    --osca-shadow-lg: var(--os-shadow-lg);
+    --osca-font: var(--os-font);
+
+    --osca-status-total: var(--os-forest);
+    --osca-status-pending: var(--os-warning);
+    --osca-status-interview: var(--os-info);
+    --osca-status-approved: var(--os-success);
+    --osca-status-rejected: var(--os-danger);
+    --osca-status-other: var(--os-neutral);
+
+    /* Bootstrap's own variables, so its defaults match too */
+    --bs-primary: var(--os-forest);
+    --bs-primary-rgb: 18, 59, 42;
+    --bs-success: var(--os-success);
+    --bs-success-rgb: 31, 107, 61;
+    --bs-warning: var(--os-warning);
+    --bs-warning-rgb: 143, 94, 23;
+    --bs-danger: var(--os-danger);
+    --bs-danger-rgb: 184, 58, 58;
+    --bs-info: var(--os-info);
+    --bs-info-rgb: 52, 120, 165;
+    --bs-secondary: var(--os-neutral);
+    --bs-secondary-rgb: 86, 98, 90;
+    --bs-body-color: var(--os-text);
+    --bs-link-color: var(--os-forest-2);
+    --bs-link-color-rgb: 27, 74, 53;
+    --bs-link-hover-color: var(--os-forest);
+    --bs-link-hover-color-rgb: 18, 59, 42;
+    --bs-border-color: var(--os-beige);
+    --bs-font-sans-serif: var(--os-font);
+}
+
+/* ══ Focus (keyboard users) ═══════════════════════════════════════ */
+:is(a, button, summary, .btn, [tabindex]):focus-visible {
+    outline: 3px solid var(--os-amber) !important;
+    outline-offset: 2px;
+}
+
+/* ══ Buttons ══════════════════════════════════════════════════════ */
+/* Each variant only sets Bootstrap's --bs-btn-* variables, so hover,
+   active, focus and disabled states all come out right on their own. */
+html body .btn {
+    --bs-btn-font-weight: 700;
+    --bs-btn-border-radius: var(--os-radius-sm);
+    --bs-btn-focus-box-shadow: var(--os-focus);
+    --bs-btn-disabled-opacity: .55;
+}
+
+html body :is(.btn-primary, .btn-teal, .btn-sa-primary, .btn-osca) {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--os-forest);
+    --bs-btn-border-color: var(--os-forest);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--os-forest-hover);
+    --bs-btn-hover-border-color: var(--os-forest-hover);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--os-forest-hover);
+    --bs-btn-active-border-color: var(--os-forest-hover);
+    --bs-btn-disabled-color: #fff;
+    --bs-btn-disabled-bg: var(--os-forest);
+    --bs-btn-disabled-border-color: var(--os-forest);
+}
+
+html body :is(.btn-success, .btn-approve, .btn-sa-success, .btn-save, .btn-submit) {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--os-success);
+    --bs-btn-border-color: var(--os-success);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--os-success-hover);
+    --bs-btn-hover-border-color: var(--os-success-hover);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--os-success-hover);
+    --bs-btn-active-border-color: var(--os-success-hover);
+    --bs-btn-disabled-color: #fff;
+    --bs-btn-disabled-bg: var(--os-success);
+    --bs-btn-disabled-border-color: var(--os-success);
+}
+
+html body :is(.btn-danger, .btn-reject, .btn-sa-danger) {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--os-danger);
+    --bs-btn-border-color: var(--os-danger);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--os-danger-hover);
+    --bs-btn-hover-border-color: var(--os-danger-hover);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--os-danger-hover);
+    --bs-btn-active-border-color: var(--os-danger-hover);
+    --bs-btn-disabled-color: #fff;
+    --bs-btn-disabled-bg: var(--os-danger);
+    --bs-btn-disabled-border-color: var(--os-danger);
+}
+
+html body :is(.btn-warning, .btn-review) {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--os-warning);
+    --bs-btn-border-color: var(--os-warning);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--os-warning-hover);
+    --bs-btn-hover-border-color: var(--os-warning-hover);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--os-warning-hover);
+    --bs-btn-active-border-color: var(--os-warning-hover);
+    --bs-btn-disabled-color: #fff;
+    --bs-btn-disabled-bg: var(--os-warning);
+    --bs-btn-disabled-border-color: var(--os-warning);
+}
+
+html body :is(.btn-info, .btn-view) {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--os-info);
+    --bs-btn-border-color: var(--os-info);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--os-info-hover);
+    --bs-btn-hover-border-color: var(--os-info-hover);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--os-info-hover);
+    --bs-btn-active-border-color: var(--os-info-hover);
+    --bs-btn-disabled-color: #fff;
+    --bs-btn-disabled-bg: var(--os-info);
+    --bs-btn-disabled-border-color: var(--os-info);
+}
+
+html body :is(.btn-secondary, .btn-cancel) {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--os-neutral);
+    --bs-btn-border-color: var(--os-neutral);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--os-neutral-hover);
+    --bs-btn-hover-border-color: var(--os-neutral-hover);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--os-neutral-hover);
+    --bs-btn-active-border-color: var(--os-neutral-hover);
+    --bs-btn-disabled-color: #fff;
+    --bs-btn-disabled-bg: var(--os-neutral);
+    --bs-btn-disabled-border-color: var(--os-neutral);
+}
+
+html body .btn-accent {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--os-gold);
+    --bs-btn-border-color: var(--os-gold);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--os-gold-hover);
+    --bs-btn-hover-border-color: var(--os-gold-hover);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--os-gold-hover);
+    --bs-btn-active-border-color: var(--os-gold-hover);
+}
+
+/* Outline variants: white button, coloured text and border, soft tint on hover */
+html body :is(.btn-outline-primary, .btn-outline-teal) {
+    --bs-btn-color: var(--os-forest);
+    --bs-btn-bg: #fff;
+    --bs-btn-border-color: rgba(18, 59, 42, .45);
+    --bs-btn-hover-color: var(--os-forest);
+    --bs-btn-hover-bg: var(--os-forest-soft);
+    --bs-btn-hover-border-color: var(--os-forest);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--os-forest);
+    --bs-btn-active-border-color: var(--os-forest);
+    --bs-btn-disabled-color: var(--os-forest);
+    --bs-btn-disabled-border-color: rgba(18, 59, 42, .45);
+}
+
+html body .btn-outline-success {
+    --bs-btn-color: var(--os-success-ink);
+    --bs-btn-bg: #fff;
+    --bs-btn-border-color: rgba(40, 122, 73, .5);
+    --bs-btn-hover-color: var(--os-success-ink);
+    --bs-btn-hover-bg: var(--os-success-soft);
+    --bs-btn-hover-border-color: var(--os-success);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--os-success);
+    --bs-btn-active-border-color: var(--os-success);
+    --bs-btn-disabled-color: var(--os-success-ink);
+    --bs-btn-disabled-border-color: rgba(40, 122, 73, .5);
+}
+
+html body .btn-outline-danger {
+    --bs-btn-color: var(--os-danger-ink);
+    --bs-btn-bg: #fff;
+    --bs-btn-border-color: rgba(184, 58, 58, .5);
+    --bs-btn-hover-color: var(--os-danger-ink);
+    --bs-btn-hover-bg: var(--os-danger-soft);
+    --bs-btn-hover-border-color: var(--os-danger);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--os-danger);
+    --bs-btn-active-border-color: var(--os-danger);
+    --bs-btn-disabled-color: var(--os-danger-ink);
+    --bs-btn-disabled-border-color: rgba(184, 58, 58, .5);
+}
+
+html body .btn-outline-warning {
+    --bs-btn-color: var(--os-warning-ink);
+    --bs-btn-bg: #fff;
+    --bs-btn-border-color: rgba(183, 121, 31, .55);
+    --bs-btn-hover-color: var(--os-warning-ink);
+    --bs-btn-hover-bg: var(--os-warning-soft);
+    --bs-btn-hover-border-color: var(--os-warning);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--os-warning);
+    --bs-btn-active-border-color: var(--os-warning);
+    --bs-btn-disabled-color: var(--os-warning-ink);
+    --bs-btn-disabled-border-color: rgba(183, 121, 31, .55);
+}
+
+html body .btn-outline-info {
+    --bs-btn-color: var(--os-info-ink);
+    --bs-btn-bg: #fff;
+    --bs-btn-border-color: rgba(52, 120, 165, .5);
+    --bs-btn-hover-color: var(--os-info-ink);
+    --bs-btn-hover-bg: var(--os-info-soft);
+    --bs-btn-hover-border-color: var(--os-info);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--os-info);
+    --bs-btn-active-border-color: var(--os-info);
+    --bs-btn-disabled-color: var(--os-info-ink);
+    --bs-btn-disabled-border-color: rgba(52, 120, 165, .5);
+}
+
+html body :is(.btn-outline-secondary, .btn-sa-outline) {
+    --bs-btn-color: var(--os-neutral-ink);
+    --bs-btn-bg: #fff;
+    --bs-btn-border-color: #CBD0CA;
+    --bs-btn-hover-color: var(--os-text);
+    --bs-btn-hover-bg: var(--os-neutral-soft);
+    --bs-btn-hover-border-color: var(--os-neutral);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--os-neutral);
+    --bs-btn-active-border-color: var(--os-neutral);
+    --bs-btn-disabled-color: var(--os-neutral-ink);
+    --bs-btn-disabled-border-color: #CBD0CA;
+}
+
+html body .btn-light {
+    --bs-btn-color: var(--os-text);
+    --bs-btn-bg: #fff;
+    --bs-btn-border-color: var(--os-beige);
+    --bs-btn-hover-color: var(--os-text);
+    --bs-btn-hover-bg: var(--os-ivory);
+    --bs-btn-hover-border-color: #D6CFBE;
+    --bs-btn-active-color: var(--os-text);
+    --bs-btn-active-bg: var(--os-beige);
+    --bs-btn-active-border-color: #D6CFBE;
+}
+
+html body .btn-link {
+    --bs-btn-color: var(--os-forest-2);
+    --bs-btn-hover-color: var(--os-forest);
+    --bs-btn-active-color: var(--os-forest);
+}
+
+/* ══ Status badges ════════════════════════════════════════════════ */
+/* <x-status-badge :status="$row->status" /> picks the tone from the status text.
+   .osca-badge.is-<tone> can also be used directly. */
+.osca-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border: 1px solid transparent;
+    border-radius: var(--os-radius-pill);
+    font-size: var(--os-text-xs);
+    font-weight: 700;
+    line-height: 1.25;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+.osca-badge::before {
+    width: 7px;
+    height: 7px;
+    flex: 0 0 7px;
+    border-radius: 50%;
+    background: currentColor;
+    content: "";
+}
+
+.osca-badge.no-dot::before { display: none; }
+
+.osca-badge.is-success { border-color: rgba(40, 122, 73, .25); background: var(--os-success-soft); color: var(--os-success-ink); }
+.osca-badge.is-danger  { border-color: rgba(184, 58, 58, .25); background: var(--os-danger-soft);  color: var(--os-danger-ink); }
+.osca-badge.is-warning { border-color: rgba(183, 121, 31, .28); background: var(--os-warning-soft); color: var(--os-warning-ink); }
+.osca-badge.is-info    { border-color: rgba(52, 120, 165, .25); background: var(--os-info-soft);    color: var(--os-info-ink); }
+.osca-badge.is-neutral { border-color: rgba(104, 117, 108, .25); background: var(--os-neutral-soft); color: var(--os-neutral-ink); }
+.osca-badge.is-brand   { border-color: rgba(18, 59, 42, .2);    background: var(--os-forest-soft);  color: var(--os-forest); }
+
+/* Existing Bootstrap badges get the same soft tints */
+html body .badge.bg-success, html body .badge.text-bg-success { background: var(--os-success-soft) !important; color: var(--os-success-ink) !important; }
+html body .badge.bg-danger,  html body .badge.text-bg-danger  { background: var(--os-danger-soft) !important;  color: var(--os-danger-ink) !important; }
+html body .badge.bg-warning, html body .badge.text-bg-warning { background: var(--os-warning-soft) !important; color: var(--os-warning-ink) !important; }
+html body .badge.bg-info,    html body .badge.text-bg-info    { background: var(--os-info-soft) !important;    color: var(--os-info-ink) !important; }
+html body .badge.bg-secondary, html body .badge.text-bg-secondary { background: var(--os-neutral-soft) !important; color: var(--os-neutral-ink) !important; }
+html body .badge.bg-primary, html body .badge.text-bg-primary { background: var(--os-forest-soft) !important;  color: var(--os-forest) !important; }
+html body .badge:is(.bg-success, .bg-danger, .bg-warning, .bg-info, .bg-secondary, .bg-primary,
+    .text-bg-success, .text-bg-danger, .text-bg-warning, .text-bg-info, .text-bg-secondary, .text-bg-primary) {
+    font-weight: 700;
+}
+
+/* Non-badge backgrounds keep a solid colour */
+html body .bg-success:not(.badge)   { background-color: var(--os-success) !important; }
+html body .bg-danger:not(.badge)    { background-color: var(--os-danger) !important; }
+html body .bg-warning:not(.badge)   { background-color: var(--os-warning) !important; }
+html body .bg-info:not(.badge)      { background-color: var(--os-info) !important; }
+html body .bg-secondary:not(.badge) { background-color: var(--os-neutral) !important; }
+html body .bg-primary:not(.badge)   { background-color: var(--os-forest) !important; }
+
+html body .text-success { color: var(--os-success) !important; }
+html body .text-danger  { color: var(--os-danger) !important; }
+html body .text-warning { color: var(--os-warning) !important; }
+html body .text-info    { color: var(--os-info) !important; }
+html body .text-primary { color: var(--os-forest) !important; }
+html body .text-muted, html body .text-secondary { color: var(--os-text-2) !important; }
+
+/* ══ Alerts ═══════════════════════════════════════════════════════ */
+html body .alert {
+    border-radius: var(--os-radius-sm);
+    border-width: 1px;
+    border-left-width: 4px;
+}
+html body .alert-success { border-color: rgba(40, 122, 73, .3);  border-left-color: var(--os-success); background: var(--os-success-soft); color: var(--os-success-ink); }
+html body .alert-danger  { border-color: rgba(184, 58, 58, .3);  border-left-color: var(--os-danger);  background: var(--os-danger-soft);  color: var(--os-danger-ink); }
+html body .alert-warning { border-color: rgba(183, 121, 31, .3); border-left-color: var(--os-warning); background: var(--os-warning-soft); color: var(--os-warning-ink); }
+html body .alert-info    { border-color: rgba(52, 120, 165, .3); border-left-color: var(--os-info);    background: var(--os-info-soft);    color: var(--os-info-ink); }
+html body .alert-secondary, html body .alert-light { border-color: var(--os-beige); border-left-color: var(--os-neutral); background: #fff; color: var(--os-text); }
+
+/* ══ Modals ═══════════════════════════════════════════════════════ */
+html body .modal-content {
+    border: 0;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(18, 59, 42, .28);
+    color: var(--os-text);
+}
+/* Every pop-up has the same lively header: deep green, a soft gold glow and a gold line. */
+html body .modal .modal-header {
+    position: relative;
+    background:
+        radial-gradient(120% 140% at 100% 0%, rgba(212, 154, 58, .22) 0%, rgba(212, 154, 58, 0) 55%),
+        linear-gradient(135deg, var(--os-forest) 0%, var(--os-forest-2) 100%);
+    color: #fff;
+    border-bottom: 3px solid var(--os-amber);
+    padding: 16px 20px;
+}
+html body .modal .modal-header :is(.modal-title, h1, h2, h3, h4, h5, h6, strong) { color: #fff !important; }
+html body .modal .modal-header .modal-title { font-weight: 800; letter-spacing: .01em; }
+html body .modal .modal-header .bi { color: var(--os-amber) !important; }
+html body .modal .modal-header :is(small, .small, .text-muted, .text-secondary, p) { color: rgba(255, 255, 255, .78) !important; }
+html body .modal .modal-header .btn-close {
+    filter: invert(1) grayscale(1) brightness(2);
+    opacity: .85;
+    background-color: rgba(255, 255, 255, .12);
+    border-radius: 50%;
+    padding: 10px;
+}
+html body .modal .modal-header .btn-close:hover { opacity: 1; background-color: rgba(255, 255, 255, .22); }
+html body .modal .modal-body { background: #fff; }
+html body .modal .modal-footer { background: var(--os-ivory-2) !important; border-top-color: var(--os-beige); gap: 8px; }
+html body .modal-title { font-weight: 700; }
+
+/* Detail sheets inside view pop-ups: label above value, soft cards. */
+html body .os-sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+html body .os-sheet-item { background: var(--os-ivory-2); border: 1px solid var(--os-beige); border-radius: 12px; padding: 10px 14px; }
+html body .os-sheet-label { display: block; font-size: .78rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--os-text-2); }
+html body .os-sheet-value { display: block; font-weight: 700; color: var(--os-text); margin-top: 2px; word-break: break-word; }
+@media screen and (max-width: 576px) { html body .os-sheet { grid-template-columns: 1fr; } }
+
+/* ══ Forms ════════════════════════════════════════════════════════ */
+html body .form-label { color: var(--os-text); font-weight: 700; }
+html body :is(.form-control, .form-select) { border-color: #D6CFBE; color: var(--os-text); }
+html body :is(.form-control, .form-select):focus {
+    border-color: var(--os-forest-2) !important;
+    box-shadow: 0 0 0 .2rem rgba(18, 59, 42, .15) !important;
+}
+html body :is(.form-control, .form-select).is-invalid { border-color: var(--os-danger) !important; }
+html body .invalid-feedback { color: var(--os-danger); font-weight: 600; }
+html body .form-check-input:checked { border-color: var(--os-forest-2); background-color: var(--os-forest-2); }
+html body .form-check-input:focus { border-color: var(--os-forest-2); box-shadow: 0 0 0 .2rem rgba(18, 59, 42, .15); }
+
+/* ══ Pagination + tabs ════════════════════════════════════════════ */
+html body .pagination {
+    --bs-pagination-color: var(--os-forest-2);
+    --bs-pagination-hover-color: var(--os-forest);
+    --bs-pagination-hover-bg: var(--os-forest-soft);
+    --bs-pagination-focus-box-shadow: var(--os-focus);
+    --bs-pagination-active-bg: var(--os-forest);
+    --bs-pagination-active-border-color: var(--os-forest);
+    --bs-pagination-border-color: var(--os-beige);
+}
+html body .nav-pills { --bs-nav-pills-link-active-bg: var(--os-forest); }
+html body .nav-tabs .nav-link.active { color: var(--os-forest); }
+
+/* ══ Empty + loading states ═══════════════════════════════════════ */
+.osca-empty-state {
+    padding: 32px 16px;
+    color: var(--os-text-2);
+    text-align: center;
+}
+.osca-empty-state i { display: block; margin-bottom: 8px; color: #B9B19C; font-size: 2rem; }
+.osca-empty-state strong { display: block; margin-bottom: 4px; color: var(--os-text); }
+
+.osca-loading {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--os-text-2);
+    font-weight: 600;
+}
+.osca-loading::before {
+    width: 18px;
+    height: 18px;
+    border: 3px solid var(--os-beige);
+    border-top-color: var(--os-forest-2);
+    border-radius: 50%;
+    animation: osca-spin .8s linear infinite;
+    content: "";
+}
+html body .spinner-border { color: var(--os-forest-2); }
+
+@keyframes osca-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .osca-loading::before { animation-duration: 2.4s; }
+}
+
+/* ══ People photos: polaroid card (square photo, name + position below) ═══ */
+/* Used on the public OSCA page, the landing page and the senior "About OSCA" page
+   (partials/osca_polaroid). */
+.osca-polaroid-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+    gap: 28px 24px;
+    justify-items: center;
+}
+.osca-polaroid-grid.is-small { grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr)); gap: 22px 18px; }
+.osca-polaroid-grid.is-center { display: flex; flex-wrap: wrap; justify-content: center; }
+.osca-polaroid-grid.is-center > .osca-polaroid { width: min(260px, 100%); }
+
+.osca-polaroid {
+    display: flex;
+    width: 100%;
+    max-width: 300px;
+    flex-direction: column;
+    margin: 0;
+    padding: 12px 12px 18px;
+    border: 1px solid var(--os-beige);
+    border-radius: 6px;
+    background: #fff;
+    box-shadow: 0 2px 4px rgba(18, 59, 42, .06), 0 16px 32px -20px rgba(18, 59, 42, .4);
+    text-align: center;
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+.osca-polaroid:hover { box-shadow: 0 2px 4px rgba(18, 59, 42, .06), 0 22px 40px -20px rgba(18, 59, 42, .5); transform: translateY(-3px); }
+.osca-polaroid.is-featured { max-width: 320px; }
+
+.osca-polaroid-photo {
+    display: grid;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 2px;
+    background: linear-gradient(160deg, var(--os-ivory), var(--os-beige));
+    color: #A39C88;
+    font-size: clamp(3rem, 2rem + 3vw, 4.5rem);
+}
+.osca-polaroid-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+
+.osca-polaroid figcaption { display: flex; flex-direction: column; gap: 3px; padding-top: 14px; }
+.osca-polaroid-name { color: var(--os-forest); font-size: 1.08rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.osca-polaroid-role { color: var(--os-gold); font-size: .82rem; font-weight: 700; letter-spacing: .04em; line-height: 1.35; text-transform: uppercase; }
+.osca-polaroid-grid.is-small .osca-polaroid-name { font-size: 1rem; }
+
+@media (prefers-reduced-motion: reduce) {
+    .osca-polaroid, .osca-polaroid:hover { transform: none; transition: none; }
+}

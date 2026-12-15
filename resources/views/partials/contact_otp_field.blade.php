@@ -28,8 +28,8 @@
             .contact-otp { margin: .5rem 0 1rem; }
             .contact-otp-row { display: flex; gap: .5rem; flex-wrap: wrap; }
             .contact-otp-input { max-width: 11rem; font-size: 1.25rem; font-weight: 700; letter-spacing: .35em; text-align: center; }
-            .contact-otp [data-contact-otp-status].is-ok { color: #1f6b35; }
-            .contact-otp [data-contact-otp-status].is-bad { color: #b42318; }
+            .contact-otp [data-contact-otp-status].is-ok { color: var(--os-success, #1f6b35); }
+            .contact-otp [data-contact-otp-status].is-bad { color: var(--os-danger, #b42318); }
         </style>
         <script>
             document.addEventListener('click', async (event) => {

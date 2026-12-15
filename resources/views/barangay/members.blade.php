@@ -40,7 +40,7 @@
 <div class="content-card">
     <div class="p-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div><h6 class="fw-bold mb-1"><i class="bi bi-people-fill text-success me-2"></i>Members List</h6><small class="text-muted">Senior members registered in {{ $barangayName }} · names and sitio only</small></div>
-        <a href="{{ route('barangay.seniors.register') }}" class="btn btn-sm text-white" style="background:#225026;">
+        <a href="{{ route('barangay.seniors.register') }}" class="btn btn-sm text-white" style="background:var(--os-forest-2, #225026);">
             <i class="bi bi-person-plus-fill me-1"></i> Register Senior
         </a>
         <form method="GET" class="d-flex gap-2">

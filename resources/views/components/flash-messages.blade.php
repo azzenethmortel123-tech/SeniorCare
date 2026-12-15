@@ -38,7 +38,7 @@
     }
 
     .osca-flash-copy strong {
-        font-size: 0.72rem;
+        font-size: .78rem;
         letter-spacing: 0.5px;
     }
 
@@ -57,7 +57,7 @@
     .osca-flash-success { background: #ecfdf3; border-color: #b7e4c7; color: #216e39; }
     .osca-flash-success .osca-flash-icon { background: #d6f5df; color: #2f855a; }
     .osca-flash-warning { background: #fff9db; border-color: #eadb8b; color: #806b16; }
-    .osca-flash-warning .osca-flash-icon { background: #fff0a8; color: #a16207; }
+    .osca-flash-warning .osca-flash-icon { background: var(--os-warning-soft, #fff0a8); color: var(--os-warning-ink, #a16207); }
     .osca-flash-error { background: #fff0f0; border-color: #e7b4b4; color: #a52a2a; }
     .osca-flash-error .osca-flash-icon { background: #f8d4d4; color: #c0392b; }
     .osca-flash-info { background: #eaf7fd; border-color: #abd9ec; color: #176487; }

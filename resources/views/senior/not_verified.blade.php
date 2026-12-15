@@ -6,8 +6,8 @@
     <title>Account Status - OSCA Bansud</title>
     @include('partials.auth_head')
     <style>
-        .st-icon { display: grid; width: 60px; height: 60px; place-items: center; margin-top: 26px; border-radius: 16px; background: #f3e7c6; color: var(--gold-text); font-size: 26px; }
-        .st-status { display: inline-block; margin-left: 4px; padding: 4px 12px; border-radius: 999px; background: #f3e7c6; color: var(--gold-text); font-size: 14px; font-weight: 600; }
+        .st-icon { display: grid; width: 60px; height: 60px; place-items: center; margin-top: 26px; border-radius: 16px; background: var(--os-gold-soft, #f3e7c6); color: var(--gold-text); font-size: 26px; }
+        .st-status { display: inline-block; margin-left: 4px; padding: 4px 12px; border-radius: 999px; background: var(--os-gold-soft, #f3e7c6); color: var(--gold-text); font-size: 14px; font-weight: 600; }
         .st-text { margin: 0 0 14px; color: var(--muted); font-size: 16px; line-height: 1.55; }
         .st-text strong { color: var(--ink); }
         .st-place { display: flex; gap: 14px; align-items: flex-start; margin: 6px 0 22px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }

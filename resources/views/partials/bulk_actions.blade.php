@@ -35,13 +35,13 @@
 
 @once
 <style>
-    .osca-bulkbar { position: sticky; top: 8px; z-index: 30; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin: 0 0 12px; padding: 10px 14px; border: 1px solid var(--osca-green-mid, #2f6b38); border-radius: 12px; background: var(--osca-green-tint, #f3f8f3); box-shadow: 0 8px 22px rgba(13, 36, 15, .12); animation: osca-bulk-in .16s ease-out; }
+    .osca-bulkbar { position: sticky; top: 8px; z-index: 30; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin: 0 0 12px; padding: 10px 14px; border: 1px solid var(--osca-green-mid, #2f6b38); border-radius: 12px; background: var(--osca-green-tint, var(--os-forest-soft, #f3f8f3)); box-shadow: 0 8px 22px rgba(13, 36, 15, .12); animation: osca-bulk-in .16s ease-out; }
     .osca-bulkbar[hidden] { display: none; }
-    .osca-bulkbar-info { display: flex; gap: 10px; align-items: center; color: var(--osca-green-dark, #123015); font-size: .9rem; }
-    .osca-bulkbar-count { display: grid; min-width: 34px; height: 34px; padding: 0 8px; place-items: center; border-radius: 10px; background: var(--osca-green, #1e4d23); color: #fff; font-weight: 800; }
+    .osca-bulkbar-info { display: flex; gap: 10px; align-items: center; color: var(--osca-green-dark, var(--os-forest-hover, #123015)); font-size: .9rem; }
+    .osca-bulkbar-count { display: grid; min-width: 34px; height: 34px; padding: 0 8px; place-items: center; border-radius: 10px; background: var(--osca-green, var(--os-forest-2, #1e4d23)); color: #fff; font-weight: 800; }
     .osca-bulkbar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .osca-bulk-check, [data-bulk-all] { width: 1.15em; height: 1.15em; cursor: pointer; }
-    tr:has(.osca-bulk-check:checked) > td { background: #f3f8f3 !important; }
+    tr:has(.osca-bulk-check:checked) > td { background: var(--os-forest-soft, #f3f8f3) !important; }
     @keyframes osca-bulk-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
     @media (max-width: 575.98px) { .osca-bulkbar-actions { width: 100%; } .osca-bulkbar-actions .btn { flex: 1 1 auto; } }
 </style>

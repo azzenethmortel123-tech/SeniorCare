@@ -205,6 +205,12 @@ Route::get('/services/{id}/form', [\App\Http\Controllers\ServiceFormController::
     ->whereNumber('id')
     ->name('services.form');
 
+// The senior profile in the centered pop-up, the same for every admin who views seniors.
+Route::get('/admin/seniors/{id}/profile', [\App\Http\Controllers\SeniorProfileController::class, 'frame'])
+    ->middleware('admin.role:head_admin,encoder,barangay_admin')
+    ->whereNumber('id')
+    ->name('admin.seniors.profile');
+
 // Every document in a senior's record (registration IDs too), on printable A4 pages.
 Route::middleware('admin.role:head_admin,encoder,federation_president,barangay_admin')->group(function () {
     Route::get('/admin/seniors/{id}/documents', [\App\Http\Controllers\SeniorDocumentController::class, 'show'])
@@ -1020,6 +1026,16 @@ Route::middleware('admin.role:head_admin')->group(function () {
         ->name('admin.reports.pdf');
 });
 
+// Health profile: the Head Admin only views it; the Encoder and the Barangay (own barangay) edit it.
+Route::get('/admin/seniors/{seniorId}/health-profile', [HealthProfileController::class, 'showForAdmin'])
+    ->middleware('admin.role:head_admin,encoder,barangay_admin')
+    ->whereNumber('seniorId')
+    ->name('admin.health-profile.show');
+Route::post('/admin/seniors/{seniorId}/health-profile', [HealthProfileController::class, 'updateForAdmin'])
+    ->middleware('admin.role:encoder,barangay_admin')
+    ->whereNumber('seniorId')
+    ->name('admin.health-profile.update');
+
 Route::middleware('admin.role:head_admin,encoder')
     ->prefix('admin')
     ->name('admin.')
@@ -1027,11 +1043,6 @@ Route::middleware('admin.role:head_admin,encoder')
         Route::get('/senior-account-claims', [SeniorAccountClaimController::class, 'index'])
             ->name('senior_account_claims.index');
 
-        Route::get('/seniors/{seniorId}/health-profile', [HealthProfileController::class, 'showForAdmin'])
-            ->name('health-profile.show');
-
-        Route::post('/seniors/{seniorId}/health-profile', [HealthProfileController::class, 'updateForAdmin'])
-            ->name('health-profile.update');
     });
 
 /*
@@ -1300,6 +1311,13 @@ Route::middleware('admin.role:barangay_admin')
     Route::get('/seniors/{id}', [BarangayController::class, 'showSenior'])
         ->whereNumber('id')
         ->name('seniors.show');
+    // Only the Barangay and the Encoder edit a senior's information; every change is logged.
+    Route::get('/seniors/{id}/edit', [BarangayController::class, 'editSenior'])
+        ->whereNumber('id')
+        ->name('seniors.edit');
+    Route::post('/seniors/{id}/edit', [BarangayController::class, 'updateSenior'])
+        ->whereNumber('id')
+        ->name('seniors.update');
     Route::get('/seniors/{id}/print', [BarangayController::class, 'printRegistrationForm'])
         ->whereNumber('id')
         ->name('seniors.print');

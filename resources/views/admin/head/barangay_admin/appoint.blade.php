@@ -6,7 +6,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
     <style>
-        body { background: #f4f6f5; font-family: Arial, Helvetica, sans-serif; }
+        body { background: var(--os-ivory, #f4f6f5); font-family: Arial, Helvetica, sans-serif; }
         .appointment-card { max-width: 680px; }
         .appointment-card { padding: 16px; }
         .appointment-card .form-label { margin-bottom: 4px; font-size: .76rem; font-weight: 600; }

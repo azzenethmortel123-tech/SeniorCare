@@ -7,11 +7,11 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
     <style>
-        :root { --primary-green: #225026; --light-bg: #f4f6f9; }
+        :root { --primary-green: var(--os-forest-2, #225026); --light-bg: var(--os-ivory, #f4f6f9); }
         body { background: var(--light-bg); font-family: Arial, Helvetica, sans-serif; margin: 0; color: #17251b; }
         body.head-chat-page { font-size: .88rem; }
         .head-chat-workspace { min-height: 100vh; margin-left: 260px; }
-        .workspace-banner { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 28px; background: #fff; border-bottom: 1px solid #cbd5e1; }
+        .workspace-banner { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 28px; background: #fff; border-bottom: 1px solid var(--os-border-strong, #cbd5e1); }
         #headBellWrap #adminBellBtn { color: #52685a !important; }
         .head-chat-content { padding: 20px 28px; }
         body.head-chat-page .page { max-width: 100%; margin: 0 auto; padding: 0; }
@@ -24,19 +24,19 @@
         }
         .page { max-width: 760px; margin: 12px auto; padding: 0 10px; }
         .card-box {
-            background: #fff; border-radius: 6px; border: 1px solid #d9e1dc;
+            background: #fff; border-radius: 6px; border: 1px solid var(--os-beige, #d9e1dc);
             box-shadow: 0 1px 4px rgba(20,40,26,.06); overflow: hidden;
         }
         .card-head {
-            background: #f4f7f4; color: #334155; padding: 9px 12px; font-weight: 650; font-size: .78rem;
+            background: #f4f7f4; color: var(--os-text-soft, #334155); padding: 9px 12px; font-weight: 650; font-size: .78rem;
             border-bottom: 1px solid #e1e8e2;
         }
         .conv-row {
-            display: block; padding: 8px 12px; border-bottom: 1px solid #edf1ee; font-size: .82rem;
+            display: block; padding: 8px 12px; border-bottom: 1px solid var(--os-forest-soft, #edf1ee); font-size: .82rem;
             text-decoration: none; color: inherit;
         }
         .conv-row:hover { background: #f5f8f5; }
-        .conv-row small { font-size: .72rem; }
+        .conv-row small { font-size: .78rem; }
         .inbox-empty {
             min-height: 200px;
             padding: 20px 16px;
@@ -55,11 +55,11 @@
             place-items: center;
             border: 1px solid #d7e9d9;
             border-radius: 7px;
-            background: #edf4ee;
+            background: var(--os-forest-soft, #edf4ee);
             color: var(--primary-green);
             font-size: 1.25rem;
         }
-        .inbox-empty h2 { margin: 0 0 5px; color: #1f2937; font-size: .95rem; font-weight: 700; }
+        .inbox-empty h2 { margin: 0 0 5px; color: var(--os-text, #1f2937); font-size: .95rem; font-weight: 700; }
         .inbox-empty p { max-width: 290px; margin: 0 0 10px; color: #718096; font-size: .76rem; line-height: 1.45; }
         .inbox-empty-action {
             display: inline-flex;
@@ -74,8 +74,8 @@
             font-weight: 650;
             transition: background .15s ease;
         }
-        .inbox-empty-action:hover { background: #183c1c; color: #fff; }
-        .inbox-empty-note { margin-top: 13px; color: #94a3b8; font-size: .68rem; }
+        .inbox-empty-action:hover { background: var(--os-forest, #183c1c); color: #fff; }
+        .inbox-empty-note { margin-top: 13px; color: var(--os-text-3, #94a3b8); font-size: .78rem; }
 
         /* Embed / floating mode */
         body.embed { background: #fff; }
@@ -118,7 +118,7 @@
         <div class="card-head d-flex justify-content-between align-items-center">
             <span>Inbox — {{ ucfirst(str_replace('_', ' ', session('role') ?? 'Admin')) }}</span>
             @unless(request('embed'))
-                <a href="{{ route('admin.chat.compose') }}" class="btn btn-sm btn-light py-0 px-2" style="font-size:.72rem;">
+                <a href="{{ route('admin.chat.compose') }}" class="btn btn-sm btn-light py-0 px-2" style="font-size:.78rem;">
                     <i class="bi bi-pencil-square me-1"></i>Compose
                 </a>
             @endunless

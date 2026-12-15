@@ -37,6 +37,25 @@ class SeniorStatusBadge
         'Not Eligible' => ['tone-slate', 'bi-slash-circle'],
     ];
 
+    private const SEMANTIC = [
+        'tone-gold' => 'warning',
+        'tone-teal' => 'info',
+        'tone-green' => 'success',
+        'tone-red' => 'danger',
+        'tone-slate' => 'neutral',
+    ];
+
+    /**
+     * The shared colour name (success, warning, info, danger, neutral) for a status this map knows,
+     * so the admin badge (<x-status-badge>) shows a status in the same colour as the senior pages.
+     */
+    public static function semantic(?string $status): ?string
+    {
+        $tone = self::MAP[(string) $status][0] ?? null;
+
+        return $tone ? self::SEMANTIC[$tone] : null;
+    }
+
     /** @return array{0: string, 1: string} [tone class, Bootstrap icon] */
     public static function for(?string $status): array
     {

@@ -53,7 +53,7 @@
                                 <td class="text-nowrap">{{ $activity->created_at ? \Carbon\Carbon::parse($activity->created_at)->format('M d, Y g:i A') : '—' }}</td>
                                 <td class="fw-semibold">{{ $activity->last_name }}, {{ $activity->first_name }} {{ $activity->middle_name }}</td>
                                 <td>{{ $activity->barangay_name ?? '—' }}</td>
-                                <td><span class="dh-pill {{ $activity->new_status === 'Approved' ? 'is-green' : 'is-red' }}">{{ $activity->new_status }}</span></td>
+                                <td><x-status-badge :status="$activity->new_status" /></td>
                                 <td>{{ $activity->reason ?: '—' }}</td>
                             </tr>
                         @endforeach

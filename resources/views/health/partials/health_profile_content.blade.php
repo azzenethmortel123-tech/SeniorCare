@@ -17,15 +17,22 @@
         {{ __('Verified by OSCA on') }} {{ $healthProfile->verified_at->format('M d, Y g:i A') }}.
         @if(!$isAdmin) {{ __('Any changes you submit will need to be reviewed again.') }}@endif
     </div>
-@elseif($isAdmin)
+@elseif($isAdmin && ($canEdit ?? true))
     <div class="alert alert-info">Review and update the senior’s pre-filled information during the interview. You may mark it verified after review.</div>
 @elseif(!$hasSubmittedProfile || $isEditing)
     <div class="alert alert-info">{{ __('You can fill this out before your interview and keep it updated after activation. OSCA may review and verify your information during the interview.') }}</div>
 @endif
 
-@if($hasSubmittedProfile && !$isEditing)
+@php $canEdit = $canEdit ?? true; @endphp
+@if(!$canEdit && !$hasSubmittedProfile)
+    <div class="alert alert-light border">
+        <i class="bi bi-info-circle me-1"></i> No health profile recorded yet. The Encoder or the senior's Barangay fills it in during the interview.
+    </div>
+@elseif($hasSubmittedProfile && !$isEditing)
     <div class="alert alert-info">
-        @if($isAdmin)
+        @if($isAdmin && !$canEdit)
+            View only. Only the Encoder and the senior's Barangay can change the health profile.
+        @elseif($isAdmin)
             The health profile review has been saved. This is the verified information. Select <strong>Edit Review</strong> if further changes are needed.
         @else
             {{ __('Your Health Profile has been submitted.') }} {{ __('This is the saved information. Select Edit Health Profile to make changes.') }}
@@ -96,9 +103,11 @@
         </div>
     </section>
 
+    @if($canEdit)
     <a class="btn btn-success btn-lg w-100 mb-4" href="{{ $isAdmin ? route('admin.health-profile.show', $senior->id) . '?edit=1' : route('senior.health_profile', ['edit' => 1]) }}">
         <i class="bi bi-pencil-square me-1"></i> {{ $isAdmin ? __('Edit Review') : __('Edit Health Profile') }}
     </a>
+    @endif
     <p class="text-muted small">{{ __('Health information is sensitive. Share it only with OSCA staff involved in your care and registration. Health conditions and contagion notes must be confirmed by a qualified health professional.') }}</p>
 @else
 <form method="POST" action="{{ $isAdmin ? route('admin.health-profile.update', $senior->id) : route('senior.health_profile.update') }}">

@@ -3,14 +3,14 @@
 {{-- Data Privacy Notice (RA 10173): what SeniorCare collects, why, who sees it, the cookies, and the senior's rights. --}}
 <style>
     .pv-wrap { max-width: 860px; margin: 0 auto; padding: 28px 16px 64px; }
-    .pv-card { padding: clamp(22px, 4vw, 40px); border: 1px solid #e8dec4; border-radius: 20px; background: #fffdf7; box-shadow: 0 10px 28px rgba(18, 48, 21, .07); }
-    .pv-card h2 { margin: 28px 0 10px; color: #183324; font-size: 1.25rem; font-weight: 700; }
+    .pv-card { padding: clamp(22px, 4vw, 40px); border: 1px solid var(--os-beige, #e8dec4); border-radius: 20px; background: #fff; box-shadow: 0 10px 28px rgba(18, 48, 21, .07); }
+    .pv-card h2 { margin: 28px 0 10px; color: var(--os-forest, #183324); font-size: 1.25rem; font-weight: 700; }
     .pv-card h2:first-of-type { margin-top: 0; }
-    .pv-card p, .pv-card li { color: #1e2b22; font-size: 1.05rem; line-height: 1.7; }
+    .pv-card p, .pv-card li { color: var(--os-text, #1e2b22); font-size: 1.05rem; line-height: 1.7; }
     .pv-card ul { margin: 0 0 8px; padding-left: 22px; }
     .pv-card li { margin-bottom: 4px; }
-    .pv-note { margin-top: 24px; padding: 14px 16px; border-left: 4px solid #c9a24a; border-radius: 10px; background: #f7f1e3; }
-    .pv-updated { margin-top: 18px; color: #55604f; font-size: .92rem; }
+    .pv-note { margin-top: 24px; padding: 14px 16px; border-left: 4px solid var(--os-amber, #c9a24a); border-radius: 10px; background: var(--os-ivory, #f7f1e3); }
+    .pv-updated { margin-top: 18px; color: var(--os-text-2, #55604f); font-size: .92rem; }
 </style>
 
 @include('includes.public-page-theme')

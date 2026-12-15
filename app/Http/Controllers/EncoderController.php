@@ -217,34 +217,13 @@ class EncoderController extends Controller
     public function editPendingSubmit(Request $request, $id)
     {
         $senior = Senior::findOrFail($id);
-        $data = $request->validate([
-            'last_name' => 'required|string|max:255',
-            'first_name' => 'required|string|max:255',
-            'middle_name' => 'nullable|string|max:255',
-            'birthdate' => 'required|date_format:Y-m-d|before_or_equal:today',
-            'birthplace' => 'required|string|max:255',
-            'gender' => ['required', Rule::in(['Male', 'Female'])],
-            'civil_status' => 'nullable|string|max:100',
-            'spouse_name' => 'nullable|string|max:255',
-            'barangay_id' => 'required|exists:barangays,id',
-            'education_level' => 'nullable|string|max:100',
-            'annual_income' => 'nullable|string|max:255',
-            'email' => ['nullable', 'email', 'max:255', Rule::unique('seniors', 'email')->ignore($senior->id)],
-            'phone' => 'nullable|string|max:255',
-            'ip_status' => ['nullable', Rule::in(['Yes', 'No'])],
-            'social_pensioner' => ['nullable', Rule::in(['Yes', 'No'])],
-            'sss_gsis_pvao' => ['nullable', Rule::in(['Yes', 'No'])],
-            'is_pwd' => 'nullable|boolean',
-            'remarks' => 'nullable|string|max:255',
-        ]);
-
-        $data['age'] = \Carbon\Carbon::parse($data['birthdate'])->age;
-        $data['is_pwd'] = $request->boolean('is_pwd');
-        $senior->update($data);
+        $changes = \App\Services\SeniorInfoEdit::apply($request, $senior);
 
         return redirect()
             ->route('admin.encoder.senior_management.show', $senior->id)
-            ->with('status', 'Updated the information of ' . $senior->first_name . '.');
+            ->with('status', $changes
+                ? 'Updated the information of ' . $senior->first_name . '.'
+                : 'No changes to save for ' . $senior->first_name . '.');
     }
 
     public function searchRecords(Request $request)
@@ -384,17 +363,9 @@ class EncoderController extends Controller
 
     public function showSenior($id)
     {
-        $senior = Senior::with([
-            'illnesses',
-            'assistances',
-            'barangay',
-            'sitioZone',
-            'healthProfile',
-            'documents',
-            'statusLogs.admin',
-        ])
-            ->findOrFail($id);
-        return view('admin.encoder.senior_management.show', compact('senior'));
+        $senior = Senior::with(['barangay', 'sitioZone'])->findOrFail($id);
+
+        return view('admin.encoder.senior_management.show', \App\Services\SeniorProfileData::for($senior));
     }
 
 public function applicationShow($id)

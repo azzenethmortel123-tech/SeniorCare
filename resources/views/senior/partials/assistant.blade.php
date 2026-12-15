@@ -14,7 +14,7 @@
         height: 62px;
         border: none;
         border-radius: 50%;
-        background: linear-gradient(135deg, #225026 0%, #18371b 100%);
+        background: linear-gradient(135deg, var(--os-forest-2, #225026) 0%, var(--os-forest, #18371b) 100%);
         color: #fff;
         font-size: 1.55rem;
         display: flex;
@@ -38,12 +38,12 @@
         min-width: 20px;
         height: 20px;
         border-radius: 50%;
-        background: #f4d03f;
+        background: var(--os-amber, #f4d03f);
         color: #1b2d1b;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 0.7rem;
+        font-size: .78rem;
         font-weight: 800;
         border: 2px solid #fff;
     }
@@ -56,7 +56,7 @@
         height: min(560px, calc(100vh - 110px));
         max-height: calc(100vh - 110px);
         background: #fff;
-        border: 1px solid #dfe7e3;
+        border: 1px solid var(--os-beige, #dfe7e3);
         border-radius: 12px;
         box-shadow: 0 22px 42px rgba(15, 23, 42, 0.18);
         overflow: hidden;
@@ -69,7 +69,7 @@
     }
 
     .senior-assistant-header {
-        background: linear-gradient(135deg, #225026 0%, #17381a 100%);
+        background: linear-gradient(135deg, var(--os-forest-2, #225026) 0%, var(--os-forest, #17381a) 100%);
         color: #fff;
         padding: 10px 12px;
         display: flex;
@@ -102,7 +102,7 @@
         min-height: 0;
         overflow-y: auto;
         padding: 10px 10px 0;
-        background: #f7faf7;
+        background: var(--os-ivory-2, #f7faf7);
         overscroll-behavior: contain;
     }
 
@@ -111,9 +111,9 @@
     }
 
     .assistant-bubble {
-        background: #edf4ee;
-        color: #17381a;
-        border: 1px solid #dfe7e3;
+        background: var(--os-forest-soft, #edf4ee);
+        color: var(--os-forest, #17381a);
+        border: 1px solid var(--os-beige, #dfe7e3);
         border-radius: 12px 12px 12px 4px;
         padding: 8px 10px;
         font-size: 0.8rem;
@@ -121,9 +121,9 @@
     }
 
     .assistant-bubble.user {
-        background: #225026;
+        background: var(--os-forest-2, #225026);
         color: #fff;
-        border-color: #225026;
+        border-color: var(--os-forest-2, #225026);
         border-radius: 12px 12px 4px 12px;
         margin-left: 12%;
     }
@@ -143,13 +143,13 @@
         border: 1px solid #cfe0d0;
         border-radius: 8px;
         background: #f4faf4;
-        color: #1e4d24;
-        font-size: .72rem;
+        color: var(--os-forest-2, #1e4d24);
+        font-size: .78rem;
         font-weight: 700;
         text-decoration: none;
     }
 
-    .assistant-link:hover { background: #e4f0e5; color: #143018; }
+    .assistant-link:hover { background: #e4f0e5; color: var(--os-forest-hover, #143018); }
 
     .assistant-choice-list {
         display: flex;
@@ -160,18 +160,18 @@
 
     .assistant-choice {
         background: #fff;
-        border: 1px solid #dfe7e3;
-        color: #1f2937;
+        border: 1px solid var(--os-beige, #dfe7e3);
+        color: var(--os-text, #1f2937);
         padding: 5px 8px;
         border-radius: 999px;
-        font-size: 0.7rem;
+        font-size: .78rem;
         font-weight: 600;
         cursor: pointer;
     }
 
     .assistant-choice:hover {
-        border-color: #225026;
-        color: #225026;
+        border-color: var(--os-forest-2, #225026);
+        color: var(--os-forest-2, #225026);
         background: #eef8f0;
     }
 
@@ -200,7 +200,7 @@
 
     .senior-assistant-form textarea:focus {
         outline: none;
-        border-color: #225026;
+        border-color: var(--os-forest-2, #225026);
         box-shadow: 0 0 0 3px rgba(34, 80, 38, 0.12);
     }
 
@@ -212,7 +212,7 @@
         width: 36px;
         height: 36px;
         padding: 0;
-        background: #225026;
+        background: var(--os-forest-2, #225026);
         color: #fff;
         border: none;
         border-radius: 50%;
@@ -221,7 +221,7 @@
     }
 
     .assistant-send-btn:hover {
-        background: #17381a;
+        background: var(--os-forest, #17381a);
         color: #fff;
     }
 
@@ -237,7 +237,7 @@
     }
 </style>
 @unless(session('senior_limited_access'))
-<link rel="stylesheet" href="{{ asset('assets/css/osca-guide.css') }}?v=1">
+<link rel="stylesheet" href="{{ asset('assets/css/osca-guide.css') }}?v=20261216a">
 <script src="{{ asset('assets/js/osca-guide.js') }}?v=1"></script>
 <div class="senior-assistant-widget" id="seniorAssistantWidget">
     <button type="button" class="senior-assistant-toggle" id="seniorAssistantToggle" aria-label="{{ __('Open OSCA assistant (drag to move)') }}" title="OSCA Assistant">

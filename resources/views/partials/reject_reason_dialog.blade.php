@@ -20,10 +20,10 @@
 
 @once
 <style>
-    .osca-reject-dialog { width: min(480px, calc(100vw - 32px)); padding: 22px; border: 0; border-top: 6px solid #b42318; border-radius: 12px; box-shadow: 0 24px 60px rgba(13, 36, 15, .3); }
+    .osca-reject-dialog { width: min(480px, calc(100vw - 32px)); padding: 22px; border: 0; border-top: 6px solid var(--os-danger, #b42318); border-radius: 12px; box-shadow: 0 24px 60px rgba(13, 36, 15, .3); }
     .osca-reject-dialog::backdrop { background: rgba(13, 36, 15, .5); }
     .osca-reject-dialog h2 { margin: 0 0 6px; color: #17231b; font-size: 1.15rem; font-weight: 700; }
-    .osca-reject-dialog h2 i { color: #b42318; }
+    .osca-reject-dialog h2 i { color: var(--os-danger, #b42318); }
     .osca-reject-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
 </style>
 <script>

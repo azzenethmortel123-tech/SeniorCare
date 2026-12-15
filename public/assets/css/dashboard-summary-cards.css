@@ -12,10 +12,10 @@
 .role-stat-card,
 .identity-stat,
 .identity-stat-card {
-    --summary-card-accent: var(--osca-status-total, #1e4d23);
-    border-top: 1px solid var(--osca-border, #dbe5dc) !important;
-    border-right: 1px solid var(--osca-border, #dbe5dc) !important;
-    border-bottom: 1px solid var(--osca-border, #dbe5dc) !important;
+    --summary-card-accent: var(--osca-status-total, var(--os-forest-2, #1e4d23));
+    border-top: 1px solid var(--osca-border, var(--os-beige, #dbe5dc)) !important;
+    border-right: 1px solid var(--osca-border, var(--os-beige, #dbe5dc)) !important;
+    border-bottom: 1px solid var(--osca-border, var(--os-beige, #dbe5dc)) !important;
     border-left-width: 4px !important;
     border-radius: var(--osca-radius, 12px) !important;
     background: #fff !important;
@@ -40,33 +40,33 @@
 .stat-banner-card.danger,
 .masterlist-stat.rejected,
 .stat-mini-card.rejected {
-    --summary-card-accent: var(--osca-status-rejected, #b42318);
+    --summary-card-accent: var(--osca-status-rejected, var(--os-danger, #b42318));
 }
 
 .summary-card.medium,
 .stat-banner-card.warning,
 .masterlist-stat.pending,
 .stat-mini-card.pending {
-    --summary-card-accent: var(--osca-status-pending, #b45309);
+    --summary-card-accent: var(--osca-status-pending, var(--os-warning, #b45309));
 }
 
 .summary-card.low,
 .stat-banner-card.info,
 .masterlist-stat.interview,
 .stat-mini-card.interview {
-    --summary-card-accent: var(--osca-status-interview, #0e7490);
+    --summary-card-accent: var(--osca-status-interview, var(--os-info, #0e7490));
 }
 
 .stat-banner-card.success,
 .masterlist-stat.approved,
 .stat-mini-card.approved {
-    --summary-card-accent: var(--osca-status-approved, #2f7d3a);
+    --summary-card-accent: var(--osca-status-approved, var(--os-success, #2f7d3a));
 }
 
 .stat-banner-card.neutral,
 .masterlist-stat.other,
 .stat-mini-card.other {
-    --summary-card-accent: var(--osca-status-other, #64748b);
+    --summary-card-accent: var(--osca-status-other, var(--os-text-2, #64748b));
 }
 
 .metric-card .metric-value,

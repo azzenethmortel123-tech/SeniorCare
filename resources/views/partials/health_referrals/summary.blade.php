@@ -25,9 +25,9 @@
 
 @once
 <style>
-    .hr-summary { padding: 16px; border: 1px solid #dbe5dc; border-radius: 12px; background: #fff; }
+    .hr-summary { padding: 16px; border: 1px solid var(--os-beige, #dbe5dc); border-radius: 12px; background: #fff; }
     .hr-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 16px; margin: 14px 0 0; }
-    .hr-facts dt { color: #64748b; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
-    .hr-facts dd { margin: 0; color: #0f172a; font-weight: 600; }
+    .hr-facts dt { color: var(--os-text-2, #64748b); font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+    .hr-facts dd { margin: 0; color: var(--os-text, #0f172a); font-weight: 600; }
 </style>
 @endonce

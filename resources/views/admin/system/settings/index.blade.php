@@ -196,7 +196,7 @@
             </div>
         </div>
         <style>
-            .sms-credits { font-family: var(--osca-serif, Georgia, serif); font-size: 2.4rem; font-weight: 600; line-height: 1; color: var(--osca-green-dark, #183324); font-variant-numeric: lining-nums; }
+            .sms-credits { font-family: var(--osca-serif, Georgia, serif); font-size: 2.4rem; font-weight: 600; line-height: 1; color: var(--osca-green-dark, var(--os-forest, #183324)); font-variant-numeric: lining-nums; }
         </style>
         <p class="small text-muted mt-3 mb-1"><i class="bi bi-arrow-clockwise me-1"></i> Delivery is asked from IPROG each time this page opens: <strong>Pending</strong> is still in their queue, <strong>Completed</strong> was handed to the network. Reload to check again. "Completed" does not always mean the phone already shows it.</p>
         <p class="small text-muted mt-0 mb-0"><i class="bi bi-info-circle me-1"></i> The wording of each SMS and the site link are in <a href="{{ route('admin.system.settings', ['section' => 'messages']) }}">Messages</a>.</p>
@@ -361,7 +361,7 @@
                     </div>
                     <div class="modal-body p-0">
                         <p class="small text-muted px-3 pt-3 mb-2">Sample email for "{{ \App\Services\EmailTemplates::SAMPLE['name'] }}" using the saved wording.</p>
-                        <iframe title="Email preview" style="width:100%;height:60vh;border:0;background:#f4f6f9;"></iframe>
+                        <iframe title="Email preview" style="width:100%;height:60vh;border:0;background:var(--os-ivory, #f4f6f9);"></iframe>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><i class="bi bi-arrow-left"></i> Back</button>
@@ -381,12 +381,12 @@
             });
         </script>
         <style>
-            .sms-credits { font-family: var(--osca-serif, Georgia, serif); font-size: 2.4rem; font-weight: 600; line-height: 1; color: var(--osca-green-dark, #183324); font-variant-numeric: lining-nums; }
+            .sms-credits { font-family: var(--osca-serif, Georgia, serif); font-size: 2.4rem; font-weight: 600; line-height: 1; color: var(--osca-green-dark, var(--os-forest, #183324)); font-variant-numeric: lining-nums; }
             .sms-tpl-list { display: grid; gap: 12px; }
-            .sms-tpl { padding: 14px 16px; border: 1px solid var(--osca-border, #e8dec4); border-radius: var(--osca-radius-sm, 10px); background: var(--osca-panel, #fffdf7); }
+            .sms-tpl { padding: 14px 16px; border: 1px solid var(--osca-border, var(--os-beige, #e8dec4)); border-radius: var(--osca-radius-sm, 10px); background: var(--osca-panel, #fff); }
             .sms-tpl-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
             .sms-tpl-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; flex-wrap: wrap; }
-            .sms-count.is-long { color: var(--osca-gold, #a8822f) !important; font-weight: 600; }
+            .sms-count.is-long { color: var(--osca-gold, var(--os-gold, #a8822f)) !important; font-weight: 600; }
         </style>
         <script>
             document.querySelectorAll('.sms-tpl').forEach((card) => {
@@ -470,7 +470,7 @@
         </div>
         <style>
             .pl-list { display: grid; gap: 12px; }
-            .pl-row { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--osca-border, #e8dec4); border-radius: var(--osca-radius-sm, 10px); background: var(--osca-panel, #fffdf7); }
+            .pl-row { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--osca-border, var(--os-beige, #e8dec4)); border-radius: var(--osca-radius-sm, 10px); background: var(--osca-panel, #fff); }
             .pl-fields { flex: 1; display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; min-width: 0; }
             .pl-wide { grid-column: 1 / -1; }
             .pl-tools { display: flex; flex-direction: column; gap: 6px; padding-top: 22px; }
@@ -715,7 +715,7 @@
                 <div class="sa-card">
                     <div class="sa-card-header"><i class="bi bi-sliders me-1"></i> General Settings</div>
                     <div class="p-4">
-                        <form action="{{ route('admin.system.settings.update') }}" method="POST">
+                        <form action="{{ route('admin.system.settings.update') }}" method="POST" enctype="multipart/form-data">
                             @csrf
                             <div class="mb-3">
                                 <label class="small fw-bold text-muted d-block mb-1">System Name</label>
@@ -741,6 +741,46 @@
                                     <label class="small fw-bold text-muted d-block mb-1" for="officeEmail">Email</label>
                                     <input type="email" id="officeEmail" name="office_email" value="{{ old('office_email', $settings['office_email']) }}" class="form-control @error('office_email') is-invalid @enderror" maxlength="150">
                                     @error('office_email')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
+                            </div>
+                            <hr class="my-4">
+                            <h6 class="fw-bold mb-2"><i class="bi bi-image me-1"></i> Home Page Photo</h6>
+                            <p class="small text-muted mb-3">The large photo at the top of the home page. A wide (landscape) photo of the OSCA office works best, at least 1600 px wide.</p>
+                            <div class="d-flex flex-wrap gap-3 align-items-start mb-3">
+                                <img src="{{ \App\Services\SystemSettingsService::landingHeroUrl() }}" alt="Current home page photo" id="heroPreview"
+                                     style="width: 240px; aspect-ratio: 16 / 9; object-fit: cover; border: 1px solid var(--os-beige); border-radius: 10px;">
+                                <div class="flex-grow-1" style="min-width: 220px;">
+                                    <label class="small fw-bold text-muted d-block mb-1" for="landingHeroImage">Upload a new photo</label>
+                                    <input type="file" id="landingHeroImage" name="landing_hero_image" accept="image/jpeg,image/png,image/webp" class="form-control @error('landing_hero_image') is-invalid @enderror">
+                                    @error('landing_hero_image')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                    <div class="form-text">JPG, PNG or WEBP, up to 6 MB.</div>
+                                    @if(!empty($settings['landing_hero_image']))
+                                        <div class="form-check mt-2">
+                                            <input class="form-check-input" type="checkbox" value="1" id="landingHeroReset" name="landing_hero_reset">
+                                            <label class="form-check-label small" for="landingHeroReset">Use the default photo instead</label>
+                                        </div>
+                                    @endif
+                                </div>
+                            </div>
+                            <script>
+                                document.getElementById('landingHeroImage')?.addEventListener('change', function () {
+                                    const file = this.files && this.files[0];
+                                    if (file) document.getElementById('heroPreview').src = URL.createObjectURL(file);
+                                });
+                            </script>
+                            <hr class="my-4">
+                            <h6 class="fw-bold mb-2"><i class="bi bi-flag me-1"></i> Vision and Mission</h6>
+                            <p class="small text-muted mb-3">Shown on the home page. Leave both empty to hide the section. Use the office's official wording.</p>
+                            <div class="row g-2 mb-3">
+                                <div class="col-12">
+                                    <label class="small fw-bold text-muted d-block mb-1" for="officeVision">Vision</label>
+                                    <textarea id="officeVision" name="office_vision" class="form-control @error('office_vision') is-invalid @enderror" rows="3" maxlength="1000">{{ old('office_vision', $settings['office_vision']) }}</textarea>
+                                    @error('office_vision')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
+                                <div class="col-12">
+                                    <label class="small fw-bold text-muted d-block mb-1" for="officeMission">Mission</label>
+                                    <textarea id="officeMission" name="office_mission" class="form-control @error('office_mission') is-invalid @enderror" rows="4" maxlength="1500">{{ old('office_mission', $settings['office_mission']) }}</textarea>
+                                    @error('office_mission')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
                             </div>
                             <hr class="my-4">
