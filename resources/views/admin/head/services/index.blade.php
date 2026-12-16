@@ -557,6 +557,8 @@
             @if($mode === 'list')
                 @include('admin.head.services.setup', ['part' => 'card'])
 
+                @include('partials.service_board.track', ['trackCard' => 'table-card mb-3', 'trackLabel' => 'filter-label'])
+
                 {{-- Every service (age incentives included), by category. "View" opens who applied. --}}
                 <div class="table-card" id="service-applications">
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -621,14 +623,14 @@
                     <form method="GET" action="{{ route('admin.head.services.applicants', $serviceKey) }}" data-live-filter>
                         @if($stage)<input type="hidden" name="stage" value="{{ $stage }}">@endif
                         <div class="row g-3 align-items-end">
-                            <div class="col-md-5">
+                            <div class="col-md-4">
                                 <label class="filter-label" for="filterSearch">Search Senior</label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
                                     <input type="text" name="search" id="filterSearch" value="{{ request('search') }}" class="form-control bg-light border-start-0 ps-0" placeholder="Search name..." autocomplete="off">
                                 </div>
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <label class="filter-label" for="filterBarangay">Barangay</label>
                                 <select name="barangay" id="filterBarangay" class="form-select bg-light auto-filter">
                                     <option value="">All Barangays</option>
@@ -638,7 +640,10 @@
                                 </select>
                             </div>
                             <div class="col-md-3">
-                                @if(request()->hasAny(['search', 'barangay', 'stage']))
+                                @include('partials.application_sort')
+                            </div>
+                            <div class="col-md-2">
+                                @if(request()->hasAny(['search', 'barangay', 'stage', 'sort']))
                                     <a href="{{ route('admin.head.services.applicants', $serviceKey) }}" class="btn btn-outline-secondary w-100 fw-semibold"><i class="bi bi-arrow-clockwise"></i><span class="ms-1">Clear</span></a>
                                 @endif
                             </div>
@@ -655,7 +660,7 @@
                     </div>
                     <div class="outcome-tabs mb-3" role="tablist" aria-label="Stage">
                         @foreach($stageTabs as $stageKey => [$stageLabel, $stageCount])
-                            <a href="{{ route('admin.head.services.applicants', array_filter(['service' => $serviceKey, 'stage' => $stageKey, 'search' => request('search'), 'barangay' => request('barangay')])) }}"
+                            <a href="{{ route('admin.head.services.applicants', array_filter(['service' => $serviceKey, 'stage' => $stageKey, 'search' => request('search'), 'barangay' => request('barangay'), 'sort' => request('sort')])) }}"
                                class="outcome-tab outcome-tab--{{ ['processing' => 'pending', 'claimed' => 'completed', 'rejected' => 'rejected'][$stageKey] ?? 'all' }} {{ (string) $stage === $stageKey ? 'active' : '' }}"
                                role="tab" aria-selected="{{ (string) $stage === $stageKey ? 'true' : 'false' }}">
                                 {{ $stageLabel }} <span class="outcome-count">{{ number_format($stageCount) }}</span>
@@ -680,8 +685,8 @@
                                 <tbody>
                                     @forelse($applications as $app)
                                         <tr>
-                                            <td class="fw-bold text-secondary">{{ \App\Services\ApplicationTracking::number($app) }}</td>
-                                            <td class="fw-semibold">{{ $app->last_name }}, {{ $app->first_name }}</td>
+                                            <td class="fw-bold"><a class="text-success font-monospace" href="{{ route('admin.applications.track.show', $app->id) }}" title="Track this application">{{ \App\Services\ApplicationTracking::number($app) }}</a></td>
+                                            <td class="fw-semibold">{{ $app->last_name }}, {{ $app->first_name }}@include('partials.application_priority')</td>
                                             @if($serviceKey === 'all')
                                                 <td>{{ $app->service_name }}@if($app->section_name)<small class="d-block text-muted">{{ $app->section_name }}</small>@endif</td>
                                             @endif
@@ -692,6 +697,7 @@
                                                     <small class="d-block text-muted">{{ $app->step_status }}</small>
                                                 @endif
                                                 <div>@include('partials.due_badge', ['application' => $app])</div>
+                                                @include('partials.application_routing')
                                             </td>
                                             <td>{{ \Carbon\Carbon::parse($app->created_at)->format('M d, Y') }}</td>
                                             <td>

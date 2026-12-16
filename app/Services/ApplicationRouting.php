@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Services;
+
+/**
+ * Who is responsible for a service application right now, and what happens next.
+ * It only describes the existing workflow (no step is changed here):
+ *  - age incentives: OSCA verifies, the OSCA Head endorses to the funding agency, OSCA schedules
+ *    the payout, then the Barangay or the OSCA office records the claim;
+ *  - Mayor's Office services (provincial_incentive_*): the Federation forwards, the Mayor's Office
+ *    processes, the Federation records pickup;
+ *  - every other service: the Federation receives and checks the requirements, the responsible
+ *    office processes it, the Federation records pickup.
+ */
+class ApplicationRouting
+{
+    /** @return array{office: string, with: string, next: ?string, done: bool} */
+    public static function for(object $application): array
+    {
+        $slug = (string) ($application->service_slug ?? '');
+        $step = $application->step_status ?: 'Pending';
+        $office = self::office($slug);
+
+        if (in_array($step, ['Claimed', 'Rejected'], true)) {
+            return ['office' => $office, 'with' => $step === 'Claimed' ? 'Completed' : 'Closed (rejected)', 'next' => null, 'done' => true];
+        }
+
+        if (SeniorIncentives::isIncentive($slug)) {
+            [$with, $next] = match ($step) {
+                SeniorIncentives::PENDING => ['OSCA Office', 'Check the requirements and verify the application'],
+                SeniorIncentives::VERIFIED => ['OSCA Head', 'Endorse in the next list to ' . $office],
+                SeniorIncentives::ENDORSED => [$office, 'Funding by the agency; OSCA then schedules the payout'],
+                SeniorIncentives::SCHEDULED, 'Ready for Pickup' => ['Barangay / OSCA Office', 'Release on the payout day and record the claim'],
+                default => ['OSCA Office', null],
+            };
+
+            return ['office' => $office, 'with' => $with, 'next' => $next, 'done' => false];
+        }
+
+        if (str_starts_with($slug, 'provincial_incentive_')) {
+            [$with, $next] = match ($step) {
+                'Pending' => ['Federation', "Forward to the Mayor's Office"],
+                'Forwarded' => ['Federation', "Confirm it reached the Mayor's Office"],
+                "At Mayor's Office" => ["Mayor's Office", 'Processing; the Federation marks it ready for pickup'],
+                'Ready for Pickup' => ['Senior citizen', 'Claim at the ' . $office],
+                default => ['Federation', null],
+            };
+
+            return ['office' => $office, 'with' => $with, 'next' => $next, 'done' => false];
+        }
+
+        [$with, $next] = match ($step) {
+            'Pending' => ['Federation', 'Receive the application and check the requirements'],
+            'Received', 'Forwarded' => [$office, 'Processing; the Federation marks it ready for pickup'],
+            'Ready for Pickup' => ['Senior citizen', 'Claim at the ' . $office],
+            default => [$office, null],
+        };
+
+        return ['office' => $office, 'with' => $with, 'next' => $next, 'done' => false];
+    }
+
+    /**
+     * Audit trail of one step of an application (beside its status log, which stays the history).
+     * Never stops the step itself: a missing log table only skips the entry.
+     */
+    public static function audit(int $applicationId, ?string $from, string $to, ?string $note = null): void
+    {
+        rescue(function () use ($applicationId, $from, $to, $note) {
+            $application = \Illuminate\Support\Facades\DB::table('service_applications')->where('id', $applicationId)->first();
+            if (!$application) {
+                return;
+            }
+            $route = self::for($application);
+            app(AuditLogService::class)->log(
+                $from === null ? 'service_application_submitted' : 'service_application_step_changed',
+                'service_application',
+                $applicationId,
+                ApplicationTracking::number($application) . ' · ' . $application->service_name,
+                ($from === null ? 'Submitted' : "{$from} → {$to}")
+                    . ($route['done'] ? '' : '; now with ' . $route['with'])
+                    . ($note ? '. ' . $note : '')
+            );
+        }, null, false);
+    }
+
+    /** The office or agency responsible for a service (as set in Services Offered). */
+    public static function office(?string $slug): string
+    {
+        $service = SeniorIncentives::service($slug) ?? ServiceCatalog::find($slug);
+        if ($service && !empty($service['office'])) {
+            return (string) $service['office'];
+        }
+        if ($slug && ($program = collect(SeniorIncentives::programs())->first(fn ($p) => str_starts_with($slug, $p['prefix'])))) {
+            return (string) ($program['agency'] ?? 'OSCA Office');
+        }
+
+        return 'OSCA Office';
+    }
+}

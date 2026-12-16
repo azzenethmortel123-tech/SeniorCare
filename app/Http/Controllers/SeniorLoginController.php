@@ -196,9 +196,8 @@ class SeniorLoginController extends Controller
         // One answer whatever the username is, so nobody can test which usernames have an account.
         $sent = 'Kung naka-lock ang account na ito, naipadala na ang unlock request. Susuriin ito ng System Admin.';
 
-        $senior = Senior::where('username', $request->username)
-            ->where('account_claim_status', 'active')
-            ->first();
+        $senior = self::findAccount((string) $request->username);
+        $senior = $senior && $senior->account_claim_status === 'active' ? $senior : null;
         $lockout = app(AuthLockoutService::class);
         if (!$senior || !$lockout->isLocked('seniors', $senior->id)) {
             return back()->with('status', $sent);
@@ -245,11 +244,11 @@ class SeniorLoginController extends Controller
         return back()->withErrors(['login' => 'Maraming maling subok. Hintayin munang bumukas muli ang login form.']);
     }
 
-    $account = Senior::where('username', $request->username)->first();
+    $account = self::findAccount((string) $request->username);
 
     if (!$account) {
         LoginFormLock::failed('senior', $request);
-        return back()->withErrors(['login' => 'Maling username o password.']);
+        return back()->withErrors(['login' => 'Maling username/OSCA ID o password.']);
     }
 
     $lockout = app(AuthLockoutService::class);
@@ -269,11 +268,38 @@ class SeniorLoginController extends Controller
 
     $message = $attempts >= $maxAttempts
         ? "Na-lock ang account matapos ang {$maxAttempts} maling attempts. Maaaring i-unlock ito ng System Admin matapos ang {$lockoutHours} oras."
-        : "Maling username o password. Attempt {$attempts} of {$maxAttempts}. Natitirang attempts: {$remaining}.";
+        : "Maling username/OSCA ID o password. Attempt {$attempts} of {$maxAttempts}. Natitirang attempts: {$remaining}.";
 
     return back()->withErrors(['login' => $message]);
 }
 
+
+    /**
+     * The account for what the senior typed: their username, or their OSCA ID number.
+     * The username wins when both could match. An OSCA ID is matched without dashes, spaces,
+     * dots or slashes and in any letter case (OSCA IDs are unique in that form).
+     */
+    public static function findAccount(string $typed): ?Senior
+    {
+        $typed = trim($typed);
+        if ($typed === '') {
+            return null;
+        }
+        $account = Senior::where('username', $typed)->first();
+        if ($account) {
+            return $account;
+        }
+        $normalized = strtoupper(preg_replace('/[^a-z0-9]/i', '', $typed));
+        if ($normalized === '' || !\Illuminate\Support\Facades\Schema::hasColumn('seniors', 'osca_id_no')) {
+            return null;
+        }
+        $column = "UPPER(REPLACE(REPLACE(REPLACE(REPLACE(osca_id_no, '-', ''), ' ', ''), '.', ''), '/', ''))";
+        $matches = Senior::whereNotNull('osca_id_no')->whereRaw("{$column} = ?", [$normalized])
+            ->whereNotNull('password')->limit(2)->get();
+
+        // Two records with the same ID (should not happen) are never guessed between.
+        return $matches->count() === 1 ? $matches->first() : null;
+    }
 
     private function completeLogin(Request $request, Senior $account, AuthLockoutService $lockout)
     {

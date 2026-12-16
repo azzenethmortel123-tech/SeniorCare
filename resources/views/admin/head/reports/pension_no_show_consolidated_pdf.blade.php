@@ -36,7 +36,7 @@
                         <td>{{ $item['senior_name'] }}</td>
                         <td>{{ $item['outcome'] === 'claimed' ? 'Claimed during follow-up' : 'Still not claimed' }}</td>
                         <td>₱{{ number_format($item['amount'], 2) }}</td>
-                        <td>{{ $item['representative_name'] ?: '—' }}</td>
+                        <td>{{ $item['representative_name'] ?: '—' }}{{ !empty($item['representative_relation']) ? ' (' . $item['representative_relation'] . ')' : '' }}</td>
                     </tr>
                 @endforeach
             </tbody>

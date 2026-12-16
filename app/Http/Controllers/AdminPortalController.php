@@ -2607,7 +2607,11 @@ class AdminPortalController extends Controller
             ->join('seniors', 'allowances.senior_id', '=', 'seniors.id')
             ->leftJoin('barangays', 'seniors.barangay_id', '=', 'barangays.id')
             ->where('allowances.allowance_release_id', $id)
-            ->selectRaw("COALESCE(barangays.name, 'Unassigned') as barangay_name, COUNT(*) as recipient_count, SUM(allowances.amount) as allocated_amount")
+            ->selectRaw("COALESCE(barangays.name, 'Unassigned') as barangay_name, COUNT(*) as recipient_count, SUM(allowances.amount) as allocated_amount,"
+                . " SUM(CASE WHEN allowances.status = 'Claimed' THEN 1 ELSE 0 END) as claimed_count,"
+                . " SUM(CASE WHEN allowances.status = 'No Show' THEN 1 ELSE 0 END) as no_show_count,"
+                . " SUM(CASE WHEN allowances.status = 'Claimed' THEN allowances.amount ELSE 0 END) as claimed_amount,"
+                . " SUM(CASE WHEN allowances.status = 'Claimed' AND allowances.representative_name IS NOT NULL THEN 1 ELSE 0 END) as representative_count")
             ->groupBy('barangays.name')
             ->orderBy('barangay_name')
             ->get();
@@ -2786,6 +2790,8 @@ class AdminPortalController extends Controller
         $roster = $pensionRoster->activeRoster();
         // The Head's own rosters still being checked, plus older ones sent by the Encoder.
         $pendingRosterImports = $pensionRoster->importsForHead((int) session('admin_id'));
+        // Every official masterlist imported so far, newest first.
+        $rosterHistory = $pensionRoster->history();
         $socialPensionCandidates = $roster['seniors'];
         $socialPensionEligibleCount = $socialPensionCandidates->count();
         $socialPensionBarangayCounts = $roster['barangayCounts'];
@@ -2808,6 +2814,7 @@ class AdminPortalController extends Controller
                 'socialPensionRosterBatch',
                 'rosterPreview',
                 'pendingRosterImports',
+                'rosterHistory',
             )
         );
     }

@@ -101,7 +101,7 @@ class AdminPinTest extends TestCase
             AdminPin::SESSION_ACTIVE => now()->getTimestamp() - $idleSeconds]);
     }
 
-    public function test_the_first_sign_in_sets_a_pin_and_the_next_one_asks_for_it(): void
+    public function test_the_first_sign_in_sets_a_pin_and_later_sign_ins_skip_it(): void
     {
         $this->login('head')->assertRedirect(route('admin.login.pin'));
         $this->get(route('admin.login.pin'))->assertOk()->assertSee('Set your PIN');
@@ -113,12 +113,11 @@ class AdminPinTest extends TestCase
         $this->assertSame('head_admin', session('role'));
         $this->assertTrue(Hash::check('2580', (string) DB::table('admins')->where('id', 1)->value('login_pin')));
 
+        // With a PIN already set, the password is enough; the PIN is asked only when the screen locks.
         session()->flush();
-        $this->login('head')->assertRedirect(route('admin.login.pin'));
-        $this->get(route('admin.login.pin'))->assertOk()->assertSee('Enter your PIN');
-        $this->http()->post(route('admin.login.pin.submit'), ['pin' => '0000'])->assertSessionHasErrors('pin');
-        $this->assertNull(session('role'));
-        $this->http()->post(route('admin.login.pin.submit'), ['pin' => '2580'])->assertRedirect(route('admin.head.dashboard'));
+        $this->login('head')->assertRedirect(route('admin.head.dashboard'));
+        $this->assertSame('head_admin', session('role'));
+        $this->assertNull(session('admin_pin'));
     }
 
     public function test_every_admin_account_uses_the_pin_and_it_can_be_turned_off(): void
@@ -135,14 +134,12 @@ class AdminPinTest extends TestCase
         $this->login('enc')->assertRedirect(route('admin.encoder.dashboard'));
     }
 
-    public function test_five_wrong_pins_send_the_admin_back_to_sign_in(): void
+    public function test_the_pin_page_is_not_shown_at_sign_in_once_a_pin_is_set(): void
     {
         AdminPin::set('admins', 1, '2580');
-        $this->login('head');
-        for ($i = 1; $i < AdminPin::MAX_TRIES; $i++) {
-            $this->http()->post(route('admin.login.pin.submit'), ['pin' => '1111'])->assertSessionHasErrors('pin');
-        }
-        $this->http()->post(route('admin.login.pin.submit'), ['pin' => '1111'])->assertRedirect(route('admin.login'));
+        $this->login('head')->assertRedirect(route('admin.head.dashboard'));
+        // Nothing is waiting for a PIN, so the sign-in PIN page sends back to sign in.
+        session()->forget(['admin_id', 'role', 'account_source']);
         $this->get(route('admin.login.pin'))->assertRedirect(route('admin.login'));
     }
 

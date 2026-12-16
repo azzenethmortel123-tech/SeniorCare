@@ -26,7 +26,7 @@
     @else
         @php
             $query = fn (array $change = []) => array_filter(array_merge([
-                'service' => $serviceKey, 'stage' => $stage, 'step' => $step, 'search' => request('search'),
+                'service' => $serviceKey, 'stage' => $stage, 'step' => $step, 'search' => request('search'), 'sort' => request('sort'),
             ], $change), fn ($v) => $v !== null && $v !== '');
         @endphp
 
@@ -39,13 +39,20 @@
             @if($stage)<input type="hidden" name="stage" value="{{ $stage }}">@endif
             @if($step)<input type="hidden" name="step" value="{{ $step }}">@endif
             <div class="row g-3 align-items-end">
-                <div class="col-md-8">
+                <div class="col-md-5">
                     <label class="sb-filter-label" for="filterSearch">Search Senior</label>
                     <input type="search" name="search" id="filterSearch" value="{{ request('search') }}" class="form-control" placeholder="Search name..." autocomplete="off">
                 </div>
-                <div class="col-md-4 d-flex gap-2">
+                <div class="col-md-4">
+                    <label class="sb-filter-label" for="filterSort">Order</label>
+                    <select name="sort" id="filterSort" class="form-select" onchange="this.form.submit()">
+                        <option value="">Deadlines first, then newest</option>
+                        <option value="priority" @selected(request('sort') === 'priority') title="Verified IP first, then the oldest, then the higher DSS score">DSS priority</option>
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex gap-2">
                     <button type="submit" class="btn btn-success flex-fill"><i class="bi bi-funnel me-1"></i>Filter</button>
-                    @if(request()->hasAny(['search', 'stage', 'step']))
+                    @if(request()->hasAny(['search', 'stage', 'step', 'sort']))
                         <a href="{{ route('barangay.applications.service', $serviceKey) }}" class="btn btn-outline-secondary flex-fill"><i class="bi bi-arrow-clockwise me-1"></i>Clear</a>
                     @endif
                 </div>
@@ -84,7 +91,7 @@
                         @forelse($applications as $app)
                             <tr>
                                 <td><a class="fw-bold font-monospace text-success" href="{{ route('admin.applications.track.show', $app->id) }}">{{ \App\Services\ApplicationTracking::number($app) }}</a></td>
-                                <td class="fw-semibold">{{ $app->last_name }}, {{ $app->first_name }}</td>
+                                <td class="fw-semibold">{{ $app->last_name }}, {{ $app->first_name }}@include('partials.application_priority')</td>
                                 @if($serviceKey === 'all')
                                     <td data-label="Service">{{ $app->service_name }}@if($app->section_name)<small class="d-block text-muted">{{ $app->section_name }}</small>@endif</td>
                                 @endif
@@ -94,6 +101,7 @@
                                         <small class="d-block text-muted">{{ $app->step_status }}</small>
                                     @endif
                                     <div>@include('partials.due_badge', ['application' => $app])</div>
+                                    @include('partials.application_routing')
                                 </td>
                                 <td data-label="Applied">{{ \Carbon\Carbon::parse($app->created_at)->format('M d, Y') }}</td>
                                 <td class="text-end">

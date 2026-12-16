@@ -58,6 +58,7 @@ class SeniorFiles
             ['senior_documents', 'file_path'],
             ['senior_birthday_incentives', 'proof_document_path'],
             ['allowances', 'proof_document_path'],
+            ['pension_no_show_follow_up_claims', 'proof_document_path'],
             ['senior_archive_requests', 'proof_document_path'],
         ] as [$table, $column]) {
             if (Schema::hasTable($table) && Schema::hasColumn($table, $column)) {

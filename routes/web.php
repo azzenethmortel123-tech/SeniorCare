@@ -240,6 +240,10 @@ Route::get('/health-referral-files/{fileId}', [\App\Http\Controllers\HealthRefer
 
 // Senior
 Route::middleware('senior.auth')->group(function () {
+    // The signed form lets a representative claim; downloading it never marks the release as claimed.
+    Route::get('/senior/allowances/{allowanceId}/authorization-form', [\App\Http\Controllers\PensionClaimingController::class, 'seniorForm'])
+        ->whereNumber('allowanceId')
+        ->name('senior.allowances.authorization_form');
     Route::post('/senior/health-referrals/{id}/updates', [\App\Http\Controllers\HealthReferralController::class, 'seniorUpdate'])
         ->whereNumber('id')
         ->name('senior.health_referrals.update');
@@ -815,6 +819,10 @@ Route::middleware('admin.role:head_admin')->group(function () {
     Route::post('/head_admin/pension-roster/{batchId}/entries/{entryId}', [\App\Http\Controllers\PensionRosterController::class, 'updateEntry'])
         ->whereNumber(['batchId', 'entryId'])
         ->name('admin.head.pension_roster.entries.update');
+    // The official masterlist exactly as imported, for the record.
+    Route::get('/head_admin/pension-roster/{batchId}/download', [\App\Http\Controllers\PensionRosterController::class, 'downloadImported'])
+        ->whereNumber('batchId')
+        ->name('admin.head.pension_roster.download');
     Route::post('/head_admin/pension-roster/{batchId}/release', [\App\Http\Controllers\PensionRosterController::class, 'release'])
         ->whereNumber('batchId')
         ->name('admin.head.pension_roster.release');
@@ -923,6 +931,14 @@ Route::middleware('admin.role:head_admin')->group(function () {
 
     Route::get('/admin/allowances/release/{id}/print', [AdminPortalController::class, 'printAllowanceRelease'])
         ->name('admin.head.allowances.print_release');
+
+    // Municipal no-show report (by barangay) and the representative authorization form; neither changes a claim.
+    Route::get('/admin/allowances/release/{releaseId}/no-show-report', [\App\Http\Controllers\PensionClaimingController::class, 'headNoShowReport'])
+        ->whereNumber('releaseId')
+        ->name('admin.head.allowances.no_show_report');
+    Route::get('/admin/allowances/{allowanceId}/authorization-form', [\App\Http\Controllers\PensionClaimingController::class, 'headForm'])
+        ->whereNumber('allowanceId')
+        ->name('admin.head.allowances.authorization_form');
 
     Route::get('/admin/allowances/{id}/print', [AdminPortalController::class, 'printAllowance'])
         ->name('admin.head.allowances.print');
@@ -1125,9 +1141,6 @@ Route::middleware('admin.role:encoder')
     })
         ->name('admin.encoder.senior_management.update.status');
 
-    Route::post('/senior_management/application/{id}/social-pension-assessment', [EncoderController::class, 'updateSocialPensionAssessment'])
-        ->name('admin.encoder.senior_management.social_pension_assessment.update');
-
     Route::post('/senior_management/application/{id}/clear-osca-duplicate', [EncoderController::class, 'clearOscaDuplicate'])
         ->whereNumber('id')
         ->name('admin.encoder.senior_management.clear_osca_duplicate');
@@ -1237,6 +1250,12 @@ Route::middleware('admin.role:barangay_admin')
         ->whereNumber('id')
         ->middleware('throttle:30,1')
         ->name('allowances.payout_undo');
+    Route::get('/allowances/release/{releaseId}/no-show-report', [\App\Http\Controllers\PensionClaimingController::class, 'barangayNoShowReport'])
+        ->whereNumber('releaseId')
+        ->name('allowances.no_show_report');
+    Route::get('/allowances/{allowanceId}/authorization-form', [\App\Http\Controllers\PensionClaimingController::class, 'barangayForm'])
+        ->whereNumber('allowanceId')
+        ->name('allowances.authorization_form');
 
     Route::get('/applications', [BarangayController::class, 'applications'])
         ->name('applications');

@@ -13,11 +13,11 @@
         @php
             $reportsActive = request()->routeIs('admin.federation.archive_reports');
             $idHandoffsActive = request()->routeIs('admin.federation.id_handoffs');
-            $applicationsActive = request()->routeIs('admin.federation.service_applications.*');
+            // Tracking lives inside Service Applications.
+            $applicationsActive = request()->routeIs('admin.federation.service_applications.*', 'admin.applications.track*');
             $pensionsActive = request()->routeIs('admin.federation.pension_no_show_schedules*', 'admin.federation.pension_releases*');
-            $trackActive = request()->routeIs('admin.applications.track*');
             $formsActive = request()->routeIs('admin.forms.library*');
-            $servicesActive = $applicationsActive || $pensionsActive || $trackActive || $formsActive;
+            $servicesActive = $applicationsActive || $pensionsActive || $formsActive;
             $coordinationActive = $reportsActive || $idHandoffsActive;
             $communicationActive = request()->routeIs('admin.federation.broadcasts', 'admin.federation.announcements', 'admin.federation.events');
         @endphp
@@ -29,9 +29,6 @@
                 </a>
                 <a class="fed-link {{ $pensionsActive ? 'active' : '' }}" href="{{ route('admin.federation.pension_releases') }}">
                     <i class="bi bi-cash-stack"></i> Pensions &amp; Allowances
-                </a>
-                <a class="fed-link {{ $trackActive ? 'active' : '' }}" href="{{ route('admin.applications.track') }}">
-                    <i class="bi bi-search"></i> Track Application
                 </a>
                 <a class="fed-link {{ $formsActive ? 'active' : '' }}" href="{{ route('admin.forms.library') }}">
                     <i class="bi bi-printer-fill"></i> Forms Library

@@ -735,8 +735,27 @@ class PresidentRoleWorkflowTest extends TestCase
         $this->assertSame([3000.0, 3000.0], DB::table('allowances')->pluck('amount')->map(fn ($amount) => (float) $amount)->all());
         $this->assertNotNull(DB::table('allowance_releases')->value('federation_distributed_at'));
         $this->assertSame('active', DB::table('social_pension_roster_imports')->where('id', $rosterId)->value('status'));
+        $this->assertDatabaseHas('system_activity_logs', ['action' => 'pension_release_scheduled', 'target_type' => 'allowance_release', 'target_id' => (string) $releaseId]);
         $this->assertSame(1, DB::table('notifications')->where('recipient_role', 'federation_president')->count());
         $this->assertSame(2, DB::table('notifications')->where('recipient_role', 'barangay_admin')->count());
+
+        // The Head's release page sums up claiming per Barangay from the recorded claims.
+        foreach (['age' => 'integer', 'gender' => 'string', 'contact_number' => 'string'] as $column => $type) {
+            if (!Schema::hasColumn('seniors', $column)) {
+                Schema::table('seniors', fn (Blueprint $table) => $table->{$type}($column)->nullable());
+            }
+        }
+        foreach (['proof_document_path', 'proof_notes', 'representative_relation', 'marked_by_name', 'remarks'] as $column) {
+            if (!Schema::hasColumn('allowances', $column)) {
+                Schema::table('allowances', fn (Blueprint $table) => $table->string($column)->nullable());
+            }
+        }
+        DB::table('allowances')->where('id', DB::table('allowances')->min('id'))->update(['status' => 'Claimed', 'representative_name' => 'Juan Able', 'claimed_at' => now()]);
+        $html = $head()->get(route('admin.head.allowances.view', $releaseId))->assertOk()->getContent();
+        $this->assertStringContainsString('Distribution and claiming by barangay', $html);
+        $this->assertMatchesRegularExpression('/<tfoot[^>]*>\s*<tr>\s*<td>Total<\/td>\s*<td class="text-end">2<\/td>\s*<td class="text-end">1<\/td>\s*<td class="text-end">1<\/td>\s*<td class="text-end">1<\/td>\s*<td class="text-end">0<\/td>/', $html);
+        $this->assertStringContainsString('₱6,000.00', $html);
+        $this->assertStringContainsString('₱3,000.00', $html);
     }
 
     public function test_only_seniors_on_the_release_list_are_told_and_a_moved_date_and_reminder_reach_the_unclaimed(): void
@@ -1054,6 +1073,10 @@ class PresidentRoleWorkflowTest extends TestCase
         $this->assertSame('Claimed', DB::table('allowances')->where('id', $allowanceId)->value('status'));
         $this->assertSame('Juan Able', DB::table('allowances')->where('id', $allowanceId)->value('representative_name'));
         $this->assertNotNull(DB::table('allowances')->where('id', $allowanceId)->value('claimed_at'));
+        $log = DB::table('system_activity_logs')->where('action', 'pension_claim_recorded')->first();
+        $this->assertNotNull($log, 'The claim is in the audit trail');
+        $this->assertSame('1', (string) $log->target_id);
+        $this->assertStringContainsString('by representative Juan Able', $log->description);
     }
 
     public function test_all_barangay_senior_report_groups_and_displays_barangay_names(): void

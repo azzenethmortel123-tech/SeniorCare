@@ -107,6 +107,9 @@ class PayoutDayController extends Controller
             $this->forget($proofPath);
             throw ValidationException::withMessages(['claim' => $result]);
         }
+        $this->audit('pension_claim_recorded', $id, $representative
+            ? 'Claimed by representative ' . trim($data['representative_name']) . ' (' . trim($data['representative_relation']) . ') with authorization proof.'
+            : 'Claimed by the senior in person.');
 
         return response()->json(['person' => $this->personById($id, $barangayId), 'counts' => $this->counts($id, $barangayId)]);
     }
@@ -129,8 +132,18 @@ class PayoutDayController extends Controller
             return $allowance->proof_document_path;
         });
         $this->forget($proof);
+        $this->audit('pension_claim_undone', $id, 'Claim taken back within the undo window by the officer who recorded it.');
 
         return response()->json(['person' => $this->personById($id, $barangayId), 'counts' => $this->counts($id, $barangayId)]);
+    }
+
+    private function audit(string $action, int $allowanceId, string $what): void
+    {
+        $row = DB::table('allowances')->where('id', $allowanceId)->first(['senior_id', 'allowance_release_id']);
+        if ($row) {
+            app(\App\Services\AuditLogService::class)->log($action, 'senior', (int) $row->senior_id, null,
+                'Payout day, release #' . $row->allowance_release_id . ': ' . $what);
+        }
     }
 
     public static function relations(): array
@@ -155,6 +168,8 @@ class PayoutDayController extends Controller
             'by' => $row->marked_by_name ?? null,
             'proof' => !empty($row->proof_document_path) ? SeniorFiles::url($row->proof_document_path) : null,
             'undo' => $claimed && $this->canUndo($row),
+            // A blank form to print for a representative; it does not record a claim.
+            'form' => $claimed ? null : route('barangay.allowances.authorization_form', (int) $row->id),
         ];
     }
 

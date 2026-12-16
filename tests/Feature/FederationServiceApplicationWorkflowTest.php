@@ -17,7 +17,7 @@ class FederationServiceApplicationWorkflowTest extends TestCase
         config(['app.url' => 'http://localhost']);
 
         Schema::disableForeignKeyConstraints();
-        foreach (['service_application_status_logs', 'service_applications', 'senior_birthday_incentives', 'notifications', 'seniors', 'barangays', 'barangay_admin_accounts', 'admins'] as $table) {
+        foreach (['service_application_status_logs', 'service_applications', 'senior_birthday_incentives', 'system_activity_logs', 'notifications', 'seniors', 'barangays', 'barangay_admin_accounts', 'admins'] as $table) {
             Schema::dropIfExists($table);
         }
         Schema::enableForeignKeyConstraints();
@@ -76,6 +76,17 @@ class FederationServiceApplicationWorkflowTest extends TestCase
             $table->string('to_step_status');
             $table->unsignedBigInteger('changed_by')->nullable();
             $table->text('note')->nullable();
+            $table->timestamp('created_at')->nullable();
+        });
+        Schema::create('system_activity_logs', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('actor_admin_id')->nullable();
+            $table->string('actor_name')->nullable();
+            $table->string('action');
+            $table->string('target_type')->nullable();
+            $table->string('target_id')->nullable();
+            $table->string('target_name')->nullable();
+            $table->text('description')->nullable();
             $table->timestamp('created_at')->nullable();
         });
         Schema::create('notifications', function (Blueprint $table) {
@@ -197,6 +208,9 @@ class FederationServiceApplicationWorkflowTest extends TestCase
             'type' => 'status_update',
         ]);
         $this->assertSame(1, DB::table('service_application_status_logs')->where('application_id', 1)->count());
+        $audit = DB::table('system_activity_logs')->where('action', 'service_application_step_changed')->where('target_id', 1)->first();
+        $this->assertNotNull($audit, 'The step is in the audit log too.');
+        $this->assertStringContainsString('Pending → Received', $audit->description);
         $this->assertSame(1, DB::table('notifications')->where('recipient_id', 1)->where('type', 'status_update')->count());
     }
 

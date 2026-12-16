@@ -538,6 +538,34 @@ class SeniorPortalLogicTest extends TestCase
         $this->assertSame(3, (int) DB::table('seniors')->where('id', 1)->value('failed_login_attempts'));
     }
 
+    public function test_senior_signs_in_with_username_or_osca_id(): void
+    {
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('seniors', 'osca_id_no')) {
+            DB::statement('ALTER TABLE seniors ADD COLUMN osca_id_no VARCHAR(255) NULL');
+        }
+        DB::table('seniors')->where('id', 1)->update(['username' => 'maria01', 'password' => bcrypt('correct-password'), 'osca_id_no' => 'BAN-2024-0012']);
+
+        $found = fn (string $typed) => SeniorLoginController::findAccount($typed)?->id;
+        $this->assertSame(1, $found('maria01'));
+        // The OSCA ID works too, whatever the case, dashes or spaces.
+        $this->assertSame(1, $found('BAN-2024-0012'));
+        $this->assertSame(1, $found(' ban 2024 0012 '));
+        $this->assertSame(1, $found('BAN20240012'));
+        $this->assertNull($found('BAN-2024-0013'));
+        $this->assertNull($found('---'));
+
+        // A record with an OSCA ID but no account yet cannot be signed in to.
+        DB::table('seniors')->where('id', 1)->update(['password' => null]);
+        $this->assertNull($found('BAN-2024-0012'));
+        DB::table('seniors')->where('id', 1)->update(['password' => bcrypt('correct-password')]);
+
+        // A wrong password with the OSCA ID counts against the same account.
+        $request = Request::create('/senior/login', 'POST', ['username' => 'BAN-2024-0012', 'password' => 'wrong-password']);
+        $request->setLaravelSession(app('session')->driver());
+        app(SeniorLoginController::class)->login($request);
+        $this->assertSame(1, (int) DB::table('seniors')->where('id', 1)->value('failed_login_attempts'));
+    }
+
     public function test_verified_admin_health_profile_review_collapses_until_edit_is_selected(): void
     {
         DB::table('senior_health_profiles')->insert([

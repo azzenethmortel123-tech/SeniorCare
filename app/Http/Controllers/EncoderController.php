@@ -158,37 +158,6 @@ class EncoderController extends Controller
             ->with('status', $request->doc_type . ' (' . ($service['title'] ?? $request->document_category) . ') uploaded for ' . $senior->first_name . '.');
     }
 
-    public function updateSocialPensionAssessment(Request $request, $id)
-    {
-        $validated = $request->validate([
-            'social_pension_frail_sickly_or_disabled' => 'required|boolean',
-            'social_pension_no_permanent_income' => 'required|boolean',
-            'social_pension_no_regular_family_support' => 'required|boolean',
-            'social_pension_no_other_pension' => 'required|boolean',
-            'social_pension_roster_verified' => 'required|boolean',
-        ]);
-
-        $senior = Senior::where('status', 'Approved')->findOrFail($id);
-        foreach ($validated as $field => $value) {
-            $senior->{$field} = (bool) $value;
-        }
-        $senior->social_pension_verified_by = session('admin_id');
-        $senior->social_pension_verified_at = now();
-        $senior->save();
-
-        app(AuditLogService::class)->log(
-            'updated_social_pension_assessment',
-            'senior',
-            $senior->id,
-            trim($senior->first_name . ' ' . $senior->last_name),
-            'Updated the verified Social Pension eligibility assessment.'
-        );
-
-        return redirect()
-            ->route('admin.encoder.senior_management.application.show', $senior->id)
-            ->with('status', 'Updated the verified Social Pension assessment of ' . $senior->first_name . '.');
-    }
-
     public function notifyApproval()
     {
         $seniors = Senior::where('status', 'Approved')->orderBy('last_name')->get();

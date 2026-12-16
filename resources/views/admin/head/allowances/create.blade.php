@@ -507,6 +507,36 @@
                         </div>
                     @endif
 
+                    @if(($rosterHistory ?? collect())->isNotEmpty())
+                        <details class="mt-3" id="masterlistHistory" @if(!$rosterPreview) open @endif>
+                            <summary class="fw-bold mb-2">Imported masterlists <span class="text-muted fw-normal">(newest first; kept as the official record)</span></summary>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-bordered align-middle mb-0">
+                                    <thead><tr><th>Imported</th><th>File / list</th><th>Imported by</th><th class="text-end">Seniors</th><th>Status</th><th>Payout</th><th></th></tr></thead>
+                                    <tbody>
+                                    @foreach($rosterHistory as $import)
+                                        <tr>
+                                            <td data-label="Imported">{{ \Illuminate\Support\Carbon::parse($import->created_at)->format('M j, Y g:i A') }}</td>
+                                            <td data-label="File / list">{{ $import->release_title ?: $import->file_name }}@if($import->release_title)<div class="small text-muted">{{ $import->file_name }}</div>@endif</td>
+                                            <td data-label="Imported by">{{ $import->imported_by_name ?: '—' }}</td>
+                                            <td class="text-end" data-label="Seniors">{{ number_format((int) $import->row_count) }}</td>
+                                            <td data-label="Status"><x-status-badge :status="match ($import->status) { 'active' => 'Active', 'superseded' => 'Superseded', 'returned' => 'Returned', 'submitted' => 'Submitted', default => 'Being checked' }" /></td>
+                                            <td data-label="Payout">
+                                                @if(!empty($import->release_id))
+                                                    <a href="{{ route('admin.head.allowances.view', $import->release_id) }}">{{ \Illuminate\Support\Carbon::parse($import->release_date)->format('M j, Y') }}</a>
+                                                @else
+                                                    —
+                                                @endif
+                                            </td>
+                                            <td><a class="btn btn-sm btn-outline-success" href="{{ route('admin.head.pension_roster.download', $import->id) }}"><i class="bi bi-download me-1" aria-hidden="true"></i> Download</a></td>
+                                        </tr>
+                                    @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        </details>
+                    @endif
+
                     @if($rosterPreview)
                         @php
                             $toFix = (int) $rosterPreview->row_count - (int) $rosterPreview->matched_count;

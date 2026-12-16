@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Notification;
 use App\Services\AuditLogService;
+use App\Services\SeniorFiles;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -322,6 +323,9 @@ class PensionNoShowScheduleController extends Controller
                 ]);
         });
 
+        // The seniors themselves hear when and where to claim, after the schedule is saved.
+        rescue(fn () => app(\App\Services\AllowanceReleaseNotices::class)->followUp($scheduleId), null, true);
+
         return redirect()
             ->route('admin.federation.pension_no_show_schedules')
             ->with('success', 'The follow-up schedule was sent to the affected Barangay Presidents.');
@@ -370,6 +374,7 @@ class PensionNoShowScheduleController extends Controller
                 'follow_up_claims.id as follow_up_claim_id',
                 'follow_up_claims.claimed_at as follow_up_claimed_at',
                 'follow_up_claims.representative_name',
+                ...$this->followUpDetailColumns(),
                 'reports.id as report_id',
                 'reports.submitted_at as report_submitted_at',
                 'report_items.outcome as report_outcome',
@@ -404,6 +409,9 @@ class PensionNoShowScheduleController extends Controller
     public function recordFollowUpClaim(Request $request, int $scheduleId, int $allowanceId)
     {
         $barangayId = $this->barangayId();
+        // Relation and proof are kept once the columns exist (migration 2026_12_31_000001).
+        $hasDetails = \Illuminate\Support\Facades\Schema::hasColumn('pension_no_show_follow_up_claims', 'proof_document_path');
+        $needs = $hasDetails ? 'required_if:claimed_by_representative,1|nullable' : 'nullable';
         $validated = $request->validate([
             'claimed_by_representative' => 'nullable|boolean',
             'representative_name' => [
@@ -414,74 +422,98 @@ class PensionNoShowScheduleController extends Controller
                 'string',
                 'max:255',
             ],
+            // Who the representative is to the senior, and the signed authorization with their ID.
+            'representative_relation' => $needs . '|string|max:80',
+            'proof' => $needs . '|file|mimes:jpg,jpeg,png,webp,pdf|max:8192',
+        ], [
+            'representative_relation.required_if' => 'Choose who the representative is to the senior.',
+            'proof.required_if' => 'Attach a photo or scan of the signed authorization form and the representative\'s ID.',
+            'proof.mimes' => 'The proof must be a photo or a PDF scan.',
         ]);
         $claimedByRepresentative = $request->boolean('claimed_by_representative');
+        $proofPath = $hasDetails && $claimedByRepresentative && $request->hasFile('proof')
+            ? SeniorFiles::store($request->file('proof'), 'documents/payouts')
+            : null;
 
-        DB::transaction(function () use ($scheduleId, $allowanceId, $barangayId, $validated, $claimedByRepresentative) {
-            $schedule = DB::table('pension_no_show_schedules')
-                ->join('allowance_releases', 'pension_no_show_schedules.allowance_release_id', '=', 'allowance_releases.id')
-                ->where('pension_no_show_schedules.id', $scheduleId)
-                ->where('allowance_releases.release_type', 'pension')
-                ->whereNotNull('federation_forwarded_at')
-                ->select('pension_no_show_schedules.*')
-                ->lockForUpdate()
-                ->first();
-            abort_if(!$schedule, 404);
-            abort_if($schedule->scheduled_date > today()->toDateString(), 409, 'The follow-up collection date has not arrived.');
-            abort_if(DB::table('pension_no_show_barangay_reports')
-                ->where('schedule_id', $scheduleId)
-                ->where('barangay_id', $barangayId)
-                ->exists(), 409, 'The Barangay report has already been submitted.');
-            abort_if(DB::table('pension_no_show_consolidations')->where('schedule_id', $scheduleId)->exists(), 409, 'The report has already been consolidated.');
+        try {
+            DB::transaction(function () use ($scheduleId, $allowanceId, $barangayId, $validated, $claimedByRepresentative, $hasDetails, $proofPath) {
+                $schedule = DB::table('pension_no_show_schedules')
+                    ->join('allowance_releases', 'pension_no_show_schedules.allowance_release_id', '=', 'allowance_releases.id')
+                    ->where('pension_no_show_schedules.id', $scheduleId)
+                    ->where('allowance_releases.release_type', 'pension')
+                    ->whereNotNull('federation_forwarded_at')
+                    ->select('pension_no_show_schedules.*')
+                    ->lockForUpdate()
+                    ->first();
+                abort_if(!$schedule, 404);
+                abort_if($schedule->scheduled_date > today()->toDateString(), 409, 'The follow-up collection date has not arrived.');
+                abort_if(DB::table('pension_no_show_barangay_reports')
+                    ->where('schedule_id', $scheduleId)
+                    ->where('barangay_id', $barangayId)
+                    ->exists(), 409, 'The Barangay report has already been submitted.');
+                abort_if(DB::table('pension_no_show_consolidations')->where('schedule_id', $scheduleId)->exists(), 409, 'The report has already been consolidated.');
 
-            $allowance = DB::table('allowances')
-                ->join('allowance_releases', 'allowances.allowance_release_id', '=', 'allowance_releases.id')
-                ->join('pension_no_show_schedule_beneficiaries as members', function ($join) use ($scheduleId) {
-                    $join->on('members.allowance_id', '=', 'allowances.id')
-                        ->where('members.schedule_id', '=', $scheduleId);
-                })
-                ->where('allowances.id', $allowanceId)
-                ->where('allowances.allowance_release_id', $schedule->allowance_release_id)
-                ->where('allowances.status', 'No Show')
-                ->where('allowance_releases.release_type', 'pension')
-                ->where('members.barangay_id', $barangayId)
-                ->select('allowances.id', 'allowances.senior_id', 'allowances.amount', 'allowance_releases.title')
-                ->lockForUpdate()
-                ->first();
-            abort_if(!$allowance, 404);
-            $priorClaim = DB::table('pension_no_show_follow_up_claims')
-                ->where('allowance_id', $allowanceId)
-                ->lockForUpdate()
-                ->first();
-            abort_if($priorClaim, 409, 'A follow-up settlement was already recorded for this beneficiary.');
+                $allowance = DB::table('allowances')
+                    ->join('allowance_releases', 'allowances.allowance_release_id', '=', 'allowance_releases.id')
+                    ->join('pension_no_show_schedule_beneficiaries as members', function ($join) use ($scheduleId) {
+                        $join->on('members.allowance_id', '=', 'allowances.id')
+                            ->where('members.schedule_id', '=', $scheduleId);
+                    })
+                    ->where('allowances.id', $allowanceId)
+                    ->where('allowances.allowance_release_id', $schedule->allowance_release_id)
+                    ->where('allowances.status', 'No Show')
+                    ->where('allowance_releases.release_type', 'pension')
+                    ->where('members.barangay_id', $barangayId)
+                    ->select('allowances.id', 'allowances.senior_id', 'allowances.amount', 'allowance_releases.title')
+                    ->lockForUpdate()
+                    ->first();
+                abort_if(!$allowance, 404);
+                $priorClaim = DB::table('pension_no_show_follow_up_claims')
+                    ->where('allowance_id', $allowanceId)
+                    ->lockForUpdate()
+                    ->first();
+                abort_if($priorClaim, 409, 'A follow-up settlement was already recorded for this beneficiary.');
 
-            $representativeName = $claimedByRepresentative
-                ? trim($validated['representative_name'])
-                : null;
+                $representativeName = $claimedByRepresentative
+                    ? trim($validated['representative_name'])
+                    : null;
 
-            DB::table('pension_no_show_follow_up_claims')->insert([
-                'schedule_id' => $scheduleId,
-                'allowance_id' => $allowance->id,
-                'senior_id' => $allowance->senior_id,
-                'barangay_id' => $barangayId,
-                'amount' => $allowance->amount,
-                'representative_name' => $representativeName,
-                'claimed_at' => now(),
-                'recorded_by' => session('admin_id'),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+                DB::table('pension_no_show_follow_up_claims')->insert([
+                    'schedule_id' => $scheduleId,
+                    'allowance_id' => $allowance->id,
+                    'senior_id' => $allowance->senior_id,
+                    'barangay_id' => $barangayId,
+                    'amount' => $allowance->amount,
+                    'representative_name' => $representativeName,
+                    'claimed_at' => now(),
+                    'recorded_by' => session('admin_id'),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ] + ($hasDetails ? [
+                    'representative_relation' => $claimedByRepresentative ? trim((string) $validated['representative_relation']) : null,
+                    'proof_document_path' => $proofPath,
+                ] : []));
 
-            app(AuditLogService::class)->log(
-                'pension_follow_up_claim_recorded',
-                'allowance',
-                $allowance->id,
-                $allowance->title,
-                'A late settlement was recorded for the original pension entitlement; the original No Show record was preserved.'
-            );
+                app(AuditLogService::class)->log(
+                    'pension_follow_up_claim_recorded',
+                    'allowance',
+                    $allowance->id,
+                    $allowance->title,
+                    'A late settlement was recorded for the original pension entitlement ('
+                        . ($claimedByRepresentative
+                            ? 'claimed by representative ' . $representativeName . (filled($validated['representative_relation'] ?? null) ? ' (' . trim($validated['representative_relation']) . ')' : '') . ' with authorization proof'
+                            : 'claimed by the senior in person')
+                        . '); the original No Show record was preserved.'
+                );
 
-            return true;
-        });
+                return true;
+            });
+        } catch (\Throwable $e) {
+            if ($proofPath && ($disk = SeniorFiles::diskFor($proofPath))) {
+                \Illuminate\Support\Facades\Storage::disk($disk)->delete($proofPath);
+            }
+            throw $e;
+        }
 
         return back()->with('success', 'The follow-up claim was recorded without changing the original No Show record.');
     }
@@ -659,6 +691,7 @@ class PensionNoShowScheduleController extends Controller
                     'seniors.last_name',
                     'follow_up_claims.claimed_at as follow_up_claimed_at',
                     'follow_up_claims.representative_name',
+                    ...$this->followUpDetailColumns(),
                 ]);
 
             $reportSnapshot = [
@@ -683,6 +716,7 @@ class PensionNoShowScheduleController extends Controller
                             'outcome' => $row->outcome,
                             'follow_up_claimed_at' => $row->follow_up_claimed_at,
                             'representative_name' => $row->representative_name,
+                            'representative_relation' => $row->representative_relation ?? null,
                         ])->all(),
                     ];
                 })->values()->all(),
@@ -796,6 +830,14 @@ class PensionNoShowScheduleController extends Controller
         return Pdf::loadView('admin.head.reports.pension_no_show_consolidated_pdf', compact('snapshot'))
             ->setPaper('a4', 'landscape')
             ->download("pension-no-show-outcomes-{$scheduleId}.pdf");
+    }
+
+    /** Relation and proof of a late settlement, once the columns exist. */
+    private function followUpDetailColumns(): array
+    {
+        return \Illuminate\Support\Facades\Schema::hasColumn('pension_no_show_follow_up_claims', 'proof_document_path')
+            ? ['follow_up_claims.representative_relation', 'follow_up_claims.proof_document_path']
+            : [];
     }
 
     private function barangayId(): int

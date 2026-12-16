@@ -616,6 +616,7 @@ class SeniorIncentives
                 'note' => $note,
                 'created_at' => now(),
             ]);
+            ApplicationRouting::audit($applicationId, $application->step_status ?: 'Pending', $to, $note);
 
             return $application;
         });

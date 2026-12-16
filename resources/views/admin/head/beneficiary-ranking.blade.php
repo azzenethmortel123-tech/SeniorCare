@@ -68,6 +68,10 @@
             @else
                 <div class="alert alert-success">Active approved ruleset {{ $activeRuleset['version'] }} is used for {{ $programs[$programKey]['label'] }}. Scores are advisory, not an approval/denial or a program eligibility decision.</div>
             @endif
+            <div class="alert alert-light border small mb-3" role="note">
+                <strong>Order used:</strong> verified IP seniors first, then the oldest, then the higher DSS score. This is for assistance prioritization only.
+                The DSS never decides social pension eligibility and never changes the LGU pension masterlist.
+            </div>
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
                 <div class="small text-muted">
                     @if($lastRankingRun)

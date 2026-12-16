@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\AllowanceBudgetAllocator;
+use App\Services\AuditLogService;
 use App\Services\PensionReleaseScheduler;
 use App\Services\SocialPensionRosterService;
 use Illuminate\Http\Request;
@@ -38,6 +39,7 @@ class PensionRosterController extends Controller
         } catch (RuntimeException $exception) {
             return back()->withErrors(['roster_file' => $exception->getMessage()]);
         }
+        $this->logBatch('pension_masterlist_imported', $roster, $batchId, 'Imported the official LGU Social Pension masterlist');
 
         return $this->counted($roster, $batchId, 'Roster uploaded');
     }
@@ -68,6 +70,7 @@ class PensionRosterController extends Controller
         } catch (RuntimeException $exception) {
             return back()->withErrors(['senior_ids' => $exception->getMessage()]);
         }
+        $this->logBatch('pension_masterlist_encoded', $roster, $batchId, 'Encoded the official LGU Social Pension masterlist by ticking OSCA records');
 
         return $this->counted($roster, $batchId, 'List ready');
     }
@@ -93,6 +96,11 @@ class PensionRosterController extends Controller
         ]);
 
         abort_unless($roster->editEntry($batchId, $entryId, $validated, (int) session('admin_id')), 404);
+        app(AuditLogService::class)->log(
+            'pension_masterlist_row_corrected', 'pension_roster', $batchId, null,
+            sprintf('Row #%d corrected to %s, %s %s (born %s) to match an OSCA record. The imported values are kept.',
+                $entryId, $validated['last_name'], $validated['first_name'], $validated['middle_name'] ?? '', $validated['birthdate'])
+        );
 
         return redirect()->route('admin.head.allowances.create', ['roster_import_id' => $batchId])
             ->with('success', 'The row was updated and matched again against OSCA records.');
@@ -133,7 +141,58 @@ class PensionRosterController extends Controller
             return back()->withErrors(['total_budget' => $exception->getMessage()])->withInput();
         }
 
+        app(AuditLogService::class)->log(
+            'pension_release_scheduled', 'allowance_release', $releaseId, $validated['release_title'],
+            sprintf('Payout on %s for %d senior(s) from masterlist #%d: P%s a month for %d month(s), total P%s. Sent to the Federation and the Barangay Admins.',
+                $validated['date_released'], (int) $batch->matched_count, $batchId,
+                number_format((float) $validated['social_pension_monthly_amount'], 2), (int) $validated['social_pension_coverage_months'],
+                number_format((float) $validated['total_budget'], 2))
+        );
+
         return app(AdminPortalController::class)->afterPensionScheduled($releaseId);
+    }
+
+    /** The official masterlist as the LGU sent it (the file's own values), with the OSCA record each row matched. */
+    public function downloadImported(int $batchId, SocialPensionRosterService $roster)
+    {
+        $batch = DB::table('social_pension_roster_imports')->where('id', $batchId)->first();
+        abort_unless($batch, 404);
+        $rows = $roster->officialRows($batchId);
+        app(AuditLogService::class)->log('pension_masterlist_downloaded', 'pension_roster', $batchId, $batch->release_title ?: $batch->file_name,
+            'Downloaded the masterlist as imported (' . $rows->count() . ' row(s)).');
+
+        $name = 'pension-masterlist-' . $batchId . '-' . \Illuminate\Support\Carbon::parse($batch->created_at)->format('Y-m-d') . '.csv';
+
+        return response()->streamDownload(function () use ($batch, $rows) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['Official Social Pension masterlist', $batch->file_name]);
+            fputcsv($out, ['Imported', \Illuminate\Support\Carbon::parse($batch->created_at)->format('Y-m-d H:i'), 'Status', $batch->status]);
+            fputcsv($out, []);
+            fputcsv($out, ['Row', 'OSCA ID (as imported)', 'Last name', 'First name', 'Middle name', 'Birthdate', 'Match', 'Matched OSCA ID']);
+            foreach ($rows as $row) {
+                fputcsv($out, array_map([self::class, 'csvSafe'], [
+                    $row->row_number, $row->original_provided_osca_id, $row->original_last_name, $row->original_first_name,
+                    $row->original_middle_name, $row->original_birthdate, $row->status, $row->matched_osca_id,
+                ]));
+            }
+            fclose($out);
+        }, $name, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /** Keeps spreadsheet apps from running a cell as a formula. */
+    private static function csvSafe($value): string
+    {
+        $value = (string) ($value ?? '');
+
+        return preg_match('/^[=+\-@\t\r]/', $value) ? "'" . $value : $value;
+    }
+
+    private function logBatch(string $action, SocialPensionRosterService $roster, int $batchId, string $what): void
+    {
+        $batch = $roster->previewBatch($batchId);
+        app(AuditLogService::class)->log($action, 'pension_roster', $batchId, $batch->file_name ?? null,
+            sprintf('%s: %d row(s), %d matched to OSCA records.', $what, (int) ($batch->row_count ?? 0), (int) ($batch->matched_count ?? 0)));
     }
 
     public function downloadTemplate(?Request $request = null)

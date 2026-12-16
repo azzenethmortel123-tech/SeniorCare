@@ -33,10 +33,10 @@
         <form method="POST" action="{{ route('senior.login', [], false) }}" id="seniorLoginForm">
             @csrf
             <div class="au-field">
-                <label for="username">Username</label>
+                <label for="username">Username o OSCA ID</label>
                 <div class="au-input">
                     <i class="bi bi-person" aria-hidden="true"></i>
-                    <input type="text" id="username" name="username" placeholder="Enter your username" required autocomplete="username" value="{{ old('username') }}">
+                    <input type="text" id="username" name="username" placeholder="Username o OSCA ID number" required autocomplete="username" value="{{ old('username') }}">
                 </div>
             </div>
             <div class="au-field">
@@ -49,7 +49,7 @@
             </div>
             <button type="submit" class="au-btn"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Sign In</button>
         </form>
-        @include('partials.login_form_lock', ['form' => 'seniorLoginForm', 'seconds' => $formLockSeconds ?? 0, 'message' => 'Mali ang username o password. Muling magagamit ang login form sa loob ng'])
+        @include('partials.login_form_lock', ['form' => 'seniorLoginForm', 'seconds' => $formLockSeconds ?? 0, 'message' => 'Mali ang username/OSCA ID o password. Muling magagamit ang login form sa loob ng'])
 
         <div class="au-links">
             <a href="{{ route('senior.password.request', [], false) }}">Forgot password?</a>
@@ -75,10 +75,10 @@
                     <div class="au-alert"><i class="bi bi-exclamation-triangle"></i><span>{{ $errors->first('unlock') }}</span></div>
                 @endif
                 <div class="au-field">
-                    <label for="unlockUsername">Username</label>
+                    <label for="unlockUsername">Username o OSCA ID</label>
                     <div class="au-input">
                         <i class="bi bi-person" aria-hidden="true"></i>
-                        <input type="text" id="unlockUsername" name="username" placeholder="Enter your username" value="{{ old('username') }}" required>
+                        <input type="text" id="unlockUsername" name="username" placeholder="Username o OSCA ID number" value="{{ old('username') }}" required>
                     </div>
                 </div>
                 <div class="au-field">

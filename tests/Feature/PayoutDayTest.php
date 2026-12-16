@@ -14,6 +14,11 @@ class PayoutDayTest extends TestCase
     {
         parent::setUp();
         Storage::fake('senior_files');
+        Schema::create('system_activity_logs', function ($table) {
+            $table->id(); $table->unsignedBigInteger('actor_admin_id')->nullable(); $table->string('actor_name')->nullable();
+            $table->string('action'); $table->string('target_type')->nullable(); $table->string('target_id')->nullable();
+            $table->string('target_name')->nullable(); $table->text('description')->nullable(); $table->timestamp('created_at')->nullable();
+        });
 
         Schema::create('barangays', function ($table) { $table->id(); $table->string('name'); });
         Schema::create('barangay_admin_accounts', function ($table) {
@@ -85,6 +90,7 @@ class PayoutDayTest extends TestCase
 
         $row = DB::table('allowances')->find(11);
         $this->assertSame(['Claimed', null, 5, 'Rosa Reyes'], [$row->status, $row->representative_name, (int) $row->marked_by, $row->marked_by_name]);
+        $this->assertDatabaseHas('system_activity_logs', ['action' => 'pension_claim_recorded', 'target_type' => 'senior', 'target_id' => (string) $row->senior_id]);
 
         // Never twice.
         $this->officer()->postJson(route('barangay.allowances.payout_claim', 11), ['by' => 'senior'])->assertStatus(422)->assertJsonValidationErrors('claim');
@@ -146,6 +152,7 @@ class PayoutDayTest extends TestCase
         $row = DB::table('allowances')->find(12);
         $this->assertSame(['Not Yet Claimed', null, null, null], [$row->status, $row->representative_name, $row->representative_relation, $row->proof_document_path]);
         Storage::disk('senior_files')->assertMissing($proof);
+        $this->assertDatabaseHas('system_activity_logs', ['action' => 'pension_claim_undone']);
 
         // Too late after the undo window.
         $this->officer()->postJson(route('barangay.allowances.payout_claim', 11), ['by' => 'senior'])->assertOk();

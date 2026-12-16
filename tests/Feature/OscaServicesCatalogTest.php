@@ -561,6 +561,69 @@ class OscaServicesCatalogTest extends TestCase
         $this->assertSame([$incentive], ServiceCatalog::applySection(DB::table('service_applications'), $financial['id'], 'service_slug')->pluck('id')->all());
     }
 
+    public function test_dss_priority_order_shows_its_basis_and_who_handles_each_application(): void
+    {
+        Schema::create('barangays', function ($table) { $table->id(); $table->string('name'); });
+        Schema::table('seniors', function ($table) {
+            $table->string('ip_status')->nullable();
+            $table->timestamp('ip_verified_at')->nullable();
+        });
+        Schema::create('beneficiary_priorities', function ($table) {
+            $table->id(); $table->unsignedBigInteger('senior_id'); $table->string('program_key');
+            $table->unsignedSmallInteger('score')->default(0); $table->string('priority_band', 30);
+            $table->timestamp('calculated_at')->nullable(); $table->timestamps();
+        });
+        $this->addService(['office' => 'MSWDO'])->assertSessionHasNoErrors();
+        $slug = 'service-' . DB::table('osca_services')->where('title', 'Burial Assistance')->value('id');
+        $this->assertSame('general', \App\Services\ServiceApplicationPriority::programFor($slug));
+
+        $senior = fn (string $name, int $age, array $extra = []) => DB::table('seniors')->insertGetId($extra + [
+            'first_name' => $name, 'last_name' => 'Test', 'birthdate' => now()->subYears($age)->subDay()->toDateString(), 'age' => $age,
+        ]);
+        $plain = $senior('Plain', 70);
+        $oldest = $senior('Oldest', 90);
+        $ip = $senior('Ipverified', 65, ['ip_status' => 'Yes', 'ip_verified_at' => now()]);
+        $scored = $senior('Scored', 70);
+        DB::table('beneficiary_priorities')->insert(['senior_id' => $scored, 'program_key' => 'general', 'score' => 80, 'priority_band' => 'high', 'calculated_at' => now()]);
+        foreach ([$plain, $oldest, $ip, $scored] as $i => $id) {
+            DB::table('service_applications')->insert(['senior_id' => $id, 'service_slug' => $slug, 'service_name' => 'Burial Assistance', 'step_status' => 'Pending', 'created_at' => now()->subMinutes(10 - $i)]);
+        }
+        $before = DB::table('service_applications')->orderBy('id')->get()->toArray();
+
+        $html = $this->asHead()->get(route('admin.head.services.applicants', ['service' => $slug, 'sort' => 'priority']))->assertOk()
+            ->assertSee('DSS priority')
+            ->assertSee('IP (verified)')->assertSee('Age 90')->assertSee('DSS 80 · High (General Aid)')->assertSee('No DSS assessment')
+            ->assertSee('With: <strong>Federation</strong>', false)->assertSee('Office: MSWDO')
+            ->getContent();
+        // Verified IP first, then the oldest, then the higher DSS score among the same age.
+        $positions = array_map(fn ($name) => strpos($html, "Test, {$name}"), ['Ipverified', 'Oldest', 'Scored', 'Plain']);
+        $sorted = $positions;
+        sort($sorted);
+        $this->assertSame($sorted, $positions);
+
+        // Sorting is advisory: nothing about the applications or the scores changed.
+        $this->assertEquals($before, DB::table('service_applications')->orderBy('id')->get()->toArray());
+        $this->assertSame(1, DB::table('beneficiary_priorities')->count());
+        // The default order is unchanged.
+        $this->asHead()->get(route('admin.head.services.applicants', $slug))->assertOk()->assertSee('Deadlines first, then newest');
+    }
+
+    public function test_application_steps_are_written_to_the_audit_log(): void
+    {
+        $seniorId = DB::table('seniors')->insertGetId(['first_name' => 'Ana', 'last_name' => 'Santos', 'birthdate' => now()->subYears(70), 'age' => 70]);
+        $id = DB::table('service_applications')->insertGetId(['senior_id' => $seniorId, 'service_slug' => 'id_replacement', 'service_name' => 'ID Replacement', 'step_status' => 'Pending', 'applied_at' => now(), 'created_at' => now()]);
+
+        \App\Services\ApplicationRouting::audit($id, null, 'Pending');
+        DB::table('service_applications')->where('id', $id)->update(['step_status' => 'Received']);
+        \App\Services\ApplicationRouting::audit($id, 'Pending', 'Received', 'Papers complete');
+
+        $logs = DB::table('system_activity_logs')->where('target_type', 'service_application')->orderBy('id')->get();
+        $this->assertSame(['service_application_submitted', 'service_application_step_changed'], $logs->pluck('action')->all());
+        $this->assertStringContainsString('Pending → Received', $logs[1]->description);
+        $this->assertStringContainsString('Papers complete', $logs[1]->description);
+        $this->assertStringContainsString(\App\Services\ApplicationTracking::number(DB::table('service_applications')->find($id)), $logs[1]->target_name);
+    }
+
     public function test_admin_accounts_are_managed_by_the_system_admin_only(): void
     {
         foreach (['admin.head.accounts', 'admin.head.accounts.create', 'admin.head.accounts.store', 'admin.head.accounts.toggle', 'admin.head.accounts.reset_password'] as $name) {

@@ -175,6 +175,9 @@
         } else if (p.status !== 'Not Yet Claimed') {
             detail += `<div class="pd-meta">${esc(p.status)}</div>`;
         }
+        if (p.form) {
+            detail += `<a class="pd-meta d-inline-block" href="${esc(p.form)}"><i class="bi bi-file-earmark-word"></i> Authorization form</a>`;
+        }
         let action = '';
         if (!claimed && p.status === 'Not Yet Claimed' && open) {
             action = `<button type="button" class="btn btn-success" data-pd-record="${p.id}"><i class="bi bi-hand-thumbs-up me-1"></i>Record claim</button>`;

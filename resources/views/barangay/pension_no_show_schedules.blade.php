@@ -21,7 +21,10 @@
                     <div><strong>Venue:</strong> {{ $schedule->venue }}</div>
                     @if($schedule->notes)<div><strong>Notes:</strong> {{ $schedule->notes }}</div>@endif
                 </div>
-                <span class="badge text-bg-warning align-self-start">{{ $rows->count() }} current no-show beneficiary/beneficiaries</span>
+                <div class="d-flex flex-column align-items-end gap-2">
+                    <span class="badge text-bg-warning">{{ $rows->count() }} current no-show beneficiary/beneficiaries</span>
+                    <a class="btn btn-sm btn-outline-secondary" href="{{ route('barangay.allowances.no_show_report', $schedule->allowance_release_id) }}" target="_blank" rel="noopener"><i class="bi bi-printer" aria-hidden="true"></i> No-show report</a>
+                </div>
             </div>
             <div class="table-responsive">
                 <table class="table custom-table align-middle mb-0">
@@ -53,15 +56,31 @@
                                         <small class="text-muted">Report submitted {{ \Carbon\Carbon::parse($beneficiary->report_submitted_at)->format('M d, Y') }}</small>
                                     @elseif($beneficiary->follow_up_claim_id)
                                         <span class="badge text-bg-success">Late settlement recorded</span>
+                                        @if($beneficiary->representative_name)
+                                            <small class="d-block text-muted mt-1">By {{ $beneficiary->representative_name }}{{ !empty($beneficiary->representative_relation) ? ' (' . $beneficiary->representative_relation . ')' : '' }}
+                                                @if(!empty($beneficiary->proof_document_path)) · <a href="{{ \App\Services\SeniorFiles::url($beneficiary->proof_document_path) }}" target="_blank" rel="noopener">Proof</a>@endif
+                                            </small>
+                                        @endif
                                     @elseif($schedule->scheduled_date <= today()->toDateString())
-                                        <form method="POST" action="{{ route('barangay.pension_no_show_schedules.claim', [$schedule->schedule_id, $beneficiary->allowance_id]) }}">
+                                        <form method="POST" action="{{ route('barangay.pension_no_show_schedules.claim', [$schedule->schedule_id, $beneficiary->allowance_id]) }}" enctype="multipart/form-data" data-follow-up-claim>
                                             @csrf
                                             <label class="form-check small mb-1">
-                                                <input class="form-check-input" type="checkbox" name="claimed_by_representative" value="1">
+                                                <input class="form-check-input" type="checkbox" name="claimed_by_representative" value="1" data-rep-toggle>
                                                 <span class="form-check-label">Claimed by representative</span>
                                             </label>
-                                            <input type="text" name="representative_name" maxlength="255" class="form-control form-control-sm mb-1" placeholder="Representative name">
+                                            <div data-rep-fields hidden>
+                                                <input type="text" name="representative_name" maxlength="255" class="form-control form-control-sm mb-1" placeholder="Representative name" aria-label="Representative name">
+                                                @if(\Illuminate\Support\Facades\Schema::hasColumn('pension_no_show_follow_up_claims', 'proof_document_path'))
+                                                <select name="representative_relation" class="form-select form-select-sm mb-1" aria-label="Relationship to the senior">
+                                                    <option value="">Relationship to the senior</option>
+                                                    @foreach(\App\Http\Controllers\PayoutDayController::relations() as $relation)<option value="{{ $relation }}">{{ $relation }}</option>@endforeach
+                                                </select>
+                                                <label class="form-label small mb-0">Signed authorization form + representative's ID</label>
+                                                <input type="file" name="proof" accept="image/*,application/pdf" class="form-control form-control-sm mb-1">
+                                                @endif
+                                            </div>
                                             <button type="submit" class="btn btn-sm btn-outline-success">Record late settlement</button>
+                                            <a class="btn btn-sm btn-link px-0 d-block text-start" href="{{ route('barangay.allowances.authorization_form', $beneficiary->allowance_id) }}"><i class="bi bi-file-earmark-word" aria-hidden="true"></i> Authorization form (.docx)</a>
                                         </form>
                                     @else
                                         <small class="text-muted">Available {{ \Carbon\Carbon::parse($schedule->scheduled_date)->format('M d, Y') }}</small>
@@ -84,4 +103,14 @@
     @empty
         <div class="content-card p-4 text-center text-muted">No pension follow-up schedules have been forwarded to your Barangay.</div>
     @endforelse
+    <script>
+        // The representative's details show only when "Claimed by representative" is ticked.
+        document.querySelectorAll('[data-follow-up-claim]').forEach((form) => {
+            const toggle = form.querySelector('[data-rep-toggle]');
+            const fields = form.querySelector('[data-rep-fields]');
+            const sync = () => { fields.hidden = !toggle.checked; fields.querySelectorAll('input, select').forEach((el) => { el.required = toggle.checked; }); };
+            toggle.addEventListener('change', sync);
+            sync();
+        });
+    </script>
 @endsection

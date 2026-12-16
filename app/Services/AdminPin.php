@@ -8,8 +8,8 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * PIN of every admin account (office accounts and Barangay Admins), like a PIN on a phone app:
- *  - asked after the password; the admin sets it on the first sign-in;
- *  - asked again when the admin pages lock after some minutes without activity (idle lock);
+ *  - set on the first sign-in (right after the password); not asked again at later sign-ins;
+ *  - asked when the admin pages lock after some minutes without activity (idle lock);
  *  - changed from the profile box with the current PIN;
  *  - forgotten: the System Admin resets the account's password, which clears the PIN.
  * Turned on or off, and the idle minutes set, in System Settings > Security.

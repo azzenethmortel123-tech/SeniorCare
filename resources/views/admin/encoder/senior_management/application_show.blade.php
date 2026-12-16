@@ -577,41 +577,8 @@
                 </div>
                 <div class="alert alert-light border small mb-3">
                     <i class="bi bi-info-circle-fill me-1"></i>
-                    The application is approved. Update the Social Pension assessment here when there is a new verification. For other details, see the full profile in
+                    The application is approved. Social pension eligibility comes from the LGU masterlist, not from OSCA. For other details, see the full profile in
                     <a href="{{ route('admin.encoder.senior_management.show', $senior->id) }}">Masterlist</a>.
-                </div>
-                <div class="card border mb-3">
-                    <div class="card-body">
-                        <h6 class="fw-bold mb-2">Update the DSWD Social Pension assessment</h6>
-                        <p class="small text-muted">Eligibility is checked again at every release based on age, pension records, and answers verified by OSCA.</p>
-                        <form action="{{ route('admin.encoder.senior_management.social_pension_assessment.update', $senior->id) }}" method="POST" class="row g-3">
-                            @csrf
-                            @foreach([
-                                'social_pension_frail_sickly_or_disabled' => 'Frail, sickly, o may disability?',
-                                'social_pension_no_permanent_income' => 'No permanent source of income?',
-                                'social_pension_no_regular_family_support' => 'No regular financial support from family/relatives?',
-                                'social_pension_no_other_pension' => 'No other pension from SSS/GSIS/PVAO/AFP-PNP mutual-benefit, PGMC, or a private pension provider?',
-                                'social_pension_roster_verified' => 'Included in the current official Social Pension beneficiary roster?',
-                            ] as $field => $label)
-                                <div class="col-md-4">
-                                    <label class="form-label small fw-semibold">{{ $label }} <span class="text-danger">*</span></label>
-                                    <select name="{{ $field }}" class="form-select" required>
-                                        <option value="" @selected(old($field, $senior->{$field}) === null)>Select the verified answer</option>
-                                        <option value="1" @selected((string) old($field, $senior->{$field}) === '1')>Yes</option>
-                                        <option value="0" @selected((string) old($field, $senior->{$field}) === '0')>No</option>
-                                    </select>
-                                </div>
-                            @endforeach
-                            <div class="col-12">
-                                <button type="submit" class="btn btn-outline-primary">Save verified assessment</button>
-                                @if($senior->social_pension_verified_at)
-                                    <span class="small text-muted ms-2">Huling beripikasyon: {{ \Carbon\Carbon::parse($senior->social_pension_verified_at)->format('M d, Y h:i A') }}</span>
-                                @else
-                                    <span class="small text-warning-emphasis ms-2">Not yet verified</span>
-                                @endif
-                            </div>
-                        </form>
-                    </div>
                 </div>
             @elseif($status === 'Rejected')
                 <div class="card border mb-3" style="background:var(--os-danger-soft, #fef2f2); border-color: #fecaca !important;">

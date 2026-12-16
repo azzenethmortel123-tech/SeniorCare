@@ -16,6 +16,11 @@ class BulkActionsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Schema::create('system_activity_logs', function ($table) {
+            $table->id(); $table->unsignedBigInteger('actor_admin_id')->nullable(); $table->string('actor_name')->nullable();
+            $table->string('action'); $table->string('target_type')->nullable(); $table->string('target_id')->nullable();
+            $table->string('target_name')->nullable(); $table->text('description')->nullable(); $table->timestamp('created_at')->nullable();
+        });
 
         Schema::create('admins', function (Blueprint $t) {
             $t->id();
@@ -201,6 +206,10 @@ class BulkActionsTest extends TestCase
             ['Claimed', 'Claimed', 'Not Yet Claimed', 'Not Yet Claimed'],
             DB::table('allowances')->orderBy('id')->pluck('status')->all()
         );
+        $log = DB::table('system_activity_logs')->where('action', 'pension_claims_bulk_recorded')->first();
+        $this->assertNotNull($log, 'Bulk claims are in the audit trail');
+        $this->assertStringContainsString('2 beneficiary(ies)', $log->description);
+        $this->assertStringContainsString('10, 11', $log->description);
     }
 
     public function test_federation_can_advance_many_applications_following_stage_rules(): void

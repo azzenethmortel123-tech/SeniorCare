@@ -1,0 +1,122 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Services\AuditLogService;
+use App\Services\RepresentativeAuthorizationForm;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * Representative authorization forms and the printable no-show reports.
+ * Nothing here changes a claim: forms are only downloaded, reports are only read.
+ */
+class PensionClaimingController extends Controller
+{
+    /** The senior's own form, for a release they have not claimed yet. */
+    public function seniorForm(int $allowanceId)
+    {
+        $row = RepresentativeAuthorizationForm::allowance($allowanceId);
+        abort_if(!$row || (int) $row->senior_id !== (int) session('senior_id'), 404);
+
+        return $this->download($row, 'senior portal');
+    }
+
+    /** A Barangay prints the form for a senior of its own barangay. */
+    public function barangayForm(int $allowanceId)
+    {
+        $barangayId = $this->barangayId();
+        $row = RepresentativeAuthorizationForm::allowance($allowanceId);
+        abort_if(!$row || (int) $row->barangay_id !== $barangayId, 404);
+
+        return $this->download($row, 'Barangay');
+    }
+
+    public function headForm(int $allowanceId)
+    {
+        $row = RepresentativeAuthorizationForm::allowance($allowanceId);
+        abort_if(!$row, 404);
+
+        return $this->download($row, 'OSCA office');
+    }
+
+    /** Municipal no-show report of one release, grouped by barangay. */
+    public function headNoShowReport(int $releaseId)
+    {
+        return $this->noShowReport($releaseId, null);
+    }
+
+    /** The same report, only for the Barangay's own seniors. */
+    public function barangayNoShowReport(int $releaseId)
+    {
+        return $this->noShowReport($releaseId, $this->barangayId());
+    }
+
+    private function download(object $row, string $where)
+    {
+        abort_if($row->status === 'Claimed', 409, 'This release is already claimed; no authorization form is needed.');
+
+        // Logged as "issued" only. The claim itself is recorded by the Barangay at payout.
+        app(AuditLogService::class)->log(
+            'pension_authorization_form_downloaded',
+            'senior',
+            (int) $row->senior_id,
+            null,
+            'Representative authorization form for allowance #' . $row->id . ' (release #' . $row->allowance_release_id
+                . ') downloaded from the ' . $where . '. Claim status unchanged: ' . $row->status . '.'
+        );
+
+        return response()->streamDownload(
+            fn () => print(RepresentativeAuthorizationForm::build($row)),
+            RepresentativeAuthorizationForm::fileName($row),
+            ['Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']
+        );
+    }
+
+    private function noShowReport(int $releaseId, ?int $barangayId)
+    {
+        $release = DB::table('allowance_releases')->where('id', $releaseId)->first();
+        abort_if(!$release, 404);
+
+        $hasFollowUps = Schema::hasTable('pension_no_show_follow_up_claims');
+        $rows = DB::table('allowances')
+            ->join('seniors', 'seniors.id', '=', 'allowances.senior_id')
+            ->leftJoin('barangays', 'barangays.id', '=', 'seniors.barangay_id')
+            ->where('allowances.allowance_release_id', $releaseId)
+            ->where('allowances.status', 'No Show')
+            ->when($barangayId, fn ($q) => $q->where('seniors.barangay_id', $barangayId))
+            ->orderBy('barangays.name')->orderBy('seniors.last_name')->orderBy('seniors.first_name')
+            ->get([
+                'allowances.id', 'allowances.amount', 'allowances.remarks',
+                'seniors.osca_id_no', 'seniors.first_name', 'seniors.middle_name', 'seniors.last_name',
+                'barangays.name as barangay_name',
+            ]);
+
+        // A later settlement keeps the original No Show; it is shown beside it.
+        $followUps = $hasFollowUps
+            ? DB::table('pension_no_show_follow_up_claims')->whereIn('allowance_id', $rows->pluck('id'))
+                ->orderBy('claimed_at')->get()->keyBy('allowance_id')
+            : collect();
+
+        $groups = $rows->groupBy(fn ($row) => $row->barangay_name ?: 'No barangay');
+        $totals = [
+            'count' => $rows->count(),
+            'amount' => (float) $rows->sum('amount'),
+            'settled' => $followUps->count(),
+            'settled_amount' => (float) $followUps->sum('amount'),
+        ];
+        $scope = $barangayId ? (DB::table('barangays')->where('id', $barangayId)->value('name') ?: 'Barangay') : null;
+
+        return view('admin.head.allowances.no_show_report', compact('release', 'groups', 'followUps', 'totals', 'scope'));
+    }
+
+    private function barangayId(): int
+    {
+        $account = DB::table('barangay_admin_accounts')
+            ->where('id', session('admin_id'))->where('role', 'barangay_admin')->where('status', 'Active')->whereNull('archived_at')
+            ->first(['barangay_id']);
+        abort_if(!$account || !$account->barangay_id, 403, 'This account is not assigned to a Barangay.');
+
+        return (int) $account->barangay_id;
+    }
+}

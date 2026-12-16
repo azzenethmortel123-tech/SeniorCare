@@ -409,6 +409,45 @@ class SocialPensionRosterService
             ->get();
     }
 
+    /**
+     * Every official masterlist ever imported, newest first, with who imported it and the payout made from it.
+     * Nothing is deleted: superseded lists stay as the record of what the LGU sent.
+     */
+    public function history(int $limit = 50): Collection
+    {
+        $releases = Schema::hasColumn('allowance_releases', 'social_pension_roster_import_id');
+
+        return DB::table('social_pension_roster_imports')
+            ->leftJoin('admins', 'admins.id', '=', 'social_pension_roster_imports.created_by')
+            ->when($releases, fn ($query) => $query->leftJoin('allowance_releases', 'allowance_releases.social_pension_roster_import_id', '=', 'social_pension_roster_imports.id'))
+            ->select('social_pension_roster_imports.*')
+            ->when(Schema::hasColumn('admins', 'full_name'), fn ($query) => $query->addSelect('admins.full_name as imported_by_name'))
+            ->when($releases, fn ($query) => $query->addSelect('allowance_releases.id as release_id', 'allowance_releases.date_released as release_date'))
+            ->orderByDesc('social_pension_roster_imports.created_at')
+            ->orderByDesc('social_pension_roster_imports.id')
+            ->limit($limit)
+            ->get();
+    }
+
+    /** The rows of a masterlist exactly as imported (the file's own values), in file order. */
+    public function officialRows(int $batchId): Collection
+    {
+        return DB::table('social_pension_roster_entries')
+            ->leftJoin('seniors', 'seniors.id', '=', 'social_pension_roster_entries.senior_id')
+            ->where('social_pension_roster_entries.import_id', $batchId)
+            ->orderBy('social_pension_roster_entries.row_number')
+            ->orderBy('social_pension_roster_entries.id')
+            ->get(['social_pension_roster_entries.*', 'seniors.osca_id_no as matched_osca_id'])
+            ->map(function ($row) {
+                $original = !empty($row->source_snapshot ?? null) ? (json_decode($row->source_snapshot, true) ?: []) : [];
+                foreach (['provided_osca_id', 'first_name', 'middle_name', 'last_name', 'birthdate'] as $field) {
+                    $row->{'original_' . $field} = array_key_exists($field, $original) ? $original[$field] : $row->{$field};
+                }
+
+                return $row;
+            });
+    }
+
     public function importsForOwner(int $ownerId): Collection
     {
         return DB::table('social_pension_roster_imports')

@@ -7,10 +7,10 @@
 @php
     $copy = [
         'enter' => ['ADMIN PORTAL', 'Enter your PIN', 'Hi, ' . $name . '. Type your PIN to finish signing in.', 'Continue', 'bi-box-arrow-in-right'],
-        'setup' => ['ADMIN PORTAL', 'Set your PIN', 'Hi, ' . $name . '. Make a 4 to 6 digit PIN. You will type it every time you sign in, and when the screen locks after you are idle.', 'Save PIN and continue', 'bi-check2-circle'],
+        'setup' => ['ADMIN PORTAL', 'Set your PIN', 'Hi, ' . $name . '. Make a 4 to 6 digit PIN. You will type it when the screen locks after you are idle.', 'Save PIN and continue', 'bi-check2-circle'],
         'unlock' => ['SCREEN LOCKED', 'Welcome back', 'The admin pages locked because there was no activity. Type your PIN to go on, ' . $name . '.', 'Unlock', 'bi-unlock'],
         'change' => ['MY ACCOUNT', 'Change your PIN', 'Type your current PIN, then the new one twice.', 'Change PIN', 'bi-check2-circle'],
-        'setup-signed-in' => ['MY ACCOUNT', 'Set your PIN', 'Make a 4 to 6 digit PIN. You will type it when you sign in and when the screen locks.', 'Save PIN', 'bi-check2-circle'],
+        'setup-signed-in' => ['MY ACCOUNT', 'Set your PIN', 'Make a 4 to 6 digit PIN. You will type it when the screen locks after you are idle.', 'Save PIN', 'bi-check2-circle'],
     ][$mode];
     [$kicker, $title, $intro, $button, $icon] = $copy;
     $newPin = in_array($mode, ['setup', 'change', 'setup-signed-in'], true);

@@ -444,6 +444,9 @@
                         <a href="{{ route('admin.head.allowances.print_release', $release->id) }}" class="btn btn-outline-success btn-sm fw-semibold" target="_blank">
                             <i class="bi bi-printer me-1"></i> Print List
                         </a>
+                        <a href="{{ route('admin.head.allowances.no_show_report', $release->id) }}" class="btn btn-outline-secondary btn-sm fw-semibold mt-1 mt-md-0" target="_blank" rel="noopener">
+                            <i class="bi bi-person-x me-1"></i> No-show report
+                        </a>
                     </div>
                     @php
                         $canMoveDate = !$release->archived
@@ -513,23 +516,42 @@
                 </div>
             @endif
 
-            @if($recipientDistribution->count() > 1)
+            @if($recipientDistribution->isNotEmpty())
+                @php
+                    $sum = fn ($field) => (float) $recipientDistribution->sum($field);
+                @endphp
                 <div class="table-card mb-3">
-                    <div class="fw-bold mb-2">Distribution review by barangay</div>
-                    <small class="text-muted d-block mb-2">Shows beneficiaries and allocated value in this release; use this as a review signal, not an automatic fairness judgment.</small>
+                    <div class="fw-bold mb-2">Distribution and claiming by barangay</div>
+                    <small class="text-muted d-block mb-2">Claimed, not yet claimed and no-show counts come from the claims each Barangay Admin records.</small>
                     <div class="table-responsive">
                         <table class="table table-sm align-middle mb-0">
-                            <thead><tr><th>Barangay</th><th>Selected seniors</th><th>Allocated amount</th><th>Share of selection</th></tr></thead>
+                            <thead><tr><th>Barangay</th><th class="text-end">Seniors</th><th class="text-end">Claimed</th><th class="text-end">By representative</th><th class="text-end">Not yet claimed</th><th class="text-end">No show</th><th class="text-end">Allocated</th><th class="text-end">Released</th></tr></thead>
                             <tbody>
                                 @foreach($recipientDistribution as $distribution)
                                     <tr>
-                                        <td>{{ $distribution->barangay_name }}</td>
-                                        <td>{{ $distribution->recipient_count }}</td>
-                                        <td>₱{{ number_format((float) $distribution->allocated_amount, 2) }}</td>
-                                        <td>{{ $eligibleCount ? number_format(($distribution->recipient_count / $eligibleCount) * 100, 1) : '0.0' }}%</td>
+                                        <td data-label="Barangay">{{ $distribution->barangay_name }}</td>
+                                        <td class="text-end" data-label="Seniors">{{ number_format((int) $distribution->recipient_count) }}</td>
+                                        <td class="text-end" data-label="Claimed">{{ number_format((int) $distribution->claimed_count) }}</td>
+                                        <td class="text-end" data-label="By representative">{{ number_format((int) $distribution->representative_count) }}</td>
+                                        <td class="text-end" data-label="Not yet claimed">{{ number_format((int) $distribution->recipient_count - (int) $distribution->claimed_count - (int) $distribution->no_show_count) }}</td>
+                                        <td class="text-end" data-label="No show">{{ number_format((int) $distribution->no_show_count) }}</td>
+                                        <td class="text-end" data-label="Allocated">₱{{ number_format((float) $distribution->allocated_amount, 2) }}</td>
+                                        <td class="text-end" data-label="Released">₱{{ number_format((float) $distribution->claimed_amount, 2) }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
+                            <tfoot class="fw-bold">
+                                <tr>
+                                    <td>Total</td>
+                                    <td class="text-end">{{ number_format($sum('recipient_count')) }}</td>
+                                    <td class="text-end">{{ number_format($sum('claimed_count')) }}</td>
+                                    <td class="text-end">{{ number_format($sum('representative_count')) }}</td>
+                                    <td class="text-end">{{ number_format($sum('recipient_count') - $sum('claimed_count') - $sum('no_show_count')) }}</td>
+                                    <td class="text-end">{{ number_format($sum('no_show_count')) }}</td>
+                                    <td class="text-end">₱{{ number_format($sum('allocated_amount'), 2) }}</td>
+                                    <td class="text-end">₱{{ number_format($sum('claimed_amount'), 2) }}</td>
+                                </tr>
+                            </tfoot>
                         </table>
                     </div>
                 </div>
@@ -642,9 +664,14 @@
                                     </td>
                                     <td class="pe-4">
                                         <div class="d-flex justify-content-center gap-1 flex-wrap">
-                                            <a href="{{ route('admin.head.allowances.print', $b->id) }}" class="btn btn-sm btn-outline-secondary action-btn">
+                                            <a href="{{ route('admin.head.allowances.print', $b->id) }}" class="btn btn-sm btn-outline-secondary action-btn" aria-label="Print record">
                                                 <i class="bi bi-printer"></i>
                                             </a>
+                                            @if($b->status !== 'Claimed')
+                                                <a href="{{ route('admin.head.allowances.authorization_form', $b->id) }}" class="btn btn-sm btn-outline-secondary action-btn" title="Representative authorization form (.docx)" aria-label="Representative authorization form">
+                                                    <i class="bi bi-file-earmark-word"></i>
+                                                </a>
+                                            @endif
                                         </div>
                                     </td>
                                 </tr>

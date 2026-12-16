@@ -538,6 +538,7 @@ class FederationPresidentController extends Controller
                 'note' => $note,
                 'created_at' => now(),
             ]);
+            \App\Services\ApplicationRouting::audit($id, $oldStage, $newStage, $note);
         });
     }
 

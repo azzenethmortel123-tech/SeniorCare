@@ -583,7 +583,7 @@
                         <input type="hidden" name="security_otp_admin_login" value="0">
                         <div class="form-check form-switch mb-2">
                             <input class="form-check-input" type="checkbox" role="switch" id="security_otp_admin_login" name="security_otp_admin_login" value="1" @checked(old('security_otp_admin_login', $security['pin'] ? '1' : '0') === '1')>
-                            <label class="form-check-label" for="security_otp_admin_login"><strong>Ask for the PIN</strong><span class="d-block small text-muted">After the password, and on the lock screen. Turned off, admins sign in with the password only and the pages do not lock.</span></label>
+                            <label class="form-check-label" for="security_otp_admin_login"><strong>Ask for the PIN</strong><span class="d-block small text-muted">On the lock screen after the idle minutes below (set once on the first sign-in). Turned off, admins sign in with the password only and the pages do not lock.</span></label>
                         </div>
                     </div>
                     <div class="col-md-6">

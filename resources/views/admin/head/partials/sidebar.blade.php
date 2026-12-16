@@ -290,8 +290,7 @@
                 <details class="sidebar-nav-group {{ $benefitsActive ? 'has-active' : '' }}" {{ $benefitsActive ? 'open' : '' }}>
                     <summary><i class="bi bi-cash-coin"></i> Services &amp; Benefits <i class="bi bi-chevron-down sidebar-group-chevron"></i></summary>
                     <div class="sidebar-nav-group-links">
-                        <a class="{{ $navLink(request()->routeIs('admin.head.services*', 'admin.reports.incentives*')) }}" href="{{ route('admin.head.services') }}"><i class="bi bi-clipboard2-check-fill"></i> Service Applications</a>
-                        <a class="{{ $navLink(request()->routeIs('admin.applications.track*')) }}" href="{{ route('admin.applications.track') }}"><i class="bi bi-search"></i> Track Application</a>
+                        <a class="{{ $navLink(request()->routeIs('admin.head.services*', 'admin.reports.incentives*', 'admin.applications.track*')) }}" href="{{ route('admin.head.services') }}"><i class="bi bi-clipboard2-check-fill"></i> Service Applications</a>
                         <a class="{{ $navLink(request()->routeIs('admin.forms.library')) }}" href="{{ route('admin.forms.library') }}"><i class="bi bi-printer-fill"></i> Forms Library</a>
                         <span class="sidebar-nav-sublabel">Pensions</span>
                         <a class="{{ $navLink(request()->routeIs('admin.head.allowances.create')) }}" href="{{ route('admin.head.allowances.create') }}"><i class="bi bi-building"></i> Roster &amp; Release Setup</a>
@@ -332,9 +331,8 @@
                 <details class="sidebar-nav-group {{ $federationServicesActive ? 'has-active' : '' }}" {{ $federationServicesActive ? 'open' : '' }}>
                     <summary><i class="bi bi-heart-pulse-fill"></i> Services &amp; Benefits <i class="bi bi-chevron-down sidebar-group-chevron"></i></summary>
                     <div class="sidebar-nav-group-links">
-                        <a class="nav-link {{ request()->routeIs('admin.federation.service_applications.*') ? 'active' : '' }}" href="{{ route('admin.federation.service_applications.index') }}"><i class="bi bi-file-earmark-text-fill"></i> Service Applications</a>
+                        <a class="nav-link {{ request()->routeIs('admin.federation.service_applications.*', 'admin.applications.track*') ? 'active' : '' }}" href="{{ route('admin.federation.service_applications.index') }}"><i class="bi bi-file-earmark-text-fill"></i> Service Applications</a>
                         <a class="nav-link {{ request()->routeIs('admin.federation.pension_no_show_schedules*', 'admin.federation.pension_releases*') ? 'active' : '' }}" href="{{ route('admin.federation.pension_releases') }}"><i class="bi bi-cash-stack"></i> Pensions &amp; Allowances</a>
-                        <a class="nav-link {{ request()->routeIs('admin.applications.track*') ? 'active' : '' }}" href="{{ route('admin.applications.track') }}"><i class="bi bi-search"></i> Track Application</a>
                         <a class="nav-link {{ request()->routeIs('admin.forms.library*') ? 'active' : '' }}" href="{{ route('admin.forms.library') }}"><i class="bi bi-printer-fill"></i> Forms Library</a>
                     </div>
                 </details>

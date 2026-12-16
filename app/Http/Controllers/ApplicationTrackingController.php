@@ -32,6 +32,7 @@ class ApplicationTrackingController extends Controller
             'search' => $search,
             'results' => $results,
             'application' => null,
+            'servicesLink' => $this->servicesLink(),
         ]);
     }
 
@@ -53,11 +54,24 @@ class ApplicationTrackingController extends Controller
             'results' => collect(),
             'application' => $application,
             'office' => $service['office'] ?? null,
+            'routing' => \App\Services\ApplicationRouting::for($application),
+            'servicesLink' => $this->servicesLink(),
             'history' => $history,
             'totalTime' => ApplicationTracking::duration($start, $finished ?? now()),
             'finished' => (bool) $finished,
             'openInList' => $this->listLink($application),
         ]);
+    }
+
+    /** The Service Applications page of this role; tracking is part of that module. */
+    private function servicesLink(): ?string
+    {
+        return match (session('role')) {
+            'barangay_admin' => route('barangay.applications'),
+            'federation_president' => route('admin.federation.service_applications.index'),
+            'head_admin' => route('admin.head.services'),
+            default => null,
+        };
     }
 
     private function layout(): string

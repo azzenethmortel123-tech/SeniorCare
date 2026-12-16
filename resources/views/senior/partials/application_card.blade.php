@@ -17,6 +17,8 @@
                 <button type="button" class="sc-btn outline small" data-sc-copy="{{ $trackingNo }}" data-sc-copied="{{ __('Copied') }}"><i class="bi bi-copy"></i> {{ __('Copy') }}</button>
                 <button type="button" class="sc-btn outline small" data-sc-open="historyDialog-{{ $app->id }}"><i class="bi bi-clock-history"></i> {{ __('View history') }}</button>
             </div>
+            @php $route = \App\Services\ApplicationRouting::for($app); @endphp
+            <small class="d-block mt-1"><i class="bi bi-building" aria-hidden="true"></i> {{ __('Opisinang hahawak') }}: <strong>{{ $route['office'] }}</strong>@unless($route['done'] || $route['with'] === 'Senior citizen') · {{ __('Nasa') }}: <strong>{{ __($route['with']) }}</strong>@endunless</small>
             @if(!empty($app->due_at) && \App\Services\ApplicationDeadlines::isOpen($app))
                 <small class="d-block mt-1"><i class="bi bi-hourglass-split" aria-hidden="true"></i> {{ __('Expected to be done by') }} <strong>{{ \Carbon\Carbon::parse($app->due_at)->format('M d, Y g:i A') }}</strong></small>
             @endif

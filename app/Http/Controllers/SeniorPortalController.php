@@ -299,6 +299,41 @@ public function seniorChatReply(Request $request, $id)
 
     return back()->with('success', 'Message sent.');
 }
+    /**
+     * Payouts the senior can still claim: open releases not claimed yet, and No Show entries with an
+     * announced follow-up collection. Each one carries the representative authorization form link.
+     */
+    private function pendingPayouts(int $seniorId): \Illuminate\Support\Collection
+    {
+        $open = DB::table('allowances')
+            ->join('allowance_releases', 'allowance_releases.id', '=', 'allowances.allowance_release_id')
+            ->where('allowances.senior_id', $seniorId)
+            ->where('allowances.status', 'Not Yet Claimed')
+            ->where('allowance_releases.archived', 0)
+            ->where(fn ($q) => $q->whereNull('allowance_releases.approval_status')->orWhere('allowance_releases.approval_status', 'approved'))
+            ->orderBy('allowance_releases.date_released')
+            ->get(['allowances.id', 'allowances.amount', 'allowance_releases.title', 'allowance_releases.date_released as date'])
+            ->map(fn ($row) => ['id' => (int) $row->id, 'title' => $row->title, 'amount' => (float) $row->amount, 'date' => $row->date, 'time' => null, 'venue' => null, 'follow_up' => false]);
+
+        $followUps = collect();
+        if (\Illuminate\Support\Facades\Schema::hasTable('pension_no_show_schedule_beneficiaries')) {
+            $followUps = DB::table('pension_no_show_schedule_beneficiaries as members')
+                ->join('pension_no_show_schedules as schedules', 'schedules.id', '=', 'members.schedule_id')
+                ->join('allowances', 'allowances.id', '=', 'members.allowance_id')
+                ->join('allowance_releases', 'allowance_releases.id', '=', 'allowances.allowance_release_id')
+                ->where('allowances.senior_id', $seniorId)
+                ->where('allowances.status', 'No Show')
+                ->whereNotNull('schedules.federation_forwarded_at')
+                ->whereDate('schedules.scheduled_date', '>=', today()->toDateString())
+                ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('pension_no_show_follow_up_claims as claims')->whereColumn('claims.allowance_id', 'allowances.id'))
+                ->orderBy('schedules.scheduled_date')
+                ->get(['allowances.id', 'allowances.amount', 'allowance_releases.title', 'schedules.scheduled_date as date', 'schedules.scheduled_time as time', 'schedules.venue'])
+                ->map(fn ($row) => ['id' => (int) $row->id, 'title' => $row->title, 'amount' => (float) $row->amount, 'date' => $row->date, 'time' => $row->time, 'venue' => $row->venue, 'follow_up' => true]);
+        }
+
+        return $open->concat($followUps)->unique('id')->values();
+    }
+
     public function dashboard()
     {
         $senior_id = session('senior_id');
@@ -447,13 +482,14 @@ public function seniorChatReply(Request $request, $id)
                 ->orderByDesc('updated_at')->take(5)->get(['service_name', 'updated_at'])
                 ->map(fn ($row) => ['type' => $row->service_name, 'date' => $row->updated_at, 'note' => 'Claimed']))
             ->sortByDesc('date')->take(5)->values(), collect(), false);
+        $pendingPayouts = rescue(fn () => $this->pendingPayouts((int) $senior_id), collect(), false);
         $nextSchedule = rescue(fn () => \App\Services\CalendarFeed::forSenior($senior, today(), today()->addDays(90))
             ->reject(fn ($item) => $item['type'] === 'birthday')
             ->sortBy(fn ($item) => $item['date'] . ' ' . ($item['time'] ?? ''))
             ->first(), null, false);
 
         return view('senior.dashboard', compact(
-            'latestAnnouncements', 'receivedAid', 'nextSchedule',
+            'latestAnnouncements', 'receivedAid', 'nextSchedule', 'pendingPayouts',
             'progress',
             'senior','barangay','full_name','barangay_name',
             'total_services','total_applications','total_announcements','latest_ann',
@@ -1000,6 +1036,7 @@ public function seniorChatReply(Request $request, $id)
                         'note' => 'Application submitted by senior',
                         'created_at' => now(),
                     ]);
+                    \App\Services\ApplicationRouting::audit((int) $applicationId, null, 'Pending');
 
                     $senior = DB::table('seniors')->where('id', $senior_id)->first();
                     // Incentives are checked by OSCA; other services by the Federation President.

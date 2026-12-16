@@ -101,4 +101,33 @@ class ApplicationTrackingTest extends TestCase
             ->assertSee('Santos, Ana')->assertDontSee('Garcia, Lito');
         $this->as('barangay_admin', 5)->get(route('admin.applications.track.show', 124))->assertNotFound();
     }
+
+    public function test_tracking_is_part_of_service_applications_and_shows_who_handles_it(): void
+    {
+        // Opened from inside Service Applications: a way back, the responsible office and who acts next.
+        $this->as('head_admin')->get(route('admin.applications.track.show', 124))->assertOk()
+            ->assertSee(route('admin.head.services'), false)->assertSee('Track application')
+            ->assertSee('Responsible office')->assertSee('Now with')->assertSee('Federation')
+            ->assertSee('Receive the application and check the requirements');
+        $this->as('barangay_admin', 5)->get(route('admin.applications.track.show', 123))->assertOk()
+            ->assertSee(route('barangay.applications'), false)->assertSee('Processing; the Federation marks it ready for pickup');
+
+        // There is no separate "Track Application" menu item any more for these roles.
+        $sidebar = file_get_contents(resource_path('views/admin/head/partials/sidebar.blade.php'))
+            . file_get_contents(resource_path('views/barangay/partials/sidebar.blade.php'))
+            . file_get_contents(resource_path('views/admin/federation/partials/sidebar.blade.php'));
+        $this->assertStringNotContainsString('Track Application</a>', $sidebar);
+        $this->assertStringNotContainsString("> Track Application\n", $sidebar);
+    }
+
+    public function test_routing_follows_each_kind_of_service(): void
+    {
+        $route = fn (string $slug, string $step) => \App\Services\ApplicationRouting::for((object) ['service_slug' => $slug, 'step_status' => $step]);
+
+        $this->assertSame('Federation', $route('burial', 'Pending')['with']);
+        $this->assertSame('Senior citizen', $route('burial', 'Ready for Pickup')['with']);
+        $this->assertTrue($route('burial', 'Claimed')['done']);
+        $this->assertSame("Mayor's Office", $route('provincial_incentive_85', "At Mayor's Office")['with']);
+        $this->assertSame('Federation', $route('provincial_incentive_85', 'Pending')['with']);
+    }
 }

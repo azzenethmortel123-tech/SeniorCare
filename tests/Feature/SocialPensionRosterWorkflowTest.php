@@ -36,6 +36,13 @@ class SocialPensionRosterWorkflowTest extends TestCase
             ['id' => 7, 'role' => 'encoder', 'active' => 1],
             ['id' => 8, 'role' => 'head_admin', 'active' => 1],
         ]);
+        // Imports, corrections and payouts are written to the audit trail.
+        Schema::dropIfExists('system_activity_logs');
+        Schema::create('system_activity_logs', function (Blueprint $table) {
+            $table->id(); $table->unsignedBigInteger('actor_admin_id')->nullable(); $table->string('actor_name')->nullable();
+            $table->string('action'); $table->string('target_type')->nullable(); $table->string('target_id')->nullable();
+            $table->string('target_name')->nullable(); $table->text('description')->nullable(); $table->timestamp('created_at')->nullable();
+        });
         Schema::create('seniors', function (Blueprint $table) {
             $table->id();
             $table->string('osca_id_no')->nullable();
@@ -259,6 +266,44 @@ class SocialPensionRosterWorkflowTest extends TestCase
         $this->assertSame('AMELIA', json_decode($edit->after_values, true)['first_name']);
     }
 
+    public function test_imported_masterlists_are_kept_newest_first_and_download_as_imported(): void
+    {
+        Schema::dropIfExists('system_activity_logs');
+        Schema::create('system_activity_logs', function (Blueprint $table) {
+            $table->id(); $table->unsignedBigInteger('actor_admin_id')->nullable(); $table->string('actor_name')->nullable();
+            $table->string('action'); $table->string('target_type')->nullable(); $table->string('target_id')->nullable();
+            $table->string('target_name')->nullable(); $table->text('description')->nullable(); $table->timestamp('created_at')->nullable();
+        });
+        $service = $this->rosterService();
+        $this->travelTo(now()->subMonths(3));
+        $older = $service->preview($this->upload([['OSCA-001', 'Amelia', 'Santos', 'Reyes', '1940-04-20']]), 8);
+        $this->travelBack();
+        $newer = $service->preview($this->upload([['OSCA-001', 'Amelia', 'Santos', 'Reyes', '1940-04-20']]), 8);
+
+        $this->assertSame([$newer, $older], $service->history()->pluck('id')->map(fn ($id) => (int) $id)->all(), 'Newest import first');
+        $this->assertTrue($service->history()->every(fn ($row) => !empty($row->created_at)), 'Each import keeps its import date');
+
+        // A correction to match an OSCA record never changes what the LGU sent.
+        $entry = $service->previewBatch($newer)->entries->first();
+        $this->assertTrue($service->editEntry($newer, $entry->id, [
+            'provided_osca_id' => 'OSCA-001', 'first_name' => 'AMELIA', 'middle_name' => 'Santos', 'last_name' => 'Reyes', 'birthdate' => '1940-04-20',
+        ], 8));
+        $this->assertSame('Amelia', $service->officialRows($newer)->first()->original_first_name);
+
+        $route = Route::getRoutes()->getByName('admin.head.pension_roster.download');
+        $this->assertContains('admin.role:head_admin', $route->gatherMiddleware());
+
+        session(['admin_id' => 8, 'role' => 'head_admin', 'account_source' => 'admins', 'full_name' => 'Gavina Cay']);
+        $response = app(\App\Http\Controllers\PensionRosterController::class)->downloadImported($newer, $service);
+        ob_start();
+        ($response->getCallback())();
+        $csv = ob_get_clean();
+        $this->assertStringContainsString('Official Social Pension masterlist', $csv);
+        $this->assertStringContainsString(',Reyes,Amelia,Santos,1940-04-20,matched,', $csv);
+        $this->assertStringNotContainsString('AMELIA', $csv);
+        $this->assertDatabaseHas('system_activity_logs', ['action' => 'pension_masterlist_downloaded', 'target_id' => (string) $newer]);
+    }
+
     public function test_lgu_submission_return_and_resubmission_are_owner_scoped_and_state_guarded(): void
     {
         $service = $this->rosterService();
@@ -391,6 +436,7 @@ class SocialPensionRosterWorkflowTest extends TestCase
         $head = fn () => $this->withoutMiddleware()->withSession(['admin_id' => 8, 'role' => 'head_admin', 'account_source' => 'admins']);
         $head()->post(route('admin.head.pension_roster.upload'), ['roster_file' => UploadedFile::fake()->createWithContent('list.csv', $files['utf8-bom.csv'])])
             ->assertRedirect()->assertSessionHas('success')->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('system_activity_logs', ['action' => 'pension_masterlist_imported', 'target_type' => 'pension_roster', 'target_name' => 'list.csv']);
         $head()->post(route('admin.head.pension_roster.upload'), ['roster_file' => UploadedFile::fake()->createWithContent('list.pdf', '%PDF-1.4')])
             ->assertSessionHasErrors('roster_file');
 

@@ -42,10 +42,10 @@ class AllowanceReleaseNotices
             $seniors->pluck('id'),
             'allowance_release',
             'May release para sa iyo: ' . $release->title,
-            "₱{$amount} · Release sa {$date}. Alamin sa iyong Barangay ang oras at lugar ng pagkuha.",
-            $this->link()
+            "₱{$amount} · Release sa {$date}. Alamin sa iyong Barangay ang oras at lugar ng pagkuha. " . self::HOW_TO_CLAIM,
+            $this->payoutsLink()
         );
-        $report = $this->email->sendToSeniorsWithReport($seniors, $emailTitle, $emailIntro, $details);
+        $report = $this->email->sendToSeniorsWithReport($seniors, $emailTitle, $emailIntro, $details + $this->claimingDetails());
         SmsService::toSeniors($seniors, 'allowance_release', ['title' => $release->title, 'amount' => $amount, 'date' => $date]);
 
         return $report;
@@ -148,6 +148,74 @@ class AllowanceReleaseNotices
             ->where(fn ($q) => $q->whereNull('seniors.is_deceased')->orWhere('seniors.is_deceased', 0))
             ->distinct()
             ->get($columns);
+    }
+
+    /** Tells the No Show seniors of a forwarded follow-up collection when and where to claim. */
+    public function followUp(int $scheduleId): int
+    {
+        $schedule = DB::table('pension_no_show_schedules')
+            ->join('allowance_releases', 'allowance_releases.id', '=', 'pension_no_show_schedules.allowance_release_id')
+            ->where('pension_no_show_schedules.id', $scheduleId)
+            ->first(['pension_no_show_schedules.*', 'allowance_releases.title as release_title']);
+        if (!$schedule) {
+            return 0;
+        }
+        $columns = ['seniors.id', 'seniors.first_name', 'seniors.email', 'allowances.amount'];
+        if (Schema::hasColumn('seniors', 'phone')) {
+            $columns[] = 'seniors.phone';
+        }
+        $seniors = DB::table('pension_no_show_schedule_beneficiaries as members')
+            ->join('allowances', 'allowances.id', '=', 'members.allowance_id')
+            ->join('seniors', 'seniors.id', '=', 'allowances.senior_id')
+            ->where('members.schedule_id', $scheduleId)
+            ->where('allowances.status', 'No Show')
+            ->where(fn ($q) => $q->whereNull('seniors.is_deceased')->orWhere('seniors.is_deceased', 0))
+            ->get($columns);
+        if ($seniors->isEmpty()) {
+            return 0;
+        }
+        $date = self::date($schedule->scheduled_date);
+        $time = $schedule->scheduled_time ? ', ' . Carbon::parse($schedule->scheduled_time)->format('g:i A') : '';
+        $title = 'Follow-up na pagkuha: ' . $schedule->release_title;
+
+        Notification::notifySeniors(
+            $seniors->pluck('id'),
+            'allowance_release',
+            $title,
+            "Hindi mo nakuha ang {$schedule->release_title}. Maaari mo pa itong kunin sa {$date}{$time} sa {$schedule->venue}. " . self::HOW_TO_CLAIM,
+            $this->payoutsLink()
+        );
+        $this->email->sendToSeniors($seniors, $title, 'May follow-up na pagkuha para sa release na hindi mo nakuha.', [
+            'Release' => $schedule->release_title,
+            'Petsa' => $date . $time,
+            'Lugar' => $schedule->venue,
+        ] + $this->claimingDetails());
+        SmsService::toSeniors($seniors, 'allowance_release', [
+            'title' => $schedule->release_title,
+            'amount' => number_format((float) $seniors->first()->amount, 2),
+            'date' => $date,
+        ]);
+
+        return $seniors->count();
+    }
+
+    /** One line for the bell notice: in person, or through a representative with the signed form. */
+    public const HOW_TO_CLAIM = 'Dalhin ang iyong OSCA ID. Kung kinatawan ang kukuha, i-download ang Form ng kinatawan sa iyong portal, pirmahan, at ipadala kasama ang iyong OSCA ID at valid ID niya.';
+
+    /** The same instructions for the email, with where to get the form. */
+    private function claimingDetails(): array
+    {
+        return array_filter([
+            'Kung ikaw ang kukuha' => 'Pumunta sa iyong Barangay sa araw ng payout at dalhin ang iyong OSCA ID.',
+            'Kung may kinatawan' => 'I-download at i-print ang Form ng kinatawan, pirmahan o lagyan ng thumbmark, at ipadala sa kinatawan kasama ang iyong OSCA ID at ang kanyang valid ID. Itatala lang na nakuha kapag aktwal nang natanggap ng kinatawan ang halaga.',
+            'Form ng kinatawan' => $this->payoutsLink(),
+        ]);
+    }
+
+    /** The senior Home, where each payout has its authorization form. */
+    private function payoutsLink(): ?string
+    {
+        return Route::has('senior.dashboard') ? route('senior.dashboard') . '#payouts' : $this->link();
     }
 
     private function link(): ?string

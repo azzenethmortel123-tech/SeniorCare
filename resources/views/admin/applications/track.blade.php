@@ -1,7 +1,7 @@
 @extends($layout)
 
 @section('title', 'Track Application')
-@section('page_title', 'Track Application')
+@section('page_title', !empty($servicesLink) ? 'Service Applications' : 'Track Application')
 @section('page_subtitle', 'Find a service application by tracking number or senior name')
 
 @section('content')
@@ -42,6 +42,12 @@
 @endphp
 
 <div class="tr-wrap">
+    @if(!empty($servicesLink))
+        <nav aria-label="Breadcrumb" class="small">
+            <a href="{{ $servicesLink }}" class="text-success fw-semibold text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Service Applications</a>
+            <span class="text-muted"> / Track application</span>
+        </nav>
+    @endif
     <form class="tr-card tr-pad tr-search" method="GET" action="{{ route('admin.applications.track') }}" role="search">
         <label class="visually-hidden" for="trackQ">Tracking number or senior name</label>
         <div class="tr-input"><i class="bi bi-search"></i>
@@ -91,8 +97,10 @@
                     <small class="d-block text-muted">{{ $application->osca_id_no ?: 'No OSCA ID yet' }}@if($application->barangay_name) · {{ $application->barangay_name }}@endif</small></div>
                 <div><div class="tr-label">Filed on</div>{{ \Carbon\Carbon::parse($application->applied_at ?? $application->created_at)->format('M j, Y g:i A') }}</div>
                 <div><div class="tr-label">{{ $finished ? 'Total time' : 'Time so far' }}</div><strong>{{ $totalTime }}</strong></div>
-                @if($office)
-                    <div><div class="tr-label">Office</div>{{ $office }}</div>
+                <div><div class="tr-label">Responsible office</div>{{ $routing['office'] ?? $office ?? 'OSCA Office' }}</div>
+                @if(!empty($routing) && !$routing['done'])
+                    <div><div class="tr-label">Now with</div><strong>{{ $routing['with'] }}</strong>
+                        @if($routing['next'])<small class="d-block text-muted">Next: {{ $routing['next'] }}</small>@endif</div>
                 @endif
                 @if(!empty($application->due_at))
                     <div><div class="tr-label">Due</div>{{ \Carbon\Carbon::parse($application->due_at)->format('M j, Y g:i A') }}

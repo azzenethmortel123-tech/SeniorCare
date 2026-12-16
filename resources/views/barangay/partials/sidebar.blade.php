@@ -57,14 +57,11 @@
         <details class="enc-nav-group" {{ $programNavActive ? 'open' : '' }}>
             <summary><i class="bi bi-heart-pulse-fill"></i> Services &amp; Benefits <i class="bi bi-chevron-down enc-chevron"></i></summary>
             <div class="enc-nav-group-links">
-                <a class="enc-link {{ request()->routeIs('barangay.applications*') ? 'active' : '' }}" href="{{ route('barangay.applications') }}">
+                <a class="enc-link {{ request()->routeIs('barangay.applications*', 'admin.applications.track*') ? 'active' : '' }}" href="{{ route('barangay.applications') }}">
                     <i class="bi bi-file-earmark-text-fill"></i> Service Applications
                 </a>
                 <a class="enc-link {{ request()->routeIs('barangay.allowances*', 'barangay.pension_no_show_schedules*') ? 'active' : '' }}" href="{{ route('barangay.allowances') }}">
                     <i class="bi bi-cash-stack"></i> Pensions &amp; Allowances
-                </a>
-                <a class="enc-link {{ request()->routeIs('admin.applications.track*') ? 'active' : '' }}" href="{{ route('admin.applications.track') }}">
-                    <i class="bi bi-search"></i> Track Application
                 </a>
                 <a class="enc-link {{ request()->routeIs('admin.forms.library*') ? 'active' : '' }}" href="{{ route('admin.forms.library') }}">
                     <i class="bi bi-printer"></i> Forms Library

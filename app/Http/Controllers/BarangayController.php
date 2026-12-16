@@ -816,16 +816,18 @@ class BarangayController extends Controller
 
             DB::table('allowances')
                 ->where('id', $id)
-                ->update([
+                ->update(array_merge([
                     'status' => $validated['status'],
                     'representative_name' => $representativeName,
                     'claimed_at' => $claimed ? now() : null,
                     'updated_at' => now(),
-                ]);
+                ], $this->claimOfficer($claimed)));
 
             return [
                 'senior_id' => (int) $allowance->beneficiary_id,
                 'status' => $validated['status'],
+                'representative' => $representativeName,
+                'release_id' => (int) $allowance->allowance_release_id,
             ];
         });
 
@@ -834,6 +836,12 @@ class BarangayController extends Controller
                 'claim' => 'The claim cannot be updated before the release date.',
             ]);
         }
+        app(\App\Services\AuditLogService::class)->log(
+            $claim['status'] === 'Claimed' ? 'pension_claim_recorded' : 'pension_claim_marked_unclaimed', 'senior', $claim['senior_id'], null,
+            'Release #' . $claim['release_id'] . ': ' . ($claim['status'] === 'Claimed'
+                ? 'claimed ' . ($claim['representative'] ? 'by representative ' . $claim['representative'] : 'by the senior')
+                : 'marked as not yet claimed') . '.'
+        );
 
         return back()->with(
             'success',
@@ -870,13 +878,23 @@ class BarangayController extends Controller
                 ->lockForUpdate()
                 ->pluck('allowances.id');
 
-            return DB::table('allowances')->whereIn('id', $eligibleIds)->update([
+            DB::table('allowances')->whereIn('id', $eligibleIds)->update(array_merge([
                 'status' => 'Claimed',
                 'representative_name' => null,
                 'claimed_at' => now(),
                 'updated_at' => now(),
-            ]);
+            ], $this->claimOfficer(true)));
+
+            return $eligibleIds;
         });
+        $claimedIds = $claimed;
+        $claimed = $claimedIds->count();
+        if ($claimed > 0) {
+            app(\App\Services\AuditLogService::class)->log(
+                'pension_claims_bulk_recorded', 'barangay', $barangayId, null,
+                "{$claimed} beneficiary(ies) marked as Claimed in person (allowance ids: " . $claimedIds->implode(', ') . ').'
+            );
+        }
 
         $skipped = count(array_unique($data['ids'])) - $claimed;
         $message = "{$claimed} beneficiary(ies) marked as Claimed.";
@@ -885,6 +903,21 @@ class BarangayController extends Controller
         }
 
         return back()->with('success', $message);
+    }
+
+    /** Who recorded the claim: the Barangay account and the officer's name. Cleared when a claim is taken back. */
+    private function claimOfficer(bool $claimed): array
+    {
+        $fields = [];
+        if (\Illuminate\Support\Facades\Schema::hasColumn('allowances', 'marked_by')) {
+            $fields['marked_by'] = $claimed ? (int) session('admin_id') : null;
+        }
+        if (\Illuminate\Support\Facades\Schema::hasColumn('allowances', 'marked_by_name')) {
+            $name = trim((string) (session('full_name') ?: DB::table('barangay_admin_accounts')->where('id', session('admin_id'))->value('brgy_staff_name')));
+            $fields['marked_by_name'] = $claimed ? \Illuminate\Support\Str::limit($name !== '' ? $name : 'Barangay Admin', 150, '') : null;
+        }
+
+        return $fields;
     }
 
     public function archiveSenior(Request $request, $id)

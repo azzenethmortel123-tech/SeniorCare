@@ -25,7 +25,7 @@
             $federationSteps = ['Pending', 'Received', 'Forwarded', "At Mayor's Office", 'Ready for Pickup'];
             $query = fn (array $change = []) => array_filter(array_merge([
                 'service' => $serviceKey, 'stage' => $stage, 'step' => $step,
-                'search' => request('search'), 'barangay' => request('barangay'), 'originals' => request('originals'),
+                'search' => request('search'), 'barangay' => request('barangay'), 'originals' => request('originals'), 'sort' => request('sort'),
             ], $change), fn ($v) => $v !== null && $v !== '');
             // Which next step this list can take in bulk (same rules as the buttons on each application).
             $bulkNext = match ($step) {
@@ -44,11 +44,11 @@
         <form method="GET" action="{{ route('admin.federation.service_applications.service', $serviceKey) }}" class="sb-card">
             @if($stage)<input type="hidden" name="stage" value="{{ $stage }}">@endif
             <div class="row g-3 align-items-end">
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <label class="sb-filter-label" for="filterSearch">Search Senior</label>
                     <input type="search" name="search" id="filterSearch" value="{{ request('search') }}" class="form-control" placeholder="Search name..." autocomplete="off">
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-2">
                     <label class="sb-filter-label" for="filterBarangay">Barangay</label>
                     <select name="barangay" id="filterBarangay" class="form-select" onchange="this.form.submit()">
                         <option value="">All Barangays</option>
@@ -57,7 +57,7 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-2">
                     <label class="sb-filter-label" for="filterStep">Step</label>
                     <select name="step" id="filterStep" class="form-select" onchange="this.form.submit()">
                         <option value="">Any step</option>
@@ -66,9 +66,16 @@
                         @endforeach
                     </select>
                 </div>
+                <div class="col-md-3">
+                    <label class="sb-filter-label" for="filterSort">Order</label>
+                    <select name="sort" id="filterSort" class="form-select" onchange="this.form.submit()">
+                        <option value="">Deadlines first, then newest</option>
+                        <option value="priority" @selected(request('sort') === 'priority') title="Verified IP first, then the oldest, then the higher DSS score">DSS priority</option>
+                    </select>
+                </div>
                 <div class="col-md-2 d-flex gap-2">
-                    <button type="submit" class="btn btn-primary flex-fill"><i class="bi bi-funnel"></i></button>
-                    @if(request()->hasAny(['search', 'barangay', 'stage', 'step', 'originals']))
+                    <button type="submit" class="btn btn-primary flex-fill" aria-label="Apply filters"><i class="bi bi-funnel"></i></button>
+                    @if(request()->hasAny(['search', 'barangay', 'stage', 'step', 'originals', 'sort']))
                         <a href="{{ route('admin.federation.service_applications.service', $serviceKey) }}" class="btn btn-outline-secondary flex-fill" title="Clear filters"><i class="bi bi-arrow-clockwise"></i></a>
                     @endif
                 </div>
@@ -121,8 +128,9 @@
                                 @if($bulkNext)
                                     <td><input type="checkbox" class="form-check-input osca-bulk-check" name="ids[]" value="{{ $app->id }}" form="bulkApplicationsForm" aria-label="Select: {{ $app->last_name }}, {{ $app->first_name }}"></td>
                                 @endif
-                                <td class="fw-bold text-secondary">{{ \App\Services\ApplicationTracking::number($app) }}</td>
+                                <td class="fw-bold"><a class="text-success font-monospace" href="{{ route('admin.applications.track.show', $app->id) }}" title="Track this application">{{ \App\Services\ApplicationTracking::number($app) }}</a></td>
                                 <td class="fw-semibold">{{ $app->last_name }}, {{ $app->first_name }}
+                                    @include('partials.application_priority')
                                     @if((int) ($app->originals_pending ?? 0) > 0 && $app->stage === 'processing')
                                         <a href="{{ route('admin.applications.documents', $app->id) }}" class="badge text-bg-warning text-decoration-none d-inline-block mt-1"><i class="bi bi-building"></i> {{ $app->originals_pending }} original(s) to follow up</a>
                                     @endif
@@ -138,6 +146,7 @@
                                         <small class="d-block text-muted">{{ $app->step_status }}</small>
                                     @endif
                                     <div>@include('partials.due_badge', ['application' => $app])</div>
+                                    @include('partials.application_routing')
                                 </td>
                                 <td data-label="Applied">{{ \Carbon\Carbon::parse($app->created_at)->format('M d, Y') }}</td>
                                 <td class="text-end">

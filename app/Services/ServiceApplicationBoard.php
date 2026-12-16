@@ -181,6 +181,9 @@ class ServiceApplicationBoard
         if ($step) {
             $stage = 'processing'; // a step is always inside Processing
         }
+        // "priority" = DSS order (advisory); otherwise deadlines first, then newest, as before.
+        $byPriority = $request->input('sort') === 'priority';
+        $program = ServiceApplicationPriority::programFor($service);
 
         $paginator = self::forService(self::base($barangayId, $withIncentives), $service)
             ->leftJoin('seniors', 'service_applications.senior_id', '=', 'seniors.id')
@@ -196,15 +199,19 @@ class ServiceApplicationBoard
             ->when($step, fn ($q) => $q->where('service_applications.step_status', $step))
             ->when($request->input('originals') === 'pending' && Schema::hasColumn('service_applications', 'originals_pending'),
                 fn ($q) => $q->where('service_applications.originals_pending', '>', 0))
-            ->tap(fn ($q) => ApplicationDeadlines::prioritize($q))
-            ->orderByDesc('service_applications.created_at')
+            ->tap(fn ($q) => ServiceApplicationPriority::select($q, $program))
+            ->when($byPriority,
+                fn ($q) => ServiceApplicationPriority::order($q),
+                fn ($q) => ApplicationDeadlines::prioritize($q)->orderByDesc('service_applications.created_at'))
             ->paginate($perPage)
             ->withQueryString();
 
         $sections = ServiceCatalog::sections();
-        $paginator->getCollection()->transform(function ($app) use ($sections) {
+        $paginator->getCollection()->transform(function ($app) use ($sections, $program) {
             $app->section_name = ServiceCatalog::sectionOf($app->service_slug, $sections)['name'] ?? null;
             $app->stage = self::stageOf($app->step_status);
+            $app->priority_basis = ServiceApplicationPriority::basis($app, $program);
+            $app->routing = ApplicationRouting::for($app);
 
             return $app;
         });

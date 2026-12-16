@@ -109,8 +109,9 @@ class AdminAuthController extends Controller
             && $role === 'system_admin'
             && $request->boolean('remember_device');
 
-        // Every admin types the PIN next (set on the first sign-in).
-        if (AdminPin::appliesTo($match['table'])) {
+        // The PIN is not asked at every sign-in: only to set it the first time. After that it is
+        // asked when the screen locks after some minutes without activity.
+        if (AdminPin::appliesTo($match['table']) && !AdminPin::hasPin($match['row'])) {
             $request->session()->regenerate();
             session(['admin_pin' => [
                 'table' => $match['table'],
@@ -156,7 +157,7 @@ class AdminAuthController extends Controller
             $this->log($admin, 'admin_pin_set', 'Set the sign-in PIN.');
             session()->forget('admin_pin');
 
-            return $this->signIn($request, $match)->with('success', 'Your PIN is set. Use it every time you sign in.');
+            return $this->signIn($request, $match)->with('success', 'Your PIN is set. You will type it when the screen locks after you are idle.');
         }
 
         $request->validate(['pin' => 'required|string'], ['pin.required' => 'Type your PIN.']);

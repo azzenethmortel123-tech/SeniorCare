@@ -85,25 +85,22 @@ class AdminDeviceSessionsTest extends TestCase
         ]);
     }
 
+    /** The account already has a PIN, so the password signs in directly (the PIN is for the lock screen). */
     private function signInRememberedDevice()
     {
-        $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class)
+        $this->assertSame(0, DB::table('admin_device_sessions')->count());
+
+        return $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class)
             ->post(route('admin.login.submit'), [
                 'role' => 'system_admin',
                 'username' => 'sys',
                 'password' => 'secret-pass',
                 'remember_device' => '1',
             ])
-            ->assertRedirect(route('admin.login.pin'));
-
-        $this->assertSame(0, DB::table('admin_device_sessions')->count());
-
-        return $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class)
-            ->post(route('admin.login.pin.submit'), ['pin' => '2580'])
             ->assertRedirect(route('admin.system.dashboard'));
     }
 
-    public function test_a_remembered_device_is_registered_only_after_successful_pin_and_can_restore_the_admin_session(): void
+    public function test_a_remembered_device_is_registered_after_sign_in_and_can_restore_the_admin_session(): void
     {
         $response = $this->signInRememberedDevice();
         $device = DB::table('admin_device_sessions')->where('admin_id', 1)->first();

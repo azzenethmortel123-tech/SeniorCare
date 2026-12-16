@@ -1,5 +1,6 @@
 {{-- Every service by category with its counts; "View" opens who applied.
      Needs $rows, $categories, $allUrl. Optional $emptyText. --}}
+@include('partials.service_board.track')
 <div class="sb-card" id="service-applications">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <h2 class="sb-card-title"><i class="bi bi-file-earmark-text text-success me-2"></i>Service Applications</h2>

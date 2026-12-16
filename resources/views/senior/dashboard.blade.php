@@ -130,6 +130,25 @@
         </div>
     </div>
 
+    @if(($pendingPayouts ?? collect())->isNotEmpty())
+        <section class="sh-card" id="payouts">
+            <div class="sh-card-head"><h2>{{ __('Mga payout na makukuha mo') }}</h2></div>
+            @foreach($pendingPayouts as $payout)
+                <div class="sh-payout">
+                    <div>
+                        <strong>{{ $payout['title'] }}</strong>
+                        <span>₱{{ number_format($payout['amount'], 2) }} · {{ $payout['follow_up'] ? __('Follow-up na pagkuha') : __('Release') }} {{ __('sa') }} {{ \Carbon\Carbon::parse($payout['date'])->format('M d, Y') }}@if($payout['time']), {{ \Carbon\Carbon::parse($payout['time'])->format('g:i A') }}@endif @if($payout['venue']) · {{ $payout['venue'] }}@endif</span>
+                    </div>
+                    <a class="btn btn-outline-success btn-sm" href="{{ route('senior.allowances.authorization_form', $payout['id']) }}"><i class="bi bi-file-earmark-word" aria-hidden="true"></i> {{ __('Form ng kinatawan') }}</a>
+                </div>
+            @endforeach
+            <div class="sh-payout-help">
+                <p class="mb-1"><strong>{{ __('Kung ikaw mismo ang kukuha:') }}</strong> {{ __('Pumunta sa iyong Barangay sa araw ng payout at dalhin ang iyong OSCA ID.') }}</p>
+                <p class="mb-0"><strong>{{ __('Kung may kinatawan:') }}</strong> {{ __('I-download at i-print ang form, pirmahan o lagyan ng thumbmark, at ipadala sa kinatawan kasama ang iyong OSCA ID at ang valid ID niya. Hindi pa ito "nakuha" hangga\'t hindi aktwal na natatanggap ng kinatawan ang halaga.') }}</p>
+            </div>
+        </section>
+    @endif
+
     <section class="sh-card">
         <div class="sh-card-head"><h2>{{ __('Mga natanggap na tulong') }}</h2></div>
         @if($receivedAid->isNotEmpty())
@@ -157,6 +176,11 @@
     <style>
         .sh-kicker { display: block; color: var(--os-gold, #7a5c1c); font-size: 12px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; }
         .sh-hello { margin-bottom: 22px; }
+        .sh-payout { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgba(24, 51, 36, .1); }
+        .sh-payout strong { display: block; color: var(--os-forest, #183324); }
+        .sh-payout span { color: #4f5b52; font-size: .95rem; }
+        .sh-payout .btn { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
+        .sh-payout-help { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: #f4f8f1; font-size: .95rem; }
         .sh-hello h1 { margin: 6px 0 0; color: var(--os-forest, #183324); font-size: clamp(1.8rem, 1.3rem + 1.8vw, 2.6rem); line-height: 1.15; }
         .sh-id { display: flex; flex-wrap: wrap; gap: 22px; align-items: center; margin-bottom: 18px; padding: 26px 28px; border-radius: 26px; background: var(--os-forest, #183324); color: var(--os-ivory, #f7f1e3); }
         .sh-id-photo .osca-avatar { border: 3px solid var(--os-amber, #c9a24a); border-radius: 18px !important; background: var(--os-gold-soft, #f3e7c6); color: var(--os-forest, #183324); object-fit: cover; }
