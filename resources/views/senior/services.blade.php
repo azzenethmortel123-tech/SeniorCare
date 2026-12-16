@@ -13,14 +13,24 @@
         .sc-ladder tbody tr:last-child td { border-bottom: 0; }
         .sc-ladder-title { margin: 14px 0 6px; color: var(--sc-green-dark); font-size: .95rem; font-weight: 600; }
         .sc-ladder-title small { color: var(--sc-muted); font-weight: 500; }
-        .sc-svc-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-bottom: 16px; }
-        .sc-svc-cat { display: flex; gap: 12px; align-items: center; width: 100%; padding: 16px; border: 1px solid var(--sc-line); border-radius: var(--sc-radius); background: #fff; color: var(--sc-text); text-align: left; box-shadow: var(--sc-shadow); cursor: pointer; }
-        .sc-svc-cat:hover { border-color: var(--sc-green); }
-        .sc-svc-cat-icon { display: grid; flex: 0 0 48px; width: 48px; height: 48px; place-items: center; border-radius: 10px; background: var(--sc-green-soft); color: var(--sc-green); font-size: 1.35rem; }
+        .sc-svc-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 14px; padding: 4px; border: 1px solid var(--sc-line); border-radius: 999px; background: #fff; }
+        .sc-svc-tab { display: flex; gap: 6px; align-items: center; justify-content: center; min-height: 44px; padding: 8px 10px; border: 0; border-radius: 999px; background: transparent; color: var(--sc-muted); font-weight: 700; font-size: .98rem; white-space: nowrap; }
+        @media (max-width: 420px) { .sc-svc-tab { gap: 5px; padding: 8px 6px; font-size: .92rem; } .sc-svc-tab > .bi { display: none; } }
+        .sc-svc-tab.is-active { background: var(--sc-green); color: #fff; }
+        .sc-svc-tab .sc-svc-count { min-width: 22px; padding: 0 7px; border-radius: 999px; background: var(--sc-green-soft); color: var(--sc-green-dark); font-size: .8rem; line-height: 22px; }
+        .sc-svc-tab.is-active .sc-svc-count { background: rgba(255,255,255,.22); color: #fff; }
+        .sc-svc-pane[hidden] { display: none !important; }
+        .sc-svc-cats { overflow: hidden; margin-bottom: 16px; border: 1px solid var(--sc-line); border-radius: var(--sc-radius); background: #fff; box-shadow: var(--sc-shadow); }
+        .sc-svc-cat { display: flex; gap: 12px; align-items: center; width: 100%; padding: 14px 16px; border: 0; border-bottom: 1px solid var(--sc-line); background: #fff; color: var(--sc-text); text-align: left; cursor: pointer; }
+        .sc-svc-cat:last-child { border-bottom: 0; }
+        .sc-svc-cat:hover { background: var(--sc-green-tint); }
+        .sc-svc-cat-icon { display: grid; flex: 0 0 42px; width: 42px; height: 42px; place-items: center; border-radius: 10px; background: var(--sc-green-soft); color: var(--sc-green); font-size: 1.2rem; }
         .sc-svc-cat-body { flex: 1 1 auto; min-width: 0; }
-        .sc-svc-cat-body strong { display: block; font-size: 1.02rem; }
+        .sc-svc-cat-body strong { display: block; font-size: 1rem; line-height: 1.25; }
         .sc-svc-cat-body small { color: var(--sc-muted); }
+        .sc-svc-open { margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: var(--sc-green-soft); color: var(--sc-green-dark); font-size: .78rem; font-weight: 700; white-space: nowrap; }
         .sc-svc-cat-arrow { color: var(--sc-muted); }
+        .sc-apps-summary { margin: -4px 0 10px; color: var(--sc-muted); font-size: .9rem; }
         .sc-svc-sub { margin: 14px 0 6px; color: var(--sc-green-dark); font-size: .82rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
         .sc-svc-sub:first-child { margin-top: 0; }
         .sc-svc-sub small { color: var(--sc-muted); font-weight: 600; text-transform: none; letter-spacing: 0; }
@@ -62,9 +72,9 @@
 
     @include('senior.partials.philhealth_advice')
 
-    <div class="sc-toolbar">
-        <p class="text-muted mb-0"><i class="bi bi-info-circle me-1"></i>{{ __('Choose a category, then tap a service to see its details and requirements.') }}</p>
-        <a href="#my-applications" class="sc-btn outline small"><i class="bi bi-list-check"></i> {{ __('My Applications') }} ({{ $applicationStats['total'] }})</a>
+    <div class="sc-svc-tabs" role="tablist" aria-label="{{ __('Services') }}">
+        <button type="button" class="sc-svc-tab is-active" role="tab" aria-selected="true" data-svc-tab="services"><i class="bi bi-grid"></i> {{ __('Services') }}</button>
+        <button type="button" class="sc-svc-tab" role="tab" aria-selected="false" data-svc-tab="my-applications"><i class="bi bi-list-check"></i> {{ __('My Applications') }} <span class="sc-svc-count">{{ $applicationStats['total'] }}</span></button>
     </div>
 
     @php
@@ -88,6 +98,7 @@
     @endphp
 
     {{-- 1. Classifications: tap one to see its sub-classes and services. --}}
+    <div class="sc-svc-pane" data-svc-pane="services">
     @if($tree)
         <section class="sc-svc-cats" aria-label="{{ __('Service categories') }}">
             @foreach($tree as $classId => $node)
@@ -95,12 +106,16 @@
                     $count = collect($node['groups'])->sum(fn ($group) => count($group['services']) + count($group['programs']));
                     $openCount = collect($node['groups'])->sum(fn ($group) => collect($group['services'])->filter(fn ($service) => $service['eligible'] ?? true)->count()
                         + collect($group['programs'])->keys()->filter(fn ($key) => isset($claimableNow[$key]))->count());
+                    $className = $node['class']['name'];
+                    if (mb_strtoupper($className) === $className) {
+                        $className = \Illuminate\Support\Str::title(mb_strtolower($className)); // "PHILHEALTH REGISTRATION" reads as "Philhealth Registration"
+                    }
                 @endphp
                 <button type="button" class="sc-svc-cat" data-sc-open="serviceCategory-{{ $classId }}">
                     <span class="sc-svc-cat-icon"><i class="bi {{ $node['class']['icon'] }}"></i></span>
                     <span class="sc-svc-cat-body">
-                        <strong>{{ $node['class']['name'] }}</strong>
-                        <small>{{ $count }} {{ $count === 1 ? __('service') : __('services') }} · {{ $openCount }} {{ __('you can apply for') }}</small>
+                        <strong>{{ $className }}</strong>
+                        <small>{{ $count }} {{ $count === 1 ? __('service') : __('services') }}</small>@if($openCount > 0)<span class="sc-svc-open">{{ $openCount }} {{ __('open') }}</span>@endif
                     </span>
                     <i class="bi bi-chevron-right sc-svc-cat-arrow" aria-hidden="true"></i>
                 </button>
@@ -109,6 +124,7 @@
     @else
         @include('senior.partials.empty', ['icon' => 'bi-gift', 'title' => __('There are no open services right now.'), 'text' => __('Check again soon, or ask your Barangay.')])
     @endif
+    </div>
 
     {{-- 2. A classification: its sub-classes (e.g. Provincial, Municipal, ECAP) with their services. --}}
     @foreach($tree as $classId => $node)
@@ -263,19 +279,42 @@
     @endforeach
 
     {{-- My Applications: each application with its steps and requirements. --}}
-    <section id="my-applications" class="sc-my-apps" aria-labelledby="myApplicationsTitle">
-        <div class="sc-section-title">
-            <h2 id="myApplicationsTitle"><i class="bi bi-list-check"></i> {{ __('My Applications') }}</h2>
-            <span class="text-muted small">{{ $applicationStats['active'] }} {{ __('in progress') }} · {{ $applicationStats['claimed'] }} {{ __('claimed') }}</span>
-        </div>
+    <section id="my-applications" class="sc-my-apps sc-svc-pane" data-svc-pane="my-applications" aria-label="{{ __('My Applications') }}" hidden>
         @forelse($applications as $app)
+            @if($loop->first)<p class="sc-apps-summary">{{ $applicationStats['active'] }} {{ __('in progress') }} · {{ $applicationStats['claimed'] }} {{ __('claimed') }}</p>@endif
             @include('senior.partials.application_card', ['app' => $app])
         @empty
-            @include('senior.partials.empty', ['icon' => 'bi-inbox', 'title' => __('You have no applications yet'), 'text' => __('Choose a category above, then a service, and send your application.')])
+            @include('senior.partials.empty', ['icon' => 'bi-inbox', 'title' => __('You have no applications yet'), 'text' => __('Open the Services tab, choose a service, and send your application.')])
+            <div class="text-center mb-3"><button type="button" class="sc-btn outline small" data-svc-tab="services"><i class="bi bi-grid"></i> {{ __('See services') }}</button></div>
         @endforelse
+        @if(collect($applicationHistory)->isNotEmpty())
+            @include('senior.partials.service_history', ['applicationHistory' => $applicationHistory, 'historyTitle' => __('Application history')])
+        @endif
     </section>
-
-    @include('senior.partials.service_history', ['applicationHistory' => $applicationHistory, 'historyTitle' => __('Application history')])
+    <script>
+        (function () {
+            var tabs = document.querySelectorAll('.sc-svc-tab');
+            function show(name) {
+                document.querySelectorAll('[data-svc-pane]').forEach(function (pane) { pane.hidden = pane.dataset.svcPane !== name; });
+                tabs.forEach(function (tab) {
+                    var on = tab.dataset.svcTab === name;
+                    tab.classList.toggle('is-active', on);
+                    tab.setAttribute('aria-selected', on ? 'true' : 'false');
+                });
+            }
+            document.querySelectorAll('[data-svc-tab]').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    show(button.dataset.svcTab);
+                    history.replaceState(null, '', button.dataset.svcTab === 'my-applications' ? '#my-applications' : location.pathname + location.search);
+                    window.scrollTo({ top: 0 });
+                });
+            });
+            // Links to "#my-applications" (after applying, from Home) open that tab.
+            function fromHash() { if (location.hash === '#my-applications') { show('my-applications'); setTimeout(function () { window.scrollTo({ top: 0 }); }, 0); } }
+            fromHash();
+            window.addEventListener('hashchange', fromHash);
+        })();
+    </script>
 
     @include('partials.message_popup')
     <script src="/assets/js/osca-identity-check.js?v=20261218"></script>

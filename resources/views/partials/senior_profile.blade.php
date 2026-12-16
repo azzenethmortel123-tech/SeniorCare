@@ -22,7 +22,7 @@
         $actions[] = ['Print registration form', 'bi-file-earmark-text', route('barangay.seniors.print', $senior->id), 'btn-outline-secondary'];
     }
     if (in_array($role, ['head_admin', 'encoder', 'barangay_admin'], true)) {
-        $actions[] = ['Health Profile', 'bi-clipboard2-pulse', route('admin.health-profile.show', $senior->id), 'btn-outline-secondary'];
+        $actions[] = ['Health Profile', 'bi-clipboard2-pulse', route('admin.health-profile.show', ['seniorId' => $senior->id, 'frame' => $frame ? 1 : null]), 'btn-outline-secondary', true];
     }
     // Things to ask or check with the senior on the next visit or call.
     $canRecord = !$frame && in_array($role, ['barangay_admin', 'encoder'], true);
@@ -151,8 +151,9 @@
     </div>
 
     <div class="sp-actions">
-        @foreach($actions as [$label, $icon, $url, $tone])
-            <a href="{{ $url }}" class="btn btn-sm {{ $tone }}"{!! $linkTarget !!}><i class="bi {{ $icon }} me-1"></i>{{ $label }}</a>
+        @foreach($actions as $action)
+            @php [$label, $icon, $url, $tone] = $action; $inFrame = $action[4] ?? false; @endphp
+            <a href="{{ $url }}" class="btn btn-sm {{ $tone }}"{!! $inFrame ? '' : $linkTarget !!}><i class="bi {{ $icon }} me-1"></i>{{ $label }}</a>
         @endforeach
     </div>
 

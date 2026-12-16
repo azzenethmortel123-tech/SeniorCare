@@ -9,10 +9,10 @@
         <div class="sc-philhealth-body">
             <h2>{{ __('PhilHealth') }}</h2>
             @if($phApplication)
-                <p>Naka-apply ka na ng PhilHealth (<strong>{{ $phApplication->status }}</strong>). Hinihintay pa ang kumpirmasyon ng OSCA. Kapag maayos na, ia-update ng Barangay ang iyong record.</p>
+                <p>Naka-apply ka na (<strong>{{ $phApplication->status }}</strong>). Hinihintay ang kumpirmasyon ng OSCA.</p>
                 <a href="{{ route('senior.services') . '#my-applications' }}" class="sc-btn outline small"><i class="bi bi-list-check"></i> {{ __('My Applications') }}</a>
             @else
-                <p>Wala ka pang PhilHealth. Inirerekomenda ng OSCA na mag-apply ka para may tulong ka sa gastos sa ospital, check-up at gamot.</p>
+                <p>Wala ka pang PhilHealth. Mag-apply para may tulong sa gastos sa ospital at gamot.</p>
                 @if($phService)
                     <a href="{{ route('senior.services', ['apply' => $phService['slug']]) }}" class="sc-btn small"><i class="bi bi-send"></i> {{ __('Apply for PhilHealth') }}</a>
                 @else
@@ -24,11 +24,11 @@
 
     @once
     <style>
-        .sc-philhealth { display: flex; gap: 14px; align-items: flex-start; border-left: 5px solid var(--os-amber, #c9a227); background: var(--os-warning-soft, #fffbea); }
-        .sc-philhealth-icon { display: grid; flex: 0 0 48px; width: 48px; height: 48px; place-items: center; border-radius: 12px; background: var(--os-forest-2, #1e4d23); color: #fff; font-size: 1.4rem; }
+        .sc-philhealth { display: flex; gap: 12px; align-items: flex-start; padding: 14px; margin-bottom: 14px; border-left: 4px solid var(--os-amber, #c9a227); background: var(--os-warning-soft, #fffbea); }
+        .sc-philhealth-icon { display: grid; flex: 0 0 40px; width: 40px; height: 40px; place-items: center; border-radius: 10px; background: var(--os-forest-2, #1e4d23); color: #fff; font-size: 1.15rem; }
         .sc-philhealth-body { flex: 1 1 auto; min-width: 0; }
-        .sc-philhealth-body h2 { margin: 0 0 4px; font-size: 1.08rem; }
-        .sc-philhealth-body p { margin: 0 0 10px; }
+        .sc-philhealth-body h2 { margin: 0 0 2px; font-size: 1rem; }
+        .sc-philhealth-body p { margin: 0 0 8px; font-size: .95rem; }
     </style>
     @endonce
 @endif

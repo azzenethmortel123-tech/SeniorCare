@@ -1,6 +1,57 @@
 @unless($isAdmin)
     @include('senior.health_profile')
 @else
+@php $frame = request()->boolean('frame'); @endphp
+@if($frame)
+{{-- Opened inside the senior profile pop-up: no sidebar, with a way back to the profile. --}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Health Profile · {{ $senior->last_name }}, {{ $senior->first_name }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261216c">
+    <style>
+        html, body { background: var(--os-ivory, #F7F3E9); }
+        body { padding: 16px; font-family: var(--os-font, Arial, sans-serif); color: var(--os-text, #26372D); }
+        .hp-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+        .hp-head .hp-title { font-weight: 800; font-size: 1.1rem; color: var(--os-forest, #18371b); line-height: 1.2; }
+        .hp-head small { color: var(--os-text-2, #64748b); }
+        .profile-card { background: #fff; border: 1px solid #e3e8e1; border-radius: 14px; padding: 18px; margin-bottom: 14px; }
+        .profile-card h2 { font-size: 1rem; color: var(--os-forest-2, #225026); font-weight: 700; margin-bottom: 12px; }
+        .illness-row { display: grid; grid-template-columns: minmax(200px, 1.3fr) minmax(140px, .7fr) minmax(220px, 1.4fr); gap: 12px; align-items: center; border-bottom: 1px solid #edf1ee; padding: 10px 0; }
+        .illness-row:last-child { border-bottom: 0; }
+        .illness-note { color: var(--os-text-2, #64748b); font-size: .82rem; }
+        .illness-note[data-level="yes"] { color: var(--os-danger, #b91c1c); }
+        .illness-note[data-level="review"] { color: var(--os-warning-ink, #92400e); }
+        .required-mark { color: var(--os-danger, #dc2626); }
+        .form-label { font-weight: 600; }
+        .assistance-table th, .assistance-table td { vertical-align: middle; text-align: center; }
+        .assistance-table th:first-child, .assistance-table td:first-child { text-align: left; }
+        .section-note { color: var(--os-text-2, #64748b); font-size: .9rem; }
+        @media (max-width: 680px) {
+            body { padding: 10px; }
+            .illness-row { grid-template-columns: 1fr; gap: 6px; }
+            .assistance-table { min-width: 640px; }
+            .profile-card { padding: 14px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="hp-head">
+        <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.seniors.profile', $senior->id) }}" title="Back to profile"><i class="bi bi-arrow-left"></i></a>
+        <div class="flex-grow-1 min-w-0">
+            <div class="hp-title"><i class="bi bi-clipboard2-pulse me-1"></i> Health Profile</div>
+            <small>{{ $senior->first_name }} {{ $senior->last_name }}</small>
+        </div>
+    </div>
+    @include('health.partials.health_profile_content')
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+@else
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -101,4 +152,5 @@ document.getElementById('sidebarToggle')?.addEventListener('click', () => {
 </script>
 </body>
 </html>
+@endif
 @endunless

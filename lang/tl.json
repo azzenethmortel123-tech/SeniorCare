@@ -659,5 +659,8 @@
     "Choose first what document this is. Then you can take a photo or upload the file.": "Piliin muna kung anong dokumento ito. Saka ka pwedeng kumuha ng litrato o mag-upload ng file.",
     "Choose the kind of ID first. Then you can take a photo or upload it.": "Piliin muna kung anong klase ng ID. Saka ka pwedeng kumuha ng litrato o mag-upload.",
     "Android app (APK)": "Android app (APK)",
-    "To change your password, open Account Settings. If you forgot it, sign out and press \"Forgot password?\" on the Senior Login; a code is sent to your mobile number or email.": "Para palitan ang password, buksan ang Account Settings. Kung nakalimutan ito, mag-sign out at pindutin ang \"Nakalimutan ang password?\" sa Senior Login; padadalhan kayo ng code sa mobile number o email."
+    "To change your password, open Account Settings. If you forgot it, sign out and press \"Forgot password?\" on the Senior Login; a code is sent to your mobile number or email.": "Para palitan ang password, buksan ang Account Settings. Kung nakalimutan ito, mag-sign out at pindutin ang \"Nakalimutan ang password?\" sa Senior Login; padadalhan kayo ng code sa mobile number o email.",
+    "open": "bukas",
+    "Open the Services tab, choose a service, and send your application.": "Buksan ang Services tab, pumili ng serbisyo, at ipadala ang iyong application.",
+    "See services": "Tingnan ang mga serbisyo"
 }

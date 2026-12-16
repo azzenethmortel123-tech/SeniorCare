@@ -217,7 +217,7 @@ class HealthProfileController extends Controller
         }
 
         $route = $isAdmin
-            ? ['admin.health-profile.show', $senior->id]
+            ? ['admin.health-profile.show', array_filter(['seniorId' => $senior->id, 'frame' => request()->boolean('frame') ? 1 : null])]
             : ['senior.health_profile'];
         $message = $isAdmin
             ? 'Health profile reviewed and updated.'

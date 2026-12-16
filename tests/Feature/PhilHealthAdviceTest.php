@@ -108,7 +108,7 @@ class PhilHealthAdviceTest extends TestCase
 
         DB::table('service_applications')->insert(['senior_id' => 1, 'service_slug' => $slug, 'service_name' => 'PhilHealth Registration for Seniors', 'status' => 'Pending']);
         $html = view('senior.partials.philhealth_advice', ['senior' => $ana])->render();
-        $this->assertStringContainsString('Naka-apply ka na ng PhilHealth', $html);
+        $this->assertStringContainsString('Naka-apply ka na (', $html);
 
         // A rejected application does not count; the advice comes back.
         DB::table('service_applications')->update(['status' => 'Rejected']);

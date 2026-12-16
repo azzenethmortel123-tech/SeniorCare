@@ -19,7 +19,7 @@
     </div>
 @elseif($isAdmin && ($canEdit ?? true))
     <div class="alert alert-info">Review and update the senior’s pre-filled information during the interview. You may mark it verified after review.</div>
-@elseif(!$hasSubmittedProfile || $isEditing)
+@elseif(!$isAdmin && (!$hasSubmittedProfile || $isEditing))
     <div class="alert alert-info">{{ __('You can fill this out before your interview and keep it updated after activation. OSCA may review and verify your information during the interview.') }}</div>
 @endif
 
@@ -104,13 +104,13 @@
     </section>
 
     @if($canEdit)
-    <a class="btn btn-success btn-lg w-100 mb-4" href="{{ $isAdmin ? route('admin.health-profile.show', $senior->id) . '?edit=1' : route('senior.health_profile', ['edit' => 1]) }}">
+    <a class="btn btn-success btn-lg w-100 mb-4" href="{{ $isAdmin ? route('admin.health-profile.show', array_filter(['seniorId' => $senior->id, 'edit' => 1, 'frame' => ($frame ?? false) ? 1 : null])) : route('senior.health_profile', ['edit' => 1]) }}">
         <i class="bi bi-pencil-square me-1"></i> {{ $isAdmin ? __('Edit Review') : __('Edit Health Profile') }}
     </a>
     @endif
     <p class="text-muted small">{{ __('Health information is sensitive. Share it only with OSCA staff involved in your care and registration. Health conditions and contagion notes must be confirmed by a qualified health professional.') }}</p>
 @else
-<form method="POST" action="{{ $isAdmin ? route('admin.health-profile.update', $senior->id) : route('senior.health_profile.update') }}">
+<form method="POST" action="{{ $isAdmin ? route('admin.health-profile.update', array_filter(['seniorId' => $senior->id, 'frame' => ($frame ?? false) ? 1 : null])) : route('senior.health_profile.update') }}">
     @csrf
 
     <section class="profile-card">
@@ -244,7 +244,7 @@
 
 <p class="text-muted small">{{ __('Health information is sensitive. Share it only with OSCA staff involved in your care and registration. Health conditions and contagion notes must be confirmed by a qualified health professional.') }}</p>
 @if($hasSubmittedProfile && (!$isAdmin || $healthProfile?->verified_at))
-    <a class="btn btn-outline-secondary w-100 mb-4" href="{{ $isAdmin ? route('admin.health-profile.show', $senior->id) : route('senior.health_profile') }}">{{ __('Cancel editing') }}</a>
+    <a class="btn btn-outline-secondary w-100 mb-4" href="{{ $isAdmin ? route('admin.health-profile.show', array_filter(['seniorId' => $senior->id, 'frame' => ($frame ?? false) ? 1 : null])) : route('senior.health_profile') }}">{{ __('Cancel editing') }}</a>
 @endif
 @endif
 <script>
