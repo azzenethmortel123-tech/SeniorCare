@@ -140,6 +140,7 @@
     })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+@include('partials.login_modal')
 @include('partials.help_widget', ['helpSource' => 'landing'])
 </body>
 </html>

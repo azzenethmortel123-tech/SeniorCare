@@ -590,7 +590,7 @@ body {
     align-items: flex-start;
     justify-content: center;
     padding: 24px 16px;
-    background: #dcefe0 url('/assets/img/osca_office.jpg') center center / cover no-repeat fixed;
+    background: #dcefe0 url('{{ \App\Services\SystemSettingsService::landingHeroUrl() }}') center center / cover no-repeat fixed;
     color: var(--os-text, #1e293b);
     font-family: 'Atkinson Hyperlegible', Arial, sans-serif;
 }

@@ -5,6 +5,6 @@
         <span><span class="lc-eyebrow">OSCA BANSUD</span><span class="lc-name">SeniorCare</span></span>
     </a>
     @if(($backUrl ?? null) !== false)
-        <a href="{{ $backUrl ?? url('/') }}" class="lc-home">← {{ $backLabel ?? 'Home' }}</a>
+        <a href="{{ $backUrl ?? url('/') }}" class="lc-home{{ empty($backUrl) ? ' is-site-home' : '' }}">← {{ $backLabel ?? 'Home' }}</a>
     @endif
 </div>

@@ -4,11 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Choose Login - SeniorCare</title>
-    <link rel="icon" type="image/png" href="{{ osca_logo() }}">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('assets/css/osca-auth.css') }}?v=20261216c">
+    @include('partials.auth_head')
 </head>
 <body>
     <main class="lc-card">
@@ -17,7 +13,7 @@
                 <span class="lc-mark"><img src="{{ osca_logo() }}" alt="OSCA SeniorCare logo"></span>
                 <span><span class="lc-eyebrow">OSCA BANSUD</span><span class="lc-name">SeniorCare</span></span>
             </a>
-            <a href="{{ url('/') }}" class="lc-home">← Home</a>
+            <a href="{{ url('/') }}" class="lc-home is-site-home">← Home</a>
         </div>
 
         <span class="lc-kicker">OFFICIAL PORTAL</span>

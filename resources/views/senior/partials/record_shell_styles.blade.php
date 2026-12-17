@@ -5,7 +5,7 @@
     :root { --green:var(--os-forest, #183324); --deep:var(--os-forest-hover, #12271b); --gold:var(--os-amber, #c9a24a); --gold-text:var(--os-gold, #7a5c1c); --cream:var(--os-ivory, #f7f1e3); --card:#fff; --ink:var(--os-text, #1e2b22); --muted:var(--os-text-2, #55604f); --line:var(--os-beige, #e8dec4); --serif:'Atkinson Hyperlegible', Arial, sans-serif; }
     * { box-sizing:border-box; }
     html { font-variant-numeric:lining-nums; }
-    body { min-height:100vh; margin:0; display:flex; align-items:center; justify-content:center; padding:24px 16px; color:var(--ink); font-family:'Atkinson Hyperlegible', Arial, sans-serif; background:linear-gradient(rgba(18,39,27,.55), rgba(18,39,27,.55)), var(--os-forest, #183324) url('/assets/img/osca_office.jpg') center/cover fixed; }
+    body { min-height:100vh; margin:0; display:flex; align-items:center; justify-content:center; padding:24px 16px; color:var(--ink); font-family:'Atkinson Hyperlegible', Arial, sans-serif; background:linear-gradient(rgba(18,39,27,.55), rgba(18,39,27,.55)), var(--os-forest, #183324) url('{{ \App\Services\SystemSettingsService::landingHeroUrl() }}') center/cover fixed; }
     .rc-shell { width:min(560px,100%); padding:36px 40px 40px; background:var(--cream); border:1px solid var(--line); border-radius:32px; box-shadow:0 40px 80px -40px rgba(0,0,0,.55); }
     .rc-shell.is-wide { width:min(720px,100%); }
     .rc-brand { display:flex; flex-direction:row-reverse; align-items:center; justify-content:space-between; gap:12px; padding-bottom:22px; border-bottom:1px solid #e2d6b8; }
