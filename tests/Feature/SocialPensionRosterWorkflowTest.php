@@ -437,6 +437,24 @@ class SocialPensionRosterWorkflowTest extends TestCase
 
         $csv = $head()->get(route('admin.head.pension_roster.download', $batchId))->streamedContent();
         $this->assertStringContainsString('Deceased in OSCA records', $csv);
+
+        // The list for the LGU: only the held rows, as the LGU sent them, printable or CSV; both logged.
+        $held = $this->rosterService()->heldRows($batchId);
+        $this->assertSame(['Deceased', 'Archived'], $held->pluck('osca_record')->all());
+        $this->assertSame(['Lim', 'Tan'], $held->pluck('original_last_name')->all());
+        $this->assertSame('Transferred — moved to Pinamalayan', $held[1]->osca_note);
+        $this->assertSame(2, (int) $this->rosterService()->history()->firstWhere('id', $batchId)->held_count);
+
+        $page = $head()->get(route('admin.head.pension_roster.report_to_lgu', $batchId))->assertOk();
+        $page->assertSee('Who Are Deceased or Archived in OSCA Records', false)->assertSee('Lim, Pedro')->assertSee('Tan, Nena')
+            ->assertSee('Oct 5, 2026')->assertDontSee('Reyes, Amelia')->assertSee('Total: 2');
+        $lguCsv = $head()->get(route('admin.head.pension_roster.report_to_lgu', [$batchId, 'format' => 'csv']))->streamedContent();
+        $this->assertStringContainsString('Lim,Pedro', $lguCsv);
+        $this->assertStringContainsString('Archived', $lguCsv);
+        $this->assertStringNotContainsString('Reyes', $lguCsv);
+        $this->assertSame(['pension_lgu_report_downloaded', 'pension_lgu_report_printed'],
+            DB::table('system_activity_logs')->where('action', 'like', 'pension_lgu_report_%')->orderBy('action')->pluck('action')->all());
+        $head()->get(route('admin.head.pension_roster.report_to_lgu', 999))->assertNotFound();
     }
 
     private function releaseDetails(): array

@@ -528,7 +528,14 @@
                                                     —
                                                 @endif
                                             </td>
-                                            <td><a class="btn btn-sm btn-outline-success" href="{{ route('admin.head.pension_roster.download', $import->id) }}"><i class="bi bi-download me-1" aria-hidden="true"></i> Download</a></td>
+                                            <td>
+                                                <div class="d-flex flex-wrap gap-1">
+                                                    <a class="btn btn-sm btn-outline-success" href="{{ route('admin.head.pension_roster.download', $import->id) }}"><i class="bi bi-download me-1" aria-hidden="true"></i> Download</a>
+                                                    @if((int) ($import->held_count ?? 0) > 0)
+                                                        <a class="btn btn-sm btn-outline-warning text-nowrap" href="{{ route('admin.head.pension_roster.report_to_lgu', $import->id) }}" target="_blank" rel="noopener" title="{{ $import->held_count }} deceased or archived in OSCA records"><i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i> Report to LGU ({{ $import->held_count }})</a>
+                                                    @endif
+                                                </div>
+                                            </td>
                                         </tr>
                                     @endforeach
                                     </tbody>
@@ -560,7 +567,11 @@
                                         @endforeach
                                         @if($heldRows->count() > 10)<li>and {{ $heldRows->count() - 10 }} more (see the table below).</li>@endif
                                     </ul>
-                                    The list is kept as the LGU sent it. These rows get no payout. Report them to the LGU so it can update its masterlist; the downloaded masterlist includes this note.
+                                    The list is kept as the LGU sent it. These rows get no payout. Report them to the LGU so it can update its masterlist.
+                                    <div class="d-flex flex-wrap gap-2 mt-2">
+                                        <a class="btn btn-sm btn-warning fw-semibold" href="{{ route('admin.head.pension_roster.report_to_lgu', $rosterPreview->id) }}" target="_blank" rel="noopener"><i class="bi bi-printer me-1" aria-hidden="true"></i> Print report to LGU</a>
+                                        <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.head.pension_roster.report_to_lgu', [$rosterPreview->id, 'format' => 'csv']) }}"><i class="bi bi-download me-1" aria-hidden="true"></i> CSV</a>
+                                    </div>
                                 </div>
                             @endif
                             @if($rosterPreview->barangayCounts->isNotEmpty())

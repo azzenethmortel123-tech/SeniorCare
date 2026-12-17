@@ -183,6 +183,46 @@ class PensionRosterController extends Controller
         }, $name, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
+    /**
+     * The seniors on an LGU masterlist who are deceased or archived in OSCA records, to send back to the LGU.
+     * OSCA only reports them; the LGU decides and updates its own list. Printable page, or ?format=csv.
+     */
+    public function reportToLgu(Request $request, int $batchId, SocialPensionRosterService $roster)
+    {
+        $batch = DB::table('social_pension_roster_imports')->where('id', $batchId)->first();
+        abort_unless($batch, 404);
+        $rows = $roster->heldRows($batchId);
+        $csv = $request->query('format') === 'csv';
+        app(AuditLogService::class)->log($csv ? 'pension_lgu_report_downloaded' : 'pension_lgu_report_printed', 'pension_roster', $batchId,
+            $batch->release_title ?: $batch->file_name, sprintf('Report to LGU: %d senior(s) on the masterlist are deceased or archived in OSCA records.', $rows->count()));
+
+        if (!$csv) {
+            $preparedBy = DB::table('admins')->where('id', session('admin_id'))->value('full_name') ?: session('full_name');
+
+            return view('admin.head.reports.pension_report_to_lgu', compact('batch', 'rows', 'preparedBy'));
+        }
+
+        $name = 'report-to-lgu-masterlist-' . $batchId . '-' . now()->format('Y-m-d') . '.csv';
+
+        return response()->streamDownload(function () use ($batch, $rows) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['Seniors on the Social Pension masterlist who are deceased or archived in OSCA records']);
+            fputcsv($out, ['Masterlist', $batch->release_title ?: $batch->file_name, 'Imported', \Illuminate\Support\Carbon::parse($batch->created_at)->format('Y-m-d')]);
+            fputcsv($out, ['OSCA did not change the list; these seniors got no payout. Please check and update the masterlist.']);
+            fputcsv($out, []);
+            fputcsv($out, ['Row on the list', 'OSCA ID (as on the list)', 'Last name', 'First name', 'Middle name', 'Birthdate', 'Barangay', 'OSCA record', 'Since', 'OSCA note']);
+            foreach ($rows as $row) {
+                fputcsv($out, array_map([self::class, 'csvSafe'], [
+                    $row->row_number, $row->original_provided_osca_id ?: $row->osca_id_on_record, $row->original_last_name, $row->original_first_name,
+                    $row->original_middle_name, $row->original_birthdate, $row->barangay_name, $row->osca_record,
+                    $row->since ? \Illuminate\Support\Carbon::parse($row->since)->format('Y-m-d') : '', $row->osca_note,
+                ]));
+            }
+            fclose($out);
+        }, $name, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
     /** Keeps spreadsheet apps from running a cell as a formula. */
     private static function csvSafe($value): string
     {

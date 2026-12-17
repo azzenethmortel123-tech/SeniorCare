@@ -828,6 +828,10 @@ Route::middleware('admin.role:head_admin')->group(function () {
     Route::post('/head_admin/pension-roster/{batchId}/entries/{entryId}', [\App\Http\Controllers\PensionRosterController::class, 'updateEntry'])
         ->whereNumber(['batchId', 'entryId'])
         ->name('admin.head.pension_roster.entries.update');
+    // Seniors on the masterlist who are deceased or archived in OSCA: printable / CSV to send to the LGU.
+    Route::get('/head_admin/pension-roster/{batchId}/report-to-lgu', [\App\Http\Controllers\PensionRosterController::class, 'reportToLgu'])
+        ->whereNumber('batchId')
+        ->name('admin.head.pension_roster.report_to_lgu');
     // The official masterlist exactly as imported, for the record.
     Route::get('/head_admin/pension-roster/{batchId}/download', [\App\Http\Controllers\PensionRosterController::class, 'downloadImported'])
         ->whereNumber('batchId')

@@ -437,6 +437,10 @@ class SocialPensionRosterService
             ->select('social_pension_roster_imports.*')
             ->when(Schema::hasColumn('admins', 'full_name'), fn ($query) => $query->addSelect('admins.full_name as imported_by_name'))
             ->when($releases, fn ($query) => $query->addSelect('allowance_releases.id as release_id', 'allowance_releases.date_released as release_date'))
+            // Rows held back because the senior is deceased or archived in OSCA (for the "Report to LGU" list).
+            ->selectSub(fn ($query) => $query->from('social_pension_roster_entries')->selectRaw('COUNT(*)')
+                ->whereColumn('social_pension_roster_entries.import_id', 'social_pension_roster_imports.id')
+                ->where('social_pension_roster_entries.status', 'held'), 'held_count')
             ->orderByDesc('social_pension_roster_imports.created_at')
             ->orderByDesc('social_pension_roster_imports.id')
             ->limit($limit)
@@ -457,6 +461,37 @@ class SocialPensionRosterService
                 foreach (['provided_osca_id', 'first_name', 'middle_name', 'last_name', 'birthdate'] as $field) {
                     $row->{'original_' . $field} = array_key_exists($field, $original) ? $original[$field] : $row->{$field};
                 }
+
+                return $row;
+            });
+    }
+
+    /**
+     * Rows of a masterlist that are deceased or archived in OSCA records, as the LGU sent them,
+     * with the OSCA record's details: the list the OSCA Head sends back to the LGU.
+     */
+    public function heldRows(int $batchId): Collection
+    {
+        $hasArchive = Schema::hasColumn('seniors', 'deactivation_reason');
+
+        return $this->officialRows($batchId)
+            ->where('status', 'held')
+            ->values()
+            ->map(function ($row) use ($hasArchive) {
+                $senior = $row->senior_id ? DB::table('seniors')
+                    ->leftJoin('barangays', 'barangays.id', '=', 'seniors.barangay_id')
+                    ->where('seniors.id', $row->senior_id)
+                    ->first(array_merge(['seniors.osca_id_no', 'seniors.is_deceased', 'seniors.active', 'barangays.name as barangay_name'],
+                        $hasArchive ? ['seniors.deactivation_reason', 'seniors.deactivated_at'] : [])) : null;
+                $row->osca_record = match (true) {
+                    !$senior => 'Not found',
+                    (int) $senior->is_deceased === 1 => 'Deceased',
+                    default => 'Archived',
+                };
+                $row->osca_id_on_record = $senior->osca_id_no ?? null;
+                $row->barangay_name = $senior->barangay_name ?? null;
+                $row->since = $senior->deactivated_at ?? null;
+                $row->osca_note = trim((string) ($senior->deactivation_reason ?? ''));
 
                 return $row;
             });
