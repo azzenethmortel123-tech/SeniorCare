@@ -137,6 +137,15 @@
         }
 
         .dashboard-container { padding: 14px 20px 28px; }
+        .setup-kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .setup-kind { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--card-border); border-radius: 12px; background: #fff; color: inherit; text-decoration: none; transition: border-color .15s ease, box-shadow .15s ease; }
+        .setup-kind > i { display: grid; place-items: center; flex: 0 0 auto; width: 40px; height: 40px; border-radius: 10px; background: #edf5ee; color: var(--primary-green); font-size: 1.15rem; }
+        .setup-kind strong { display: block; font-size: 1rem; color: var(--text-dark); }
+        .setup-kind small { display: block; margin-top: 2px; color: var(--text-muted); line-height: 1.35; }
+        .setup-kind:hover { border-color: var(--primary-green); color: inherit; }
+        .setup-kind.is-on { border: 2px solid var(--primary-green); background: #f3f8f2; box-shadow: 0 4px 14px rgba(34, 80, 38, .12); }
+        .setup-kind.is-on > i { background: var(--primary-green); color: #fff; }
+        @media (max-width: 575.98px) { .setup-kinds { grid-template-columns: 1fr; } }
 
         /* Filter Section Styling */
         .filter-container {
@@ -420,12 +429,25 @@
                 </div>
             @endif
 
+            @php
+                // Two different releases: the Social Pension comes from the LGU masterlist; an allowance / ayuda from OSCA's own list.
+                // Only the chosen one is shown. A failed allowance form comes back to the allowance side.
+                $setupKind = !$rosterPreview && (request('kind') === 'aid' || old('release_type') === 'aid') ? 'aid' : 'pension';
+            @endphp
             <div class="content-card">
-                <div class="d-flex align-items-center gap-2 mb-2">
-                    <i class="bi bi-cash-coin text-success fs-4"></i>
-                    <h5 class="fw-bold mb-0">Pension / Allowance Details</h5>
+                <h5 class="fw-bold mb-2">What are you setting up?</h5>
+                <div class="setup-kinds mb-4" role="tablist" aria-label="Kind of release">
+                    <a href="{{ route('admin.head.allowances.create') }}" role="tab" aria-selected="{{ $setupKind === 'pension' ? 'true' : 'false' }}" @class(['setup-kind', 'is-on' => $setupKind === 'pension'])>
+                        <i class="bi bi-people-fill"></i>
+                        <span><strong>Social Pension</strong><small>Upload the LGU masterlist first. The release (title, amount, payout date) is set up after the list is checked.</small></span>
+                    </a>
+                    <a href="{{ route('admin.head.allowances.create', ['kind' => 'aid']) }}" role="tab" aria-selected="{{ $setupKind === 'aid' ? 'true' : 'false' }}" @class(['setup-kind', 'is-on' => $setupKind === 'aid'])>
+                        <i class="bi bi-gift-fill"></i>
+                        <span><strong>Allowance / Ayuda</strong><small>Other assistance (not the Social Pension), given from OSCA's own list of eligible seniors.</small></span>
+                    </a>
                 </div>
 
+                <div @if($setupKind !== 'pension') hidden @endif>
                 <section class="table-card p-3 mb-4" id="activePensionRoster" aria-labelledby="pensionRosterHeading">
                     <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
                         <div>
@@ -728,8 +750,11 @@
                         </script>
                     @endif
                 </section>
+                </div>
 
-                <!-- Main Form -->
+                <!-- Allowance / Ayuda: a separate release from OSCA's own list (not the LGU masterlist). -->
+                <div @if($setupKind !== 'aid') hidden @endif>
+                <div class="alert alert-light border small mb-3"><i class="bi bi-info-circle me-1"></i> For the <strong>Social Pension</strong>, use the LGU masterlist instead (<a href="{{ route('admin.head.allowances.create') }}">Social Pension</a>). This form is for other assistance only.</div>
                 <form method="POST" action="{{ route('admin.head.allowances.store') }}">
                     @csrf
 
@@ -862,6 +887,7 @@
                         </div>
                     </div>
                 </form>
+                </div>
             </div>
         </div>
     </main>
