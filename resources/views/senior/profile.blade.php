@@ -128,6 +128,9 @@
             $docItems = array_reverse($docItems);
             $oscaDateAsk = \App\Http\Controllers\SeniorPortalController::oscaIdDateMissing((int) $senior->id)
                 && \App\Http\Controllers\SeniorPortalController::hasOscaIdCopy((int) $senior->id);
+            // The front of the saved OSCA ID copy: its Date Issued is read in the browser to fill the date for the senior.
+            $oscaCopy = $oscaDateAsk ? $documents->first(fn ($d) => in_array($d->doc_type, ['OSCA ID', 'Valid ID' . $docsSvc::SUBTYPE_SEPARATOR . \App\Http\Controllers\SeniorPortalController::OSCA_ID_CARD_TYPE], true)
+                && preg_match('/\.(jpe?g|png)$/i', (string) $d->file_path)) : null;
         @endphp
         @if($oscaDateAsk)
             <div class="sc-notice tone-gold" role="note">
@@ -282,6 +285,7 @@
                     @else
                         <label class="sc-label" for="oscaIssuedOn">{{ __('Date Issued (written on your OSCA ID)') }}</label>
                         <input type="date" id="oscaIssuedOn" name="osca_id_issued_on" value="{{ old('osca_id_issued_on') }}" class="form-control" max="{{ today()->toDateString() }}" data-osca-issued>
+                        <small class="sc-help d-block mt-1 fw-semibold text-success" data-osca-issued-read data-text="{{ __('Read from your ID: :date. Check that it is correct.') }}" hidden></small>
                         <small class="sc-help d-block mt-1">{{ __('This date will appear on your digital ID.') }}</small>
                     @endif
                 </div>
@@ -308,7 +312,9 @@
                         <div class="sc-notice tone-red" role="alert"><i class="bi bi-x-circle-fill" aria-hidden="true"></i><div>{{ $dateFormErrors->first() }}</div></div>
                     @endif
                     <label class="sc-label" for="oscaDateOnly">{{ __('Date Issued (written on your OSCA ID)') }}</label>
-                    <input type="date" id="oscaDateOnly" name="osca_id_issued_on" value="{{ old('osca_id_issued_on') }}" class="form-control" max="{{ today()->toDateString() }}" required>
+                    <input type="date" id="oscaDateOnly" name="osca_id_issued_on" value="{{ old('osca_id_issued_on') }}" class="form-control" max="{{ today()->toDateString() }}" required
+                           @if($oscaCopy) data-osca-copy="{{ \App\Services\SeniorFiles::url($oscaCopy->file_path) }}" @endif>
+                    <small class="sc-help d-block mt-1 fw-semibold" data-osca-copy-status hidden></small>
                     <small class="sc-help d-block mt-1">{{ __('OSCA or your Barangay will compare it with the copy you saved.') }}</small>
                 </div>
                 <div class="sc-dialog-foot">
@@ -320,7 +326,7 @@
     @endif
 
     @include('partials.message_popup')
-    <script src="/assets/js/osca-identity-check.js?v=20261218"></script>
+    <script src="/assets/js/osca-identity-check.js?v={{ @filemtime(public_path('assets/js/osca-identity-check.js')) ?: 1 }}"></script>
     <script src="/assets/js/osca-document-check.js?v={{ @filemtime(public_path('assets/js/osca-document-check.js')) ?: 1 }}"></script>
     <script>
     (function () {
@@ -382,6 +388,34 @@
         });
         idType.addEventListener('change', update);
         update();
+        // The date on the OSCA ID already saved is read once, when its pop-up is first opened.
+        (function () {
+            const field = document.querySelector('[data-osca-copy]');
+            const dialog = document.getElementById('oscaDateDialog');
+            if (!field || !dialog) return;
+            const status = dialog.querySelector('[data-osca-copy-status]');
+            const show = (text, ok) => { status.hidden = false; status.textContent = text; status.classList.toggle('text-success', !!ok); };
+            let started = false;
+            async function read() {
+                if (started || field.value || !window.OscaDocumentCheck || !window.OscaDocumentCheck.readText || !window.OscaIdentity) return;
+                started = true;
+                show(@json(__('Reading the Date Issued on your OSCA ID...')));
+                try {
+                    const blob = await (await fetch(field.dataset.oscaCopy, { credentials: 'same-origin' })).blob();
+                    const found = window.OscaIdentity.issuedOnId((await window.OscaDocumentCheck.readText(blob)).text);
+                    if (found && !field.value) {
+                        field.value = found.iso;
+                        show(@json(__('Read from your ID: :date. Check that it is correct.')).replace(':date', found.label), true);
+                    } else {
+                        show(@json(__('The date could not be read. Type it as written on your OSCA ID.')));
+                    }
+                } catch (e) {
+                    show(@json(__('The date could not be read. Type it as written on your OSCA ID.')));
+                }
+            }
+            new MutationObserver(() => { if (dialog.open) read(); }).observe(dialog, { attributes: true, attributeFilter: ['open'] });
+            if (dialog.open) read();
+        })();
         @if($dateFormErrors->isNotEmpty() || ($oscaDateAsk && request('add') === 'osca_date'))
             document.getElementById('oscaDateDialog').showModal();
         @elseif($documentErrors->isNotEmpty())

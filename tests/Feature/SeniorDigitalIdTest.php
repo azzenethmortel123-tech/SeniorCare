@@ -200,4 +200,25 @@ class SeniorDigitalIdTest extends TestCase
         $this->post(route('senior.osca_id_date'), ['osca_id_issued_on' => '2026-03-01']);
         $this->assertSame('2026-02-20', substr((string) DB::table('seniors')->where('id', 1)->value('osca_id_issued_on'), 0, 10));
     }
+
+    public function test_the_date_read_from_the_osca_id_at_registration_is_saved_for_checking(): void
+    {
+        $request = fn (array $input) => \Illuminate\Http\Request::create('/', 'POST', $input);
+        $osca = \App\Services\SeniorIdentityVerification::OSCA_ID_TYPE;
+
+        // Another kind of ID, a future date or a birthday-like date: nothing saved.
+        \App\Services\RequirementDocuments::recordOscaIdIssued($request(['valid_id_type' => 'UMID', 'valid_id_issued_on' => '2026-02-20']), 1);
+        \App\Services\RequirementDocuments::recordOscaIdIssued($request(['valid_id_type' => $osca, 'valid_id_issued_on' => now()->addDay()->toDateString()]), 1);
+        \App\Services\RequirementDocuments::recordOscaIdIssued($request(['valid_id_type' => $osca, 'valid_id_issued_on' => '1958-04-23']), 1);
+        $this->assertNull(DB::table('seniors')->where('id', 1)->value('osca_id_issued_on'));
+
+        \App\Services\RequirementDocuments::recordOscaIdIssued($request(['valid_id_type' => $osca, 'valid_id_issued_on' => '2026-02-20']), 1);
+        $senior = DB::table('seniors')->find(1);
+        $this->assertSame(['2026-02-20', 1], [substr((string) $senior->osca_id_issued_on, 0, 10), (int) $senior->osca_id_issued_on_to_check]);
+        $this->assertStringContainsString('read from the OSCA ID', (string) DB::table('system_activity_logs')->where('action', 'osca_id_issued_on_recorded')->value('description'));
+
+        // A date already recorded is kept.
+        \App\Services\RequirementDocuments::recordOscaIdIssued($request(['valid_id_type' => $osca, 'valid_id_issued_on' => '2025-01-01']), 1);
+        $this->assertSame('2026-02-20', substr((string) DB::table('seniors')->where('id', 1)->value('osca_id_issued_on'), 0, 10));
+    }
 }

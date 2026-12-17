@@ -429,6 +429,7 @@
             slot.imageHash = result.ok ? result.hash || '' : '';
             if (expiryField && result.expiry) expiryField.value = result.expiry.iso;
             if (result.ok) fillIdNumber(slot, form);
+            if (result.ok && !isBack) fillIssuedOn(slot, form);
 
             if (!result.ok) {
                 input.value = '';
@@ -617,7 +618,20 @@
         });
     }
 
-    window.OscaDocumentCheck = { checkFile, capture, attachForm };
+    /** The Date Issued read from the front of an OSCA ID fills its field, unless the senior typed their own. */
+    function fillIssuedOn(slot, form) {
+        const field = form && form.querySelector('[data-osca-issued]');
+        const reader = window.OscaIdentity && window.OscaIdentity.issuedOnId;
+        if (!field || !reader || !slot.ocrText) return;
+        const found = reader(slot.ocrText);
+        if (!found || (field.value && field.value !== field.dataset.read)) return;
+        field.value = found.iso;
+        field.dataset.read = found.iso;
+        const note = form.querySelector('[data-osca-issued-read]');
+        if (note) { note.hidden = false; note.textContent = note.dataset.text.replace(':date', found.label); }
+    }
+
+    window.OscaDocumentCheck = { checkFile, capture, attachForm, readText };
     document.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('form[data-doc-form]').forEach(attachForm);
     });

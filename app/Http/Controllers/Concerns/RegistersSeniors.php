@@ -373,6 +373,7 @@ trait RegistersSeniors
                 'uploaded_at' => now(),
             ] + ($withIdNumber ? \App\Services\RequirementDocuments::validIdNumberOf($request, $field) : []));
         }
+        \App\Services\RequirementDocuments::recordOscaIdIssued($request, (int) $senior->id);
 
 
         try {

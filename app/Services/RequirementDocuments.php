@@ -248,6 +248,7 @@ class RequirementDocuments
             'valid_id_back' => array_merge([$needsBack('valid_id_type', 'valid_id_document') ? 'required' : 'nullable'], $file),
             'valid_id_number' => ['nullable', 'string', 'max:40'],
             'valid_id_expiry' => ['nullable', 'string', 'max:10'],
+            'valid_id_issued_on' => ['nullable', 'string', 'max:10'],
             'valid_id_number_2' => ['nullable', 'string', 'max:40'],
             'valid_id_expiry_2' => ['nullable', 'string', 'max:10'],
         ];
@@ -294,6 +295,28 @@ class RequirementDocuments
         }
         if ($errors) {
             throw ValidationException::withMessages($errors);
+        }
+    }
+
+    /**
+     * The Date Issued read from the OSCA ID at registration goes on the digital ID, once, marked for
+     * OSCA or the Barangay to compare with the card (to-do "Date Issued to check").
+     */
+    public static function recordOscaIdIssued(Request $request, int $seniorId): void
+    {
+        $date = (string) $request->input('valid_id_issued_on');
+        if ($request->input('valid_id_type') !== \App\Services\SeniorIdentityVerification::OSCA_ID_TYPE
+            || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !strtotime($date)
+            || $date < '1990-01-01' || $date > now()->toDateString()
+            || !\Illuminate\Support\Facades\Schema::hasColumn('seniors', 'osca_id_issued_on')) {
+            return;
+        }
+        $updated = \Illuminate\Support\Facades\DB::table('seniors')->where('id', $seniorId)->whereNull('osca_id_issued_on')
+            ->update(['osca_id_issued_on' => $date]
+                + (\Illuminate\Support\Facades\Schema::hasColumn('seniors', 'osca_id_issued_on_to_check') ? ['osca_id_issued_on_to_check' => true] : []));
+        if ($updated) {
+            rescue(fn () => app(AuditLogService::class)->log('osca_id_issued_on_recorded', 'senior', $seniorId, null,
+                'Date Issued ' . \Carbon\Carbon::parse($date)->format('M d, Y') . ' read from the OSCA ID uploaded at registration.'), null, false);
         }
     }
 

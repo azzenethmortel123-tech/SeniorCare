@@ -69,6 +69,8 @@
     <small class="{{ $hint }} d-block mt-1">{{ __('One ID number can be used on one account only.') }}</small>
     @endif
     <input type="hidden" name="valid_id_expiry" value="" data-valid-id-expiry>
+    {{-- The Date Issued read from the front of an OSCA ID. --}}
+    <input type="hidden" name="valid_id_issued_on" value="" data-valid-id-issued>
     @error('valid_id_number')<div class="field-error rc-error text-danger small">{{ $message }}</div>@enderror
 </div>
 <div class="{{ $field }}" data-valid-id-back-wrap hidden>

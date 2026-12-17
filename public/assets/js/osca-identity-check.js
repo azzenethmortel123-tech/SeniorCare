@@ -395,6 +395,56 @@
         return best ? { iso: iso(best), label: longDate(best), expired: iso(best) < todayIso() } : null;
     }
 
+    const ISSUED_LABEL = /\b(?:DATE (?:OF )?ISSU[A-Z]*|ISSUED(?: ON)?)\b/;
+
+    /**
+     * The Date Issued printed on an OSCA ID ({ iso, label }), or null. Old cards print the date over its label
+     * ("5608  FEB. 20, 2026" over "Control No.  Date Issued"), so the line above the label is read too.
+     * A birthday is never taken: only dates from 1990 up to today count.
+     */
+    // Old typewritten cards: OCR reads some digits as letters ("FEB .c0,2026" for "FEB. 20, 2026").
+    const DIGIT_LOOKALIKES = { O: '0', o: '0', Q: '0', D: '0', I: '1', l: '1', i: '1', '|': '1', '!': '1', Z: '2', z: '2', c: '2', S: '5', s: '5', G: '6', b: '6', T: '7', B: '8', g: '9', q: '9' };
+    const FUZZY_DATE = /\b(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEPT?|OCT|NOV|DEC)[A-Z]*[\s.]*([0-9OoQDIli|!ZzcSsGbTBgq]{1,2})[\s.,]*((?:19|20)\d{2})\b/i;
+
+    /** The same, read leniently, only on the lines around a "Date Issued" label. */
+    function fuzzyIssued(rawLines, today) {
+        const labelAt = rawLines.findIndex((line) => ISSUED_LABEL.test(normalize(line)));
+        if (labelAt < 0) return null;
+        for (const i of [labelAt, labelAt - 1, labelAt + 1]) {
+            const match = (rawLines[i] || '').match(FUZZY_DATE);
+            if (!match) continue;
+            const day = Number(match[2].split('').map((ch) => DIGIT_LOOKALIKES[ch] ?? ch).join(''));
+            const month = MONTHS[match[1].toUpperCase()] || MONTHS[match[1].toUpperCase().slice(0, 3)];
+            const year = Number(match[3]);
+            const date = new Date(year, month - 1, day);
+            const found = [year, month, day];
+            if (month && day && date.getMonth() === month - 1 && date.getDate() === day && year >= 1990 && iso(found) <= today) return found;
+        }
+        return null;
+    }
+
+    function issuedOnId(text) {
+        if (!text) return null;
+        const today = todayIso();
+        const ok = (d) => !d.secondGuess && d[0] >= 1990 && iso(d) <= today;
+        const first = (chunk) => (chunk ? datesInText(chunk).find(ok) : null) || null;
+        const lines = String(text).split(/\n+/).map(normalize).filter(Boolean);
+        let found = null;
+        for (let i = 0; i < lines.length && !found; i++) {
+            const label = lines[i].match(ISSUED_LABEL);
+            if (!label) continue;
+            found = first(lines[i].slice(label.index + label[0].length)) || first(lines[i - 1]) || first(lines[i + 1]) || first(lines[i].slice(0, label.index));
+        }
+        if (!found) found = fuzzyIssued(String(text).split(/\n+/), today);
+        if (!found) {
+            // No label read: only when the card shows one such date.
+            const all = datesInText(lines.join(' ')).filter(ok);
+            const distinct = [...new Set(all.map(iso))];
+            if (distinct.length === 1) found = all[0];
+        }
+        return found ? { iso: iso(found), label: longDate(found) } : null;
+    }
+
     // ── Registration panel ─────────────────────────────────────────────
     const STATUS_TEXT = {
         ocr: {
@@ -501,6 +551,9 @@
                 numberField.value = number;
                 numberField.dataset.read = number;
             }
+            // The Date Issued on an OSCA ID goes on the digital ID (OSCA or the Barangay still compares it with the card).
+            const issuedField = form.querySelector('[data-valid-id-issued]');
+            if (issuedField) issuedField.value = nameOnlyId(type) ? ((issuedOnId(state.idText) || {}).iso || '') : '';
             if (nameOnlyId(type)) {
                 // OSCA ID: the card itself is the proof of age; the name has to match. No expiry on it.
                 if (expiryField) expiryField.value = '';
@@ -695,6 +748,7 @@
         compareIdText,
         idNumberOnId,
         expiryOnId,
+        issuedOnId,
         attachRegistrationCheck,
     };
 })();

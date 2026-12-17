@@ -206,6 +206,7 @@ class SeniorRecordClaimController extends Controller
                 }
             }
         }
+        RequirementDocuments::recordOscaIdIssued($request, (int) $senior->id);
         $this->tellAdmins($senior, $changes);
         session()->forget('record_claim');
 

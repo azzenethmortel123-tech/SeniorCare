@@ -402,7 +402,7 @@
     </div>
 </form>
 
-<script src="{{ asset('assets/js/osca-identity-check.js') }}?v=20261218"></script>
+<script src="{{ asset('assets/js/osca-identity-check.js') }}?v={{ @filemtime(public_path('assets/js/osca-identity-check.js')) ?: 1 }}"></script>
 <script>
     (() => {
         const form = document.getElementById(@json($formId));

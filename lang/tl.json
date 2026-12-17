@@ -706,5 +706,8 @@
     "Date Issued of your OSCA ID": "Date Issued ng OSCA ID mo",
     "OSCA or your Barangay will compare it with the copy you saved.": "Itutugma ito ng OSCA o ng Barangay sa kopyang naipasa mo.",
     "Front side": "Harap",
-    "Back side": "Likod"
+    "Back side": "Likod",
+    "Read from your ID: :date. Check that it is correct.": "Nabasa sa ID mo: :date. Pakisuri kung tama.",
+    "Reading the Date Issued on your OSCA ID...": "Binabasa ang Date Issued sa OSCA ID mo...",
+    "The date could not be read. Type it as written on your OSCA ID.": "Hindi nabasa ang petsa. I-type ito gaya ng nakasulat sa OSCA ID mo."
 }

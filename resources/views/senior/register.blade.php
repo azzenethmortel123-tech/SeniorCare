@@ -1549,7 +1549,7 @@ html body .alert-custom { border-radius: 16px; }
 </div>
 
 @include('partials.message_popup')
-<script src="/assets/js/osca-identity-check.js?v=20261218"></script>
+<script src="/assets/js/osca-identity-check.js?v={{ @filemtime(public_path('assets/js/osca-identity-check.js')) ?: 1 }}"></script>
 <script src="/assets/js/osca-password-rules.js"></script>
 <script>
 const totalSteps = 5;
