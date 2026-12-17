@@ -75,7 +75,7 @@ class InjectPageLoader
             $script .= '<script src="'.e($path('assets/js/osca-search-suggest.js')).'?v=1" data-endpoint="'
                 .e((string) parse_url(route('admin.search.seniors'), PHP_URL_PATH)).'" defer></script>';
             // Tables become tidy cards on phones (no sideways scrolling).
-            $script .= '<script src="'.e($path('assets/js/osca-mobile-tables.js')).'?v=4" defer></script>';
+            $script .= '<script src="'.e($path('assets/js/osca-mobile-tables.js')).'?v='.(@filemtime(public_path('assets/js/osca-mobile-tables.js')) ?: 5).'" defer></script>';
             // Filter forms refresh only their results while typing (no page reload, no blinking).
             $script .= '<script src="'.e($path('assets/js/osca-live-filter.js')).'?v=1" defer></script>';
             // The small profile box under the avatar at the upper right.

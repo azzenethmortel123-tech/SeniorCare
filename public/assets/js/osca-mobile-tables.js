@@ -19,6 +19,11 @@
   table.osca-stack > tbody > tr > td[colspan] { display: block; text-align: center; }
   table.osca-stack > tbody > tr > td[colspan]::before { display: none; }
   table.osca-stack > tbody > tr > td > :is(.btn-group, .d-flex, form) { justify-content: flex-end; }
+  /* A cell holding several things (a name with badges, a stage with notes) keeps them together as one value. */
+  table.osca-stack > tbody > tr > td > .osca-stack-value { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; word-break: normal; }
+  table.osca-stack > tbody > tr > td > .osca-stack-value > :is(.btn-group, .d-flex, form) { justify-content: flex-end; }
+  table.osca-stack > tbody > tr > td.osca-stack-title > .osca-stack-value > :is(.btn-group, .d-flex, form) { justify-content: flex-start; }
+  table.osca-stack > tbody > tr > td > .osca-stack-value .badge { white-space: normal; }
   .table-responsive:has(> table.osca-stack) { overflow: visible !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
   /* One scroll for the whole page: no small scrolling box around the cards. */
   :has(> table.osca-stack) { max-height: none !important; overflow: visible !important; }
@@ -65,12 +70,25 @@
             names.push(parts.join(' · '));
         }
         if (names.filter(Boolean).length < 2) return; // not a real data table
+        // The cell is a flex row on phones: several children would each get a thin column, letters stacking
+        // down ("D / e / l / a"). They are put in one box so they read as one value.
+        const wrap = (cell) => {
+            if (cell.dataset.stackWrapped) return;
+            const parts = Array.from(cell.childNodes).filter((node) => node.nodeType === 1 || (node.nodeType === 3 && node.textContent.trim() !== ''));
+            if (parts.length < 2) return;
+            const box = document.createElement('div');
+            box.className = 'osca-stack-value';
+            while (cell.firstChild) box.appendChild(cell.firstChild);
+            cell.appendChild(box);
+            cell.dataset.stackWrapped = '1';
+        };
         Array.from(table.tBodies).forEach((body) => Array.from(body.rows).forEach((row) => {
             let column = 0;
             let titled = false;
             Array.from(row.cells).forEach((cell) => {
                 if ((cell.colSpan || 1) === 1) {
                     cell.setAttribute('data-label', names[column] || '');
+                    wrap(cell);
                     // The first cell with real text (usually the name) becomes the card title.
                     const plain = (cell.innerText || cell.textContent || '').trim();
                     if (!titled && plain !== '' && !cell.querySelector('input[type="checkbox"], input[type="radio"]')) {
