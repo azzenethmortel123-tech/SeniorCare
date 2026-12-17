@@ -42,6 +42,7 @@ class RequirementDocumentsTest extends TestCase
             $table->boolean('active')->default(true);
             $table->boolean('is_deceased')->default(false);
             $table->date('osca_id_issued_on')->nullable();
+            $table->boolean('osca_id_issued_on_to_check')->default(false);
         });
         Schema::create('senior_documents', function ($table) {
             $table->id();
@@ -690,6 +691,7 @@ class RequirementDocumentsTest extends TestCase
         $upload(['osca_id_issued_on' => '2026-02-20'])->assertRedirect(route('senior.profile'))->assertSessionHasNoErrors();
         $this->assertSame('2026-02-20', substr((string) DB::table('seniors')->where('id', $senior->id)->value('osca_id_issued_on'), 0, 10));
         $this->assertSame(2, DB::table('senior_documents')->where('senior_id', $senior->id)->where('doc_type', 'like', 'OSCA ID%')->count());
+        $this->assertSame(1, (int) DB::table('seniors')->where('id', $senior->id)->value('osca_id_issued_on_to_check'), 'Waits for the Encoder or Barangay to compare it with the copy.');
 
         // Once recorded, the senior cannot change it; OSCA or the Barangay corrects it.
         $upload(['osca_id_issued_on' => '2025-01-01'])->assertSessionHasNoErrors();

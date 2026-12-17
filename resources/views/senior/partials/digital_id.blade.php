@@ -77,6 +77,11 @@
                     <i class="bi bi-calendar-plus" aria-hidden="true"></i>
                     <span>{{ __('Walang Date Issued pa. I-upload ang kopya ng iyong OSCA ID at ilagay ang petsa.') }}</span>
                 </a>
+            @elseif(!empty($senior->osca_id_issued_on_to_check))
+                <div class="sid-missing" role="note">
+                    <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+                    <span>{{ __('Itutugma pa ng OSCA o ng Barangay ang Date Issued sa kopya ng iyong OSCA ID.') }}</span>
+                </div>
             @endif
         @else
             <div class="sid-empty">

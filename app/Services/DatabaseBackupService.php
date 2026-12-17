@@ -68,7 +68,9 @@ class DatabaseBackupService
             $connection['database'],
         ]);
         $process->setTimeout(300);
-        $process->setEnv(['MYSQL_PWD' => (string) ($connection['password'] ?? '')]);
+        // Windows needs SystemRoot to open a network socket; a web server may not pass it on.
+        $process->setEnv(['MYSQL_PWD' => (string) ($connection['password'] ?? '')]
+            + (PHP_OS_FAMILY === 'Windows' ? ['SystemRoot' => getenv('SystemRoot') ?: 'C:\\Windows'] : []));
 
         try {
             $process->mustRun();
@@ -81,7 +83,17 @@ class DatabaseBackupService
             }
             report($exception);
 
-            throw new RuntimeException('The backup failed. Check the database connection and mysqldump permissions.', 0, $exception);
+            // mysqldump could not run here; the PHP dump reads through the app's own connection.
+            try {
+                $this->dumpWithPhp($path);
+            } catch (Throwable $fallback) {
+                if (File::exists($path)) {
+                    File::delete($path);
+                }
+                report($fallback);
+
+                throw new RuntimeException('The backup failed. Check the database connection and mysqldump permissions.', 0, $fallback);
+            }
         }
 
         return $filename;

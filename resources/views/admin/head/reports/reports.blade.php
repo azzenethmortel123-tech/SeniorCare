@@ -787,6 +787,22 @@
                         </a>
                     </div>
                 </div>
+
+                <!-- 9. Performance Report -->
+                <div class="col-lg-4 col-md-6">
+                    <div class="report-card">
+                        <div class="report-icon bg-primary-subtle text-primary">
+                            <i class="bi bi-speedometer2"></i>
+                        </div>
+                        <div class="report-title">Performance Report</div>
+                        <div class="report-desc">
+                            How fast registrations, services and IDs are processed, how many seniors are reached per barangay, and Social Pension claim rates.
+                        </div>
+                        <a href="{{ route('admin.reports.performance') }}" class="btn btn-outline-primary fw-bold w-100">
+                            <i class="bi bi-file-earmark-text me-1"></i> Generate Report
+                        </a>
+                    </div>
+                </div>
             </div>
 
         </div>

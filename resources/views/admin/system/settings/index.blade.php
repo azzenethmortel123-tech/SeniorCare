@@ -629,16 +629,44 @@
             </div>
         @endif
         <div class="sa-card mb-3">
-            <div class="sa-card-header"><i class="bi bi-database-down me-1"></i> Database Backup</div>
+            <div class="sa-card-header"><i class="bi bi-database-down me-1"></i> Backup</div>
             <div class="p-4">
-                <p class="small text-muted">Creates a consistent MySQL dump in private storage, not in the public web folder. The system also backs up daily on its own and removes old backups based on the setting below.</p>
-                @if(!$backupAvailable)
-                    <div class="alert alert-warning small">Backups work with a MySQL database only.</div>
+                <p class="small text-muted mb-2">Two kinds of backup, both kept in private storage (not in the public web folder). Both are needed to restore the system:</p>
+                <ul class="small text-muted mb-3 ps-3">
+                    <li><strong>Database</strong>: every record. Made daily on its own; old ones are removed based on the setting below.</li>
+                    <li><strong>Files</strong>: a ZIP of every upload (senior IDs and documents, photos, referral files, forms). Made weekly on its own; the newest {{ \App\Services\FileBackupService::KEEP }} are kept.</li>
+                </ul>
+                <div class="alert alert-warning small py-2"><i class="bi bi-exclamation-triangle me-1"></i> These copies are on the same server. Download the newest database and files backups regularly (for example weekly) and keep them on another device or drive. Your to-do list reminds you when none was downloaded in {{ \App\Services\BackupDownloadReminder::EVERY_DAYS }} days.</div>
+                @if(!empty($backupDownloads))
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        @foreach($backupDownloads as $kind => $info)
+                            <div @class(['border rounded-3 px-3 py-2 small flex-grow-1', 'border-warning bg-warning-subtle' => $info['due']])>
+                                <div class="fw-semibold">{{ $info['label'] }} backup</div>
+                                @if(!$info['latest'])
+                                    <span class="text-muted">No backup yet.</span>
+                                @elseif($info['last_download'])
+                                    Last downloaded {{ $info['last_download']->diffForHumans() }}
+                                    @if($info['due'])<span class="fw-semibold">: download the newest one.</span>@endif
+                                @else
+                                    <span class="fw-semibold">Never downloaded: download the newest one.</span>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
                 @endif
-                <form action="{{ route('admin.system.settings.backup.create') }}" method="POST">
-                    @csrf
-                    <button type="submit" class="btn-sa-primary" @disabled(!$backupAvailable)><i class="bi bi-cloud-arrow-down me-1"></i> Create Database Backup</button>
-                </form>
+                @if(!$backupAvailable)
+                    <div class="alert alert-warning small">Database backups work with a MySQL database only.</div>
+                @endif
+                <div class="d-flex flex-wrap gap-2">
+                    <form action="{{ route('admin.system.settings.backup.create') }}" method="POST">
+                        @csrf
+                        <button type="submit" class="btn-sa-primary" @disabled(!$backupAvailable)><i class="bi bi-cloud-arrow-down me-1"></i> Create Database Backup</button>
+                    </form>
+                    <form action="{{ route('admin.system.settings.backup.files') }}" method="POST">
+                        @csrf
+                        <button type="submit" class="btn-sa-outline"><i class="bi bi-file-earmark-zip me-1"></i> Create Files Backup</button>
+                    </form>
+                </div>
             </div>
         </div>
 
@@ -646,7 +674,7 @@
             <div class="sa-card-header"><i class="bi bi-robot me-1"></i> Automation</div>
             <div class="p-4">
                 <p class="small text-muted mb-3">
-                    Once a day the system does these on its own: a <strong>database backup</strong>, day-of reminders for Federation broadcasts,
+                    Once a day the system does these on its own: a <strong>database backup</strong> (and a <strong>files backup</strong> once a week), day-of reminders for Federation broadcasts,
                     a reminder to the Encoder from the 25th when no masterlist was submitted (can be turned off below), and on the 1st of the month, a notice that the
                     <strong>monthly report</strong> is ready plus the <strong>incentive list</strong>. It runs on the first admin page load of the day
                     (or through the scheduler, if set up).
@@ -693,17 +721,20 @@
             <div class="sa-card-header">Available Backups</div>
             <div class="sa-table-wrap">
                 <table class="sa-table">
-                    <thead><tr><th>Filename</th><th>Created</th><th>Size</th><th>Download</th></tr></thead>
+                    <thead><tr><th>Filename</th><th>Type</th><th>Created</th><th>Size</th><th>Download</th></tr></thead>
                     <tbody>
                     @forelse($backups as $backup)
                         <tr>
-                            <td class="fw-semibold">{{ $backup['filename'] }}</td>
+                            <td class="fw-semibold">{{ $backup['filename'] }}
+                                @if(in_array($backup['filename'], $downloadedBackups ?? [], true))<span class="badge bg-success-subtle text-success-emphasis ms-1" title="Downloaded at least once">Downloaded</span>@endif
+                            </td>
+                            <td>{{ $backup['kind'] ?? 'Database' }}</td>
                             <td>{{ $backup['created_at']->format('M d, Y g:i A') }}</td>
                             <td>{{ number_format($backup['size'] / 1048576, 2) }} MB</td>
                             <td><a class="btn-sa-outline btn-sm" href="{{ route('admin.system.settings.backup.download', $backup['filename']) }}" aria-label="Download backup"><i class="bi bi-download"></i></a></td>
                         </tr>
                     @empty
-                        <tr><td colspan="4" class="text-center text-muted py-4">No database backups yet.</td></tr>
+                        <tr><td colspan="5" class="text-center text-muted py-4">No backups yet.</td></tr>
                     @endforelse
                     </tbody>
                 </table>

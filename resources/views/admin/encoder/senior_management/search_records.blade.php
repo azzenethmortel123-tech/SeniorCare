@@ -334,6 +334,12 @@
 
         <div class="dashboard-container">
 
+            @if(request('issued') === 'check')
+                <div class="alert alert-warning d-flex flex-wrap gap-2 align-items-center justify-content-between py-2 mb-3">
+                    <span><i class="bi bi-calendar-check me-1"></i>Date Issued given by the senior. Open each senior, compare it with the uploaded OSCA ID, then <strong>Confirm</strong> or <strong>Correct</strong>.</span>
+                    <a href="{{ route('admin.encoder.senior_management.search.records') }}" class="btn btn-sm btn-outline-secondary">Show all</a>
+                </div>
+            @endif
             <!-- Search Panel -->
             <div class="content-card mb-3">
                 <div class="p-3">

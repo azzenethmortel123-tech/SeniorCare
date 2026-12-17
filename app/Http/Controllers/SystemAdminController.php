@@ -1028,6 +1028,10 @@ class SystemAdminController extends Controller
 
         $backups = $this->backupFiles();
         $backupAvailable = app(DatabaseBackupService::class)->isAvailable();
+        // When each kind was last downloaded (kept off the server), and which files were.
+        $backupReminder = $section === 'backup' ? app(\App\Services\BackupDownloadReminder::class) : null;
+        $backupDownloads = $backupReminder?->status() ?? [];
+        $downloadedBackups = $backupReminder?->downloadedFiles() ?? [];
         $automation = [
             'backup_enabled' => SystemSettingsService::get('automation_backup_enabled', '1') === '1',
             'backup_keep' => (int) SystemSettingsService::get('automation_backup_keep', '14'),
@@ -1052,6 +1056,8 @@ class SystemAdminController extends Controller
             'systemInfo',
             'backups',
             'backupAvailable',
+            'backupDownloads',
+            'downloadedBackups',
             'automation',
             'section'
         ));
@@ -1417,22 +1423,45 @@ class SystemAdminController extends Controller
             ->with('success', 'Database backup created.');
     }
 
-    public function downloadDatabaseBackup(string $filename)
+    /** A ZIP of every uploaded file (IDs, documents, photos), next to the database backups. */
+    public function createFilesBackup(\App\Services\FileBackupService $files)
     {
-        abort_unless(preg_match(DatabaseBackupService::FILENAME_PATTERN, $filename), 404);
+        try {
+            $filename = $files->create();
+        } catch (\RuntimeException $exception) {
+            return redirect()->route('admin.system.settings', ['section' => 'backup'])
+                ->with('error', $exception->getMessage());
+        }
+        $removed = $files->prune();
 
-        $path = storage_path('app/private/system-backups/' . $filename);
-        abort_unless(File::isFile($path), 404);
+        $this->logActivity('created_files_backup', 'files', null, $filename, 'Created a backup of the uploaded files' . ($removed ? "; removed {$removed} old one(s)." : '.'));
 
-        return response()->download($path, $filename, ['Content-Type' => 'application/sql']);
+        return redirect()->route('admin.system.settings', ['section' => 'backup'])
+            ->with('success', 'Files backup created. Download it and keep a copy outside the server too.');
     }
 
+    public function downloadDatabaseBackup(string $filename)
+    {
+        $isFiles = (bool) preg_match(\App\Services\FileBackupService::FILENAME_PATTERN, $filename);
+        abort_unless($isFiles || preg_match(DatabaseBackupService::FILENAME_PATTERN, $filename), 404);
+
+        $path = ($isFiles ? app(\App\Services\FileBackupService::class) : app(DatabaseBackupService::class))->directory() . DIRECTORY_SEPARATOR . $filename;
+        abort_unless(File::isFile($path), 404);
+        $this->logActivity('downloaded_backup', $isFiles ? 'files' : 'database', null, $filename, 'Downloaded a backup.');
+
+        return response()->download($path, $filename, ['Content-Type' => $isFiles ? 'application/zip' : 'application/sql']);
+    }
+
+    /** Database dumps and files ZIPs, newest first. */
     private function backupFiles(): array
     {
         return app(DatabaseBackupService::class)->files()
+            ->concat(app(\App\Services\FileBackupService::class)->files())
+            ->sortByDesc(fn ($file) => $file->getMTime())
             ->take(20)
             ->map(fn ($file) => [
                 'filename' => $file->getFilename(),
+                'kind' => str_starts_with($file->getFilename(), 'osca-files-') ? 'Files' : 'Database',
                 'size' => $file->getSize(),
                 'created_at' => \Illuminate\Support\Carbon::createFromTimestamp($file->getMTime()),
             ])

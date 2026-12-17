@@ -698,7 +698,9 @@ public function seniorChatReply(Request $request, $id)
 
         // The Date Issued on the senior's card goes on the digital ID. Once recorded, only OSCA or the Barangay changes it.
         if ($issuedNeeded && !empty($data['osca_id_issued_on'])) {
-            DB::table('seniors')->where('id', $seniorId)->whereNull('osca_id_issued_on')->update(['osca_id_issued_on' => $data['osca_id_issued_on']]);
+            // The Encoder or Barangay compares it with the uploaded copy (to-do "Date Issued to check").
+            DB::table('seniors')->where('id', $seniorId)->whereNull('osca_id_issued_on')->update(['osca_id_issued_on' => $data['osca_id_issued_on']]
+                + (\Illuminate\Support\Facades\Schema::hasColumn('seniors', 'osca_id_issued_on_to_check') ? ['osca_id_issued_on_to_check' => true] : []));
             rescue(fn () => app(\App\Services\AuditLogService::class)->log('osca_id_issued_on_recorded', 'senior', $seniorId, null,
                 'Senior uploaded a copy of the OSCA ID with Date Issued ' . \Carbon\Carbon::parse($data['osca_id_issued_on'])->format('M d, Y') . '.'), null, false);
         }

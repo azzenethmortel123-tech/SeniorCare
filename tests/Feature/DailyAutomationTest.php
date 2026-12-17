@@ -193,11 +193,64 @@ class DailyAutomationTest extends TestCase
         $this->assertSame('0 ID expiry reminder(s)', $this->automation()->idExpiryReminders());
     }
 
+    public function test_files_backup_zips_every_upload_but_never_the_backups_and_runs_weekly(): void
+    {
+        // Throwaway folders: never touch the real uploads or backups.
+        $base = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'osca-files-test-' . uniqid();
+        $private = $base . '/private';
+        $public = $base . '/public';
+        $backups = $private . '/system-backups';
+        \Illuminate\Support\Facades\File::ensureDirectoryExists($private . '/senior-files/documents/valid_ids');
+        \Illuminate\Support\Facades\File::ensureDirectoryExists($public . '/osca/members');
+        \Illuminate\Support\Facades\File::ensureDirectoryExists($backups);
+        file_put_contents($private . '/senior-files/documents/valid_ids/umid.jpg', 'front');
+        file_put_contents($public . '/osca/members/head.png', 'photo');
+        file_put_contents($backups . '/osca-db-20990101-000000-aaaaaa.sql', 'old dump');
+        $this->app->instance(\App\Services\FileBackupService::class, new \App\Services\FileBackupService($backups, ['private' => $private, 'public' => $public]));
+        if (!\Illuminate\Support\Facades\Schema::hasTable('system_activity_logs')) {
+            \Illuminate\Support\Facades\Schema::create('system_activity_logs', function ($t) {
+                $t->id(); $t->unsignedBigInteger('actor_admin_id')->nullable(); $t->string('actor_name')->nullable(); $t->string('action');
+                $t->string('target_type')->nullable(); $t->string('target_id')->nullable(); $t->string('target_name')->nullable();
+                $t->text('description')->nullable(); $t->timestamps();
+            });
+        }
+
+        try {
+            $result = $this->automation()->weeklyFilesBackup();
+            $this->assertStringStartsWith('created osca-files-', $result);
+            $zipPath = $backups . '/' . substr($result, strlen('created '));
+            $zip = new \ZipArchive();
+            $this->assertTrue($zip->open($zipPath));
+            $names = [];
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $names[] = $zip->getNameIndex($i);
+            }
+            $this->assertSame('front', $zip->getFromName('private/senior-files/documents/valid_ids/umid.jpg'));
+            $zip->close();
+            $this->assertEqualsCanonicalizing(['private/senior-files/documents/valid_ids/umid.jpg', 'public/osca/members/head.png', 'BACKUP-INFO.txt'], $names);
+            $this->assertDatabaseHas('system_activity_logs', ['action' => 'automatic_files_backup']);
+
+            // Weekly: the next day's run skips; the switch turns it off too.
+            $this->assertStringStartsWith('skipped: latest files backup', $this->automation()->weeklyFilesBackup());
+            SystemSettingsService::set('automation_backup_enabled', '0');
+            $this->assertSame('skipped: turned off', $this->automation()->weeklyFilesBackup());
+        } finally {
+            \Illuminate\Support\Facades\File::deleteDirectory($base);
+        }
+    }
+
     public function test_full_run_records_results(): void
     {
-        $results = $this->automation()->run();
+        $dir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'osca-files-run-' . uniqid();
+        $this->app->instance(\App\Services\FileBackupService::class, new \App\Services\FileBackupService($dir . '/backups', ['private' => $dir . '/none']));
 
-        $this->assertSame(['secure_uploads', 'backup', 'broadcast_reminders', 'monthly_report', 'incentive_list', 'id_expiry', 'validation_reminder', 'access_log'], array_keys($results));
+        try {
+            $results = $this->automation()->run();
+        } finally {
+            \Illuminate\Support\Facades\File::deleteDirectory($dir);
+        }
+
+        $this->assertSame(['secure_uploads', 'backup', 'files_backup', 'broadcast_reminders', 'monthly_report', 'incentive_list', 'id_expiry', 'validation_reminder', 'access_log'], array_keys($results));
         $this->assertNotNull(SystemSettingsService::get('automation_last_run_at'));
     }
 }

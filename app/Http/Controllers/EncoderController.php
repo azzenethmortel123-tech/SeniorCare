@@ -245,6 +245,9 @@ class EncoderController extends Controller
             ->when(in_array($request->input('social_pensioner'), ['Yes', 'No'], true), function ($q) use ($request) {
                 $q->where('social_pensioner', $request->input('social_pensioner'));
             })
+            // From the to-do: Date Issued typed in by the senior, to compare with the uploaded ID.
+            ->when($request->input('issued') === 'check' && \Illuminate\Support\Facades\Schema::hasColumn('seniors', 'osca_id_issued_on_to_check'),
+                fn ($q) => $q->where('osca_id_issued_on_to_check', true))
             ->orderBy('last_name')
             ->orderBy('first_name')
             ->get();

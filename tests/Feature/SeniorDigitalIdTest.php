@@ -33,6 +33,7 @@ class SeniorDigitalIdTest extends TestCase
             $t->boolean('active')->default(1);
             $t->boolean('is_deceased')->default(0);
             $t->date('osca_id_issued_on')->nullable();
+            $t->boolean('osca_id_issued_on_to_check')->default(0);
         });
         Schema::create('senior_documents', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('senior_id'), $t->string('doc_type'), $t->string('file_path')]);
         Schema::create('senior_id_handoffs', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('senior_id'), $t->timestamp('id_ready_at')->nullable(), $t->timestamps()]);
@@ -141,5 +142,33 @@ class SeniorDigitalIdTest extends TestCase
         $this->flushSession();
         $post(['role' => 'barangay_admin', 'admin_id' => 31, 'account_source' => 'barangay_admin'], '2026-01-05')->assertRedirect();
         $this->assertSame('2026-01-05', substr((string) DB::table('seniors')->where('id', 1)->value('osca_id_issued_on'), 0, 10));
+    }
+
+    public function test_a_date_given_by_the_senior_is_confirmed_or_corrected_by_the_office(): void
+    {
+        DB::table('barangay_admin_accounts')->insert([['id' => 31, 'barangay_id' => 1], ['id' => 32, 'barangay_id' => 2]]);
+        DB::table('seniors')->where('id', 1)->update(['osca_id_issued_on' => '2026-02-20', 'osca_id_issued_on_to_check' => 1]);
+        $as = fn (array $session) => $this->withoutMiddleware()->withSession($session)->from('/admin/seniors/1/profile');
+
+        // Counted on the to-do of the Encoder and of the senior's own Barangay only.
+        $todo = fn (array $session) => collect($this->withSession($session)->app->make(\App\Services\AdminTodoList::class)->forCurrentAdmin());
+        session(['role' => 'encoder', 'admin_id' => 2]);
+        $this->assertSame(1, $todo(['role' => 'encoder', 'admin_id' => 2])->firstWhere('key', 'encoder_issued_on_check')['count'] ?? null);
+
+        $as(['role' => 'barangay_admin', 'admin_id' => 32])->post(route('admin.seniors.osca_id_issued', 1), ['confirm' => '1'])->assertNotFound();
+        $this->flushSession();
+        $as(['role' => 'barangay_admin', 'admin_id' => 31])->post(route('admin.seniors.osca_id_issued', 1), ['confirm' => '1'])
+            ->assertRedirect('/admin/seniors/1/profile')->assertSessionHas('status', 'Date Issued confirmed.');
+        $senior = DB::table('seniors')->find(1);
+        $this->assertSame(['2026-02-20', 0], [substr((string) $senior->osca_id_issued_on, 0, 10), (int) $senior->osca_id_issued_on_to_check]);
+        $this->assertStringContainsString('confirmed', (string) DB::table('system_activity_logs')->where('action', 'osca_id_issued_on_verified')->value('description'));
+
+        // Nothing left to confirm; a correction also clears the check.
+        $this->flushSession();
+        $as(['role' => 'encoder', 'admin_id' => 2])->post(route('admin.seniors.osca_id_issued', 1), ['confirm' => '1'])->assertStatus(422);
+        DB::table('seniors')->where('id', 1)->update(['osca_id_issued_on_to_check' => 1]);
+        $this->flushSession();
+        $as(['role' => 'encoder', 'admin_id' => 2])->post(route('admin.seniors.osca_id_issued', 1), ['osca_id_issued_on' => '2026-02-02'])->assertRedirect();
+        $this->assertSame(0, (int) DB::table('seniors')->where('id', 1)->value('osca_id_issued_on_to_check'));
     }
 }

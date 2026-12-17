@@ -63,6 +63,12 @@
     <div><h6><i class="bi bi-person-vcard text-success me-2"></i>Registered Senior Citizens</h6><p>Filter by sitio or review the complete barangay masterlist.</p></div>
     <span class="masterlist-total">Total: {{ $seniors->total() }} records</span>
 </div>
+@if(request('issued') === 'check')
+    <div class="alert alert-warning d-flex flex-wrap gap-2 align-items-center justify-content-between py-2 mb-3">
+        <span><i class="bi bi-calendar-check me-1"></i>Date Issued given by the senior. Open each senior, compare it with the uploaded OSCA ID, then <strong>Confirm</strong> or <strong>Correct</strong>.</span>
+        <a href="{{ route('barangay.seniors') }}" class="btn btn-sm btn-outline-secondary">Show all</a>
+    </div>
+@endif
 @if(request('birthday') === 'today')
     <div class="alert alert-warning d-flex flex-wrap gap-2 align-items-center justify-content-between py-2 mb-3">
         <span><i class="bi bi-cake2-fill me-1"></i>Showing seniors with a birthday today.</span>

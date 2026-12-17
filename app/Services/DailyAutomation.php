@@ -50,6 +50,7 @@ class DailyAutomation
         foreach ([
             'secure_uploads' => fn () => SeniorFiles::moveOldFiles() . ' old upload(s) moved to private storage',
             'backup' => fn () => $this->nightlyBackup(),
+            'files_backup' => fn () => $this->weeklyFilesBackup(),
             'broadcast_reminders' => fn () => $this->broadcastReminders->sendDue() . ' broadcast reminder(s)',
             'monthly_report' => fn () => $this->monthlyReportReady(),
             'incentive_list' => fn () => $this->monthlyIncentiveList(),
@@ -87,6 +88,25 @@ class DailyAutomation
         $filename = $this->backups->create();
         $removed = $this->backups->prune((int) SystemSettingsService::get('automation_backup_keep', '14'));
         $this->log('automatic_database_backup', 'database', $filename, 'Automatic backup' . ($removed ? "; removed {$removed} old backup(s)." : '.'));
+
+        return "created {$filename}" . ($removed ? ", pruned {$removed}" : '');
+    }
+
+    /** Once a week, a ZIP of the uploaded files (IDs, documents, photos); the database backup has only their paths. */
+    public function weeklyFilesBackup(): string
+    {
+        if (SystemSettingsService::get('automation_backup_enabled', '1') !== '1') {
+            return 'skipped: turned off';
+        }
+        $files = app(FileBackupService::class);
+        $hours = $files->hoursSinceLatest();
+        if ($hours !== null && $hours < FileBackupService::EVERY_HOURS) {
+            return 'skipped: latest files backup is ' . round($hours / 24, 1) . ' day(s) old';
+        }
+
+        $filename = $files->create();
+        $removed = $files->prune();
+        $this->log('automatic_files_backup', 'files', $filename, 'Automatic backup of uploaded files' . ($removed ? "; removed {$removed} old one(s)." : '.'));
 
         return "created {$filename}" . ($removed ? ", pruned {$removed}" : '');
     }

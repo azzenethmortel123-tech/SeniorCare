@@ -65,6 +65,10 @@
     .sp-issued-form .form-control { width: 160px; }
     .sp-issued-msg { flex-basis: 100%; font-size: .82rem; font-weight: 700; color: #ffe29a; }
     .sp-issued-msg.is-error { color: #ffc9c9; }
+    .sp-issued-check { display: inline-flex; align-items: center; gap: 4px; padding: 1px 9px; border-radius: 999px; background: #ffe29a; color: #5b3a00; font-size: .76rem; font-weight: 800; }
+    .sp-issued-view { color: #ffe29a; font-size: .8rem; font-weight: 700; text-decoration: underline; }
+    .sp-issued-confirm { display: inline; margin: 0; }
+    .sp-issued-confirm button { padding: 1px 10px; border: 0; border-radius: 999px; background: #ffe29a; color: #3b2a00; font-size: .78rem; font-weight: 800; }
     .sp-head {
         position: relative; overflow: hidden;
         display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
@@ -151,9 +155,27 @@
                     @php
                         $idIssued = \App\Services\SeniorDigitalId::issuedOn($senior);
                         $canSetIssued = in_array($role, ['encoder', 'barangay_admin'], true) && \Illuminate\Support\Facades\Schema::hasColumn('seniors', 'osca_id_issued_on');
+                        // Typed in by the senior: compare with the uploaded copy, then confirm or correct.
+                        $issuedToCheck = !empty($senior->osca_id_issued_on_to_check) && !empty($senior->osca_id_issued_on);
+                        $oscaIdCopy = $issuedToCheck
+                            ? \Illuminate\Support\Facades\DB::table('senior_documents')->where('senior_id', $senior->id)->where('doc_type', 'OSCA ID')->orderByDesc('id')->value('id')
+                            : null;
                     @endphp
                     <div class="sp-meta sp-issued">
                         ID Date Issued: <strong>{{ $idIssued ? \Carbon\Carbon::parse($idIssued)->format('M d, Y') : 'Not recorded' }}</strong>
+                        @if($issuedToCheck)
+                            <span class="sp-issued-check" title="Given by the senior with the uploaded copy of the OSCA ID"><i class="bi bi-hourglass-split"></i> To check</span>
+                            @if($oscaIdCopy)
+                                <a class="sp-issued-view" href="{{ route('admin.seniors.documents.view', [$senior->id, $oscaIdCopy]) }}" target="_blank" rel="noopener">View uploaded ID</a>
+                            @endif
+                            @if($canSetIssued)
+                                <form method="POST" action="{{ route('admin.seniors.osca_id_issued', $senior->id) }}" class="sp-issued-confirm">
+                                    @csrf
+                                    <input type="hidden" name="confirm" value="1">
+                                    <button type="submit" title="The date matches the uploaded OSCA ID"><i class="bi bi-check2"></i> Confirm</button>
+                                </form>
+                            @endif
+                        @endif
                         @if($canSetIssued)
                             <button type="button" class="sp-issued-edit" onclick="this.nextElementSibling.hidden = !this.nextElementSibling.hidden" title="Record or correct the Date Issued on the physical ID"><i class="bi bi-pencil"></i> {{ $idIssued ? 'Correct' : 'Record' }}</button>
                             <form method="POST" action="{{ route('admin.seniors.osca_id_issued', $senior->id) }}" class="sp-issued-form" @unless($errors->has('osca_id_issued_on')) hidden @endunless>

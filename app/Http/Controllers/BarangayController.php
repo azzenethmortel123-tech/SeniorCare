@@ -276,6 +276,8 @@ class BarangayController extends Controller
                 });
             })
             ->when($request->input('birthday') === 'today', fn ($q) => $q->whereMonth('birthdate', today()->month)->whereDay('birthdate', today()->day))
+            ->when($request->input('issued') === 'check' && \Illuminate\Support\Facades\Schema::hasColumn('seniors', 'osca_id_issued_on_to_check'),
+                fn ($q) => $q->where('osca_id_issued_on_to_check', true))
             ->when($request->input('ip') === 'review', fn ($q) => $q->where('status', 'Approved')->where(fn ($ip) => $ip->whereNull('ip_status')->orWhere('ip_status', '')
                 ->orWhere(fn ($sub) => $sub->where('ip_status', 'Yes')->whereNull('ip_verified_at'))))
             ->when(in_array($statusFilter, ['Pending', 'Interview', 'Approved', 'Rejected'], true), fn ($q) => $q->where('status', $statusFilter))

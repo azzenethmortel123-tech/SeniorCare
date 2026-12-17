@@ -669,6 +669,9 @@ Route::middleware('admin.role:system_admin')
         ->name('settings.secure_uploads');
     Route::post('/settings/backup', [SystemAdminController::class, 'createDatabaseBackup'])
         ->name('settings.backup.create');
+    Route::post('/settings/backup/files', [SystemAdminController::class, 'createFilesBackup'])
+        ->middleware('throttle:5,1')
+        ->name('settings.backup.files');
     Route::get('/settings/backup/{filename}', [SystemAdminController::class, 'downloadDatabaseBackup'])
         ->where('filename', '[A-Za-z0-9._-]+')
         ->name('settings.backup.download');
@@ -1026,6 +1029,9 @@ Route::middleware('admin.role:head_admin')->group(function () {
 
     Route::get('/admin/reports/barangay', [AdminPortalController::class, 'reportBarangay'])
         ->name('admin.reports.barangay');
+
+    Route::get('/admin/reports/performance', [\App\Http\Controllers\PerformanceReportController::class, 'show'])
+        ->name('admin.reports.performance');
 
     Route::get('/admin/reports/services', [AdminPortalController::class, 'reportServices'])
         ->name('admin.reports.services');
