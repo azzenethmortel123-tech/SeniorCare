@@ -665,7 +665,7 @@ public function seniorChatReply(Request $request, $id)
             'document_quality' => 'nullable|string|max:40',
             'id_number' => 'nullable|string|max:40',
             'id_expiry' => 'nullable|string|max:10',
-            'osca_id_issued_on' => [$issuedNeeded = ($request->input('doc_kind') === 'OSCA ID' && self::oscaIdDateMissing($seniorId)) ? 'required' : 'nullable', 'date', 'before_or_equal:today', 'after:1990-01-01'],
+            'osca_id_issued_on' => [$issuedNeeded = (self::isOscaIdCard((string) $request->input('doc_kind'), $request->input('id_type')) && self::oscaIdDateMissing($seniorId)) ? 'required' : 'nullable', 'date', 'before_or_equal:today', 'after:1990-01-01'],
         ], [
             'osca_id_issued_on.required' => 'Ilagay ang Date Issued na nakasulat sa iyong OSCA ID.',
             'osca_id_issued_on.before_or_equal' => 'Hindi puwedeng lampas sa araw na ito ang Date Issued.',
@@ -705,16 +705,58 @@ public function seniorChatReply(Request $request, $id)
 
         // The Date Issued on the senior's card goes on the digital ID. Once recorded, only OSCA or the Barangay changes it.
         if ($issuedNeeded && !empty($data['osca_id_issued_on'])) {
-            // The Encoder or Barangay compares it with the uploaded copy (to-do "Date Issued to check").
-            DB::table('seniors')->where('id', $seniorId)->whereNull('osca_id_issued_on')->update(['osca_id_issued_on' => $data['osca_id_issued_on']]
-                + (\Illuminate\Support\Facades\Schema::hasColumn('seniors', 'osca_id_issued_on_to_check') ? ['osca_id_issued_on_to_check' => true] : []));
-            rescue(fn () => app(\App\Services\AuditLogService::class)->log('osca_id_issued_on_recorded', 'senior', $seniorId, null,
-                'Senior uploaded a copy of the OSCA ID with Date Issued ' . \Carbon\Carbon::parse($data['osca_id_issued_on'])->format('M d, Y') . '.'), null, false);
+            self::recordOscaIdDate($seniorId, $data['osca_id_issued_on'], 'Senior uploaded a copy of the OSCA ID with Date Issued');
         }
 
         return redirect()->route('senior.profile')->with('status', $saved
             ? 'Naidagdag sa iyong documents ang ' . $docType . '. Ito na ang gagamitin sa susunod mong pag-apply.'
             : 'Nasa iyong documents na ang file na ito, kaya hindi na inulit.');
+    }
+
+    /** Saved as an OSCA ID copy: the "OSCA ID" document, or a valid ID of the kind "Senior Citizens ID (OSCA)". */
+    public const OSCA_ID_CARD_TYPE = 'Senior Citizens ID (OSCA)';
+
+    public static function isOscaIdCard(string $kind, ?string $idType = null): bool
+    {
+        return $kind === 'OSCA ID' || ($kind === 'Valid ID' && $idType === self::OSCA_ID_CARD_TYPE);
+    }
+
+    /** The senior already gave a copy of the OSCA ID (at registration or in My Documents). */
+    public static function hasOscaIdCopy(int $seniorId): bool
+    {
+        return DB::table('senior_documents')->where('senior_id', $seniorId)
+            ->whereIn('doc_type', ['OSCA ID', 'Valid ID' . \App\Services\RequirementDocuments::SUBTYPE_SEPARATOR . self::OSCA_ID_CARD_TYPE])
+            ->exists();
+    }
+
+    /** The copy is saved but its Date Issued is not: the senior types only the date. */
+    public function saveOscaIdDate(Request $request)
+    {
+        $seniorId = (int) session('senior_id');
+        if (!$seniorId) return redirect()->route('senior.login.form');
+        if (!self::oscaIdDateMissing($seniorId) || !self::hasOscaIdCopy($seniorId)) {
+            return redirect()->route('senior.profile');
+        }
+
+        $data = $request->validate([
+            'osca_id_issued_on' => ['required', 'date', 'before_or_equal:today', 'after:1990-01-01'],
+        ], [
+            'osca_id_issued_on.required' => 'Ilagay ang Date Issued na nakasulat sa iyong OSCA ID.',
+            'osca_id_issued_on.before_or_equal' => 'Hindi puwedeng lampas sa araw na ito ang Date Issued.',
+            'osca_id_issued_on.date' => 'Hindi tamang petsa ang Date Issued.',
+        ]);
+        self::recordOscaIdDate($seniorId, $data['osca_id_issued_on'], 'Senior entered the Date Issued of the OSCA ID copy already saved:');
+
+        return redirect()->route('senior.profile')->with('status', 'Na-save ang Date Issued. Itutugma ito ng OSCA o ng Barangay sa kopya ng iyong OSCA ID.');
+    }
+
+    /** Saves the senior's Date Issued once; the Encoder or Barangay compares it with the copy (to-do "Date Issued to check"). */
+    private static function recordOscaIdDate(int $seniorId, string $date, string $logText): void
+    {
+        DB::table('seniors')->where('id', $seniorId)->whereNull('osca_id_issued_on')->update(['osca_id_issued_on' => $date]
+            + (\Illuminate\Support\Facades\Schema::hasColumn('seniors', 'osca_id_issued_on_to_check') ? ['osca_id_issued_on_to_check' => true] : []));
+        rescue(fn () => app(\App\Services\AuditLogService::class)->log('osca_id_issued_on_recorded', 'senior', $seniorId, null,
+            $logText . ' ' . \Carbon\Carbon::parse($date)->format('M d, Y') . '.'), null, false);
     }
 
     /** The senior has an OSCA ID number but no Date Issued recorded for it yet. */
@@ -1244,6 +1286,22 @@ public function seniorChatReply(Request $request, $id)
 
         $quarter = SeniorHealthUpdate::currentQuarter();
         $year = now()->year;
+
+        // The form asks feet and inches (5 ft 2 in); the record keeps inches (62).
+        if ($request->hasAny(['height_ft', 'height_inch'])) {
+            $request->validate([
+                'height_ft' => 'nullable|required_with:height_inch|integer|min:3|max:8',
+                'height_inch' => 'nullable|numeric|min:0|max:11.9',
+            ], [
+                'height_ft.required_with' => 'Ilagay ang taas sa feet (ft).',
+                'height_ft.min' => 'Ang taas ay dapat 3 hanggang 8 feet.',
+                'height_ft.max' => 'Ang taas ay dapat 3 hanggang 8 feet.',
+                'height_inch.max' => 'Ang inches ay dapat 0 hanggang 11.',
+            ]);
+            $request->merge(['height_in' => filled($request->input('height_ft'))
+                ? (int) $request->input('height_ft') * 12 + (float) ($request->input('height_inch') ?: 0)
+                : null]);
+        }
 
         try {
             $request->validate([

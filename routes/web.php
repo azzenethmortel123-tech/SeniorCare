@@ -405,6 +405,8 @@ Route::middleware('senior.auth')
 
     Route::post('/profile/documents', [SeniorPortalController::class, 'uploadDocument'])
         ->name('documents.upload');
+    Route::post('/profile/osca-id-date', [SeniorPortalController::class, 'saveOscaIdDate'])
+        ->name('osca_id_date');
     Route::post('/profile/edit', [SeniorPortalController::class, 'updateProfile'])
         ->name('profile.update');
     // A new email or mobile number is confirmed with a code first.

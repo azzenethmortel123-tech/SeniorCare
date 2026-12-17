@@ -49,7 +49,7 @@
     <nav class="sh-actions" aria-label="{{ __('Quick Access') }}">
         <a href="{{ route('senior.services') }}" class="sh-action is-gold">
             <span class="sh-action-icon"><i class="bi bi-plus-lg" aria-hidden="true"></i></span>
-            <strong>{{ __('Humingi ng tulong') }}</strong>
+            <strong>{{ __('Apply for a Service') }}</strong>
         </a>
         <a href="{{ route('senior.my_applications') }}" class="sh-action">
             <span class="sh-action-icon"><i class="bi bi-list-ul" aria-hidden="true"></i></span>

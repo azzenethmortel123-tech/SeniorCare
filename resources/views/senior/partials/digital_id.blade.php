@@ -73,9 +73,11 @@
                 </span>
             </button>
             @if(!$digitalId['dateIssued'])
-                <a class="sid-missing" href="{{ route('senior.profile', ['add' => 'osca_id']) }}">
+                @php $hasOscaCopy = \App\Http\Controllers\SeniorPortalController::hasOscaIdCopy((int) $senior->id); @endphp
+                {{-- A copy already saved (e.g. at registration): only the date is asked, not another upload. --}}
+                <a class="sid-missing" href="{{ route('senior.profile', ['add' => $hasOscaCopy ? 'osca_date' : 'osca_id']) }}">
                     <i class="bi bi-calendar-plus" aria-hidden="true"></i>
-                    <span>{{ __('Walang Date Issued pa. I-upload ang kopya ng iyong OSCA ID at ilagay ang petsa.') }}</span>
+                    <span>{{ $hasOscaCopy ? __('No Date Issued yet. Type the date written on your OSCA ID.') : __('Walang Date Issued pa. I-upload ang kopya ng iyong OSCA ID at ilagay ang petsa.') }}</span>
                 </a>
             @elseif(!empty($senior->osca_id_issued_on_to_check))
                 <div class="sid-missing" role="note">

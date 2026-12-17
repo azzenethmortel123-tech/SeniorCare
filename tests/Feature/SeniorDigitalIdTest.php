@@ -34,6 +34,7 @@ class SeniorDigitalIdTest extends TestCase
             $t->boolean('is_deceased')->default(0);
             $t->date('osca_id_issued_on')->nullable();
             $t->boolean('osca_id_issued_on_to_check')->default(0);
+            $t->string('account_claim_status')->default('active');
         });
         Schema::create('senior_documents', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('senior_id'), $t->string('doc_type'), $t->string('file_path')]);
         Schema::create('senior_id_handoffs', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('senior_id'), $t->timestamp('id_ready_at')->nullable(), $t->timestamps()]);
@@ -170,5 +171,33 @@ class SeniorDigitalIdTest extends TestCase
         $this->flushSession();
         $as(['role' => 'encoder', 'admin_id' => 2])->post(route('admin.seniors.osca_id_issued', 1), ['osca_id_issued_on' => '2026-02-02'])->assertRedirect();
         $this->assertSame(0, (int) DB::table('seniors')->where('id', 1)->value('osca_id_issued_on_to_check'));
+    }
+
+    public function test_a_copy_saved_at_registration_asks_only_for_the_date(): void
+    {
+        DB::table('senior_id_handoffs')->delete();
+        $render = fn () => Blade::render("@include('senior.partials.digital_id', ['senior' => \$senior])", ['senior' => DB::table('seniors')->find(1)]);
+
+        // No copy yet: upload the ID with its date.
+        $this->assertStringContainsString('add=osca_id', $render());
+
+        // Saved at registration as a valid ID "Senior Citizens ID (OSCA)": only the date is asked.
+        DB::table('senior_documents')->insert(['senior_id' => 1, 'doc_type' => 'Valid ID - Senior Citizens ID (OSCA)', 'file_path' => 'documents/a.jpg']);
+        $html = $render();
+        $this->assertStringContainsString('add=osca_date', $html);
+        $this->assertStringNotContainsString('I-upload ang kopya', $html);
+
+        $this->withSession(['senior_id' => 1, 'role' => 'senior'])
+            ->post(route('senior.osca_id_date'), ['osca_id_issued_on' => now()->addDay()->toDateString()])
+            ->assertSessionHasErrors('osca_id_issued_on');
+        $this->post(route('senior.osca_id_date'), ['osca_id_issued_on' => '2026-02-20'])->assertRedirect(route('senior.profile'));
+
+        $senior = DB::table('seniors')->find(1);
+        $this->assertSame(['2026-02-20', 1], [substr((string) $senior->osca_id_issued_on, 0, 10), (int) $senior->osca_id_issued_on_to_check]);
+        $this->assertNotNull(DB::table('system_activity_logs')->where('action', 'osca_id_issued_on_recorded')->first());
+
+        // Once saved, only OSCA or the Barangay changes it.
+        $this->post(route('senior.osca_id_date'), ['osca_id_issued_on' => '2026-03-01']);
+        $this->assertSame('2026-02-20', substr((string) DB::table('seniors')->where('id', 1)->value('osca_id_issued_on'), 0, 10));
     }
 }

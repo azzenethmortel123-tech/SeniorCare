@@ -33,51 +33,25 @@
                     @csrf
 
                     <fieldset class="sc-fieldset">
-                        <legend>{{ __('Income and Pension') }}</legend>
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label" for="annual_income">{{ __('Annual Income (₱)') }} *</label>
-                                <input type="number" id="annual_income" name="annual_income" min="0" max="9999999999.99" step="0.01" class="form-control" required
-                                       value="{{ old('annual_income', is_numeric($senior->annual_income ?? null) ? $senior->annual_income : '') }}">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label" for="quarterlyPensionStatus">{{ __('Receiving another pension?') }} *</label>
-                                <select name="receives_pension" id="quarterlyPensionStatus" class="form-select" required>
-                                    <option value="">{{ __('Select') }}</option>
-                                    <option value="Oo" @selected(old('receives_pension', $senior->receives_pension) === 'Oo')>{{ __('Yes') }}</option>
-                                    <option value="Hindi" @selected(old('receives_pension', $senior->receives_pension) === 'Hindi')>{{ __('No') }}</option>
-                                </select>
-                            </div>
-                            <div class="col-md-6 {{ old('receives_pension', $senior->receives_pension) === 'Oo' ? '' : 'd-none' }}" id="quarterlyPensionSourceWrap">
-                                <label class="form-label" for="quarterlyPensionSource">{{ __('Pension source') }} *</label>
-                                <select name="pension_source" id="quarterlyPensionSource" class="form-select">
-                                    <option value="">{{ __('Select') }}</option>
-                                    @foreach(['Government', 'Private', 'Relatives'] as $source)
-                                        <option value="{{ $source }}" @selected(old('pension_source', $senior->pension_source) === $source)>{{ $source }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label" for="org_affiliated">{{ __('Organization') }} {!! $optional !!}</label>
-                                <input id="org_affiliated" name="org_affiliated" maxlength="255" class="form-control" value="{{ old('org_affiliated', $senior->org_affiliated) }}">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label" for="org_position">{{ __('Position in the organization') }} {!! $optional !!}</label>
-                                <input id="org_position" name="org_position" maxlength="100" class="form-control" value="{{ old('org_position', $senior->org_position) }}">
-                            </div>
-                        </div>
-                    </fieldset>
-
-                    <fieldset class="sc-fieldset">
                         <legend>{{ __('Body and Health') }}</legend>
                         <div class="row g-3">
-                            <div class="col-6">
+                            <div class="col-sm-6">
                                 <label class="form-label" for="weight_kg">{{ __('Weight (kg)') }}</label>
                                 <input type="number" step="0.1" id="weight_kg" name="weight_kg" class="form-control" value="{{ old('weight_kg', $senior->weight_kg) }}" placeholder="{{ __('e.g.') }} 58.5">
                             </div>
-                            <div class="col-6">
-                                <label class="form-label" for="height_in">{{ __('Height (in)') }}</label>
-                                <input type="number" step="0.1" id="height_in" name="height_in" class="form-control" value="{{ old('height_in', $senior->height_in) }}" placeholder="{{ __('e.g.') }} 62">
+                            @php
+                                $savedHeight = is_numeric($senior->height_in ?? null) ? (float) $senior->height_in : null;
+                                $heightFt = old('height_ft', $savedHeight ? intdiv((int) round($savedHeight), 12) : '');
+                                $heightInch = old('height_inch', $savedHeight ? round($savedHeight - intdiv((int) round($savedHeight), 12) * 12) : '');
+                            @endphp
+                            <div class="col-sm-6">
+                                <span class="form-label d-block" id="heightLabel">{{ __('Height') }}</span>
+                                <div class="input-group" role="group" aria-labelledby="heightLabel">
+                                    <input type="number" min="3" max="8" step="1" name="height_ft" class="form-control" value="{{ $heightFt ?: '' }}" placeholder="5" aria-label="{{ __('Height') }} (ft)">
+                                    <span class="input-group-text">ft</span>
+                                    <input type="number" min="0" max="11" step="1" name="height_inch" class="form-control" value="{{ $heightFt ? $heightInch : '' }}" placeholder="2" aria-label="{{ __('Height') }} (in)">
+                                    <span class="input-group-text">in</span>
+                                </div>
                             </div>
                         </div>
 
@@ -116,6 +90,42 @@
                             <div class="col-12">
                                 <label class="form-label" for="medication">{{ __('Medicines being taken') }} {!! $optional !!}</label>
                                 <textarea id="medication" name="medication" class="form-control" rows="2" maxlength="2000">{{ old('medication') }}</textarea>
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="sc-fieldset">
+                        <legend>{{ __('Income and Pension') }}</legend>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label" for="annual_income">{{ __('Annual Income (₱)') }} *</label>
+                                <input type="number" id="annual_income" name="annual_income" min="0" max="9999999999.99" step="0.01" class="form-control" required
+                                       value="{{ old('annual_income', is_numeric($senior->annual_income ?? null) ? $senior->annual_income : '') }}">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="quarterlyPensionStatus">{{ __('Receiving another pension?') }} *</label>
+                                <select name="receives_pension" id="quarterlyPensionStatus" class="form-select" required>
+                                    <option value="">{{ __('Select') }}</option>
+                                    <option value="Oo" @selected(old('receives_pension', $senior->receives_pension) === 'Oo')>{{ __('Yes') }}</option>
+                                    <option value="Hindi" @selected(old('receives_pension', $senior->receives_pension) === 'Hindi')>{{ __('No') }}</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 {{ old('receives_pension', $senior->receives_pension) === 'Oo' ? '' : 'd-none' }}" id="quarterlyPensionSourceWrap">
+                                <label class="form-label" for="quarterlyPensionSource">{{ __('Pension source') }} *</label>
+                                <select name="pension_source" id="quarterlyPensionSource" class="form-select">
+                                    <option value="">{{ __('Select') }}</option>
+                                    @foreach(['Government', 'Private', 'Relatives'] as $source)
+                                        <option value="{{ $source }}" @selected(old('pension_source', $senior->pension_source) === $source)>{{ $source }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="org_affiliated">{{ __('Organization') }} {!! $optional !!}</label>
+                                <input id="org_affiliated" name="org_affiliated" maxlength="255" class="form-control" value="{{ old('org_affiliated', $senior->org_affiliated) }}">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="org_position">{{ __('Position in the organization') }} {!! $optional !!}</label>
+                                <input id="org_position" name="org_position" maxlength="100" class="form-control" value="{{ old('org_position', $senior->org_position) }}">
                             </div>
                         </div>
                     </fieldset>
@@ -170,7 +180,7 @@
                         </summary>
                         <dl class="sc-mini-dl">
                             @if($h->weight_kg)<div><dt>{{ __('Weight') }}</dt><dd>{{ $h->weight_kg }} kg</dd></div>@endif
-                            @if($h->height_in)<div><dt>{{ __('Height') }}</dt><dd>{{ $h->height_in }} in</dd></div>@endif
+                            @if($h->height_in)<div><dt>{{ __('Height') }}</dt><dd>{{ intdiv((int) round($h->height_in), 12) }} ft {{ (int) round($h->height_in) % 12 }} in</dd></div>@endif
                             @if($h->annual_income !== null)<div><dt>{{ __('Annual income') }}</dt><dd>₱{{ number_format((float) $h->annual_income, 2) }}</dd></div>@endif
                             @if($h->receives_pension)<div><dt>{{ __('Pension') }}</dt><dd>{{ __($h->receives_pension === 'Oo' ? 'Yes' : 'No') }}@if($h->pension_source) — {{ $h->pension_source }}@endif</dd></div>@endif
                             @if($h->org_affiliated)<div><dt>{{ __('Organization') }}</dt><dd>{{ $h->org_affiliated }}@if($h->org_position) — {{ $h->org_position }}@endif</dd></div>@endif

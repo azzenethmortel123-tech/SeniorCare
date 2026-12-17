@@ -107,72 +107,97 @@
         </div>
         <p class="sc-help">{{ __('Keep your IDs and documents here. When you apply for a service, the saved ones are used, so you do not upload them again. Bring the originals that the office asks for.') }}</p>
 
-        @if($documents->count())
-            <div class="table-responsive">
-                <table class="sc-doc-table">
-                    <thead><tr><th>{{ __('Document') }}</th><th>{{ __('Date') }}</th><th>{{ __('Check') }}</th><th><span class="visually-hidden">{{ __('Action') }}</span></th></tr></thead>
-                    <tbody>
-                        @foreach($documents as $doc)
-                            @php
-                                $docPath = $doc->file_path ?? '';
-                                $docType = (string) ($doc->doc_type ?? '');
-                                $isBack = \App\Services\RequirementDocuments::isBack($docType);
-                                $frontType = $isBack ? substr($docType, 0, -strlen(\App\Services\RequirementDocuments::BACK_SUFFIX)) : $docType;
-                                $reused = isset($documentTypes[\App\Services\RequirementDocuments::kindOfDocType($frontType)]);
-                                $savedOn = $doc->uploaded_at ?? $doc->created_at ?? null;
-                                $check = str_starts_with((string) ($doc->document_category ?? ''), 'check:') ? substr($doc->document_category, 6) : '';
-                                $match = str_contains($check, ':') ? substr($check, strpos($check, ':') + 1) : '';
-                            @endphp
-                            <tr>
-                                <td data-label="{{ __('Document') }}">
-                                    <strong>{{ $isBack ? $frontType . ' (' . __('back') . ')' : ($docType ?: __('Document')) }}</strong>
-                                    @if(str_starts_with($frontType, 'Valid ID' . \App\Services\RequirementDocuments::SUBTYPE_SEPARATOR) && !$isBack)
-                                        @php
-                                            $idCategory = \App\Services\RequirementDocuments::idCategory(explode(\App\Services\RequirementDocuments::SUBTYPE_SEPARATOR, $frontType, 2)[1]);
-                                        @endphp
-                                        <span class="sc-pill {{ $idCategory === 'primary' ? 'tone-green' : 'tone-teal' }} mt-1">{{ $idCategory === 'primary' ? __('Primary ID') : __('Secondary ID') }}</span>
-                                    @endif
-                                    @if(!$isBack && !empty($doc->id_expiry))
-                                        @php $expires = \Carbon\Carbon::parse($doc->id_expiry); @endphp
-                                        @if($expires->lt(today()))
-                                            <span class="sc-pill tone-red mt-1"><i class="bi bi-exclamation-triangle"></i> {{ __('Expired') }} · {{ $expires->format('M d, Y') }}</span>
-                                            <small class="d-block text-muted">{{ __('Not used for applications. Save your renewed ID.') }}</small>
-                                        @elseif($expires->lte(today()->addDays(30)))
-                                            <span class="sc-pill tone-gold mt-1"><i class="bi bi-clock"></i> {{ __('Expires on') }} {{ $expires->format('M d, Y') }}</span>
-                                        @else
-                                            <small class="d-block text-muted">{{ __('Valid until') }} {{ $expires->format('M d, Y') }}</small>
-                                        @endif
-                                    @endif
-                                    @if($reused && !$isBack && !(!empty($doc->id_expiry) && \Carbon\Carbon::parse($doc->id_expiry)->lt(today())))<small class="d-block text-muted">{{ __('Used for applications') }}</small>@endif
-                                </td>
-                                <td data-label="{{ __('Date') }}" class="text-nowrap">{{ $savedOn ? \Carbon\Carbon::parse($savedOn)->format('M d, Y') : '—' }}</td>
-                                <td data-label="{{ __('Check') }}">
-                                    @if($match === 'matched')
-                                        <span class="sc-doc-check is-matched"><i class="bi bi-check2"></i> {{ __('Matches your record') }}</span>
-                                    @elseif($match === 'partial')
-                                        <span class="sc-doc-check is-partial">{{ __('Partly matches, OSCA will check') }}</span>
-                                    @elseif($check !== '')
-                                        <span class="sc-doc-check is-none">{{ __('Clear') }}</span>
-                                    @else
-                                        <span class="sc-doc-check is-none">{{ __('OSCA will check') }}</span>
-                                    @endif
-                                </td>
-                                <td class="text-end">
-                                    @if($docPath)
-                                        <a href="{{ \App\Services\SeniorFiles::url($docPath) }}" target="_blank" rel="noopener" class="sc-btn outline small">{{ __('View') }}</a>
-                                    @endif
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+        @php
+            $docsSvc = \App\Services\RequirementDocuments::class;
+            // The back of a card goes with its front: one item per card, with "Harap" and "Likod".
+            $docItems = [];
+            $openFronts = [];
+            foreach ($documents->sortBy('id') as $doc) {
+                $docType = (string) ($doc->doc_type ?? '');
+                $isBack = $docsSvc::isBack($docType);
+                $frontType = $isBack ? substr($docType, 0, -strlen($docsSvc::BACK_SUFFIX)) : $docType;
+                if ($isBack && isset($openFronts[$frontType]) && !isset($docItems[$openFronts[$frontType]]['back'])) {
+                    $docItems[$openFronts[$frontType]]['back'] = $doc;
+                    continue;
+                }
+                $docItems[$doc->id] = ['type' => $frontType, 'front' => $isBack ? null : $doc, 'back' => $isBack ? $doc : null, 'main' => $doc];
+                if (!$isBack) {
+                    $openFronts[$frontType] = $doc->id;
+                }
+            }
+            $docItems = array_reverse($docItems);
+            $oscaDateAsk = \App\Http\Controllers\SeniorPortalController::oscaIdDateMissing((int) $senior->id)
+                && \App\Http\Controllers\SeniorPortalController::hasOscaIdCopy((int) $senior->id);
+        @endphp
+        @if($oscaDateAsk)
+            <div class="sc-notice tone-gold" role="note">
+                <i class="bi bi-calendar-plus" aria-hidden="true"></i>
+                <div class="flex-grow-1"><strong class="d-block">{{ __('Your OSCA ID has no Date Issued yet') }}</strong>{{ __('Type the date written on your OSCA ID so it shows on your digital ID.') }}
+                    <div class="mt-2"><button type="button" class="sc-btn small" data-sc-open="oscaDateDialog"><i class="bi bi-calendar-plus"></i> {{ __('Add date') }}</button></div></div>
             </div>
+        @endif
+
+        @if($documents->count())
+            <ul class="sc-docs">
+                @foreach($docItems as $item)
+                    @php
+                        $doc = $item['main'];
+                        $frontType = $item['type'];
+                        $isValidId = str_starts_with($frontType, 'Valid ID' . $docsSvc::SUBTYPE_SEPARATOR);
+                        $idName = $isValidId ? explode($docsSvc::SUBTYPE_SEPARATOR, $frontType, 2)[1] : null;
+                        $isCard = $item['back'] !== null || $isValidId || $frontType === 'OSCA ID';
+                        $savedOn = $doc->uploaded_at ?? $doc->created_at ?? null;
+                        $check = str_starts_with((string) ($doc->document_category ?? ''), 'check:') ? substr($doc->document_category, 6) : '';
+                        $match = str_contains($check, ':') ? substr($check, strpos($check, ':') + 1) : '';
+                        $expires = !empty($item['front']->id_expiry ?? null) ? \Carbon\Carbon::parse($item['front']->id_expiry) : null;
+                    @endphp
+                    <li class="sc-docs-item">
+                        <span class="sc-docs-icon"><i class="bi {{ $isCard ? 'bi-person-vcard' : ($frontType === 'ID Photo' ? 'bi-person-square' : 'bi-file-earmark-text') }}" aria-hidden="true"></i></span>
+                        <div class="sc-docs-main">
+                            <strong class="sc-docs-name">{{ $idName ?? __($frontType ?: 'Document') }}</strong>
+                            <div class="sc-docs-meta">
+                                @if($isValidId)
+                                    @php $idCategory = $docsSvc::idCategory($idName); @endphp
+                                    <span class="sc-pill {{ $idCategory === 'primary' ? 'tone-green' : 'tone-teal' }}">{{ $idCategory === 'primary' ? __('Primary ID') : __('Secondary ID') }}</span>
+                                @endif
+                                @if($match === 'matched')
+                                    <span class="sc-doc-check is-matched"><i class="bi bi-check2"></i> {{ __('Matches your record') }}</span>
+                                @elseif($match === 'partial')
+                                    <span class="sc-doc-check is-partial">{{ __('Partly matches, OSCA will check') }}</span>
+                                @elseif($check === '')
+                                    <span class="sc-doc-check is-none">{{ __('OSCA will check') }}</span>
+                                @endif
+                                @if($savedOn)<span class="sc-docs-date">{{ \Carbon\Carbon::parse($savedOn)->format('M d, Y') }}</span>@endif
+                            </div>
+                            @if($expires)
+                                @if($expires->lt(today()))
+                                    <span class="sc-pill tone-red mt-1"><i class="bi bi-exclamation-triangle"></i> {{ __('Expired') }} · {{ $expires->format('M d, Y') }}</span>
+                                    <small class="d-block text-muted">{{ __('Not used for applications. Save your renewed ID.') }}</small>
+                                @elseif($expires->lte(today()->addDays(30)))
+                                    <span class="sc-pill tone-gold mt-1"><i class="bi bi-clock"></i> {{ __('Expires on') }} {{ $expires->format('M d, Y') }}</span>
+                                @else
+                                    <small class="d-block text-muted">{{ __('Valid until') }} {{ $expires->format('M d, Y') }}</small>
+                                @endif
+                            @endif
+                        </div>
+                        <div class="sc-docs-actions">
+                            @if($item['front'] && ($item['front']->file_path ?? null))
+                                <a href="{{ \App\Services\SeniorFiles::url($item['front']->file_path) }}" target="_blank" rel="noopener" class="sc-btn outline small">{{ $item['back'] ? __('Front side') : __('View') }}</a>
+                            @endif
+                            @if($item['back'] && ($item['back']->file_path ?? null))
+                                <a href="{{ \App\Services\SeniorFiles::url($item['back']->file_path) }}" target="_blank" rel="noopener" class="sc-btn outline small">{{ __('Back side') }}</a>
+                            @endif
+                        </div>
+                    </li>
+                @endforeach
+            </ul>
         @else
             @include('senior.partials.empty', ['card' => false, 'icon' => 'bi-folder2', 'title' => __('No documents uploaded yet.'), 'text' => __('Save your IDs and documents here so you do not upload them again when you apply.'), 'actionOpen' => 'addDocumentDialog', 'actionLabel' => __('Add document'), 'actionIcon' => 'bi-plus-lg'])
         @endif
     </section>
 
-    @php $documentErrors = collect($errors->getMessages())->only(['doc_kind', 'id_type', 'id_number', 'document', 'document_back', 'osca_id_issued_on'])->flatten();
+    @php $dateFormErrors = old('_form') === 'osca_date' ? collect($errors->get('osca_id_issued_on')) : collect();
+        $documentErrors = old('_form') === 'osca_date' ? collect() : collect($errors->getMessages())->only(['doc_kind', 'id_type', 'id_number', 'document', 'document_back', 'osca_id_issued_on'])->flatten();
         $oscaIssued = \App\Services\SeniorDigitalId::issuedOn($senior);
         $oscaDateMissing = filled($senior->osca_id_no ?? null) && $oscaIssued === null; @endphp
     <dialog class="sc-dialog" id="addDocumentDialog" aria-labelledby="addDocumentTitle">
@@ -251,7 +276,7 @@
                     </div>
                 </div>
                 {{-- The OSCA ID copy: its Date Issued goes on the digital ID. --}}
-                <div class="mt-2" id="oscaIssuedWrap" @if(old('doc_kind') !== 'OSCA ID') hidden @endif>
+                <div class="mt-2" id="oscaIssuedWrap" @if(!\App\Http\Controllers\SeniorPortalController::isOscaIdCard((string) old('doc_kind'), old('id_type'))) hidden @endif>
                     @if($oscaIssued)
                         <p class="sc-help mb-0"><i class="bi bi-calendar-check"></i> {{ __('Date Issued on your ID') }}: <strong>{{ \Carbon\Carbon::parse($oscaIssued)->format('F d, Y') }}</strong>. {{ __('If this is wrong, tell your Barangay or the OSCA Office.') }}</p>
                     @else
@@ -268,6 +293,31 @@
             </div>
         </form>
     </dialog>
+
+    @if($oscaDateAsk)
+        <dialog class="sc-dialog" id="oscaDateDialog" aria-labelledby="oscaDateTitle">
+            <form method="POST" action="{{ route('senior.osca_id_date') }}" class="sc-dialog-box">
+                @csrf
+                <input type="hidden" name="_form" value="osca_date">
+                <div class="sc-dialog-head">
+                    <h2 id="oscaDateTitle"><i class="bi bi-calendar-plus text-success me-1"></i>{{ __('Date Issued of your OSCA ID') }}</h2>
+                    <button type="button" class="sc-icon-btn" data-sc-dismiss aria-label="{{ __('Close') }}"><i class="bi bi-x-lg"></i></button>
+                </div>
+                <div class="sc-dialog-body">
+                    @if($dateFormErrors->isNotEmpty())
+                        <div class="sc-notice tone-red" role="alert"><i class="bi bi-x-circle-fill" aria-hidden="true"></i><div>{{ $dateFormErrors->first() }}</div></div>
+                    @endif
+                    <label class="sc-label" for="oscaDateOnly">{{ __('Date Issued (written on your OSCA ID)') }}</label>
+                    <input type="date" id="oscaDateOnly" name="osca_id_issued_on" value="{{ old('osca_id_issued_on') }}" class="form-control" max="{{ today()->toDateString() }}" required>
+                    <small class="sc-help d-block mt-1">{{ __('OSCA or your Barangay will compare it with the copy you saved.') }}</small>
+                </div>
+                <div class="sc-dialog-foot">
+                    <button type="button" class="sc-btn outline small" data-sc-dismiss>{{ __('Cancel') }}</button>
+                    <button type="submit" class="sc-btn small"><i class="bi bi-check2"></i> {{ __('Save') }}</button>
+                </div>
+            </form>
+        </dialog>
+    @endif
 
     @include('partials.message_popup')
     <script src="/assets/js/osca-identity-check.js?v=20261218"></script>
@@ -294,9 +344,10 @@
             const oneSided = isId && idType.options[idType.selectedIndex]?.dataset.oneSided === '1';
             const card = kind.value === 'OSCA ID' || (isId && !oneSided);
             const issuedWrap = document.getElementById('oscaIssuedWrap');
-            issuedWrap.hidden = kind.value !== 'OSCA ID';
+            const oscaCard = kind.value === 'OSCA ID' || (isId && idType.value === @json(\App\Http\Controllers\SeniorPortalController::OSCA_ID_CARD_TYPE));
+            issuedWrap.hidden = !oscaCard;
             const issued = issuedWrap.querySelector('[data-osca-issued]');
-            if (issued) issued.required = kind.value === 'OSCA ID';
+            if (issued) issued.required = oscaCard;
             back.hidden = !card;
             front.dataset.docPhoto = option && option.dataset.photo === '1' ? '1' : '0';
             front.dataset.docMatch = matched.includes(kind.value) ? '1' : '0';
@@ -331,7 +382,9 @@
         });
         idType.addEventListener('change', update);
         update();
-        @if($documentErrors->isNotEmpty())
+        @if($dateFormErrors->isNotEmpty() || ($oscaDateAsk && request('add') === 'osca_date'))
+            document.getElementById('oscaDateDialog').showModal();
+        @elseif($documentErrors->isNotEmpty())
             document.getElementById('addDocumentDialog').showModal();
         @elseif(request('add') === 'osca_id')
             // From the digital ID: "I-upload ang kopya ng iyong OSCA ID".
