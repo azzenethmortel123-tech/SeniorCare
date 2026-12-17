@@ -21,13 +21,14 @@
         <div class="d-flex align-items-center gap-3">
             <button class="btn btn-light d-lg-none border" id="sidebarToggle" type="button" aria-label="Open navigation"><i class="bi bi-list fs-4"></i></button>
             <div>
-                <h4 class="fw-bold mb-0">Archive Requests</h4>
-                <small class="text-muted">Barangay reports about deceased, transferred or restored seniors. You implement them in the system.</small>
+                <h4 class="fw-bold mb-0">Archives</h4>
+                <small class="text-muted">Archive / Restore Requests: Barangay reports about deceased, transferred or restored seniors. You implement them in the system.</small>
             </div>
         </div>
     </header>
 
     <div class="dashboard-container">
+        @include('partials.archive_tabs', ['active' => 'requests'])
         @if(session('success'))
             <div class="alert alert-success"><i class="bi bi-check-circle-fill me-1"></i> {{ session('success') }}</div>
         @endif

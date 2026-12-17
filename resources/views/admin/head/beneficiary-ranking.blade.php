@@ -53,13 +53,13 @@
     @include('admin.head.partials.sidebar')
     <main class="main-workspace">
         <header class="workspace-banner d-flex justify-content-between align-items-center gap-3">
-            <div class="d-flex align-items-center gap-2"><button class="btn btn-sm btn-light d-lg-none border" id="sidebarToggle" type="button" aria-label="Toggle menu"><i class="bi bi-list fs-5"></i></button><div><h5 class="fw-bold mb-0">Beneficiary Ranking</h5><small class="text-secondary">Advisory priority by program; eligibility must be verified separately</small></div></div>
+            <div class="d-flex align-items-center gap-2"><button class="btn btn-sm btn-light d-lg-none border" id="sidebarToggle" type="button" aria-label="Toggle menu"><i class="bi bi-list fs-5"></i></button><div><h5 class="fw-bold mb-0">Decision Support (DSS)</h5><small class="text-secondary">DSS Assessment: advisory priority by program; eligibility must be verified separately</small></div></div>
             <div class="d-flex align-items-center gap-2">
-                <a href="{{ route('admin.head.dss_reports', ['program_key' => $programKey]) }}" class="btn btn-sm btn-outline-success">DSS Reports</a>
                 <div class="text-end d-none d-sm-block"><span class="d-block fw-bold" style="font-size:.85rem">Head Administrator</span><small class="text-secondary"><i class="bi bi-circle-fill text-success me-1" style="font-size:.45rem"></i> Online</small></div>
             </div>
         </header>
         <div class="dashboard-container">
+            @include('admin.head.partials.dss_tabs', ['active' => 'assessment'])
             @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
             @if($policyStatus === 'review_required')
                 <div class="alert alert-warning">

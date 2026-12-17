@@ -139,11 +139,6 @@
             <i class="bi bi-person-lines-fill"></i> Contact Changes
         </a>
 
-        <a class="enc-link {{ request()->routeIs('admin.encoder.archive_requests*') ? 'active' : '' }}"
-           href="{{ route('admin.encoder.archive_requests') }}">
-            <i class="bi bi-inbox-fill"></i> Archive Requests
-        </a>
-
         @php
             // New applications of OSCA Office services (the Encoder processes them).
             $encoderNewApplications = rescue(fn () => \App\Services\ApplicationRouting::scopeOscaOffice(
@@ -161,9 +156,11 @@
             <i class="bi bi-search"></i> Track Application
         </a>
 
-        <a class="enc-link {{ request()->routeIs('admin.encoder.archived') ? 'active' : '' }}"
-           href="{{ route('admin.encoder.archived') }}">
-            <i class="bi bi-archive"></i> Archived Records
+        @php $encoderArchivePending = rescue(fn () => \App\Models\SeniorArchiveRequest::where('status', 'Pending')->count(), 0, false); @endphp
+        <a class="enc-link {{ request()->routeIs('admin.encoder.archive_requests*', 'admin.encoder.archived') ? 'active' : '' }}"
+           href="{{ route('admin.encoder.archive_requests') }}">
+            <i class="bi bi-archive"></i> Archives
+            @if($encoderArchivePending > 0)<span class="badge rounded-pill text-bg-warning ms-auto" title="Barangay reports to implement">{{ $encoderArchivePending }}</span>@endif
         </a>
     </nav>
 

@@ -74,6 +74,49 @@ Artisan::command('osca:daily-automation', function () {
     }
 })->purpose('Nightly backup, broadcast reminders, masterlist reminder, monthly report notice and incentive list');
 
+// After each deploy (over SSH): php artisan osca:live-check. Same checks as System Health, plus the deploy itself.
+Artisan::command('osca:live-check', function () {
+    $health = app(\App\Services\SystemHealthService::class);
+    $overview = $health->overview();
+    $deploy = $health->deployment();
+    $rows = [];
+    $failed = 0;
+    $add = function (string $status, string $check, string $value, ?string $fix = null) use (&$rows, &$failed) {
+        $failed += $status === 'FAIL' ? 1 : 0;
+        $rows[] = [$status, $check, $value . ($fix && $status !== 'OK' ? "\n→ {$fix}" : '')];
+    };
+
+    $commit = $deploy['commit'];
+    $add('INFO', 'Deployed commit', $commit ? "{$commit['hash']} on {$commit['branch']}" . ($commit['updated_at'] ? ' (updated ' . $commit['updated_at']->diffForHumans() . ')' : '') : 'Not a git checkout');
+    $add($deploy['environment'] === 'production' ? 'OK' : 'FAIL', 'APP_ENV', $deploy['environment'], 'Set APP_ENV=production in .env, then php artisan config:cache');
+    $add(!$deploy['debug'] ? 'OK' : 'FAIL', 'APP_DEBUG', $deploy['debug'] ? 'true' : 'false', 'Set APP_DEBUG=false in .env, then php artisan config:cache');
+    $add($deploy['https'] ? 'OK' : 'FAIL', 'APP_URL', $deploy['app_url'], 'APP_URL must start with https:// (links in emails and SMS use it)');
+    $add($deploy['config_cached'] ? 'OK' : 'WARN', 'Config cache', $deploy['config_cached'] ? 'cached' : 'not cached', 'Run php artisan config:cache');
+    $add($deploy['views_compiled'] > 0 ? 'OK' : 'WARN', 'View cache', $deploy['views_compiled'] . ' compiled view(s)', 'Run php artisan view:cache');
+    $add($deploy['bootstrap_cache_writable'] ? 'OK' : 'FAIL', 'bootstrap/cache', $deploy['bootstrap_cache_writable'] ? 'writable' : 'not writable', 'Make bootstrap/cache writable by PHP');
+    $add($deploy['missing_extensions'] === [] ? 'OK' : 'WARN', 'PHP ' . $deploy['php'] . ' extensions', $deploy['missing_extensions'] === [] ? 'all present' : 'missing: ' . implode(', ', $deploy['missing_extensions']), 'Turn them on in hPanel → Advanced → PHP Configuration');
+    $add($overview['snapshot']['storage']['public_link'] ? 'OK' : 'FAIL', 'public/storage link', $overview['snapshot']['storage']['public_link'] ? 'present' : 'missing', 'Run php artisan storage:link');
+    foreach ($overview['tiles'] as $tile) {
+        // A backup older than a week or errors are worth a look, not a failed deploy.
+        $status = $tile['ok'] ? 'OK' : (in_array($tile['key'], ['backup', 'errors', 'security'], true) ? 'WARN' : 'FAIL');
+        $add($status, $tile['label'], trim($tile['value'] . ($tile['detail'] ? ' · ' . $tile['detail'] : '')), $tile['fix']);
+    }
+    foreach ($overview['info'] as $info) {
+        $add('INFO', $info['label'], $info['value'] . ($info['detail'] ? ' · ' . $info['detail'] : ''));
+    }
+
+    $this->table(['Status', 'Check', 'Result'], $rows);
+    $warnings = count(array_filter($rows, fn ($row) => $row[0] === 'WARN'));
+    if ($failed > 0) {
+        $this->error("{$failed} check(s) failed, {$warnings} warning(s). Fix the FAIL rows, then run this again.");
+
+        return 1;
+    }
+    $this->info("All required checks passed ({$warnings} warning(s)). Do the manual checks in docs/LIVE_CHECKLIST.md.");
+
+    return 0;
+})->purpose('After a deploy: check settings, caches, cron, email queue, storage, database updates and backups');
+
 // The scheduled jobs run inside the "php artisan schedule:run" cron itself (Artisan::call), not as
 // separate processes: the live host disables proc_open, which Schedule::command() needs.
 $inProcess = fn (string $command, array $options = []) => fn () => Artisan::call($command, $options);
@@ -92,6 +135,11 @@ Schedule::call($inProcess('federation:broadcast-reminders'))
     ->name('federation:broadcast-reminders')
     ->dailyAt('06:00')
     ->timezone(config('app.timezone'));
+
+// Heartbeat: shows that the cron runs (System Health and osca:live-check). Before the queue, which can take up to 50 s.
+Schedule::call(fn () => \App\Services\SystemHealthService::beat())
+    ->name('scheduler-heartbeat')
+    ->everyMinute();
 
 // Sends queued emails (notices to many seniors) every minute; stops when the queue is empty.
 Schedule::call($inProcess('queue:work', ['--stop-when-empty' => true, '--tries' => 3, '--max-time' => 50]))

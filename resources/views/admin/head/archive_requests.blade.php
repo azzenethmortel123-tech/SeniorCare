@@ -25,11 +25,12 @@
         <header class="workspace-banner">
             <div class="d-flex align-items-center gap-2">
                 <button class="btn btn-sm btn-light d-lg-none border" id="sidebarToggle" type="button"><i class="bi bi-list fs-5"></i></button>
-                <div><h5 class="fw-bold mb-0">Archive Requests</h5><small class="text-muted">Monitoring: the Encoder implements Barangay reports</small></div>
+                <div><h5 class="fw-bold mb-0">Archives</h5><small class="text-muted">Archive / Restore Requests: monitoring; the Encoder implements Barangay reports</small></div>
             </div>
             <div id="headBellWrap">@include('partials.admin_notification_bell')</div>
         </header>
         <div class="dashboard-container">
+            @include('partials.archive_tabs', ['active' => 'requests'])
             @if(session('success'))
                 <div class="alert alert-success">{{ session('success') }}</div>
             @endif

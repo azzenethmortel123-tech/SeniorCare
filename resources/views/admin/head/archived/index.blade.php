@@ -40,11 +40,12 @@
         <header class="workspace-banner">
             <div class="d-flex align-items-center gap-2">
                 <button class="btn btn-sm btn-light d-lg-none border" id="sidebarToggle" type="button"><i class="bi bi-list fs-5"></i></button>
-                <div><h5 class="fw-bold mb-0">Archived Records</h5><small class="text-secondary">Historical announcements, events, and allowance releases</small></div>
+                <div><h5 class="fw-bold mb-0">Archives</h5><small class="text-secondary">Archived Records: historical announcements, events, and allowance releases</small></div>
             </div>
             <div class="d-flex align-items-center gap-3"><div id="headBellWrap">@include('partials.admin_notification_bell')</div><span class="text-muted small d-none d-sm-inline">Read-only archive</span></div>
         </header>
         <div class="dashboard-container">
+            @include('partials.archive_tabs', ['active' => 'records'])
             @php
                 $archiveRecords = collect()
                     ->concat($archivedAnnouncements->map(fn ($item) => [

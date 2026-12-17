@@ -80,10 +80,10 @@
         .summary-label { color: var(--os-text-2, #64748b); font-size: .78rem; font-weight: 700; text-transform: uppercase; }
         .table thead th { background: var(--os-forest, #18371b); color: #fff; }
         @media (max-width: 991px) {
-            .sidebar-panel { display: none; }
+            .sidebar-panel { margin-left: -260px; transition: margin-left .2s ease; }
+            .sidebar-panel.show { margin-left: 0; }
             .main-workspace { margin-left: 0; }
-            .workspace-banner { position: static; flex-wrap: wrap; padding: 14px 16px; }
-            .workspace-banner form { width: 100%; flex-wrap: wrap; }
+            .workspace-banner { padding: 12px 16px; }
             .dashboard-container { padding: 16px; }
             .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
@@ -104,11 +104,14 @@
     @include('admin.head.partials.sidebar')
     <main class="main-workspace">
         <header class="workspace-banner d-flex justify-content-between align-items-center gap-3">
-            <div>
-                <h4 class="fw-bold mb-0">DSS Reports</h4>
-                <small class="text-secondary">Aggregated assessment and assistance-need summaries from current database records</small>
+            <div class="d-flex align-items-center gap-3">
+                <button class="btn btn-light d-lg-none border" id="sidebarToggle" type="button" aria-label="Toggle menu"><i class="bi bi-list fs-4"></i></button>
+                <div>
+                    <h4 class="fw-bold mb-0">Decision Support (DSS)</h4>
+                    <small class="text-secondary">DSS Reports: assessment and assistance-need summaries from current records</small>
+                </div>
             </div>
-            <form method="GET" action="{{ route('admin.head.dss_reports') }}" class="d-flex gap-2">
+            <form method="GET" action="{{ route('admin.head.dss_reports') }}" class="d-none d-md-flex gap-2">
                 <select name="program_key" class="form-select form-select-sm" aria-label="Assistance program">
                     @foreach($programs as $key => $program)
                         <option value="{{ $key }}" @selected($programKey === $key)>{{ $program['label'] }}</option>
@@ -119,6 +122,17 @@
             </form>
         </header>
         <div class="dashboard-container">
+            @include('admin.head.partials.dss_tabs', ['active' => 'reports'])
+            {{-- Phones: the program filter sits here (the header has no room). --}}
+            <form method="GET" action="{{ route('admin.head.dss_reports') }}" class="d-flex d-md-none flex-wrap gap-2 mb-3 no-print">
+                <select name="program_key" class="form-select" aria-label="Assistance program" style="flex: 1 1 100%;">
+                    @foreach($programs as $key => $program)
+                        <option value="{{ $key }}" @selected($programKey === $key)>{{ $program['label'] }}</option>
+                    @endforeach
+                </select>
+                <button class="btn btn-success flex-fill" type="submit">View</button>
+                <button class="btn btn-outline-secondary flex-fill" type="button" onclick="window.print()">Print</button>
+            </form>
             @include('reports.partials.document-header', [
                 'title' => 'Decision Support System Report',
                 'period' => 'Assistance program: '.$programs[$programKey]['label'],
@@ -173,5 +187,6 @@
         </div>
     </main>
 @include('reports.partials.report-kit')
+    <script>document.getElementById('sidebarToggle')?.addEventListener('click', () => document.getElementById('sidebarPanel')?.classList.toggle('show'));</script>
 </body>
 </html>

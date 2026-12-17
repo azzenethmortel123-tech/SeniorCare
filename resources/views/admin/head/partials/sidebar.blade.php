@@ -277,12 +277,11 @@
                         @if(config('osca_features.manual_account_verification'))
                         <a class="{{ $navLink(request()->routeIs('admin.senior_account_claims.*')) }}" href="{{ route('admin.senior_account_claims.index') }}"><i class="bi bi-person-check-fill"></i> Account Verification</a>
                         @endif
-                        <a class="{{ $navLink(request()->routeIs('admin.head.archive_requests*')) }}" href="{{ route('admin.head.archive_requests') }}"><i class="bi bi-inbox-fill"></i> Archive / Restore Requests</a>
                         @if(\Illuminate\Support\Facades\Route::has('admin.head.validation'))
                         <a class="{{ $navLink(request()->routeIs('admin.head.validation*')) }}" href="{{ route('admin.head.validation') }}"><i class="bi bi-clipboard2-check-fill"></i> Yearly Validation</a>
                         @endif
                         <a class="{{ $navLink(request()->routeIs('admin.reports.health', 'admin.health-profile.show', 'admin.health_referrals.*')) }}" href="{{ route('admin.reports.health') }}"><i class="bi bi-heart-pulse-fill"></i> Health Monitoring</a>
-                        <a class="{{ $navLink(request()->routeIs('admin.head.archived')) }}" href="{{ route('admin.head.archived') }}"><i class="bi bi-archive-fill"></i> Archived Records</a>
+                        <a class="{{ $navLink(request()->routeIs('admin.head.archive_requests*', 'admin.head.archived')) }}" href="{{ route('admin.head.archive_requests') }}"><i class="bi bi-archive-fill"></i> Archives</a>
                     </div>
                 </details>
 
@@ -308,10 +307,7 @@
                     <summary><i class="bi bi-bar-chart-line-fill"></i> Reports &amp; Analysis <i class="bi bi-chevron-down sidebar-group-chevron"></i></summary>
                     <div class="sidebar-nav-group-links">
                         <a class="{{ $navLink(request()->routeIs('admin.head.reports*', 'admin.reports.*') && !request()->routeIs('admin.reports.health', 'admin.reports.incentives*')) }}" href="{{ route('admin.head.reports') }}"><i class="bi bi-file-earmark-bar-graph"></i> Reports</a>
-                        <span class="sidebar-nav-sublabel">Decision Support (DSS)</span>
-                        <a class="{{ $navLink(request()->routeIs('admin.head.beneficiary_ranking*')) }}" href="{{ route('admin.head.beneficiary_ranking') }}"><i class="bi bi-speedometer2"></i> DSS Assessment</a>
-                        <a class="{{ $navLink(request()->routeIs('admin.head.dss_policy*')) }}" href="{{ route('admin.head.dss_policy') }}"><i class="bi bi-sliders"></i> Policy &amp; Criteria</a>
-                        <a class="{{ $navLink(request()->routeIs('admin.head.dss_reports')) }}" href="{{ route('admin.head.dss_reports') }}"><i class="bi bi-clipboard-data"></i> DSS Reports</a>
+                        <a class="{{ $navLink(request()->routeIs('admin.head.beneficiary_ranking*', 'admin.head.dss_policy*', 'admin.head.dss_reports')) }}" href="{{ route('admin.head.beneficiary_ranking') }}"><i class="bi bi-speedometer2"></i> Decision Support (DSS)</a>
                     </div>
                 </details>
 

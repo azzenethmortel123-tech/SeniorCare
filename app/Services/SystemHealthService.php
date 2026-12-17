@@ -23,6 +23,117 @@ class SystemHealthService
     /** Only the end of a large log file is read. */
     private const LOG_TAIL_BYTES = 512 * 1024;
 
+    /** Touched every minute by the scheduler (routes/console.php), so we can tell the cron runs. */
+    public const HEARTBEAT_FILE = 'framework/osca-scheduler-heartbeat';
+
+    /** The cron runs every minute; older than this means it stopped. */
+    private const HEARTBEAT_STALE_MINUTES = 5;
+
+    /** A queued email waiting longer than this means the queue is not being worked. */
+    private const QUEUE_STUCK_MINUTES = 10;
+
+    /** PHP extensions the system needs (PDF, Excel import, email, SMS, push). */
+    public const REQUIRED_EXTENSIONS = ['pdo_mysql', 'mbstring', 'openssl', 'fileinfo', 'curl', 'zip', 'dom', 'xml', 'gd'];
+
+    /** Called by the scheduler every minute. */
+    public static function beat(): void
+    {
+        File::put(storage_path(self::HEARTBEAT_FILE), now()->toIso8601String());
+    }
+
+    /** Is the "php artisan schedule:run" cron running? (Reminders, backups and queued emails need it.) */
+    public function scheduler(): array
+    {
+        $file = storage_path(self::HEARTBEAT_FILE);
+        $at = File::isFile($file) ? Carbon::createFromTimestamp(File::lastModified($file)) : null;
+
+        return [
+            'ok' => $at !== null && $at->gt(now()->subMinutes(self::HEARTBEAT_STALE_MINUTES)),
+            'last_at' => $at,
+            'message' => $at ? 'Last run ' . $at->diffForHumans() : 'No run recorded yet',
+        ];
+    }
+
+    /** Queued emails: how many wait, the oldest one, and failures in the last 24 hours. */
+    public function queue(): array
+    {
+        $connection = (string) config('queue.default');
+        if ($connection !== 'database') {
+            return ['ok' => true, 'connection' => $connection, 'waiting' => 0, 'oldest_at' => null, 'failed_24h' => 0,
+                'message' => "Queue: {$connection}" . ($connection === 'sync' ? ' (sent right away)' : '')];
+        }
+        $table = (string) config('queue.connections.database.table', 'jobs');
+        $waiting = $this->safeCount(fn () => Schema::hasTable($table) ? DB::table($table)->count() : 0);
+        $oldest = rescue(fn () => Schema::hasTable($table) ? DB::table($table)->min('created_at') : null, null, false);
+        $oldestAt = $oldest ? Carbon::createFromTimestamp((int) $oldest) : null;
+        $failed = $this->safeCount(fn () => Schema::hasTable('failed_jobs')
+            ? DB::table('failed_jobs')->where('failed_at', '>=', now()->subDay())->count()
+            : 0);
+        $stuck = $oldestAt !== null && $oldestAt->lt(now()->subMinutes(self::QUEUE_STUCK_MINUTES));
+
+        return [
+            'ok' => !$stuck && $failed === 0,
+            'connection' => $connection,
+            'waiting' => $waiting,
+            'oldest_at' => $oldestAt,
+            'failed_24h' => $failed,
+            'message' => $waiting . ' waiting' . ($oldestAt ? ' (oldest ' . $oldestAt->diffForHumans() . ')' : '') . ' · ' . $failed . ' failed in 24 hours',
+        ];
+    }
+
+    /** What a deploy should leave behind: production settings, caches, the deployed commit, PHP extensions. */
+    public function deployment(): array
+    {
+        $url = (string) config('app.url');
+
+        return [
+            'environment' => app()->environment(),
+            'debug' => (bool) config('app.debug'),
+            'app_url' => $url,
+            'https' => str_starts_with($url, 'https://'),
+            'config_cached' => app()->configurationIsCached(),
+            'views_compiled' => count(File::glob(storage_path('framework/views/*.php')) ?: []),
+            'bootstrap_cache_writable' => is_writable(base_path('bootstrap/cache')),
+            'missing_extensions' => array_values(array_filter(self::REQUIRED_EXTENSIONS, fn ($ext) => !extension_loaded($ext))),
+            'commit' => $this->deployedCommit(),
+            'php' => PHP_VERSION,
+        ];
+    }
+
+    /** The git commit on the server, read from .git (no shell needed: the host disables proc_open). */
+    public function deployedCommit(): ?array
+    {
+        $git = base_path('.git');
+        $head = File::isFile("{$git}/HEAD") ? trim((string) File::get("{$git}/HEAD")) : null;
+        if (!$head) {
+            return null;
+        }
+        $branch = null;
+        $hash = $head;
+        if (str_starts_with($head, 'ref: ')) {
+            $ref = substr($head, 5);
+            $branch = basename($ref);
+            $hash = File::isFile("{$git}/{$ref}") ? trim((string) File::get("{$git}/{$ref}")) : null;
+            if (!$hash && File::isFile("{$git}/packed-refs")) {
+                foreach (explode("\n", (string) File::get("{$git}/packed-refs")) as $line) {
+                    if (str_ends_with(trim($line), ' ' . $ref)) {
+                        $hash = strtok(trim($line), ' ');
+                    }
+                }
+            }
+        }
+        if (!$hash) {
+            return null;
+        }
+        $ref = $branch ? "{$git}/refs/heads/{$branch}" : null;
+
+        return [
+            'branch' => $branch,
+            'hash' => substr($hash, 0, 7),
+            'updated_at' => $ref && File::isFile($ref) ? Carbon::createFromTimestamp(File::lastModified($ref)) : null,
+        ];
+    }
+
     public function database(): array
     {
         try {
@@ -332,6 +443,14 @@ class SystemHealthService
                 'value' => $security['failed_logins_24h'] . ' failed login(s)',
                 'detail' => $security['locked_now'] . ' locked · ' . $security['pending_unlocks'] . ' unlock request(s)',
                 'url' => route('admin.system.unlock_requests'), 'fix' => 'Accounts were locked, or seniors are asking to be unlocked.'],
+            ['key' => 'scheduler', 'label' => 'Scheduler (cron)', 'icon' => 'bi-clock-history', 'ok' => $snapshot['scheduler']['ok'],
+                'value' => $snapshot['scheduler']['last_at'] ? 'Ran ' . $snapshot['scheduler']['last_at']->diffForHumans() : 'Not running',
+                'detail' => null, 'url' => null,
+                'fix' => 'The cron "php artisan schedule:run" is not running: no reminders, nightly backup or queued emails. Check the Cron Jobs of the host.'],
+            ['key' => 'queue', 'label' => 'Email queue', 'icon' => 'bi-send', 'ok' => $snapshot['queue']['ok'],
+                'value' => $snapshot['queue']['waiting'] . ' waiting',
+                'detail' => $snapshot['queue']['failed_24h'] . ' failed in 24 hours', 'url' => null,
+                'fix' => 'Queued emails are stuck or failed. Check that the cron runs and that SMTP works (System Settings → Email → send a test).'],
             ['key' => 'maintenance', 'label' => 'Maintenance', 'icon' => 'bi-cone-striped', 'ok' => !$snapshot['app']['maintenance'],
                 'value' => $snapshot['app']['maintenance'] ? 'On' : 'Off',
                 'detail' => $snapshot['app']['maintenance'] ? 'Users cannot sign in' : null,
@@ -371,6 +490,8 @@ class SystemHealthService
             'security' => $this->security(),
             'errors' => $this->recentErrors(),
             'app' => $this->application(),
+            'scheduler' => $this->scheduler(),
+            'queue' => $this->queue(),
         ];
     }
 

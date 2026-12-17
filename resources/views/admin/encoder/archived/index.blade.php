@@ -19,8 +19,9 @@
 <body>
 @include('admin.encoder.partials.sidebar')
 <main class="main-workspace">
-    <header class="workspace-banner"><div class="d-flex align-items-center gap-2"><button class="btn btn-light d-lg-none border" id="sidebarToggle"><i class="bi bi-list fs-5"></i></button><div><h5 class="fw-bold mb-0">Archived Records</h5><small class="text-muted">Historical content and program records</small></div></div><span class="text-muted small">Read-only archive</span></header>
+    <header class="workspace-banner"><div class="d-flex align-items-center gap-2"><button class="btn btn-light d-lg-none border" id="sidebarToggle"><i class="bi bi-list fs-5"></i></button><div><h5 class="fw-bold mb-0">Archives</h5><small class="text-muted">Archived Records: historical content and program records</small></div></div><span class="text-muted small">Read-only archive</span></header>
     <div class="dashboard-container">
+        @include('partials.archive_tabs', ['active' => 'records'])
         @php
             $archiveRecords = collect($archivedRecords)->map(fn ($record) => [
                 'type' => $record->type,

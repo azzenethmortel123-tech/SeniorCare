@@ -35,14 +35,11 @@
         <header class="workspace-banner d-flex justify-content-between align-items-center gap-3">
             <div class="d-flex align-items-center gap-3">
                 <button class="btn btn-light d-lg-none border" id="sidebarToggle" type="button" aria-label="Toggle menu"><i class="bi bi-list fs-4"></i></button>
-                <div><h4 class="fw-bold mb-0">DSS Policy Review</h4><small class="text-secondary">Review and approve the effective ruleset by aid program.</small></div>
-            </div>
-            <div class="d-flex gap-2">
-                <a href="{{ route('admin.head.beneficiary_ranking') }}" class="btn btn-outline-success btn-sm">Beneficiary Ranking</a>
-                <a href="{{ route('admin.head.dss_reports') }}" class="btn btn-outline-success btn-sm">DSS Reports</a>
+                <div><h4 class="fw-bold mb-0">Decision Support (DSS)</h4><small class="text-secondary">Policy &amp; Criteria: review and approve the effective ruleset by aid program</small></div>
             </div>
         </header>
         <div class="dashboard-container">
+            @include('admin.head.partials.dss_tabs', ['active' => 'policy'])
             @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
             @if($errors->any())
                 <div class="alert alert-danger"><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>

@@ -61,11 +61,43 @@ class SystemHealthPagesTest extends TestCase
             ->assertSee('SMTP slow to answer')->assertDontSee('Registration check failed');
     }
 
+    public function test_scheduler_heartbeat_shows_whether_the_cron_runs(): void
+    {
+        $file = storage_path(SystemHealthService::HEARTBEAT_FILE);
+        File::delete($file);
+        $health = app(SystemHealthService::class);
+        $this->assertFalse($health->scheduler()['ok'], 'No heartbeat yet: the cron is not running.');
+
+        SystemHealthService::beat();
+        $this->assertTrue($health->scheduler()['ok']);
+
+        touch($file, now()->subMinutes(10)->getTimestamp());
+        clearstatcache();
+        $this->assertFalse($health->scheduler()['ok'], 'A heartbeat older than 5 minutes means the cron stopped.');
+        File::delete($file);
+
+        $events = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())->map(fn ($e) => $e->description);
+        $this->assertContains('scheduler-heartbeat', $events->all());
+    }
+
+    public function test_live_check_command_reports_failures_with_the_fix(): void
+    {
+        config(['app.env' => 'production', 'app.debug' => true, 'app.url' => 'http://osca.example']);
+        $this->artisan('osca:live-check')
+            ->expectsOutputToContain('Set APP_DEBUG=false')
+            ->expectsOutputToContain('APP_URL must start with https://')
+            ->assertExitCode(1);
+
+        $deploy = app(SystemHealthService::class)->deployment();
+        $this->assertArrayHasKey('missing_extensions', $deploy);
+        $this->assertNotNull($deploy['commit'], 'The deployed commit is read from .git without a shell.');
+    }
+
     public function test_health_overview_scores_the_checks_and_lists_what_needs_attention(): void
     {
         $overview = app(SystemHealthService::class)->overview();
 
-        $this->assertSame(8, $overview['total']);
+        $this->assertSame(10, $overview['total']);
         $this->assertSame($overview['total'] - count(array_filter($overview['tiles'], fn ($t) => !$t['ok'])), $overview['ok_count']);
         foreach ($overview['attention'] as $item) {
             $this->assertNotEmpty($item['fix']);

@@ -51,7 +51,9 @@ class DecisionSupportPolicyAccessTest extends TestCase
         $this->withSession(['admin_id' => 1, 'role' => 'head_admin'])
             ->get('http://localhost/head_admin/dss-policy')
             ->assertOk()
-            ->assertSee('DSS Policy Review')
+            ->assertSee('Decision Support (DSS)')
+            ->assertSee('Policy &amp; Criteria', false)
+            ->assertSee('DSS Reports')
             ->assertSee('Program eligibility is separate from priority ranking');
 
         $this->withSession(['admin_id' => 1, 'role' => 'head_admin'])

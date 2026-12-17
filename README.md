@@ -116,6 +116,8 @@ php artisan view:cache
 
 `deploy.sh` runs the full sequence (including Composer and route cache) for bigger updates.
 
+Then run `php artisan osca:live-check` and follow [docs/LIVE_CHECKLIST.md](docs/LIVE_CHECKLIST.md).
+
 ## Scheduled jobs
 
 One cron entry on the server runs Laravel's scheduler every minute:
@@ -128,6 +130,7 @@ The jobs (see `routes/console.php`) run inside that process, because the host ca
 
 | When | Job |
 |---|---|
+| Every minute | Heartbeat (shows the cron runs, in System Health and `osca:live-check`) |
 | Every minute | Sends queued emails (`queue:work --stop-when-empty`) |
 | Hourly | Flags overdue service applications |
 | 00:00 | Archives events and announcements past their date |
@@ -155,7 +158,7 @@ To restore, import the database dump into an empty database, then unzip the file
 - The scheduler cron is set up (see above).
 - `storage` and `bootstrap/cache` are writable by PHP; `php artisan storage:link` has been run.
 - Backups are downloaded regularly and a restore has been tried at least once.
-- After each deploy: `optimize:clear`, `config:cache`, `view:cache`.
+- After each deploy: `optimize:clear`, `config:cache`, `view:cache`, then `php artisan osca:live-check` and the manual checks in [docs/LIVE_CHECKLIST.md](docs/LIVE_CHECKLIST.md).
 
 ## Project documents
 
@@ -164,6 +167,7 @@ To restore, import the database dump into an empty database, then unzip the file
 | [docs/SeniorCare-Roles-and-Processes.docx](docs/SeniorCare-Roles-and-Processes.docx) | Each role's duties and every process, step by step |
 | [docs/SeniorCare-System-Overview.docx](docs/SeniorCare-System-Overview.docx) | Overview of the system |
 | [docs/SeniorCare-System-Features-and-Flow.docx](docs/SeniorCare-System-Features-and-Flow.docx) | Features and flow |
+| [docs/LIVE_CHECKLIST.md](docs/LIVE_CHECKLIST.md) | What to check on the live server after each deploy and every week |
 | [docs/flowcharts/](docs/flowcharts/) | Flowcharts per role (draw.io and printable PDF) |
 | [docs/erd/](docs/erd/) | Entity relationship diagram (draw.io and PDF) |
 | [docs/dfd/](docs/dfd/) | Data flow diagram (draw.io and PDF) |
