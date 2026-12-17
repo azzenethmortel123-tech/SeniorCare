@@ -64,12 +64,13 @@ class SystemSettingsService
     /** The home page hero photo: the one the System Admin uploaded, else the built-in OSCA office photo. */
     public static function landingHeroUrl(): string
     {
+        // Same-origin path, so the photo also loads behind a tunnel or another host name.
         $path = trim((string) self::get('landing_hero_image'));
         if ($path !== '' && \Illuminate\Support\Facades\Storage::disk('public')->exists($path)) {
-            return asset('storage/' . $path) . '?v=' . substr(md5($path), 0, 8);
+            return parse_url(asset('storage/' . $path), PHP_URL_PATH) . '?v=' . substr(md5($path), 0, 8);
         }
 
-        return asset('assets/img/osca_office.jpg');
+        return parse_url(asset('assets/img/osca_office.jpg'), PHP_URL_PATH);
     }
 
     public static function get(string $key, ?string $default = null): ?string

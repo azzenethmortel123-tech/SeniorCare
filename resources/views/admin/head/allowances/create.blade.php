@@ -497,7 +497,7 @@
                                     <tr @class(['table-success' => $rosterPreview && $rosterPreview->id === $pendingImport->id])>
                                         <td>{{ $pendingImport->release_title ?: $pendingImport->file_name }}<div class="small text-muted">{{ \Illuminate\Support\Carbon::parse($pendingImport->created_at)->format('M j, Y g:i A') }}</div></td>
                                         <td>{{ number_format($pendingImport->row_count) }}</td>
-                                        <td>{{ number_format($pendingImport->matched_count) }}@if($pendingImport->row_count > $pendingImport->matched_count) <span class="text-danger small">({{ $pendingImport->row_count - $pendingImport->matched_count }} to fix)</span>@endif</td>
+                                        <td>{{ number_format($pendingImport->matched_count) }}@if($pendingImport->row_count - $pendingImport->matched_count - (int) ($pendingImport->held_count ?? 0) > 0) <span class="text-danger small">({{ $pendingImport->row_count - $pendingImport->matched_count - (int) ($pendingImport->held_count ?? 0) }} to fix)</span>@endif @if(($pendingImport->held_count ?? 0) > 0)<span class="small" style="color:#92400e">({{ $pendingImport->held_count }} deceased/archived)</span>@endif</td>
                                         <td>{{ $pendingImport->status === 'submitted' ? 'Sent by the Encoder' : 'Being checked' }}</td>
                                         <td><a class="btn btn-sm btn-outline-primary" href="{{ route('admin.head.allowances.create', ['roster_import_id' => $pendingImport->id]) }}#activePensionRoster">Open</a></td>
                                     </tr>
@@ -539,7 +539,8 @@
 
                     @if($rosterPreview)
                         @php
-                            $toFix = (int) $rosterPreview->row_count - (int) $rosterPreview->matched_count;
+                            $toFix = (int) $rosterPreview->to_fix_count;
+                            $heldRows = $rosterPreview->entries->where('status', 'held');
                             $ownRoster = in_array($rosterPreview->status, ['preview', 'returned'], true);
                         @endphp
                         <div class="border-top mt-3 pt-3">
@@ -548,7 +549,20 @@
                                 <span class="badge text-bg-light border fs-6 fw-semibold">{{ number_format($rosterPreview->row_count) }} senior(s) on the list</span>
                                 <span class="badge text-bg-success fs-6 fw-semibold">{{ number_format($rosterPreview->matched_count) }} matched</span>
                                 @if($toFix > 0)<span class="badge text-bg-danger fs-6 fw-semibold">{{ $toFix }} to fix</span>@endif
+                                @if($heldRows->isNotEmpty())<span class="badge text-bg-warning fs-6 fw-semibold">{{ $heldRows->count() }} deceased/archived</span>@endif
                             </div>
+                            @if($heldRows->isNotEmpty())
+                                <div class="alert alert-warning py-2 small mb-2" role="alert">
+                                    <div class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-1"></i> {{ $heldRows->count() }} senior(s) on this LGU list are deceased or archived in OSCA records</div>
+                                    <ul class="mb-1 ps-3">
+                                        @foreach($heldRows->take(10) as $heldRow)
+                                            <li>Row {{ $heldRow->row_number }}: {{ trim("{$heldRow->last_name}, {$heldRow->first_name}") }}{{ $heldRow->matched_osca_id ? " (OSCA ID {$heldRow->matched_osca_id})" : '' }}: {{ $heldRow->reason }}</li>
+                                        @endforeach
+                                        @if($heldRows->count() > 10)<li>and {{ $heldRows->count() - 10 }} more (see the table below).</li>@endif
+                                    </ul>
+                                    The list is kept as the LGU sent it. These rows get no payout. Report them to the LGU so it can update its masterlist; the downloaded masterlist includes this note.
+                                </div>
+                            @endif
                             @if($rosterPreview->barangayCounts->isNotEmpty())
                                 <div class="small mb-2"><strong>Per Barangay:</strong>
                                     {{ $rosterPreview->barangayCounts->map(fn ($count, $name) => "{$name}: {$count}")->implode(' · ') }}
@@ -641,10 +655,10 @@
                                     <thead><tr><th>Row</th><th>Senior on the list</th><th>Barangay</th><th>Result</th></tr></thead>
                                     <tbody>
                                         @foreach($rosterPreview->entries as $entry)
-                                            <tr @class(['table-danger' => $entry->status !== 'matched'])>
+                                            <tr @class(['table-danger' => !in_array($entry->status, ['matched', 'held'], true), 'table-warning' => $entry->status === 'held'])>
                                                 <td>{{ $entry->row_number }}</td>
                                                 <td>
-                                                    @if($ownRoster && $entry->status !== 'matched')
+                                                    @if($ownRoster && !in_array($entry->status, ['matched', 'held'], true))
                                                         <form method="POST" action="{{ route('admin.head.pension_roster.entries.update', [$rosterPreview->id, $entry->id]) }}" class="d-flex flex-wrap gap-1 align-items-center">
                                                             @csrf
                                                             <input class="form-control form-control-sm" name="provided_osca_id" value="{{ $entry->provided_osca_id }}" placeholder="OSCA ID" aria-label="OSCA ID" style="width:120px">
@@ -661,8 +675,8 @@
                                                 </td>
                                                 <td>{{ $entry->barangay_name ?? '—' }}</td>
                                                 <td>
-                                                    <span class="badge {{ $entry->status === 'matched' ? 'bg-success' : 'bg-danger' }}">{{ ucfirst(str_replace('_', ' ', $entry->status)) }}</span>
-                                                    @if($entry->reason)<div class="small text-danger">{{ $entry->reason }}</div>@endif
+                                                    <span class="badge {{ $entry->status === 'matched' ? 'bg-success' : ($entry->status === 'held' ? 'text-bg-warning' : 'bg-danger') }}">{{ $entry->status === 'held' ? 'No payout' : ucfirst(str_replace('_', ' ', $entry->status)) }}</span>
+                                                    @if($entry->reason)<div @class(['small', 'text-danger' => $entry->status !== 'held']) @if($entry->status === 'held') style="color:#92400e" @endif>{{ $entry->reason }}</div>@endif
                                                 </td>
                                             </tr>
                                         @endforeach

@@ -211,6 +211,9 @@
                         @if(($senior->registration_type ?? null) === 'transfer')
                             <span class="badge bg-light text-dark border ms-1" title="Transfer from {{ $senior->transferred_from }}"><i class="bi bi-arrow-left-right"></i> Transfer</span>
                         @endif
+                        @if(($senior->registration_type ?? null) === 'not_in_list' && $senior->status === 'Pending')
+                            <span class="badge bg-light text-dark border ms-1" title="Registered with OSCA ID {{ $senior->osca_id_no }}, which is not in the imported list. Check the card."><i class="bi bi-person-vcard"></i> OSCA card</span>
+                        @endif
                         @if(!empty($senior->osca_id_duplicate_of))
                             <i class="bi bi-exclamation-octagon-fill ms-1 text-danger" title="Possible duplicate OSCA ID: {{ $senior->transfer_osca_id_no }}" aria-label="Possible duplicate OSCA ID"></i>
                         @endif
@@ -230,7 +233,10 @@
                                 $statusUrl = route('barangay.seniors.status', $senior->id);
                                 $seniorLabel = $senior->last_name . ', ' . $senior->first_name;
                             @endphp
-                            @if($senior->status === 'Pending')
+                            @if($senior->status === 'Pending' && ($senior->registration_type ?? null) === 'not_in_list' && !empty($senior->osca_id_no))
+                                <button type="button" class="btn btn-sm btn-success" data-status-action="VerifyCard" data-url="{{ $statusUrl }}" data-name="{{ $seniorLabel }}" data-osca="{{ $senior->osca_id_no }}" data-id-check="{{ \App\Services\SeniorIdentityVerification::needsReview($senior->id_ocr_status ?? null, $senior->face_match_status ?? null) ? '1' : '0' }}">Verify card</button>
+                                <button type="button" class="btn btn-sm btn-outline-warning" data-status-action="Returned" data-url="{{ $statusUrl }}" data-name="{{ $seniorLabel }}">Return</button>
+                            @elseif($senior->status === 'Pending')
                                 <button type="button" class="btn btn-sm btn-outline-primary" data-status-action="Interview" data-url="{{ $statusUrl }}" data-name="{{ $seniorLabel }}">Interview</button>
                                 <button type="button" class="btn btn-sm btn-outline-warning" data-status-action="Returned" data-url="{{ $statusUrl }}" data-name="{{ $seniorLabel }}">Return</button>
                             @elseif($senior->status === 'Interview')
@@ -296,6 +302,7 @@
             Interview: { title: 'Move to Interview', text: 'Move the registration of {name} to Interview.', remarks: false, icon: 'bi-chat-square-text', accent: '#0e7490', button: 'Move to Interview', cls: 'btn-success' },
             Returned: { title: 'Return for correction', text: 'Return the registration of {name} because something is missing or wrong. It can be resubmitted once fixed.', remarks: 'What is missing or wrong?', icon: 'bi-arrow-counterclockwise', accent: '#b45309', button: 'Return', cls: 'btn-warning' },
             Approved: { title: 'Approve registration', text: 'Once approved, the status of {name} can no longer change. It goes to OSCA for the ID.', remarks: 'Interview remarks', icon: 'bi-patch-check-fill', accent: '#2f7d3a', button: 'Approve', cls: 'btn-success' },
+            VerifyCard: { status: 'Approved', title: 'Verify OSCA ID card', text: '{name} registered with OSCA ID {osca}, which is not in the imported list. Open the profile, check the uploaded card (front and back) against the OSCA records, then approve. No interview is needed.', remarks: 'What did you check?', icon: 'bi-person-vcard', accent: '#2f7d3a', button: 'Verify and approve', cls: 'btn-success' },
             Rejected: { title: 'Reject registration', text: 'Rejecting {name} is final. They can only resubmit if an admin allows it.', remarks: 'Reason for rejection', icon: 'bi-x-octagon-fill', accent: '#b42318', button: 'Reject', cls: 'btn-danger' },
             Pending: { title: 'Resubmit', text: 'Move the registration of {name} back to Pending for another review.', remarks: false, icon: 'bi-arrow-repeat', accent: '#0e7490', button: 'Resubmit', cls: 'btn-success' },
             AllowResubmission: { title: 'Allow resubmission', text: 'Allow {name} to apply again. They will be notified.', remarks: 'Why is it allowed?', icon: 'bi-unlock-fill', accent: '#475569', button: 'Allow', cls: 'btn-success' },
@@ -305,10 +312,10 @@
             if (!button) return;
             const config = ACTIONS[button.dataset.statusAction];
             form.action = button.dataset.url;
-            document.getElementById('statusDialogStatus').value = button.dataset.statusAction;
+            document.getElementById('statusDialogStatus').value = config.status || button.dataset.statusAction;
             document.getElementById('statusDialogStatus').disabled = button.dataset.statusAction === 'AllowResubmission';
             document.getElementById('statusDialogTitle').textContent = config.title;
-            document.getElementById('statusDialogText').textContent = config.text.replace('{name}', button.dataset.name);
+            document.getElementById('statusDialogText').textContent = config.text.replace('{name}', button.dataset.name).replace('{osca}', button.dataset.osca || '');
             document.getElementById('statusDialogIcon').innerHTML = '<i class="bi ' + config.icon + '"></i>';
             form.style.setProperty('--status-accent', config.accent);
             document.getElementById('statusDialogRemarksWrap').hidden = !config.remarks;
@@ -316,7 +323,7 @@
             remarks.required = !!config.remarks;
             remarks.disabled = !config.remarks;
             remarks.value = '';
-            const idCheck = button.dataset.statusAction === 'Approved' && button.dataset.idCheck === '1';
+            const idCheck = (config.status || button.dataset.statusAction) === 'Approved' && button.dataset.idCheck === '1';
             document.getElementById('statusDialogIdCheck').hidden = !idCheck;
             document.getElementById('statusDialogIdVerified').required = idCheck;
             document.getElementById('statusDialogIdVerified').checked = false;

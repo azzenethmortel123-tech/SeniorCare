@@ -331,7 +331,7 @@ trait RegistersSeniors
             $senior->has_osca_id = 1;
             $senior->osca_id_no = $listedOscaId;
             $senior->osca_id_normalized = strtoupper(preg_replace('/[^a-z0-9]/i', '', $listedOscaId));
-            $senior->status = 'Approved';
+            // Not in the imported list: the Barangay checks the card first; until then it stays Pending.
             if (Schema::hasColumn('seniors', 'registration_type')) {
                 $senior->registration_type = 'not_in_list';
             }
@@ -376,7 +376,7 @@ trait RegistersSeniors
 
 
         try {
-            // The welcome email talks about the interview; an active account from "not in the list" has none.
+            // The welcome email talks about the interview; a card from "not in the list" is only verified.
             if ($listedOscaId === '' && $senior->email) {
                 Mail::to($senior->email)->send(new SeniorRegistrationWelcomeMail($senior));
             }
@@ -401,13 +401,13 @@ trait RegistersSeniors
             : route('admin.head.seniors');
 
         if ($listedOscaId !== '') {
-            $notice = "{$senior->last_name}, {$senior->first_name} (OSCA ID {$listedOscaId}) registered online with an OSCA ID that was not in the imported list. The account is active; check the record.";
+            $notice = "{$senior->last_name}, {$senior->first_name} (OSCA ID {$listedOscaId}) registered online with an OSCA ID that was not in the imported list. Check the OSCA ID card and verify the record; it stays Pending until then.";
             if ($senior->barangay_id) {
                 \App\Models\Notification::notifyBarangayAdmins((int) $senior->barangay_id, 'record_account_created',
-                    'New record uploaded: OSCA ID not in the list', $notice, route('barangay.seniors'));
+                    'OSCA ID card to verify', $notice, route('barangay.seniors', ['status' => 'Pending']));
             }
             \App\Models\Notification::notifyAdminsForRole('encoder', 'record_account_created',
-                'New record uploaded: OSCA ID not in the list', $notice, null);
+                'OSCA ID card to verify', $notice, null);
         } elseif ($senior->barangay_id) {
             \App\Models\Notification::notifyBarangayAdmins(
                 (int) $senior->barangay_id,

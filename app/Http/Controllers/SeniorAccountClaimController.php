@@ -74,7 +74,7 @@ class SeniorAccountClaimController extends Controller
                 session()->forget('record_claim_new_osca_id');
 
                 return redirect()->to(route('senior.login.form', [], false))->with('status',
-                    'Handa na ang iyong account. Mag-sign in gamit ang username at password na ginawa mo.');
+                    'Natanggap na ang iyong account. Ibe-verify muna ng iyong Barangay ang OSCA ID card mo bago ito maaprubahan. Puwede ka nang mag-sign in para makita ang status.');
             }
 
             return redirect()->to(route('senior.login.form', [], false))->with(

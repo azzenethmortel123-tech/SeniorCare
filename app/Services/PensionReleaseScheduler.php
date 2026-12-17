@@ -48,9 +48,11 @@ class PensionReleaseScheduler
                 ->lockForUpdate()
                 ->get();
             $entryCount = DB::table('social_pension_roster_entries')->where('import_id', $batchId)->where('status', 'matched')->count();
+            // Held rows (deceased or archived in OSCA) stay on the list but get no payout.
+            $heldCount = DB::table('social_pension_roster_entries')->where('import_id', $batchId)->where('status', 'held')->count();
             abort_if(
                 $entryCount === 0
-                    || $entryCount !== (int) $batch->row_count
+                    || $entryCount + $heldCount !== (int) $batch->row_count
                     || $recipients->count() !== $entryCount
                     || !$batch->release_title
                     || !$batch->funding_level

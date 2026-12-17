@@ -397,6 +397,48 @@ class SocialPensionRosterWorkflowTest extends TestCase
         $this->assertFalse($service->activate($batchId));
     }
 
+    public function test_deceased_or_archived_seniors_on_the_lgu_list_are_flagged_kept_and_get_no_payout(): void
+    {
+        Schema::table('seniors', function (Blueprint $table) {
+            $table->string('deactivation_reason')->nullable();
+            $table->date('deactivated_at')->nullable();
+        });
+        DB::table('seniors')->insert([
+            ['id' => 3, 'osca_id_no' => 'OSCA-003', 'osca_id_normalized' => 'OSCA003', 'first_name' => 'Pedro', 'middle_name' => null, 'last_name' => 'Lim',
+                'birthdate' => '1938-01-01', 'barangay_id' => 1, 'status' => 'Approved', 'active' => 0, 'is_deceased' => 1,
+                'deactivation_reason' => 'Deceased', 'deactivated_at' => '2026-10-05'],
+            ['id' => 4, 'osca_id_no' => 'OSCA-004', 'osca_id_normalized' => 'OSCA004', 'first_name' => 'Nena', 'middle_name' => null, 'last_name' => 'Tan',
+                'birthdate' => '1941-03-03', 'barangay_id' => 2, 'status' => 'Approved', 'active' => 0, 'is_deceased' => 0,
+                'deactivation_reason' => 'Transferred — moved to Pinamalayan', 'deactivated_at' => '2026-09-01'],
+        ]);
+        $head = fn () => $this->withoutMiddleware()->withSession(['admin_id' => 8, 'role' => 'head_admin', 'account_source' => 'admins']);
+        $head()->post(route('admin.head.pension_roster.upload'), ['roster_file' => $this->upload([
+            ['OSCA-001', 'Amelia', 'Santos', 'Reyes', '1940-04-20'],
+            ['OSCA-003', 'Pedro', '', 'Lim', '1938-01-01'],
+            ['OSCA-004', 'Nena', '', 'Tan', '1941-03-03'],
+        ])])->assertSessionHas('success', fn ($message) => str_contains($message, '2 deceased or archived in OSCA'));
+
+        $batchId = (int) DB::table('social_pension_roster_imports')->max('id');
+        $service = $this->rosterService();
+        $batch = $service->previewBatch($batchId);
+        $this->assertSame(1, (int) $batch->matched_count);
+        $this->assertSame([2, 0], [$batch->held_count, $batch->to_fix_count]);
+        $held = $batch->entries->where('status', 'held')->keyBy('senior_id');
+        $this->assertStringContainsString('Deceased in OSCA records since Oct 5, 2026', $held[3]->reason);
+        $this->assertStringContainsString('Archived in OSCA records (Transferred — moved to Pinamalayan)', $held[4]->reason);
+        // Reported only: the rows stay as the LGU sent them, and the import is in the audit log with the count.
+        $this->assertSame(3, DB::table('social_pension_roster_entries')->where('import_id', $batchId)->count());
+        $this->assertStringContainsString('2 deceased or archived', (string) DB::table('system_activity_logs')->where('action', 'pension_masterlist_imported')->value('description'));
+
+        // Held rows do not block the release; only the living, active senior is paid.
+        $this->assertTrue($service->submitBatch($batchId, 8, $this->releaseDetails()));
+        $this->assertTrue($service->activate($batchId));
+        $this->assertSame([1], $service->activeRoster()['seniors']->pluck('id')->map(fn ($id) => (int) $id)->all());
+
+        $csv = $head()->get(route('admin.head.pension_roster.download', $batchId))->streamedContent();
+        $this->assertStringContainsString('Deceased in OSCA records', $csv);
+    }
+
     private function releaseDetails(): array
     {
         return [

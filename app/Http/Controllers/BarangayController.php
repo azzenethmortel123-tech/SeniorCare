@@ -337,15 +337,18 @@ class BarangayController extends Controller
         $idConfirmed = $request->boolean('id_verified');
         $approvalProblems = [];
 
-        $senior = DB::transaction(function () use ($id, $barangayId, $action, $remarks, $idConfirmed, &$approvalProblems) {
+        $cardVerified = false;
+        $senior = DB::transaction(function () use ($id, $barangayId, $action, $remarks, $idConfirmed, &$approvalProblems, &$cardVerified) {
             $senior = Senior::query()
                 ->where('id', $id)
                 ->where('barangay_id', $barangayId)
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            // An OSCA ID card that was not in the imported list needs no interview: the Barangay checks the card.
+            $cardCheck = ($senior->registration_type ?? null) === 'not_in_list' && !empty($senior->osca_id_no);
             $allowed = match ($senior->status) {
-                'Pending' => in_array($action, ['Interview', 'Returned'], true),
+                'Pending' => in_array($action, $cardCheck ? ['Approved', 'Returned'] : ['Interview', 'Returned'], true),
                 'Interview' => in_array($action, ['Approved', 'Rejected'], true),
                 'Rejected' => $action === 'Pending' && (bool) $senior->resubmission_allowed,
                 default => false,
@@ -407,7 +410,23 @@ class BarangayController extends Controller
                 'created_at' => now(),
             ]);
 
-            if ($action === 'Approved') {
+            if ($action === 'Approved' && $cardCheck) {
+                $cardVerified = true;
+                Notification::notifyAdminsForRole(
+                    'head_admin',
+                    'osca_card_verified',
+                    'OSCA ID card verified by Barangay',
+                    "{$name} (OSCA ID {$senior->osca_id_no}) from {$barangayName}: the OSCA ID card was checked and the record is now Approved. It was not in the imported list. Remarks: {$remarks}",
+                    route('admin.head.seniors')
+                );
+                Notification::notifySenior(
+                    (int) $senior->id,
+                    'registration_approved',
+                    'Na-verify na ang iyong OSCA ID',
+                    'Na-verify na ng iyong Barangay ang iyong OSCA ID card. Aktibo na ang iyong account at puwede ka nang mag-apply ng mga serbisyo. Remarks: ' . $remarks,
+                    email: !empty($senior->email)
+                );
+            } elseif ($action === 'Approved') {
                 Notification::notifyAdminsForRole(
                     'head_admin',
                     'senior_ready_for_id',
@@ -472,7 +491,13 @@ class BarangayController extends Controller
             return back()->withErrors(['status' => 'This registration cannot move to that status. Approved records are locked; for a death or transfer, send an archive report.']);
         }
 
-        if ($action !== 'Pending') {
+        if ($cardVerified) {
+            // The usual "approved" email says OSCA will issue the ID; this senior already has one.
+            rescue(fn () => app(\App\Services\AuditLogService::class)->log(
+                'osca_card_verified', 'senior', $senior->id, trim("{$senior->first_name} {$senior->last_name}"),
+                "The Barangay checked the OSCA ID card (OSCA ID {$senior->osca_id_no}, not in the imported list) and approved the record. Remarks: {$remarks}"
+            ), null, false);
+        } elseif ($action !== 'Pending') {
             $this->emailRegistrationStatus($senior, $action, $remarks !== '' ? $remarks : null);
         }
 

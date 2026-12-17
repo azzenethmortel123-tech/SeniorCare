@@ -93,6 +93,7 @@ class SocialPensionRosterService
                 'seniors.barangay_id',
                 'barangays.name as barangay_name',
             ])
+            ->when(Schema::hasColumn('seniors', 'deactivation_reason'), fn ($query) => $query->addSelect('seniors.deactivation_reason', 'seniors.deactivated_at'))
             ->get();
 
         $seniorsByOsCaId = [];
@@ -173,6 +174,10 @@ class SocialPensionRosterService
                 if ($identityMismatch) {
                     $status = 'identity_mismatch';
                     $reason = 'The OSCA ID matched, but the provided name or birthdate differs from the senior record.';
+                } elseif ($held = $this->heldReason($senior)) {
+                    // The LGU list is kept as sent; this row only gets no payout and is reported back.
+                    $status = 'held';
+                    $reason = $held;
                 } elseif ((int) $senior->active !== 1
                     || $senior->status !== 'Approved'
                     || (int) $senior->is_deceased === 1) {
@@ -264,9 +269,11 @@ class SocialPensionRosterService
 
             $entryCounts = DB::table('social_pension_roster_entries')
                 ->where('import_id', $batchId)
-                ->selectRaw('COUNT(*) as total, SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as matched', ['matched'])
+                ->selectRaw('COUNT(*) as total, SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as matched, SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as held', ['matched', 'held'])
                 ->first();
-            if (!$entryCounts || (int) $entryCounts->total === 0 || (int) $entryCounts->total !== (int) $entryCounts->matched) {
+            // Ready when every row matched or is held (deceased/archived in OSCA, no payout).
+            if (!$entryCounts || (int) $entryCounts->matched === 0
+                || (int) $entryCounts->total !== (int) $entryCounts->matched + (int) $entryCounts->held) {
                 return false;
             }
             $currentlyEligible = DB::table('social_pension_roster_entries')
@@ -277,7 +284,7 @@ class SocialPensionRosterService
                 ->where('seniors.active', 1)
                 ->where('seniors.is_deceased', 0)
                 ->count();
-            if ((int) $currentlyEligible !== (int) $entryCounts->total) {
+            if ((int) $currentlyEligible !== (int) $entryCounts->matched) {
                 return false;
             }
 
@@ -390,6 +397,9 @@ class SocialPensionRosterService
                 'barangays.name as barangay_name'
             )
             ->get();
+        // Deceased or archived in OSCA: kept on the list as the LGU sent it, no payout, reported back to the LGU.
+        $batch->held_count = $batch->entries->where('status', 'held')->count();
+        $batch->to_fix_count = max(0, (int) $batch->row_count - (int) $batch->matched_count - $batch->held_count);
         $batch->barangayCounts = $batch->entries
             ->where('status', 'matched')
             ->groupBy(fn ($entry) => $entry->barangay_name ?: 'Unassigned')
@@ -405,6 +415,10 @@ class SocialPensionRosterService
         return DB::table('social_pension_roster_imports')
             ->where(fn ($query) => $query->where('status', 'submitted')
                 ->orWhere(fn ($own) => $own->where('created_by', $headId)->whereIn('status', ['preview', 'returned'])))
+            ->select('social_pension_roster_imports.*')
+            ->selectSub(fn ($query) => $query->from('social_pension_roster_entries')->selectRaw('COUNT(*)')
+                ->whereColumn('social_pension_roster_entries.import_id', 'social_pension_roster_imports.id')
+                ->where('social_pension_roster_entries.status', 'held'), 'held_count')
             ->orderByDesc('created_at')
             ->get();
     }
@@ -471,9 +485,11 @@ class SocialPensionRosterService
 
             $entryCounts = DB::table('social_pension_roster_entries')
                 ->where('import_id', $batchId)
-                ->selectRaw('COUNT(*) as total, SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as matched', ['matched'])
+                ->selectRaw('COUNT(*) as total, SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as matched, SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as held', ['matched', 'held'])
                 ->first();
-            if (!$entryCounts || (int) $entryCounts->total === 0 || (int) $entryCounts->total !== (int) $entryCounts->matched) {
+            // Ready when every row matched or is held (deceased/archived in OSCA, no payout).
+            if (!$entryCounts || (int) $entryCounts->matched === 0
+                || (int) $entryCounts->total !== (int) $entryCounts->matched + (int) $entryCounts->held) {
                 return false;
             }
 
@@ -557,6 +573,7 @@ class SocialPensionRosterService
                     'middle_name', 'last_name', 'birthdate', 'status',
                     'active', 'is_deceased', 'barangay_id',
                 ])
+                ->when(Schema::hasColumn('seniors', 'deactivation_reason'), fn ($query) => $query->addSelect('deactivation_reason', 'deactivated_at'))
                 ->get();
             $oscaId = $this->normalizeId($sourceValues['provided_osca_id']);
             if ($oscaId !== '') {
@@ -592,6 +609,9 @@ class SocialPensionRosterService
                 if ($mismatch) {
                     $status = 'identity_mismatch';
                     $reason = 'The OSCA ID matched, but the provided name or birthdate differs from the senior record.';
+                } elseif ($held = $this->heldReason($candidate)) {
+                    $status = 'held';
+                    $reason = $held;
                 } elseif ((int) $candidate->active !== 1 || $candidate->status !== 'Approved' || (int) $candidate->is_deceased === 1) {
                     $status = 'ineligible';
                     $reason = 'The matching record is not active, approved, and living in OSCA.';
@@ -645,6 +665,27 @@ class SocialPensionRosterService
 
             return true;
         });
+    }
+
+    /**
+     * Why a matched row gets no payout: the OSCA record is marked deceased or archived.
+     * Only reported (to show the LGU); the row stays on the list as sent.
+     */
+    private function heldReason(object $senior): ?string
+    {
+        $since = !empty($senior->deactivated_at ?? null)
+            ? ' since ' . \Illuminate\Support\Carbon::parse($senior->deactivated_at)->format('M j, Y')
+            : '';
+        if ((int) $senior->is_deceased === 1 || $senior->status === 'Deceased') {
+            return "Deceased in OSCA records{$since}. No payout; report this to the LGU.";
+        }
+        if ((int) $senior->active !== 1) {
+            $why = trim((string) ($senior->deactivation_reason ?? ''));
+
+            return 'Archived in OSCA records' . ($why !== '' ? " ({$why})" : '') . "{$since}. No payout; report this to the LGU.";
+        }
+
+        return null;
     }
 
     /** "OSCA ID No.", "osca_id", "Surname", "Date of Birth"...: read by letters and numbers only. */

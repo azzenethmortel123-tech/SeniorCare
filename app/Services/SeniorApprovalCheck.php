@@ -82,7 +82,9 @@ class SeniorApprovalCheck
         if (!$uploaded->intersect(['ID Photo', 'Profile Photo'])->count()) {
             $missing[] = '1x1 ID picture';
         }
-        if (!$uploaded->contains('Valid ID')) {
+        // Saved as "Valid ID - <kind>"; an OSCA ID card also proves who the senior is.
+        $hasId = $uploaded->contains(fn ($type) => str_starts_with((string) $type, 'Valid ID') || str_starts_with((string) $type, 'OSCA ID'));
+        if (!$hasId) {
             $missing[] = 'valid ID';
         }
 

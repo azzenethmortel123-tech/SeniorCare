@@ -875,7 +875,7 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
         $this->assertNull(DB::table('seniors')->where('username', 'someone')->first());
     }
 
-    public function test_osca_id_not_in_the_list_registers_with_the_full_form_and_is_active_right_away(): void
+    public function test_osca_id_not_in_the_list_registers_with_the_full_form_and_waits_for_barangay_verification(): void
     {
         $this->addTransferColumns();
 
@@ -908,13 +908,13 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
         $this->post('http://localhost/senior/register', $payload)
             ->assertSessionHasNoErrors()
             ->assertRedirect('/senior/login')
-            ->assertSessionHas('status', fn ($status) => str_contains($status, 'Handa na'));
+            ->assertSessionHas('status', fn ($status) => str_contains($status, 'Ibe-verify muna ng iyong Barangay'));
 
         $senior = DB::table('seniors')->where('username', 'rosanew')->first();
         $this->assertSame('3794', $senior->osca_id_no, 'The number read from the card.');
         $this->assertEqualsCanonicalizing(['ID Photo', 'OSCA ID', 'OSCA ID (back)'],
             DB::table('senior_documents')->where('senior_id', $senior->id)->pluck('doc_type')->all(), 'The card is in the OSCA ID folder, front and back.');
-        $this->assertSame('Approved', $senior->status);
+        $this->assertSame('Pending', $senior->status, 'Not active until the Barangay checks the card.');
         $this->assertSame('not_in_list', $senior->registration_type);
         $this->assertSame('active', $senior->account_claim_status);
         $this->assertTrue(DB::table('notifications')->where('type', 'record_account_created')->where('recipient_role', 'encoder')->exists());

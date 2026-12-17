@@ -49,10 +49,7 @@ class HeadArchiveRequestController extends Controller
                 $senior->is_deceased = $reason === 'Deceased' ? 1 : 0;
                 $senior->deactivation_reason = $reason . ($archiveRequest->notes ? ' — ' . $archiveRequest->notes : '');
                 $senior->deactivated_at = $archiveRequest->event_date ?: now();
-
-                if ($reason === 'Deceased') {
-                    $senior->status = 'Deceased';
-                }
+                // The status column has no "Deceased" value (MySQL refused it); is_deceased and active record the death.
 
                 $newStatus = 'Archived — ' . $reason;
                 $logReason = $archiveRequest->notes ?: $reason;

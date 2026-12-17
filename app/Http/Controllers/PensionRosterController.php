@@ -78,11 +78,13 @@ class PensionRosterController extends Controller
     private function counted(SocialPensionRosterService $roster, int $batchId, string $what)
     {
         $batch = $roster->previewBatch($batchId);
-        $toFix = (int) $batch->row_count - (int) $batch->matched_count;
+        $toFix = (int) $batch->to_fix_count;
+        $held = (int) $batch->held_count;
 
         return redirect()->route('admin.head.allowances.create', ['roster_import_id' => $batchId])
-            ->with('success', sprintf('%s: %d senior(s) on the list, %d matched to OSCA records%s.',
-                $what, $batch->row_count, $batch->matched_count, $toFix > 0 ? ", {$toFix} to fix" : ''));
+            ->with('success', sprintf('%s: %d senior(s) on the list, %d matched to OSCA records%s%s.',
+                $what, $batch->row_count, $batch->matched_count, $toFix > 0 ? ", {$toFix} to fix" : '',
+                $held > 0 ? ", {$held} deceased or archived in OSCA (no payout; report to the LGU)" : ''));
     }
 
     public function updateEntry(Request $request, int $batchId, int $entryId, SocialPensionRosterService $roster)
@@ -121,7 +123,7 @@ class PensionRosterController extends Controller
 
         $batch = $roster->previewBatch($batchId);
         abort_unless($batch && (int) $batch->created_by === (int) session('admin_id') && in_array($batch->status, ['preview', 'returned'], true), 404);
-        if ((int) $batch->row_count === 0 || (int) $batch->matched_count !== (int) $batch->row_count) {
+        if ((int) $batch->matched_count === 0 || (int) $batch->to_fix_count > 0) {
             return back()->withErrors(['roster' => 'Fix every row that does not match an OSCA record first.'])->withInput();
         }
 
@@ -169,11 +171,12 @@ class PensionRosterController extends Controller
             fputcsv($out, ['Official Social Pension masterlist', $batch->file_name]);
             fputcsv($out, ['Imported', \Illuminate\Support\Carbon::parse($batch->created_at)->format('Y-m-d H:i'), 'Status', $batch->status]);
             fputcsv($out, []);
-            fputcsv($out, ['Row', 'OSCA ID (as imported)', 'Last name', 'First name', 'Middle name', 'Birthdate', 'Match', 'Matched OSCA ID']);
+            fputcsv($out, ['Row', 'OSCA ID (as imported)', 'Last name', 'First name', 'Middle name', 'Birthdate', 'Match', 'Matched OSCA ID', 'Note']);
             foreach ($rows as $row) {
                 fputcsv($out, array_map([self::class, 'csvSafe'], [
                     $row->row_number, $row->original_provided_osca_id, $row->original_last_name, $row->original_first_name,
                     $row->original_middle_name, $row->original_birthdate, $row->status, $row->matched_osca_id,
+                    $row->status === 'matched' ? '' : $row->reason,
                 ]));
             }
             fclose($out);
@@ -192,7 +195,8 @@ class PensionRosterController extends Controller
     {
         $batch = $roster->previewBatch($batchId);
         app(AuditLogService::class)->log($action, 'pension_roster', $batchId, $batch->file_name ?? null,
-            sprintf('%s: %d row(s), %d matched to OSCA records.', $what, (int) ($batch->row_count ?? 0), (int) ($batch->matched_count ?? 0)));
+            sprintf('%s: %d row(s), %d matched to OSCA records%s.', $what, (int) ($batch->row_count ?? 0), (int) ($batch->matched_count ?? 0),
+                ($batch->held_count ?? 0) > 0 ? sprintf(', %d deceased or archived in OSCA records (held, no payout; the list is kept as sent)', $batch->held_count) : ''));
     }
 
     public function downloadTemplate(?Request $request = null)

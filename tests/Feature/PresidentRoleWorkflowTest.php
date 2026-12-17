@@ -1860,7 +1860,7 @@ class PresidentRoleWorkflowTest extends TestCase
             'id' => 1,
             'active' => 0,
             'is_deceased' => 1,
-            'status' => 'Deceased',
+            'status' => 'Approved', // the status enum has no "Deceased"; is_deceased records it
         ]);
         $this->assertDatabaseHas('seniors', [
             'id' => 2,

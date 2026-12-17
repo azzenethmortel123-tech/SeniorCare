@@ -210,6 +210,34 @@ class RegistrationFlowTest extends TestCase
         $this->withSession($this->barangay)->post('/seniors/1/ip-status', ['decision' => 'not_ip'])->assertSessionHas('success', 'Saved: not an Indigenous Person.');
     }
 
+    public function test_an_osca_card_not_in_the_list_is_verified_by_the_barangay_without_an_interview(): void
+    {
+        Schema::table('seniors', fn (Blueprint $t) => $t->string('osca_id_no')->nullable());
+        Schema::create('system_activity_logs', function (Blueprint $t) {
+            $t->id();
+            $t->unsignedBigInteger('actor_admin_id')->nullable();
+            $t->string('actor_name')->nullable();
+            $t->string('action');
+            $t->string('target_type')->nullable();
+            $t->unsignedBigInteger('target_id')->nullable();
+            $t->string('target_name')->nullable();
+            $t->text('description')->nullable();
+            $t->timestamp('created_at')->nullable();
+        });
+        DB::table('seniors')->where('id', 1)->update(['registration_type' => 'not_in_list', 'osca_id_no' => '3794']);
+        DB::table('senior_documents')->where('doc_type', 'Valid ID')->update(['doc_type' => 'OSCA ID']);
+
+        $this->move('Interview')->assertSessionHasErrors('status');
+        $this->move('Approved')->assertSessionHasErrors('remarks');
+        $this->move('Approved', 'Card checked against the OSCA logbook')->assertSessionHas('success');
+
+        $this->assertSame('Approved', $this->senior()->status);
+        $this->assertTrue(DB::table('notifications')->where('type', 'osca_card_verified')->where('recipient_role', 'head_admin')->exists());
+        $this->assertFalse(DB::table('notifications')->where('type', 'senior_ready_for_id')->exists(), 'The senior already has an OSCA ID.');
+        $this->assertStringContainsString('Na-verify', (string) DB::table('notifications')->where('type', 'registration_approved')->value('title'));
+        $this->assertSame('osca_card_verified', DB::table('system_activity_logs')->value('action'));
+    }
+
     public function test_pending_cannot_jump_to_approved_or_rejected(): void
     {
         $this->move('Approved', 'ok')->assertSessionHasErrors('status');
