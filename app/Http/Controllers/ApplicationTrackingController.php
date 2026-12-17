@@ -69,6 +69,7 @@ class ApplicationTrackingController extends Controller
         return match (session('role')) {
             'barangay_admin' => route('barangay.applications'),
             'federation_president' => route('admin.federation.service_applications.index'),
+            'encoder' => route('admin.encoder.service_applications.index'),
             'head_admin' => route('admin.head.services'),
             default => null,
         };
@@ -103,6 +104,9 @@ class ApplicationTrackingController extends Controller
         return match (session('role')) {
             'barangay_admin' => ['Open in Applications', route('barangay.applications.service', ['service' => 'all', 'stage' => \App\Services\ServiceApplicationBoard::stageOf($application->step_status), 'search' => $application->last_name])],
             'federation_president' => $isIncentive ? null : ['Open application', route('admin.federation.service_applications.show', $application->id)],
+            'encoder' => \App\Services\ApplicationRouting::isOscaOffice($application->service_slug)
+                ? ['Open application', route('admin.encoder.service_applications.show', $application->id)]
+                : null,
             'head_admin' => $isIncentive
                 ? ['Open in Service Applications', route('admin.reports.incentives', ['program' => \App\Services\SeniorIncentives::programOf($application->service_slug), 'search' => $application->last_name])]
                 : ['Open in Service Applications', \App\Services\ServiceCatalog::find($application->service_slug)

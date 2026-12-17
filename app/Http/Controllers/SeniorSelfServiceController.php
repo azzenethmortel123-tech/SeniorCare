@@ -58,15 +58,19 @@ class SeniorSelfServiceController extends Controller
         ]);
 
         $senior = DB::table('seniors')->where('id', $seniorId)->first(['first_name', 'last_name']);
+        // OSCA Office services are handled by the Encoder; the others by the Federation.
+        $oscaOffice = \App\Services\ApplicationRouting::isOscaOffice($application->service_slug);
         Notification::notifyAdminsForRole(
-            'federation_president',
+            $oscaOffice ? 'encoder' : 'federation_president',
             'requested_document_uploaded',
             'Requested document uploaded',
             ($senior ? "{$senior->last_name}, {$senior->first_name}" : 'A senior') . " uploaded the document you asked for on \"{$application->service_name}\".",
-            route('admin.federation.service_applications.show', $id)
+            route($oscaOffice ? 'admin.encoder.service_applications.show' : 'admin.federation.service_applications.show', $id)
         );
 
-        return back()->with('success', __('Your document was sent. Federation will review it.'));
+        return back()->with('success', $oscaOffice
+            ? __('Your document was sent. The OSCA Office will review it.')
+            : __('Your document was sent. Federation will review it.'));
     }
 
     /** Called from the profile form: contact fields become a request; returns what changed. */
@@ -260,6 +264,12 @@ class SeniorSelfServiceController extends Controller
         $data = $request->validate(['document_request' => 'required|string|max:500'], ['document_request.required' => 'Describe the document the senior needs to upload.']);
         $application = DB::table('service_applications')->where('id', $id)->first();
         abort_if(!$application, 404);
+        // Only the role that handles the application asks for documents (OSCA Office services: the Encoder).
+        abort_unless(
+            \App\Services\ApplicationRouting::isOscaOffice($application->service_slug) === (session('role') === 'encoder'),
+            403,
+            'This application is handled by another office.'
+        );
         if (in_array($application->step_status, ['Claimed', 'Rejected'], true)) {
             return back()->with('error', 'This application is already closed.');
         }

@@ -34,6 +34,7 @@
             @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
             <div class="alert alert-info">For releases with no original no-shows, the OSCA Head reviews the original claim report. For releases with no-shows, the OSCA Head sets a follow-up date and venue, the Federation coordinates the Barangays, and the OSCA Head reviews the consolidated outcomes. Print the reviewed report when it is needed.</div>
             @if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
+            @include('admin.head.partials.pension_held_at_office')
             <section class="schedule-card">
                 <div class="table-responsive">
                     <table class="schedule-table">

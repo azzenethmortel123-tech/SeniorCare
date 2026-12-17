@@ -345,7 +345,7 @@ class PensionRepresentativeClaimingTest extends TestCase
         $this->assertNotNull($notice);
         $this->assertStringContainsString('OSCA Hall', $notice->message);
         $this->assertStringContainsString('Form ng kinatawan', $notice->message);
-        $this->assertStringEndsWith('/senior/dashboard#payouts', $notice->link);
+        $this->assertStringEndsWith('/senior/my-pension', $notice->link);
         $this->assertSame(2, DB::table('notifications')->where('recipient_type', 'senior')->count());
         $this->assertSame(['No Show', 'No Show'], DB::table('allowances')->whereIn('id', [1, 2])->orderBy('id')->pluck('status')->all());
     }
@@ -358,7 +358,7 @@ class PensionRepresentativeClaimingTest extends TestCase
         $this->assertNotNull($notice);
         $this->assertStringContainsString('Dalhin ang iyong OSCA ID', $notice->message);
         $this->assertStringContainsString('Form ng kinatawan', $notice->message);
-        $this->assertStringEndsWith('/senior/dashboard#payouts', $notice->link);
+        $this->assertStringEndsWith('/senior/my-pension', $notice->link);
         $this->assertDatabaseHas('allowances', ['id' => 3, 'status' => 'Not Yet Claimed']);
     }
 }

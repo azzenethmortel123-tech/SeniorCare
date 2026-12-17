@@ -1,29 +1,49 @@
-@extends('admin.federation.layout')
+@extends($layout ?? 'admin.federation.layout')
+@php
+    // Shared by the Federation (every regular service; OSCA Office ones view only) and the Encoder (OSCA Office services).
+    $rp = $rp ?? 'admin.federation.service_applications';
+    $handlesOscaOffice = $handlesOscaOffice ?? false;
+    $canAct = $canAct ?? fn ($app) => true;
+@endphp
 
 @section('title', $mode === 'applicants' ? ($service['title'] ?? 'All Applications') : 'Service Applications')
 @section('page_title', $mode === 'applicants' ? ($service['title'] ?? 'All Applications') : 'Service Applications')
 
-@push('styles')
-    @include('partials.service_board.styles')
-@endpush
+@if($handlesOscaOffice)
+    @section('page_subtitle', 'Services of the OSCA Office itself. You receive, check, release and record the claim.')
+    @section('styles')
+        @include('partials.service_board.styles')
+    @endsection
+@else
+    @push('styles')
+        @include('partials.service_board.styles')
+    @endpush
+@endif
 
 @section('content')
-    @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
-    @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
+    @unless($handlesOscaOffice)
+        @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
+        @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
+        @if(\App\Services\ApplicationRouting::oscaOfficeSlugs())
+            <div class="alert alert-light border small"><i class="bi bi-eye me-1"></i> Services of the OSCA Office itself (marked <span class="badge text-bg-secondary">OSCA Office · view only</span>) are processed by the Encoder. You can view and monitor them here.</div>
+        @endif
+    @endunless
 
     @include('partials.service_board.stats', ['totals' => $totals, 'stage' => $stage ?? null,
-        'stageUrl' => fn ($key) => route('admin.federation.service_applications.service', ['service' => $serviceKey ?? 'all', 'stage' => $key])])
+        'stageUrl' => fn ($key) => route($rp . '.service', ['service' => $serviceKey ?? 'all', 'stage' => $key])])
 
     @if($mode === 'list')
         @include('partials.service_board.list', [
             'rows' => $rows,
             'categories' => $categories,
-            'allUrl' => route('admin.federation.service_applications.service', 'all'),
-            'emptyText' => 'No services yet. The OSCA Head adds them under Services Offered by OSCA.',
+            'allUrl' => route($rp . '.service', 'all'),
+            'emptyText' => $handlesOscaOffice
+                ? 'No OSCA Office services yet. In Services Offered, a service whose office is "OSCA Office" shows here.'
+                : 'No services yet. The OSCA Head adds them under Services Offered by OSCA.',
         ])
     @else
         @php
-            $federationSteps = ['Pending', 'Received', 'Forwarded', "At Mayor's Office", 'Ready for Pickup'];
+            $federationSteps = $handlesOscaOffice ? ['Pending', 'Received', 'Ready for Pickup'] : ['Pending', 'Received', 'Forwarded', "At Mayor's Office", 'Ready for Pickup'];
             $query = fn (array $change = []) => array_filter(array_merge([
                 'service' => $serviceKey, 'stage' => $stage, 'step' => $step,
                 'search' => request('search'), 'barangay' => request('barangay'), 'originals' => request('originals'), 'sort' => request('sort'),
@@ -39,10 +59,10 @@
 
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <small class="text-muted fw-semibold">Service Applications{{ !empty($service['classification']) ? ' · ' . $service['classification'] : '' }}</small>
-            <a href="{{ route('admin.federation.service_applications.index') }}" class="btn btn-sm btn-outline-success fw-bold"><i class="bi bi-arrow-left me-1"></i> Services</a>
+            <a href="{{ route($rp . '.index') }}" class="btn btn-sm btn-outline-success fw-bold"><i class="bi bi-arrow-left me-1"></i> Services</a>
         </div>
 
-        <form method="GET" action="{{ route('admin.federation.service_applications.service', $serviceKey) }}" class="sb-card">
+        <form method="GET" action="{{ route($rp . '.service', $serviceKey) }}" class="sb-card">
             @if($stage)<input type="hidden" name="stage" value="{{ $stage }}">@endif
             <div class="row g-3 align-items-end">
                 <div class="col-md-3">
@@ -77,7 +97,7 @@
                 <div class="col-md-2 d-flex gap-2">
                     <button type="submit" class="btn btn-primary flex-fill" aria-label="Apply filters"><i class="bi bi-funnel"></i></button>
                     @if(request()->hasAny(['search', 'barangay', 'stage', 'step', 'originals', 'sort']))
-                        <a href="{{ route('admin.federation.service_applications.service', $serviceKey) }}" class="btn btn-outline-secondary flex-fill" title="Clear filters"><i class="bi bi-arrow-clockwise"></i></a>
+                        <a href="{{ route($rp . '.service', $serviceKey) }}" class="btn btn-outline-secondary flex-fill" title="Clear filters"><i class="bi bi-arrow-clockwise"></i></a>
                     @endif
                 </div>
             </div>
@@ -91,7 +111,7 @@
             @include('partials.service_board.stage_tabs', [
                 'totals' => $totals,
                 'stage' => $stage,
-                'tabUrl' => fn ($tab) => route('admin.federation.service_applications.service', $query(['stage' => $tab, 'step' => $tab && $tab !== 'processing' ? null : $step])),
+                'tabUrl' => fn ($tab) => route($rp . '.service', $query(['stage' => $tab, 'step' => $tab && $tab !== 'processing' ? null : $step])),
             ])
             @if(request('originals') === 'pending')
                 <div class="alert alert-warning py-2"><i class="bi bi-building me-1"></i> Showing applications with originals still to hand in.</div>
@@ -99,7 +119,7 @@
             @if($bulkNext && $applications->isNotEmpty())
                 @include('partials.bulk_actions', [
                     'formId' => 'bulkApplicationsForm',
-                    'action' => route('admin.federation.service_applications.bulk_advance'),
+                    'action' => route($rp . '.bulk_advance'),
                     'noun' => 'application',
                     'hint' => 'Applications that cannot move to the next step are skipped.',
                     'actions' => [
@@ -125,9 +145,10 @@
                     </thead>
                     <tbody>
                         @forelse($applications as $app)
+                            @php $appCanAct = $canAct($app); @endphp
                             <tr>
                                 @if($bulkNext)
-                                    <td><input type="checkbox" class="form-check-input osca-bulk-check" name="ids[]" value="{{ $app->id }}" form="bulkApplicationsForm" aria-label="Select: {{ $app->last_name }}, {{ $app->first_name }}"></td>
+                                    <td>@if($appCanAct)<input type="checkbox" class="form-check-input osca-bulk-check" name="ids[]" value="{{ $app->id }}" form="bulkApplicationsForm" aria-label="Select: {{ $app->last_name }}, {{ $app->first_name }}">@endif</td>
                                 @endif
                                 <td class="fw-bold"><a class="text-success font-monospace" href="{{ route('admin.applications.track.show', $app->id) }}" title="Track this application">{{ \App\Services\ApplicationTracking::number($app) }}</a></td>
                                 <td class="fw-semibold">{{ $app->last_name }}, {{ $app->first_name }}
@@ -148,10 +169,11 @@
                                     @endif
                                     <div>@include('partials.due_badge', ['application' => $app])</div>
                                     @include('partials.application_routing')
+                                    @unless($appCanAct)<span class="badge text-bg-secondary mt-1" title="Processed by the Encoder at the OSCA Office">OSCA Office · view only</span>@endunless
                                 </td>
                                 <td data-label="Applied">{{ \Carbon\Carbon::parse($app->created_at)->format('M d, Y') }}</td>
                                 <td class="text-end">
-                                    <a href="{{ route('admin.federation.service_applications.show', $app->id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye me-1"></i>View</a>
+                                    <a href="{{ route($rp . '.show', $app->id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye me-1"></i>View</a>
                                 </td>
                             </tr>
                         @empty

@@ -173,8 +173,9 @@ class ServiceApplicationBoard
 
     /**
      * Applicants of one service with the shared filters: search (name), barangay, stage, step.
+     * $scope narrows the base query further (e.g. only OSCA-office services for the Encoder).
      */
-    public static function applicants(Request $request, string $service, ?int $barangayId = null, bool $withIncentives = true, int $perPage = 20)
+    public static function applicants(Request $request, string $service, ?int $barangayId = null, bool $withIncentives = true, int $perPage = 20, ?callable $scope = null)
     {
         $stage = self::stageFromLegacy($request->input('stage'));
         $step = in_array($request->input('step'), self::STEPS, true) ? $request->input('step') : null;
@@ -186,6 +187,7 @@ class ServiceApplicationBoard
         $program = ServiceApplicationPriority::programFor($service);
 
         $paginator = self::forService(self::base($barangayId, $withIncentives), $service)
+            ->when($scope, fn ($q) => $scope($q))
             ->leftJoin('seniors', 'service_applications.senior_id', '=', 'seniors.id')
             ->leftJoin('barangays', 'seniors.barangay_id', '=', 'barangays.id')
             ->select('service_applications.*', 'seniors.first_name', 'seniors.last_name', 'barangays.name as barangay')

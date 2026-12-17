@@ -246,6 +246,7 @@
     </header>
 
     <div class="dashboard-container">
+        @include('admin.encoder.partials.allowance_tabs', ['active' => 'releases'])
         @if(session('success'))
             <div class="alert alert-success alert-dismissible fade show mb-3">
                 <i class="bi bi-check-circle me-1"></i> {{ session('success') }}

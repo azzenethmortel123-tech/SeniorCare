@@ -192,7 +192,7 @@ class FederationPresidentController extends Controller
             $stage = $request->input('outcome') ?: $request->input('stage');
             $step = in_array($request->input('stage'), \App\Services\ServiceApplicationBoard::STEPS, true) ? $request->input('stage') : null;
 
-            return redirect()->route('admin.federation.service_applications.service', array_filter([
+            return redirect()->route($this->serviceRoutePrefix() . '.service', array_filter([
                 'service' => 'all',
                 'stage' => \App\Services\ServiceApplicationBoard::stageFromLegacy($stage),
                 'step' => $step,
@@ -203,16 +203,21 @@ class FederationPresidentController extends Controller
         }
 
         $rows = \App\Services\ServiceApplicationBoard::serviceRows(
-            fn ($key) => route('admin.federation.service_applications.service', $key),
+            fn ($key) => route($this->serviceRoutePrefix() . '.service', $key),
             null,
             false
         );
+        if ($this->handlesOscaOffice()) {
+            $rows = array_values(array_filter($rows, fn ($row) => \App\Services\ApplicationRouting::isOscaOffice($row['key'])));
+        } else {
+            $rows = array_map(fn ($row) => $row + ['note' => \App\Services\ApplicationRouting::isOscaOffice($row['key']) ? 'Encoder processes · view only' : null], $rows);
+        }
 
-        return view('admin.federation.service_applications.index', [
+        return view('admin.federation.service_applications.index', $this->serviceViewData() + [
             'mode' => 'list',
             'rows' => $rows,
             'categories' => \App\Services\ServiceApplicationBoard::categories($rows),
-            'totals' => \App\Services\ServiceApplicationBoard::stageCounts(\App\Services\ServiceApplicationBoard::base(null, false)),
+            'totals' => \App\Services\ServiceApplicationBoard::stageCounts($this->scopeServiceBoard(\App\Services\ServiceApplicationBoard::base(null, false))),
         ]);
     }
 
@@ -222,15 +227,17 @@ class FederationPresidentController extends Controller
         $board = \App\Services\ServiceApplicationBoard::class;
         $info = $board::describe($service);
         abort_if($service !== 'all' && (!$info || $info['incentive']), 404);
+        abort_if($service !== 'all' && $this->handlesOscaOffice() && !\App\Services\ApplicationRouting::isOscaOffice($service), 404);
 
-        [$applications, $stage, $step] = $board::applicants($request, $service, null, false);
+        [$applications, $stage, $step] = $board::applicants($request, $service, null, false, 20,
+            $this->handlesOscaOffice() ? fn ($q) => $this->scopeServiceBoard($q) : null);
 
-        return view('admin.federation.service_applications.index', [
+        return view('admin.federation.service_applications.index', $this->serviceViewData() + [
             'mode' => 'applicants',
             'serviceKey' => $service,
             'service' => $info,
             'applications' => $applications,
-            'totals' => $board::stageCounts($board::forService($board::base(null, false), $service)),
+            'totals' => $board::stageCounts($this->scopeServiceBoard($board::forService($board::base(null, false), $service))),
             'stage' => $stage,
             'step' => $step,
             'barangays' => DB::table('barangays')->orderBy('name')->get(['id', 'name']),
@@ -246,6 +253,7 @@ class FederationPresidentController extends Controller
             ->first();
 
         abort_if(!$application, 404);
+        $this->guardViewing($application);
 
         $service = SeniorIncentives::service($application->service_slug) ?? \App\Services\ServiceCatalog::find($application->service_slug) ?? [];
         $requirements = $service['requirements'] ?? [];
@@ -259,6 +267,8 @@ class FederationPresidentController extends Controller
             $application->requirement_file_name
         );
         $isMayorService = str_starts_with((string) $application->service_slug, 'provincial_incentive_');
+        $canAct = $this->canHandleApplication($application);
+        $isOscaOffice = \App\Services\ApplicationRouting::isOscaOffice($application->service_slug);
 
         return view('admin.federation.service_applications.show', compact(
             'application',
@@ -266,8 +276,67 @@ class FederationPresidentController extends Controller
             'office',
             'statusHistory',
             'isMayorService',
-            'uploadedRequirementFiles'
-        ));
+            'uploadedRequirementFiles',
+            'canAct',
+            'isOscaOffice'
+        ) + $this->serviceViewData());
+    }
+
+    /*
+     * Who works on which application. Services of the OSCA Office itself do not pass through the
+     * Federation: the Encoder processes them (EncoderServiceApplicationController) and the Federation
+     * only views them. Every other regular service stays with the Federation.
+     */
+
+    /** True for the Encoder's copy of these pages. */
+    protected function handlesOscaOffice(): bool
+    {
+        return false;
+    }
+
+    protected function serviceRoutePrefix(): string
+    {
+        return 'admin.federation.service_applications';
+    }
+
+    /** What the shared Service Applications views need to know about this role. */
+    protected function serviceViewData(): array
+    {
+        return [
+            'rp' => $this->serviceRoutePrefix(),
+            'layout' => 'admin.federation.layout',
+            'handlesOscaOffice' => $this->handlesOscaOffice(),
+            'canAct' => fn (object $application) => $this->canHandleApplication($application),
+        ];
+    }
+
+    /** The Encoder's lists only hold OSCA-office services; the Federation sees every service. */
+    protected function scopeServiceBoard($query)
+    {
+        return $this->handlesOscaOffice() ? \App\Services\ApplicationRouting::scopeOscaOffice($query) : $query;
+    }
+
+    protected function canHandleApplication(object $application): bool
+    {
+        return \App\Services\ApplicationRouting::isOscaOffice($application->service_slug ?? null) === $this->handlesOscaOffice();
+    }
+
+    /** The Federation may open any regular application (view only for OSCA-office ones); the Encoder only OSCA-office ones. */
+    protected function guardViewing(object $application): void
+    {
+        abort_if($this->handlesOscaOffice() && !$this->canHandleApplication($application), 403, 'This application is handled by the Federation.');
+    }
+
+    /** Steps are taken only by the role that handles the application. */
+    protected function guardHandling(object $application): void
+    {
+        abort_unless(
+            $this->canHandleApplication($application),
+            403,
+            $this->handlesOscaOffice()
+                ? 'This application is handled by the Federation.'
+                : 'This service is handled by the OSCA Office (Encoder). The Federation can only view it.'
+        );
     }
 
     private function parseRequirementFiles($paths, $names = null): array
@@ -297,6 +366,7 @@ class FederationPresidentController extends Controller
         $request->validate(['file' => 'sometimes|integer|min:0']);
         $application = DB::table('service_applications')->where('id', $id)->first();
         abort_if(!$application || !$application->requirement_file_path, 404);
+        $this->guardViewing($application);
 
         $files = $this->parseRequirementFiles(
             $application->requirement_file_path,
@@ -313,8 +383,12 @@ class FederationPresidentController extends Controller
     }
 
     /** The senior's message for a step, as set in System Settings → Messages → Application step messages. */
-    public static function stepMessage(string $stage, ?string $reason = null): string
+    public static function stepMessage(string $stage, ?string $reason = null, ?string $slug = null): string
     {
+        // Ready for pickup at the OSCA Office itself (the default message names the Mayor's Office).
+        if ($stage === 'Ready for Pickup' && \App\Services\ApplicationRouting::isOscaOffice($slug)) {
+            return \App\Services\EmailTemplates::text('service_steps', 'msg_ready_osca');
+        }
         $field = [
             'Received' => 'msg_received',
             'Forwarded' => 'msg_forwarded',
@@ -331,6 +405,7 @@ class FederationPresidentController extends Controller
     {
         $application = DB::table('service_applications')->where('id', $id)->first();
         abort_if(!$application, 404);
+        $this->guardHandling($application);
         if (str_starts_with((string) $application->service_slug, 'provincial_incentive_')) {
             return back()->with('error', 'Incentive applications must be forwarded to the Mayor\'s Office first.');
         }
@@ -347,6 +422,9 @@ class FederationPresidentController extends Controller
 
     public function rejectApplication(Request $request, int $id)
     {
+        $application = DB::table('service_applications')->where('id', $id)->first();
+        abort_if(!$application, 404);
+        $this->guardHandling($application);
         $request->validate(['reject_reason' => 'required|string|max:255']);
         $reason = $request->reject_reason;
         if ($reason === 'Iba pa' && $request->filled('reject_reason_other')) {
@@ -356,7 +434,7 @@ class FederationPresidentController extends Controller
         $this->updateApplicationStage($id, 'Rejected', ['reject_reason' => $reason], 'Dahilan: ' . $reason);
         $this->notifySeniorOfApplicationUpdate($id, 'Rejected', self::stepMessage('Rejected', $reason));
 
-        return redirect()->route('admin.federation.service_applications.index', ['stage' => 'Pending'])
+        return redirect()->route($this->serviceRoutePrefix() . '.index', ['stage' => 'Pending'])
             ->with('success', 'Application rejected.');
     }
 
@@ -364,6 +442,7 @@ class FederationPresidentController extends Controller
     {
         $application = DB::table('service_applications')->where('id', $id)->first();
         abort_if(!$application, 404);
+        $this->guardHandling($application);
         if (!str_starts_with((string) $application->service_slug, 'provincial_incentive_')) {
             return back()->with('error', 'Mayor\'s Office forwarding is only for incentive applications.');
         }
@@ -380,6 +459,9 @@ class FederationPresidentController extends Controller
 
     public function markApplicationAtMayorsOffice(int $id)
     {
+        $application = DB::table('service_applications')->where('id', $id)->first();
+        abort_if(!$application, 404);
+        $this->guardHandling($application);
         $this->updateApplicationStage($id, "At Mayor's Office");
         $this->notifySeniorOfApplicationUpdate(
             $id,
@@ -394,6 +476,7 @@ class FederationPresidentController extends Controller
     {
         $application = DB::table('service_applications')->where('id', $id)->first();
         abort_if(!$application, 404);
+        $this->guardHandling($application);
         $isMayorService = str_starts_with((string) $application->service_slug, 'provincial_incentive_');
         $allowedReadyStages = $isMayorService ? ["At Mayor's Office"] : ['Received', 'Forwarded'];
         if (!in_array($application->step_status, $allowedReadyStages, true)) {
@@ -404,7 +487,7 @@ class FederationPresidentController extends Controller
         $this->notifySeniorOfApplicationUpdate(
             $id,
             'Ready for Pickup',
-            self::stepMessage('Ready for Pickup')
+            self::stepMessage('Ready for Pickup', null, $application->service_slug)
         );
 
         return back()->with('success', 'Marked as ready for pickup.');
@@ -414,6 +497,7 @@ class FederationPresidentController extends Controller
     {
         $application = DB::table('service_applications')->where('id', $id)->first();
         abort_if(!$application, 404);
+        $this->guardHandling($application);
         if ($application->step_status !== 'Ready for Pickup') {
             return back()->with('error', 'Only applications that are Ready for Pickup can be marked as claimed.');
         }
@@ -451,6 +535,9 @@ class FederationPresidentController extends Controller
             ->whereIn('id', array_unique(array_map('intval', $data['ids'])))
             ->get(['id', 'service_slug', 'step_status']);
         foreach ($applications as $application) {
+            if (!$this->canHandleApplication($application)) {
+                continue; // handled by the other office (OSCA Office services: the Encoder)
+            }
             $isMayorService = str_starts_with((string) $application->service_slug, 'provincial_incentive_');
             // Same rules as the one-by-one buttons.
             $allowed = match ($stage) {
@@ -463,7 +550,8 @@ class FederationPresidentController extends Controller
             }
 
             $this->updateApplicationStage((int) $application->id, $stage, $stage === 'Received' ? [] : ['status' => 'Completed']);
-            $this->notifySeniorOfApplicationUpdate((int) $application->id, $stage, $messages[$stage]);
+            $this->notifySeniorOfApplicationUpdate((int) $application->id, $stage,
+                $stage === 'Ready for Pickup' ? self::stepMessage($stage, null, $application->service_slug) : $messages[$stage]);
             $done++;
         }
 
@@ -480,11 +568,12 @@ class FederationPresidentController extends Controller
     {
         $application = DB::table('service_applications')->where('id', $id)->first();
         abort_if(!$application, 404);
+        $this->guardHandling($application);
         $messages = [
             'Received' => self::stepMessage('Received'),
             'Forwarded' => self::stepMessage('Forwarded'),
             "At Mayor's Office" => self::stepMessage("At Mayor's Office"),
-            'Ready for Pickup' => self::stepMessage('Ready for Pickup'),
+            'Ready for Pickup' => self::stepMessage('Ready for Pickup', null, $application->service_slug),
             'Claimed' => self::stepMessage('Claimed'),
             'Rejected' => self::stepMessage('Rejected', $application->reject_reason),
         ];

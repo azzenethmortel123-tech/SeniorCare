@@ -40,7 +40,7 @@
                             @if($row['subclass'])<small class="d-block text-muted fw-normal">{{ $row['subclass'] }}</small>@endif
                         </td>
                         <td data-label="Category"><span class="badge text-bg-light border fw-semibold">{{ $row['category'] }}</span></td>
-                        <td data-label="Office">{{ $row['office'] }}</td>
+                        <td data-label="Office">{{ $row['office'] }}@if(!empty($row['note']))<small class="d-block text-muted">{{ $row['note'] }}</small>@endif</td>
                         <td class="text-center" data-label="Processing"><span class="svc-count is-warning">{{ number_format($row['counts']['processing']) }}</span></td>
                         <td class="text-center" data-label="Claimed"><span class="svc-count is-success">{{ number_format($row['counts']['claimed']) }}</span></td>
                         <td class="text-center" data-label="Rejected"><span class="svc-count is-danger">{{ number_format($row['counts']['rejected']) }}</span></td>

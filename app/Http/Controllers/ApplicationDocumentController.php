@@ -189,6 +189,7 @@ class ApplicationDocumentController extends Controller
         return match ($role) {
             'barangay_admin' => route('barangay.applications'),
             'federation_president' => route('admin.federation.service_applications.index'),
+            'encoder' => route('admin.encoder.service_applications.index'),
             default => route('admin.reports.incentives'),
         };
     }

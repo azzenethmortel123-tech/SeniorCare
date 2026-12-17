@@ -76,7 +76,18 @@ class AdminTodoList
 
     private function encoder(): array
     {
+        // Services of the OSCA Office itself: the Encoder processes them (not the Federation).
+        $osca = fn (string $status) => fn () => ApplicationRouting::scopeOscaOffice(DB::table('service_applications'))->where('step_status', $status)->count();
+
         return [
+            $this->item('encoder_pension_held', 'Pensions held at the office', 'Unclaimed after the follow-up. Record the claim when the senior or a representative comes.', 'bi-safe2-fill', 'gold', 'Open',
+                fn () => PensionHeldAtOffice::count(), 'admin.encoder.pension_held', [], ['pension_no_show_follow_up_claims', 'pension_no_show_consolidations']),
+            $this->item('encoder_new_applications', 'New OSCA Office service applications', 'Check the requirements, then mark Received or reject.', 'bi-file-earmark-plus-fill', 'gold', 'Review',
+                $osca('Pending'), 'admin.encoder.service_applications.service', ['service' => 'all', 'step' => 'Pending'], ['service_applications']),
+            $this->item('encoder_received_applications', 'OSCA Office applications at "Received"', 'Mark Ready for Pickup once it is done.', 'bi-arrow-right-circle-fill', 'teal', 'Continue',
+                $osca('Received'), 'admin.encoder.service_applications.service', ['service' => 'all', 'step' => 'Received'], ['service_applications']),
+            $this->item('encoder_pickup_applications', 'OSCA Office applications ready for pickup', 'Mark Claimed once the senior collects it.', 'bi-bag-check-fill', 'green', 'Open',
+                $osca('Ready for Pickup'), 'admin.encoder.service_applications.service', ['service' => 'all', 'step' => 'Ready for Pickup'], ['service_applications']),
             $this->item('encoder_transfer_duplicates', 'Transfers with an OSCA ID already in the system', 'Check if they are the same person as the existing record before approval.', 'bi-exclamation-octagon-fill', 'red', 'Check',
                 fn () => DB::table('seniors')->where('active', 1)->whereIn('status', ['Pending', 'Interview'])->whereNotNull('osca_id_duplicate_of')->count(),
                 'admin.encoder.senior_management.search.records', ['status' => 'Pending'], ['seniors'], ['seniors' => 'osca_id_duplicate_of']),
@@ -148,9 +159,11 @@ class AdminTodoList
 
     private function federation(): array
     {
-        $stage = fn (string $status) => fn () => SeniorIncentives::excludeFrom(DB::table('service_applications'))->where('step_status', $status)->count();
+        // OSCA Office services are left out: the Encoder processes them, the Federation only views them.
+        $regular = fn () => ApplicationRouting::scopeOscaOffice(SeniorIncentives::excludeFrom(DB::table('service_applications')), false);
+        $stage = fn (string $status) => fn () => $regular()->where('step_status', $status)->count();
         // Waiting on another office: counted when the last status change is a week old or more.
-        $stalled = fn (string $status) => fn () => SeniorIncentives::excludeFrom(DB::table('service_applications'))
+        $stalled = fn (string $status) => fn () => $regular()
             ->where('step_status', $status)
             ->whereRaw(
                 'COALESCE((SELECT MAX(l.created_at) FROM service_application_status_logs l WHERE l.application_id = service_applications.id), service_applications.updated_at, service_applications.created_at) <= ?',
@@ -168,7 +181,7 @@ class AdminTodoList
             $this->item('federation_stalled_mayor', "At the Mayor's Office " . self::STALLED_DAYS . '+ days', "Ask the Mayor's Office about these, then mark Ready for Pickup.", 'bi-building-exclamation', 'gold', 'Follow up',
                 $stalled("At Mayor's Office"), 'admin.federation.service_applications.service', ['service' => 'all', 'step' => "At Mayor's Office"], ['service_applications', 'service_application_status_logs']),
             $this->item('federation_originals', 'Originals to follow up', 'Required originals not yet handed in at the office. Mark them received on the application documents page.', 'bi-building', 'gold', 'Follow up',
-                fn () => SeniorIncentives::excludeFrom(DB::table('service_applications'))->where('originals_pending', '>', 0)
+                fn () => $regular()->where('originals_pending', '>', 0)
                     ->whereNotIn('step_status', ['Rejected', 'Claimed'])->count(),
                 'admin.federation.service_applications.service', ['service' => 'all', 'stage' => 'processing', 'originals' => 'pending'], ['service_applications'], ['service_applications' => 'originals_pending']),
             $this->item('federation_pickup', 'Ready for pickup, not yet claimed', 'Mark Claimed once the senior collects it.', 'bi-bag-check-fill', 'green', 'Open',

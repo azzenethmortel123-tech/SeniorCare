@@ -13,10 +13,10 @@ use Throwable;
  */
 class PensionModuleCounts
 {
-    /** @return array{checking:int, active:int, follow_up:int} */
+    /** @return array{checking:int, active:int, follow_up:int, held:int} */
     public static function forHead(): array
     {
-        $counts = ['checking' => 0, 'active' => 0, 'follow_up' => 0];
+        $counts = ['checking' => 0, 'active' => 0, 'follow_up' => 0, 'held' => PensionHeldAtOffice::count()];
 
         try {
             if (Schema::hasTable('social_pension_roster_imports')) {

@@ -9,6 +9,8 @@ namespace App\Services;
  *    the payout, then the Barangay or the OSCA office records the claim;
  *  - Mayor's Office services (provincial_incentive_*): the Federation forwards, the Mayor's Office
  *    processes, the Federation records pickup;
+ *  - services of the OSCA Office itself (e.g. ID Replacement): the Encoder receives, processes
+ *    and records pickup; the Federation only views them;
  *  - every other service: the Federation receives and checks the requirements, the responsible
  *    office processes it, the Federation records pickup.
  */
@@ -49,6 +51,17 @@ class ApplicationRouting
             return ['office' => $office, 'with' => $with, 'next' => $next, 'done' => false];
         }
 
+        if (self::isOscaOffice($slug)) {
+            [$with, $next] = match ($step) {
+                'Pending' => ['OSCA Office (Encoder)', 'Receive the application and check the requirements'],
+                'Received', 'Forwarded' => ['OSCA Office (Encoder)', 'Processing; the Encoder marks it ready for pickup'],
+                'Ready for Pickup' => ['Senior citizen', 'Claim at the ' . $office],
+                default => ['OSCA Office (Encoder)', null],
+            };
+
+            return ['office' => $office, 'with' => $with, 'next' => $next, 'done' => false];
+        }
+
         [$with, $next] = match ($step) {
             'Pending' => ['Federation', 'Receive the application and check the requirements'],
             'Received', 'Forwarded' => [$office, 'Processing; the Federation marks it ready for pickup'],
@@ -81,6 +94,47 @@ class ApplicationRouting
                     . ($note ? '. ' . $note : '')
             );
         }, null, false);
+    }
+
+    /**
+     * A regular service whose office (Services Offered) is the OSCA Office itself. These do not
+     * pass through the Federation: the Encoder processes them and the Federation only views them.
+     * Age incentives, Mayor's Office services and services no longer in the catalog are never OSCA-office.
+     */
+    public static function isOscaOffice(?string $slug): bool
+    {
+        if (!$slug || SeniorIncentives::isIncentive($slug) || str_starts_with($slug, 'provincial_incentive_')) {
+            return false;
+        }
+        $service = ServiceCatalog::find($slug);
+
+        return $service !== null && self::isOscaOfficeName($service['office'] ?? null);
+    }
+
+    /** "OSCA Office", "OSCA", "Office of Senior Citizens Affairs"... */
+    public static function isOscaOfficeName(?string $office): bool
+    {
+        $office = strtolower(trim((string) $office));
+
+        return $office !== '' && (str_contains($office, 'osca') || (bool) preg_match("/senior citizens?'? affairs/", $office));
+    }
+
+    /** Slugs of every OSCA-office service (active or not). */
+    public static function oscaOfficeSlugs(): array
+    {
+        return array_values(array_filter(array_keys(ServiceCatalog::all(true)), fn ($slug) => self::isOscaOffice((string) $slug)));
+    }
+
+    /** Limits a service_applications query to OSCA-office services ($only) or to the others. */
+    public static function scopeOscaOffice($query, bool $only = true)
+    {
+        $slugs = self::oscaOfficeSlugs();
+        $column = 'service_applications.service_slug';
+        if ($only) {
+            return $slugs ? $query->whereIn($column, $slugs) : $query->whereRaw('1 = 0');
+        }
+
+        return $slugs ? $query->where(fn ($q) => $q->whereNull($column)->orWhereNotIn($column, $slugs)) : $query;
     }
 
     /** The office or agency responsible for a service (as set in Services Offered). */

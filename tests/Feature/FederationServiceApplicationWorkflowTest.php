@@ -136,7 +136,8 @@ class FederationServiceApplicationWorkflowTest extends TestCase
     public function test_service_applications_are_federation_only_and_federation_can_accept_them(): void
     {
         $this->assertTrue(Route::has('admin.federation.service_applications.index'));
-        $this->assertFalse(Route::has('admin.encoder.service_applications.index'));
+        // The Encoder has its own page, only for services of the OSCA Office itself.
+        $this->assertContains('admin.role:encoder', Route::getRoutes()->getByName('admin.encoder.service_applications.index')->gatherMiddleware());
         $this->assertFalse(Route::has('admin.services.approve'));
         $this->assertFalse(Route::has('admin.services.reject'));
         $this->assertFalse(Route::has('admin.services.forward'));
@@ -226,10 +227,106 @@ class FederationServiceApplicationWorkflowTest extends TestCase
                 ->assertForbidden();
         }
 
+        // Not an OSCA Office service, so the Encoder's own page cannot take it either.
+        $this->withSession(['role' => 'encoder', 'admin_id' => 2, 'account_source' => 'admins'])
+            ->post('http://localhost/admin/encoder/service-applications/1/receive')
+            ->assertForbidden();
+
         $this->assertDatabaseHas('service_applications', [
             'id' => 1,
             'step_status' => 'Pending',
         ]);
         $this->assertSame(0, DB::table('service_application_status_logs')->count());
+    }
+
+    /** Services Offered with ID Replacement (OSCA Office) as service-1 and a Mayor's Office aid as service-2. */
+    private function withOscaOfficeService(): void
+    {
+        Schema::dropIfExists('osca_service_requirements');
+        Schema::dropIfExists('osca_services');
+        Schema::create('osca_services', function (Blueprint $table) {
+            $table->id();
+            $table->string('title', 150);
+            $table->text('description')->nullable();
+            $table->string('office', 100)->default('OSCA Office');
+            $table->string('form_path')->nullable();
+            $table->string('form_name', 150)->nullable();
+            $table->string('status', 20)->default('Active');
+            $table->timestamps();
+        });
+        Schema::create('osca_service_requirements', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('service_id');
+            $table->string('label');
+            $table->unsignedSmallInteger('sort_order')->default(0);
+            $table->timestamps();
+        });
+        DB::table('osca_services')->insert([
+            ['id' => 1, 'title' => 'ID Replacement', 'office' => 'OSCA Office', 'status' => 'Active'],
+            ['id' => 2, 'title' => 'Burial Assistance', 'office' => "Mayor's Office", 'status' => 'Active'],
+        ]);
+        \App\Services\ServiceCatalog::flush();
+        DB::table('service_applications')->insert([
+            ['id' => 2, 'senior_id' => 1, 'service_slug' => 'service-1', 'service_name' => 'ID Replacement', 'step_status' => 'Pending', 'created_at' => now(), 'updated_at' => now()],
+            ['id' => 3, 'senior_id' => 1, 'service_slug' => 'service-2', 'service_name' => 'Burial Assistance', 'step_status' => 'Pending', 'created_at' => now(), 'updated_at' => now()],
+        ]);
+    }
+
+    public function test_osca_office_services_skip_the_federation_and_the_encoder_processes_them(): void
+    {
+        $this->withOscaOfficeService();
+        $this->assertTrue(\App\Services\ApplicationRouting::isOscaOffice('service-1'));
+        $this->assertFalse(\App\Services\ApplicationRouting::isOscaOffice('service-2'));
+        $this->assertFalse(\App\Services\ApplicationRouting::isOscaOffice('osca_document'), 'A service no longer in the catalog stays with the Federation.');
+        $this->assertSame('OSCA Office (Encoder)', \App\Services\ApplicationRouting::for(DB::table('service_applications')->find(2))['with']);
+        $this->assertSame('Federation', \App\Services\ApplicationRouting::for(DB::table('service_applications')->find(3))['with']);
+
+        $federation = ['role' => 'federation_president', 'admin_id' => 1];
+        $encoder = ['role' => 'encoder', 'admin_id' => 2, 'account_source' => 'admins'];
+
+        // The Federation still sees it (view and monitor) but cannot move it.
+        $this->withSession($federation)->get('http://localhost/admin/federation/service-applications/2')
+            ->assertOk()->assertSee('View only.')->assertDontSee('Accept / Mark Received');
+        $this->withSession($federation)->get('http://localhost/admin/federation/service-applications/service/all')
+            ->assertOk()->assertSee('OSCA Office · view only');
+        foreach (['receive', 'ready-for-pickup', 'claimed', 'resend-update'] as $step) {
+            $this->withSession($federation)->post("http://localhost/admin/federation/service-applications/2/{$step}")->assertForbidden();
+        }
+        $this->withSession($federation)->post('http://localhost/admin/federation/service-applications/2/reject', ['reject_reason' => 'x'])->assertForbidden();
+        $this->withSession($federation)->post('http://localhost/admin/federation/service-applications/2/request-document', ['document_request' => 'x'])->assertForbidden();
+        // Bulk skips it.
+        $this->withSession($federation)->post('http://localhost/admin/federation/service-applications/bulk-advance', ['ids' => [2, 3], 'stage' => 'Received'])
+            ->assertSessionHas('success', fn ($m) => str_contains($m, '1 application(s) moved') && str_contains($m, '1 skipped'));
+        $this->assertSame('Pending', DB::table('service_applications')->where('id', 2)->value('step_status'));
+        $this->assertSame('Received', DB::table('service_applications')->where('id', 3)->value('step_status'));
+
+        // The Encoder's page only lists OSCA Office services and cannot open or move the others.
+        $this->withSession($encoder)->get('http://localhost/admin/encoder/service-applications')
+            ->assertOk()->assertSee('ID Replacement')->assertDontSee('Burial Assistance');
+        $this->withSession($encoder)->get('http://localhost/admin/encoder/service-applications/service/all')
+            ->assertOk()->assertSee('Dela Cruz, Juan')->assertDontSee('Burial Assistance');
+        $this->withSession($encoder)->get('http://localhost/admin/encoder/service-applications/service/service-2')->assertNotFound();
+        $this->withSession($encoder)->get('http://localhost/admin/encoder/service-applications/3')->assertForbidden();
+        $this->withSession($encoder)->post('http://localhost/admin/encoder/service-applications/3/ready-for-pickup')->assertForbidden();
+        $this->withSession($encoder)->get('http://localhost/admin/encoder/service-applications/2')
+            ->assertOk()->assertSee('Accept / Mark Received')->assertDontSee('View only.');
+
+        // Receive → ready for pickup (at the OSCA Office) → claimed, each logged and audited.
+        $this->withSession($encoder)->post('http://localhost/admin/encoder/service-applications/2/receive')->assertSessionHas('success');
+        $this->withSession($encoder)->post('http://localhost/admin/encoder/service-applications/2/ready-for-pickup')->assertSessionHas('success');
+        $this->assertStringContainsString('OSCA Office', (string) DB::table('notifications')->where('recipient_id', 1)->where('type', 'status_update')->latest('id')->value('message'));
+        $this->withSession($encoder)->post('http://localhost/admin/encoder/service-applications/2/claimed')->assertSessionHas('success');
+        $this->assertSame('Claimed', DB::table('service_applications')->where('id', 2)->value('step_status'));
+        $this->assertSame(3, DB::table('service_application_status_logs')->where('application_id', 2)->where('changed_by', 2)->count());
+        $this->assertSame(3, DB::table('system_activity_logs')->where('action', 'service_application_step_changed')->where('target_id', 2)->count());
+    }
+
+    public function test_encoder_rejects_osca_office_application_and_lands_on_its_own_page(): void
+    {
+        $this->withOscaOfficeService();
+        $this->withSession(['role' => 'encoder', 'admin_id' => 2, 'account_source' => 'admins'])
+            ->post('http://localhost/admin/encoder/service-applications/2/reject', ['reject_reason' => 'Kulang ang requirements'])
+            ->assertRedirect(route('admin.encoder.service_applications.index', ['stage' => 'Pending']));
+        $this->assertDatabaseHas('service_applications', ['id' => 2, 'step_status' => 'Rejected', 'reject_reason' => 'Kulang ang requirements']);
     }
 }

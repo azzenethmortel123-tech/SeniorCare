@@ -394,6 +394,9 @@ Route::middleware('senior.auth')
     Route::get('/dashboard', [SeniorPortalController::class, 'dashboard'])
         ->name('dashboard');
 
+    Route::get('/my-pension', [SeniorPortalController::class, 'myPension'])
+        ->name('my_pension');
+
     Route::get('/profile', [SeniorPortalController::class, 'profile'])
         ->name('profile');
 
@@ -1094,6 +1097,46 @@ Route::middleware('admin.role:encoder')
         ->name('admin.encoder.masterlist_export.check');
     Route::get('/masterlist-export/download', [\App\Http\Controllers\MasterlistExportController::class, 'download'])
         ->name('admin.encoder.masterlist_export.download');
+
+    // Pension still unclaimed after the follow-up cycle: held at the office; the Encoder records the claim any day.
+    Route::get('/pension-held', [\App\Http\Controllers\PensionHeldAtOfficeController::class, 'index'])
+        ->name('admin.encoder.pension_held');
+    Route::post('/pension-held/{allowanceId}/claim', [\App\Http\Controllers\PensionHeldAtOfficeController::class, 'record'])
+        ->whereNumber('allowanceId')
+        ->name('admin.encoder.pension_held.claim');
+
+    // Service Applications of the OSCA Office itself: the Encoder processes them (the Federation only views them).
+    Route::get('/service-applications', [\App\Http\Controllers\EncoderServiceApplicationController::class, 'serviceApplicationsIndex'])
+        ->name('admin.encoder.service_applications.index');
+    Route::get('/service-applications/service/{service}', [\App\Http\Controllers\EncoderServiceApplicationController::class, 'serviceApplicationsFor'])
+        ->where('service', '[A-Za-z0-9_\-]+')
+        ->name('admin.encoder.service_applications.service');
+    Route::get('/service-applications/{id}', [\App\Http\Controllers\EncoderServiceApplicationController::class, 'serviceApplicationShow'])
+        ->whereNumber('id')
+        ->name('admin.encoder.service_applications.show');
+    Route::get('/service-applications/{id}/requirement-file', [\App\Http\Controllers\EncoderServiceApplicationController::class, 'downloadServiceApplicationDocument'])
+        ->whereNumber('id')
+        ->name('admin.encoder.service_applications.requirement_file');
+    Route::post('/service-applications/{id}/request-document', [\App\Http\Controllers\SeniorSelfServiceController::class, 'requestDocument'])
+        ->whereNumber('id')
+        ->name('admin.encoder.service_applications.request_document');
+    Route::post('/service-applications/bulk-advance', [\App\Http\Controllers\EncoderServiceApplicationController::class, 'bulkAdvanceApplications'])
+        ->name('admin.encoder.service_applications.bulk_advance');
+    Route::post('/service-applications/{id}/receive', [\App\Http\Controllers\EncoderServiceApplicationController::class, 'markApplicationReceived'])
+        ->whereNumber('id')
+        ->name('admin.encoder.service_applications.receive');
+    Route::post('/service-applications/{id}/reject', [\App\Http\Controllers\EncoderServiceApplicationController::class, 'rejectApplication'])
+        ->whereNumber('id')
+        ->name('admin.encoder.service_applications.reject');
+    Route::post('/service-applications/{id}/ready-for-pickup', [\App\Http\Controllers\EncoderServiceApplicationController::class, 'markApplicationReadyForPickup'])
+        ->whereNumber('id')
+        ->name('admin.encoder.service_applications.ready_for_pickup');
+    Route::post('/service-applications/{id}/claimed', [\App\Http\Controllers\EncoderServiceApplicationController::class, 'markApplicationClaimed'])
+        ->whereNumber('id')
+        ->name('admin.encoder.service_applications.claimed');
+    Route::post('/service-applications/{id}/resend-update', [\App\Http\Controllers\EncoderServiceApplicationController::class, 'resendApplicationUpdate'])
+        ->whereNumber('id')
+        ->name('admin.encoder.service_applications.resend_update');
 
     // Contact details changes requested by seniors.
     Route::get('/profile-changes', [\App\Http\Controllers\SeniorSelfServiceController::class, 'index'])

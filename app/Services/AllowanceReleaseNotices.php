@@ -212,14 +212,18 @@ class AllowanceReleaseNotices
         ]);
     }
 
-    /** The senior Home, where each payout has its authorization form. */
+    /** My Pension, where each payout has its date, amount and authorization form. */
     private function payoutsLink(): ?string
     {
-        return Route::has('senior.dashboard') ? route('senior.dashboard') . '#payouts' : $this->link();
+        return Route::has('senior.my_pension') ? route('senior.my_pension') : $this->link();
     }
 
     private function link(): ?string
     {
+        if (Route::has('senior.my_pension')) {
+            return route('senior.my_pension');
+        }
+
         return Route::has('senior.notifications') ? route('senior.notifications') : null;
     }
 }

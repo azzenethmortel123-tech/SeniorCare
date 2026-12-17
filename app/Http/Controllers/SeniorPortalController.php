@@ -331,7 +331,14 @@ public function seniorChatReply(Request $request, $id)
                 ->map(fn ($row) => ['id' => (int) $row->id, 'title' => $row->title, 'amount' => (float) $row->amount, 'date' => $row->date, 'time' => $row->time, 'venue' => $row->venue, 'follow_up' => true]);
         }
 
-        return $open->concat($followUps)->unique('id')->values();
+        // Unclaimed after the follow-up: held at the OSCA Office until claimed, any office day.
+        $held = \App\Services\PensionHeldAtOffice::ready()
+            ? \App\Services\PensionHeldAtOffice::query()->where('allowances.senior_id', $seniorId)
+                ->get(['allowances.id', 'allowances.amount', 'releases.title', 'consolidations.reviewed_at as date'])
+                ->map(fn ($row) => ['id' => (int) $row->id, 'title' => $row->title, 'amount' => (float) $row->amount, 'date' => $row->date, 'time' => null, 'venue' => null, 'follow_up' => false, 'held' => true])
+            : collect();
+
+        return $open->concat($followUps)->concat($held)->unique('id')->values();
     }
 
     public function dashboard()
@@ -1063,17 +1070,21 @@ public function seniorChatReply(Request $request, $id)
                     \App\Services\ApplicationRouting::audit((int) $applicationId, null, 'Pending');
 
                     $senior = DB::table('seniors')->where('id', $senior_id)->first();
-                    // Incentives are checked by OSCA; other services by the Federation President.
+                    // Incentives are checked by the OSCA Head; OSCA Office services by the Encoder;
+                    // the other services by the Federation President.
                     $isIncentive = SeniorIncentives::isIncentive($slug);
+                    $isOscaOffice = \App\Services\ApplicationRouting::isOscaOffice($slug);
                     Notification::notifyAdminsForRole(
-                        $isIncentive ? 'head_admin' : 'federation_president',
+                        $isIncentive ? 'head_admin' : ($isOscaOffice ? 'encoder' : 'federation_president'),
                         'new_application',
-                        $isIncentive ? 'New incentive application' : 'Bagong Aplikasyon sa Serbisyo',
+                        $isIncentive ? 'New incentive application' : ($isOscaOffice ? 'New OSCA Office service application' : 'Bagong Aplikasyon sa Serbisyo'),
                         ($senior ? "{$senior->last_name}, {$senior->first_name}" : 'Isang senior')
                             . " ay nag-apply para sa \"{$service['title']}\".",
                         $isIncentive
                             ? route('admin.reports.incentives', ['status' => 'pending'])
-                            : route('admin.federation.service_applications.index')
+                            : ($isOscaOffice
+                                ? route('admin.encoder.service_applications.service', ['service' => $slug, 'step' => 'Pending'])
+                                : route('admin.federation.service_applications.index'))
                     );
                     // Requirements the OSCA Head marked "original": the senior brings the paper to the office.
                     $originals = array_values(array_unique(array_merge(
@@ -1087,7 +1098,7 @@ public function seniorChatReply(Request $request, $id)
                         $service['office'],
                         $service['requirements'] ?? [],
                         'Pending',
-                        \App\Services\EmailTemplates::text('service_steps', $isIncentive ? 'msg_submitted_incentive' : 'msg_submitted') . $bringOriginals
+                        \App\Services\EmailTemplates::text('service_steps', $isIncentive ? 'msg_submitted_incentive' : ($isOscaOffice ? 'msg_submitted_osca' : 'msg_submitted')) . $bringOriginals
                     );
                     $trackingNo = \App\Services\ApplicationTracking::number((object) ['id' => $applicationId, 'applied_at' => now()]);
                     $message = "Matagumpay na naipadala ang iyong aplikasyon! Ang iyong tracking number: {$trackingNo}. Pumunta sa tanggapan ({$service['office']}) dala ang mga kinakailangang requirements." . $bringOriginals;
@@ -1305,6 +1316,20 @@ public function seniorChatReply(Request $request, $id)
     }
 
     // Application / Registration Status History
+    /** My Pension: payout dates, claims and amounts of the senior's Social Pension and allowances (read only). */
+    public function myPension()
+    {
+        $seniorId = (int) session('senior_id');
+        if (!$seniorId) return redirect()->route('senior.login.form');
+
+        $entries = \App\Services\SeniorPensionHistory::for($seniorId);
+
+        return view('senior.my_pension', [
+            'entries' => $entries,
+            'summary' => \App\Services\SeniorPensionHistory::summary($entries),
+        ]);
+    }
+
     public function statusHistory()
     {
         $senior_id = session('senior_id');

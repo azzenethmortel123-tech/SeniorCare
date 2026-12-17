@@ -779,8 +779,43 @@ class PensionNoShowScheduleController extends Controller
                 'OSCA Head reviewed the consolidated pension no-show report.'
             );
         });
+        $held = $this->notifyHeldAtOffice($scheduleId);
 
-        return back()->with('success', 'The consolidated report was marked reviewed.');
+        return back()->with('success', 'The consolidated report was marked reviewed.'
+            . ($held > 0 ? " {$held} unclaimed pension(s) are now held at the OSCA Office until claimed." : ''));
+    }
+
+    /**
+     * After the review, whoever still did not claim keeps the pension held at the OSCA Office
+     * (decided by OSCA). Tells those seniors and the Encoder, who records the claim.
+     */
+    private function notifyHeldAtOffice(int $scheduleId): int
+    {
+        if (!\App\Services\PensionHeldAtOffice::ready()) {
+            return 0;
+        }
+        $held = \App\Services\PensionHeldAtOffice::query()
+            ->where('schedules.id', $scheduleId)
+            ->get(['allowances.senior_id', 'releases.title']);
+        if ($held->isEmpty()) {
+            return 0;
+        }
+        $title = (string) $held->first()->title;
+        Notification::notifySeniors(
+            $held->pluck('senior_id')->map(fn ($id) => (int) $id)->unique()->all(),
+            'pension_held_at_office',
+            'Naka-hold sa OSCA Office ang iyong pension',
+            "Hindi mo pa nakukuha ang iyong pension ({$title}). Naka-hold ito sa OSCA Office hanggang makuha mo. Puwede mo itong kunin doon sa anumang araw na bukas ang opisina. Dalhin ang iyong OSCA ID. Kung representative ang kukuha, dalhin ang authorization letter at ID ng representative."
+        );
+        Notification::notifyAdminsForRole(
+            'encoder',
+            'pension_held_at_office',
+            'Pensions held at the office',
+            "{$held->count()} unclaimed pension(s) from \"{$title}\" are now held at the OSCA Office. Record the claim when the senior comes.",
+            route('admin.encoder.pension_held')
+        );
+
+        return $held->count();
     }
 
     public function reviewReleaseReport(int $releaseId)

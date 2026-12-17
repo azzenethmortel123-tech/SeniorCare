@@ -545,6 +545,80 @@ class PensionNoShowLifecycleTest extends TestCase
             ->value('target_name'));
     }
 
+    public function test_unclaimed_after_reviewed_follow_up_is_held_at_office_until_the_encoder_records_the_claim(): void
+    {
+        $releaseId = $this->createRelease('pension', true);
+        $scheduleId = $this->createSchedule($releaseId);
+        $claimedLate = $this->createAllowance($releaseId, 1, 'No Show');
+        $stillUnclaimed = $this->createAllowance($releaseId, 2, 'No Show');
+        $encoder = ['role' => 'encoder', 'admin_id' => 3, 'account_source' => 'admins'];
+
+        $this->withSession($this->barangaySession(1))->post(route('barangay.pension_no_show_schedules.claim', [$scheduleId, $claimedLate]));
+        $this->withSession($this->barangaySession(1))->post(route('barangay.pension_no_show_schedules.report', $scheduleId), ['outcomes' => [$claimedLate => 'claimed']]);
+        $this->withSession($this->barangaySession(2))->post(route('barangay.pension_no_show_schedules.report', $scheduleId), ['outcomes' => [$stillUnclaimed => 'not_claimed']]);
+        $this->withSession(['role' => 'federation_president', 'admin_id' => 2, 'account_source' => 'admins'])
+            ->post(route('admin.federation.pension_no_show_schedules.consolidate', $scheduleId));
+
+        // Not held while the Head has not reviewed the follow-up yet.
+        $this->assertSame(0, \App\Services\PensionHeldAtOffice::count());
+
+        $this->withSession($this->headSession())
+            ->post(route('admin.head.pension_no_show_schedules.review', $scheduleId))
+            ->assertSessionHas('success', fn ($m) => str_contains($m, '1 unclaimed pension(s) are now held at the OSCA Office'));
+        $this->assertSame([$stillUnclaimed], \App\Services\PensionHeldAtOffice::query()->pluck('allowances.id')->map(fn ($id) => (int) $id)->all());
+        $heldSenior = (int) DB::table('allowances')->where('id', $stillUnclaimed)->value('senior_id');
+        $this->assertDatabaseHas('notifications', ['recipient_type' => 'senior', 'recipient_id' => $heldSenior, 'type' => 'pension_held_at_office']);
+        $this->assertDatabaseHas('notifications', ['recipient_role' => 'encoder', 'type' => 'pension_held_at_office']);
+
+        // The Head sees it (view only) in Follow-up & Review.
+        $this->withSession($this->headSession())->get(route('admin.head.pension_no_show_schedules'))
+            ->assertOk()->assertSee('Held at Office')->assertSee('1 held');
+
+        // Only the Encoder records the claim.
+        $this->withSession($this->headSession())->post(route('admin.encoder.pension_held.claim', $stillUnclaimed))->assertForbidden();
+        $this->withSession($this->barangaySession(2))->post(route('admin.encoder.pension_held.claim', $stillUnclaimed))->assertForbidden();
+        $this->withSession($encoder)->get(route('admin.encoder.pension_held'))
+            ->assertOk()->assertSee('Reyes, Ben')->assertDontSee('Cruz, Ana');
+        // Already settled in the follow-up: not held, cannot be claimed again.
+        $this->withSession($encoder)->post(route('admin.encoder.pension_held.claim', $claimedLate))->assertStatus(409);
+
+        $this->travel(1)->days();
+        $this->withSession($encoder)->post(route('admin.encoder.pension_held.claim', $stillUnclaimed), [
+            'claimed_by_representative' => 1,
+            'representative_name' => 'Rosa Reyes',
+            'representative_relation' => 'Daughter',
+        ])->assertSessionHas('success');
+        $this->assertDatabaseHas('pension_no_show_follow_up_claims', [
+            'allowance_id' => $stillUnclaimed, 'schedule_id' => $scheduleId, 'representative_name' => 'Rosa Reyes', 'recorded_by' => 3,
+        ]);
+        $this->assertSame('No Show', DB::table('allowances')->where('id', $stillUnclaimed)->value('status'), 'The original record is kept.');
+        $this->assertDatabaseHas('system_activity_logs', ['action' => 'pension_office_claim_recorded', 'target_id' => $stillUnclaimed]);
+        $this->assertDatabaseHas('notifications', ['recipient_id' => $heldSenior, 'type' => 'pension_office_claimed']);
+        $this->assertSame(0, \App\Services\PensionHeldAtOffice::count());
+        $this->withSession($encoder)->get(route('admin.encoder.pension_held'))
+            ->assertOk()->assertSee('No pension is held at the office right now.')->assertSee('By representative Rosa Reyes');
+        $this->withSession($encoder)->post(route('admin.encoder.pension_held.claim', $stillUnclaimed))->assertStatus(409);
+    }
+
+    public function test_a_new_follow_up_cycle_takes_held_pensions_back_from_the_office(): void
+    {
+        $releaseId = $this->createRelease('pension', true);
+        $scheduleId = $this->createSchedule($releaseId);
+        $allowanceId = $this->createAllowance($releaseId, 2, 'No Show');
+        $this->withSession($this->barangaySession(2))->post(route('barangay.pension_no_show_schedules.report', $scheduleId), ['outcomes' => [$allowanceId => 'not_claimed']]);
+        $this->withSession(['role' => 'federation_president', 'admin_id' => 2, 'account_source' => 'admins'])
+            ->post(route('admin.federation.pension_no_show_schedules.consolidate', $scheduleId));
+        $this->withSession($this->headSession())->post(route('admin.head.pension_no_show_schedules.review', $scheduleId));
+        $this->assertSame(1, \App\Services\PensionHeldAtOffice::count());
+
+        $this->withSession($this->headSession())->post(route('admin.head.pension_no_show_schedules.create'), [
+            'allowance_release_id' => $releaseId,
+            'scheduled_date' => today()->addWeek()->toDateString(),
+            'venue' => 'OSCA Hall',
+        ])->assertRedirect();
+        $this->assertSame(0, \App\Services\PensionHeldAtOffice::count());
+    }
+
     private function createRelease(string $type = 'pension', bool $archived = false): int
     {
         return DB::table('allowance_releases')->insertGetId([

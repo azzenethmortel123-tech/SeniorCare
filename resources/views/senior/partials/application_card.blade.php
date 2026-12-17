@@ -30,7 +30,7 @@
         <div class="sc-notice mt-3 mb-0">
             <i class="bi bi-file-earmark-arrow-up-fill" aria-hidden="true"></i>
             <div class="flex-grow-1">
-                <strong class="d-block">{{ __('Federation needs another document') }}</strong>
+                <strong class="d-block">{{ \App\Services\ApplicationRouting::isOscaOffice($app->service_slug ?? null) ? __('The OSCA Office needs another document') : __('Federation needs another document') }}</strong>
                 <p class="mb-2">{{ $app->document_request }}</p>
                 <form method="POST" action="{{ route('senior.applications.upload_document', $app->id) }}" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-center sc-inline">
                     @csrf

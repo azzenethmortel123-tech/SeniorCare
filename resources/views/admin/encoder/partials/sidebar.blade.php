@@ -117,9 +117,11 @@
             </div>
         </details>
 
-        <a class="enc-link {{ request()->routeIs('admin.encoder.allowances') ? 'active' : '' }}"
+        @php $encoderHeldPensions = \App\Services\PensionHeldAtOffice::count(); @endphp
+        <a class="enc-link {{ request()->routeIs('admin.encoder.allowances', 'admin.encoder.pension_held*') ? 'active' : '' }}"
            href="{{ route('admin.encoder.allowances') }}">
             <i class="bi bi-cash-coin"></i> Allowance Releases
+            @if($encoderHeldPensions > 0)<span class="badge rounded-pill text-bg-warning ms-auto" title="Pensions held at the office">{{ $encoderHeldPensions }}</span>@endif
         </a>
 
         <a class="enc-link {{ request()->routeIs('admin.forms.library') ? 'active' : '' }}"
@@ -140,6 +142,18 @@
         <a class="enc-link {{ request()->routeIs('admin.encoder.archive_requests*') ? 'active' : '' }}"
            href="{{ route('admin.encoder.archive_requests') }}">
             <i class="bi bi-inbox-fill"></i> Archive Requests
+        </a>
+
+        @php
+            // New applications of OSCA Office services (the Encoder processes them).
+            $encoderNewApplications = rescue(fn () => \App\Services\ApplicationRouting::scopeOscaOffice(
+                \Illuminate\Support\Facades\DB::table('service_applications')->where('step_status', 'Pending')
+            )->count(), 0, false);
+        @endphp
+        <a class="enc-link {{ request()->routeIs('admin.encoder.service_applications*') ? 'active' : '' }}"
+           href="{{ route('admin.encoder.service_applications.index') }}">
+            <i class="bi bi-clipboard2-check"></i> Service Applications
+            @if($encoderNewApplications > 0)<span class="badge rounded-pill text-bg-warning ms-auto" title="New applications to receive">{{ $encoderNewApplications }}</span>@endif
         </a>
 
         <a class="enc-link {{ request()->routeIs('admin.applications.track*') ? 'active' : '' }}"
