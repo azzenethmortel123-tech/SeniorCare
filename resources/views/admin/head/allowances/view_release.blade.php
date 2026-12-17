@@ -447,6 +447,12 @@
                         <a href="{{ route('admin.head.allowances.no_show_report', $release->id) }}" class="btn btn-outline-secondary btn-sm fw-semibold mt-1 mt-md-0" target="_blank" rel="noopener">
                             <i class="bi bi-person-x me-1"></i> No-show report
                         </a>
+                        <a href="{{ route('admin.head.allowances.payout_list', ['releaseId' => $release->id, 'type' => 'posting']) }}" class="btn btn-outline-secondary btn-sm fw-semibold mt-1" target="_blank" rel="noopener">
+                            <i class="bi bi-pin-angle me-1"></i> List to post
+                        </a>
+                        <a href="{{ route('admin.head.allowances.payout_list', ['releaseId' => $release->id, 'type' => 'checklist']) }}" class="btn btn-outline-secondary btn-sm fw-semibold mt-1" target="_blank" rel="noopener">
+                            <i class="bi bi-card-checklist me-1"></i> Payout checklist
+                        </a>
                     </div>
                     @php
                         $canMoveDate = !$release->archived

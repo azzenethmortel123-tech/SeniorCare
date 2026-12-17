@@ -52,8 +52,8 @@
         </header>
         <hr class="rule">
 
-        <h2 class="report-title">{{ $scope ? 'BARANGAY' : 'MUNICIPAL' }} NO-SHOW REPORT</h2>
-        <p class="report-subtitle">{{ $scope ? 'Barangay ' . $scope : 'Consolidated by barangay' }}</p>
+        <h2 class="report-title">{{ $quarterTitle ?? (($scope ? 'BARANGAY' : 'MUNICIPAL') . ' NO-SHOW REPORT') }}</h2>
+        <p class="report-subtitle">@if($quarterTitle){{ $scope ? 'BARANGAY' : 'MUNICIPAL' }} NO-SHOW REPORT · @endif{{ $scope ? 'Barangay ' . $scope : 'Consolidated by barangay' }}</p>
 
         <table class="metadata">
             <tbody>
@@ -100,14 +100,15 @@
         @forelse($groups as $barangay => $rows)
             <h3>Barangay {{ $barangay }} ({{ $rows->count() }})</h3>
             <table class="grid">
-                <thead><tr><th>No.</th><th>OSCA ID</th><th>Senior citizen</th><th>Amount</th><th>Follow-up</th><th>Remarks</th></tr></thead>
+                <thead><tr><th>No.</th><th>OSCA ID</th><th>Full Name</th><th>Birthday</th><th>Amount</th><th>Follow-up</th><th>Remarks</th></tr></thead>
                 <tbody>
                     @foreach($rows->values() as $index => $row)
                         @php($follow = $followUps->get($row->id))
                         <tr>
                             <td class="center">{{ $index + 1 }}</td>
                             <td>{{ $row->osca_id_no ?: '—' }}</td>
-                            <td>{{ $row->last_name }}, {{ $row->first_name }} {{ $row->middle_name }}</td>
+                            <td>{{ mb_strtoupper(trim($row->last_name . ', ' . $row->first_name . ' ' . $row->middle_name)) }}</td>
+                            <td class="center" style="white-space:nowrap">{{ $row->birthdate ? \Carbon\Carbon::parse($row->birthdate)->format('j-M-y') : '—' }}</td>
                             <td class="right">₱{{ number_format((float) $row->amount, 2) }}</td>
                             <td>
                                 @if($follow)

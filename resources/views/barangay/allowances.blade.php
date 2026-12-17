@@ -96,6 +96,10 @@
             </div>
             <div class="d-flex flex-wrap gap-2">
                 <a href="{{ route('barangay.allowances.payout_day', $selectedRelease->id) }}" class="btn btn-sm btn-success"><i class="bi bi-cash-coin me-1"></i>Payout day</a>
+                @if(in_array($selectedRelease->approval_status ?? null, [null, '', 'approved'], true))
+                    <a href="{{ route('barangay.allowances.payout_list', ['releaseId' => $selectedRelease->id, 'type' => 'posting']) }}" class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener"><i class="bi bi-pin-angle me-1"></i>List to post</a>
+                    <a href="{{ route('barangay.allowances.payout_list', ['releaseId' => $selectedRelease->id, 'type' => 'checklist']) }}" class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener"><i class="bi bi-card-checklist me-1"></i>Payout checklist</a>
+                @endif
                 <a href="{{ route('barangay.allowances', request()->except(['page', 'release_id'])) }}" class="btn btn-sm btn-outline-secondary">Close list</a>
             </div>
         </div>

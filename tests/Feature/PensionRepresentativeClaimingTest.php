@@ -58,6 +58,7 @@ class PensionRepresentativeClaimingTest extends TestCase
         Schema::create('seniors', function (Blueprint $table) {
             $table->id();
             $table->string('osca_id_no')->nullable();
+            $table->date('birthdate')->nullable();
             $table->string('first_name');
             $table->string('middle_name')->nullable();
             $table->string('last_name');
@@ -317,16 +318,16 @@ class PensionRepresentativeClaimingTest extends TestCase
             ->assertSee('MUNICIPAL NO-SHOW REPORT')
             ->assertSee('Barangay Bato (1)')
             ->assertSee('Barangay Poblacion (1)')
-            ->assertSee('Cruz, Ana')
-            ->assertSee('Reyes, Ben')
+            ->assertSee('CRUZ, ANA')
+            ->assertSee('REYES, BEN')
             ->assertSee('representative: Carlo Cruz, Son')
             ->assertSee('₱6,000.00');
 
         $this->withSession($this->bato)->get('http://localhost/barangay/allowances/release/1/no-show-report')
             ->assertOk()
             ->assertSee('BARANGAY NO-SHOW REPORT')
-            ->assertSee('Cruz, Ana')
-            ->assertDontSee('Reyes, Ben');
+            ->assertSee('CRUZ, ANA')
+            ->assertDontSee('REYES, BEN');
 
         $this->withSession($this->federation)->get('http://localhost/admin/allowances/release/1/no-show-report')->assertForbidden();
         // Reading a report changes nothing.

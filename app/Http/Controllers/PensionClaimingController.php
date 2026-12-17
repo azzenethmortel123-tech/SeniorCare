@@ -52,6 +52,57 @@ class PensionClaimingController extends Controller
         return $this->noShowReport($releaseId, $this->barangayId());
     }
 
+    /** Printable payout list of one release: the list posted in the barangay, or the payout-day checklist. */
+    public function headPayoutList(\Illuminate\Http\Request $request, int $releaseId)
+    {
+        return $this->payoutList($request, $releaseId, $request->integer('barangay_id') ?: null, false);
+    }
+
+    /** The same lists, only for the Barangay's own seniors, once the release is approved. */
+    public function barangayPayoutList(\Illuminate\Http\Request $request, int $releaseId)
+    {
+        return $this->payoutList($request, $releaseId, $this->barangayId(), true);
+    }
+
+    private function payoutList(\Illuminate\Http\Request $request, int $releaseId, ?int $barangayId, bool $forBarangay)
+    {
+        $release = DB::table('allowance_releases')->where('id', $releaseId)->first();
+        abort_if(!$release, 404);
+        $approved = in_array($release->approval_status ?? null, [null, '', 'approved'], true);
+        abort_if($forBarangay && !$approved, 404);
+        $type = $request->query('type') === 'checklist' ? 'checklist' : 'posting';
+
+        // Names only: no amount, OSCA ID or birthday, since the posting list is put up in public.
+        $rows = DB::table('allowances')
+            ->join('seniors', 'seniors.id', '=', 'allowances.senior_id')
+            ->leftJoin('barangays', 'barangays.id', '=', 'seniors.barangay_id')
+            ->where('allowances.allowance_release_id', $releaseId)
+            ->when($barangayId, fn ($q) => $q->where('seniors.barangay_id', $barangayId))
+            ->orderBy('barangays.name')->orderBy('seniors.last_name')->orderBy('seniors.first_name')->orderBy('seniors.middle_name')
+            ->get(['seniors.first_name', 'seniors.middle_name', 'seniors.last_name', 'barangays.name as barangay_name']);
+        $groups = $rows->groupBy(fn ($row) => $row->barangay_name ?: 'No barangay');
+
+        $payoutDate = $release->date_released;
+        if (!empty($release->social_pension_roster_import_id) && Schema::hasColumn('social_pension_roster_imports', 'payout_date')) {
+            $payoutDate = DB::table('social_pension_roster_imports')->where('id', $release->social_pension_roster_import_id)->value('payout_date') ?: $payoutDate;
+        }
+        $title = self::payoutListTitle($release, $payoutDate);
+        $barangays = $forBarangay ? collect() : DB::table('barangays')->orderBy('name')->get(['id', 'name']);
+
+        return view('admin.head.allowances.payout_list', compact('release', 'groups', 'type', 'title', 'approved', 'forBarangay', 'barangayId', 'barangays'));
+    }
+
+    /** "1st Quarter of Social Pension Payout 2026", as on the lists OSCA posts; other releases keep their title. */
+    public static function payoutListTitle(object $release, $payoutDate): string
+    {
+        if (($release->release_type ?? null) !== 'pension' || !$payoutDate) {
+            return (string) $release->title;
+        }
+        $date = \Carbon\Carbon::parse($payoutDate);
+
+        return ['1st', '2nd', '3rd', '4th'][$date->quarter - 1] . ' Quarter of Social Pension Payout ' . $date->year;
+    }
+
     private function download(object $row, string $where)
     {
         abort_if($row->status === 'Claimed', 409, 'This release is already claimed; no authorization form is needed.');
@@ -88,7 +139,7 @@ class PensionClaimingController extends Controller
             ->orderBy('barangays.name')->orderBy('seniors.last_name')->orderBy('seniors.first_name')
             ->get([
                 'allowances.id', 'allowances.amount', 'allowances.remarks',
-                'seniors.osca_id_no', 'seniors.first_name', 'seniors.middle_name', 'seniors.last_name',
+                'seniors.osca_id_no', 'seniors.first_name', 'seniors.middle_name', 'seniors.last_name', 'seniors.birthdate',
                 'barangays.name as barangay_name',
             ]);
 
@@ -107,7 +158,11 @@ class PensionClaimingController extends Controller
         ];
         $scope = $barangayId ? (DB::table('barangays')->where('id', $barangayId)->value('name') ?: 'Barangay') : null;
 
-        return view('admin.head.allowances.no_show_report', compact('release', 'groups', 'followUps', 'totals', 'scope'));
+        $quarterTitle = ($release->release_type ?? null) === 'pension' && $release->date_released
+            ? ['1st', '2nd', '3rd', '4th'][\Carbon\Carbon::parse($release->date_released)->quarter - 1] . ' Quarter No Show ' . \Carbon\Carbon::parse($release->date_released)->year
+            : null;
+
+        return view('admin.head.allowances.no_show_report', compact('release', 'groups', 'followUps', 'totals', 'scope', 'quarterTitle'));
     }
 
     private function barangayId(): int

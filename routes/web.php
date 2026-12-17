@@ -954,6 +954,9 @@ Route::middleware('admin.role:head_admin')->group(function () {
     Route::get('/admin/allowances/release/{releaseId}/no-show-report', [\App\Http\Controllers\PensionClaimingController::class, 'headNoShowReport'])
         ->whereNumber('releaseId')
         ->name('admin.head.allowances.no_show_report');
+    Route::get('/admin/allowances/release/{releaseId}/payout-list', [\App\Http\Controllers\PensionClaimingController::class, 'headPayoutList'])
+        ->whereNumber('releaseId')
+        ->name('admin.head.allowances.payout_list');
     Route::get('/admin/allowances/{allowanceId}/authorization-form', [\App\Http\Controllers\PensionClaimingController::class, 'headForm'])
         ->whereNumber('allowanceId')
         ->name('admin.head.allowances.authorization_form');
@@ -1314,6 +1317,9 @@ Route::middleware('admin.role:barangay_admin')
     Route::get('/allowances/release/{releaseId}/no-show-report', [\App\Http\Controllers\PensionClaimingController::class, 'barangayNoShowReport'])
         ->whereNumber('releaseId')
         ->name('allowances.no_show_report');
+    Route::get('/allowances/release/{releaseId}/payout-list', [\App\Http\Controllers\PensionClaimingController::class, 'barangayPayoutList'])
+        ->whereNumber('releaseId')
+        ->name('allowances.payout_list');
     Route::get('/allowances/{allowanceId}/authorization-form', [\App\Http\Controllers\PensionClaimingController::class, 'barangayForm'])
         ->whereNumber('allowanceId')
         ->name('allowances.authorization_form');
