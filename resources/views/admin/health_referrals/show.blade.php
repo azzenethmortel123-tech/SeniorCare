@@ -3,7 +3,7 @@
 @section('page_title', 'Health Referral')
 @section('page_subtitle', $referral->reference_no)
 @section('topbar_actions')
-    <a href="{{ route('admin.health_referrals.index') }}" class="btn btn-sm btn-outline-success"><i class="bi bi-arrow-left"></i> All referrals</a>
+    <a href="{{ route('admin.health_referrals.index') }}" class="btn btn-sm btn-outline-success"><i class="bi bi-arrow-left"></i> Back to Referrals</a>
 @endsection
 
 @section('content')

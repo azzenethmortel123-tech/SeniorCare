@@ -31,11 +31,15 @@
                 <a class="enc-link {{ request()->routeIs('barangay.id_notifications') ? 'active' : '' }}" href="{{ route('barangay.id_notifications') }}">
                     <i class="bi bi-person-vcard-fill"></i> OSCA ID Notifications
                 </a>
-                <a class="enc-link {{ request()->routeIs('barangay.health_flags') ? 'active' : '' }}" href="{{ route('barangay.health_flags') }}">
-                    <i class="bi bi-heart-pulse-fill"></i> Health Follow-up
-                </a>
-                <a class="enc-link {{ request()->routeIs('barangay.health_referrals.*') ? 'active' : '' }}" href="{{ route('barangay.health_referrals.index') }}">
-                    <i class="bi bi-clipboard2-pulse-fill"></i> Health Referrals
+                @php $healthNav = \App\Services\HealthMonitoringCounts::forCurrentBarangay(); @endphp
+                <a class="enc-link {{ request()->routeIs('barangay.health_flags', 'barangay.health_referrals.*') ? 'active' : '' }}" href="{{ route('barangay.health_flags') }}">
+                    <i class="bi bi-heart-pulse-fill"></i> Health Monitoring
+                    @if($healthNav['urgent'] > 0 || $healthNav['referred'] > 0)
+                        <span class="ms-auto d-inline-flex gap-1">
+                            @if($healthNav['urgent'] > 0)<span class="badge rounded-pill text-bg-danger" title="Needs urgent care">{{ $healthNav['urgent'] }}</span>@endif
+                            @if($healthNav['referred'] > 0)<span class="badge rounded-pill text-bg-warning" title="New referral from OSCA, no follow-up yet">{{ $healthNav['referred'] }}</span>@endif
+                        </span>
+                    @endif
                 </a>
                 <a class="enc-link {{ request()->routeIs('barangay.seniors.archive_requests') ? 'active' : '' }}" href="{{ route('barangay.seniors.archive_requests') }}">
                     <i class="bi bi-inbox-fill"></i> Archive Requests

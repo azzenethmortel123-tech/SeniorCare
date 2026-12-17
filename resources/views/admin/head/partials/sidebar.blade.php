@@ -281,8 +281,7 @@
                         @if(\Illuminate\Support\Facades\Route::has('admin.head.validation'))
                         <a class="{{ $navLink(request()->routeIs('admin.head.validation*')) }}" href="{{ route('admin.head.validation') }}"><i class="bi bi-clipboard2-check-fill"></i> Yearly Validation</a>
                         @endif
-                        <a class="{{ $navLink(request()->routeIs('admin.reports.health', 'admin.health-profile.show')) }}" href="{{ route('admin.reports.health') }}"><i class="bi bi-heart-pulse-fill"></i> Health Monitoring</a>
-                        <a class="{{ $navLink(request()->routeIs('admin.health_referrals.*')) }}" href="{{ route('admin.health_referrals.index') }}"><i class="bi bi-clipboard2-pulse-fill"></i> Health Referrals</a>
+                        <a class="{{ $navLink(request()->routeIs('admin.reports.health', 'admin.health-profile.show', 'admin.health_referrals.*')) }}" href="{{ route('admin.reports.health') }}"><i class="bi bi-heart-pulse-fill"></i> Health Monitoring</a>
                         <a class="{{ $navLink(request()->routeIs('admin.head.archived')) }}" href="{{ route('admin.head.archived') }}"><i class="bi bi-archive-fill"></i> Archived Records</a>
                     </div>
                 </details>

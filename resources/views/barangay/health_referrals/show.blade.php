@@ -4,7 +4,7 @@
 @section('page_subtitle', $referral->reference_no)
 
 @section('content')
-    <a href="{{ route('barangay.health_referrals.index') }}" class="btn btn-outline-success btn-sm mb-3"><i class="bi bi-arrow-left"></i> Back to Health Referrals</a>
+    <a href="{{ route('barangay.health_referrals.index') }}" class="btn btn-outline-success btn-sm mb-3"><i class="bi bi-arrow-left"></i> Back to Referrals</a>
 
     @if(session('success'))<div class="alert alert-success"><i class="bi bi-check-circle me-1"></i> {{ session('success') }}</div>@endif
     @if($errors->any())<div class="alert alert-danger">@foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif

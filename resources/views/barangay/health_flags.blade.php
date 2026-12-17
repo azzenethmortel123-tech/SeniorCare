@@ -1,12 +1,13 @@
 @extends('layouts.barangay')
-@section('title', 'Health Follow-up')
-@section('page_title', 'Health Follow-up')
+@section('title', 'Health Monitoring')
+@section('page_title', 'Health Monitoring')
 @section('page_subtitle', 'Seniors of ' . $barangayName . ' with an illness that is not being treated')
 
 @section('content')
+    @include('partials.health_tabs', ['active' => 'checkups', 'checkupsUrl' => route('barangay.health_flags'), 'referralsUrl' => route('barangay.health_referrals.index'), 'forBarangay' => true])
     <div class="alert alert-light border small mb-3">
         <i class="bi bi-info-circle me-1"></i>
-        From the quarterly health check. <strong>Needs action now</strong>: an untreated illness that may be contagious, or that a health professional still has to assess. Please help these seniors get a check-up. The OSCA Head may also send a referral letter; it appears under Health Referrals.
+        From the quarterly health check. <strong>Needs action now</strong>: an untreated illness that may be contagious, or that a health professional still has to assess. Please help these seniors get a check-up. The OSCA Head may also send a referral letter; it appears in the Referrals tab.
     </div>
 
     @php
@@ -24,7 +25,6 @@
                 {{ $label }} <span class="badge bg-light text-dark ms-1">{{ $count }}</span>
             </a>
         @endforeach
-        <a href="{{ route('barangay.health_referrals.index') }}" class="btn btn-sm btn-outline-success ms-auto"><i class="bi bi-clipboard2-pulse"></i> Health Referrals</a>
     </div>
 
     <div class="card border-0 shadow-sm">

@@ -140,6 +140,24 @@ class HealthReferralTest extends TestCase
         $this->assertSame(0, DB::table('health_referrals')->where('senior_id', 2)->count());
     }
 
+    public function test_health_monitoring_tabs_show_new_referrals_for_the_right_barangay_only(): void
+    {
+        $this->issueForAna();
+        \App\Services\HealthMonitoringCounts::forget();
+
+        $this->assertSame(['urgent' => 0, 'flagged' => 0, 'referred' => 1, 'open' => 1], \App\Services\HealthMonitoringCounts::for(1));
+        $this->assertSame(0, \App\Services\HealthMonitoringCounts::for(2)['referred']);
+
+        $this->asBarangay()->get(route('barangay.health_referrals.index'))->assertOk()
+            ->assertSee('Health Monitoring')->assertSee('Check-ups')->assertSee('1 new')
+            ->assertSee('New referral from OSCA, no follow-up yet');
+        \App\Services\HealthMonitoringCounts::forget();
+        $this->asBarangay(8)->get(route('barangay.health_referrals.index'))->assertOk()
+            ->assertDontSee('1 new')->assertDontSee('New referral from OSCA, no follow-up yet');
+        \App\Services\HealthMonitoringCounts::forget();
+        $this->asHead()->get(route('admin.health_referrals.index'))->assertOk()->assertSee('Check-ups')->assertSee('1 new');
+    }
+
     public function test_barangay_posts_status_remarks_and_files_for_its_own_seniors_only(): void
     {
         $referral = $this->issueForAna();

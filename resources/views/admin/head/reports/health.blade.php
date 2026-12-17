@@ -570,6 +570,7 @@
         </header>
 
         <div class="dashboard-container">
+            @include('partials.health_tabs', ['active' => 'checkups', 'checkupsUrl' => route('admin.reports.health'), 'referralsUrl' => route('admin.health_referrals.index')])
             @include('reports.partials.document-header', ['title' => 'Health Monitoring Report'])
 
             <section class="osca-stat-grid no-print">
@@ -612,9 +613,6 @@
                     </div>
                     <div class="d-flex flex-wrap align-items-center gap-2 no-print">
                         <span class="badge bg-success">{{ $flagged->count() }} flagged</span>
-                        @if(\App\Services\HealthReferrals::ready())
-                            <a href="{{ route('admin.health_referrals.index') }}" class="btn btn-sm btn-outline-success text-nowrap"><i class="bi bi-clipboard2-pulse"></i> Health Referrals</a>
-                        @endif
                     </div>
                 </div>
                 @php $openReferrals = \App\Services\HealthReferrals::openForMany($flagged->pluck('senior_id')); @endphp
