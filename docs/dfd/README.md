@@ -1,6 +1,6 @@
 # SeniorCare DFD (Data Flow Diagram)
 
-`DFD.drawio` uses Gane-Sarson notation. **Every sheet fits one Letter page (8.5 x 11 in, portrait).**
+`DFD.drawio` uses Gane-Sarson notation (updated 2026-12-17). `SeniorCare-DFD.pdf` is the same diagram ready to print. **Every sheet fits one Letter page (8.5 x 11 in, portrait).**
 
 | Sheet | Contents |
 |---|---|
@@ -20,10 +20,10 @@
 | No. | Process |
 |---|---|
 | 1.0 | Manage Registration & Senior Records (with the strict ID check: chosen ID type, name and birthday must match) |
-| 2.0 | Manage Services & Applications (the senior's Services page: Pending, Requirements Completed / Partial, Ready for Claim, Claimed; includes the chatbot's answers) |
-| 3.0 | Manage Pension, Allowances & Incentives (the OSCA Head uploads the roster; the total must balance; lists go straight to the Federation and the Barangays) |
+| 2.0 | Manage Services & Applications (the senior's Services page: Pending, Requirements Completed / Partial, Ready for Claim, Claimed; DSS priority order, responsible office and audit log; includes the chatbot's answers) |
+| 3.0 | Manage Pension, Allowances & Incentives (the OSCA Head uploads the official LGU masterlist; the total must balance; lists go straight to the Federation and the Barangays; no-show follow-up with representative proof) |
 | 4.0 | Monitor Health & Referrals |
-| 5.0 | Assess Beneficiary Priority (DSS) |
+| 5.0 | Assess Beneficiary Priority (DSS; assistance only, never pension eligibility) |
 | 6.0 | Manage Announcements, Events & Messages (including SMS & email notices with the site link) |
 | 7.0 | Generate Reports |
 | 8.0 | Manage Accounts, Help Desk & System |
@@ -32,16 +32,16 @@
 
 | No. | Data store | Database tables |
 |---|---|---|
-| D1 | Senior Records | seniors, senior_documents, senior_status_logs, senior_account_claims, senior_archive_requests, senior_id_handoffs, senior_profile_change_requests, senior_unlock_requests |
-| D2 | Accounts & Barangays | admins, barangay_admin_accounts, barangays, sitio_zones, osca_members |
+| D1 | Senior Records | seniors, senior_documents, senior_status_logs, senior_account_claims, senior_archive_requests, senior_id_handoffs, senior_profile_change_requests, senior_unlock_requests, senior_validation_rounds, senior_validations |
+| D2 | Accounts & Barangays | admins, barangay_admin_accounts, barangays, sitio_zones, osca_members, admin_device_sessions |
 | D3 | Health Records | senior_health_profiles, senior_illnesses, senior_health_updates, health_referrals (+ updates, files) |
 | D4 | Service Catalog | service_classifications, service_subclasses, osca_services, osca_service_requirements, osca_service_tiers, printable_forms |
 | D5 | Service Applications | service_applications, service_application_status_logs, senior_assistances, office_visits |
 | D6 | Pension & Allowances | allowance_releases, allowances, social_pension_roster_*, pension_no_show_*, pension_release_report_submissions, incentive_payout_batches, senior_birthday_incentives |
 | D7 | DSS Data | beneficiary_priorities, beneficiary_selection_audits, dss_assessment_history, dss_policy_approvals, dss_ranking_runs |
 | D8 | Announcements & Events | announcements, events, event_barangays, event_participants, federation_broadcasts (+ recipients) |
-| D9 | Messages & Notifications | conversations, chat_messages, notifications |
+| D9 | Messages & Notifications | conversations, chat_messages, notifications, push_subscriptions |
 | D10 | Help Desk Tickets | support_tickets, support_ticket_messages |
-| D11 | System Settings & Logs | system_settings (SMTP & SMS setup, message templates, site link, helpful links), system_activity_logs, activity_summaries, senior_import_logs |
+| D11 | System Settings & Logs | system_settings (SMTP & SMS setup, message templates, site link, helpful links), system_activity_logs (audit log), activity_summaries, senior_import_logs, otp_codes, document_access_logs, document_print_layouts |
 
 To open or export the file, follow the steps in `../flowcharts/README.md`.

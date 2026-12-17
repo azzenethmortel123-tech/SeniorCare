@@ -11,19 +11,23 @@ The flowcharts follow the format of `FINAL FLOW_SENIORCARE.drawio`: black and wh
 |---|---|---|
 | `00-main-flow.drawio` | 2: start and login, registration (R) | start |
 | `A-senior.drawio` | 5: login and menu, then A1 Main (Home, Services, Announcements), A2 My Health, A3 My Account, A4 Other (Notifications, Assistant) | A |
-| `B-head-admin.drawio` | 6: login and menu, then B1 to B4 (B2 continues as B2-2) | B |
+| `B-head-admin.drawio` | 7: login and menu, then B1 to B4 (B1 and B2 continue as B1-2 and B2-2) | B |
 | `C-barangay-admin.drawio` | 5: login and menu, then C1 to C4 | C |
 | `D-encoder.drawio` | 9: login and menu, then D1 to D8 | D |
 | `E-federation-president.drawio` | 5: login and menu, then E1 to E4 | E |
 | `F-system-admin.drawio` | 4: login and menu, then F1 to F3 | F |
-| `ALL-PAGES.drawio` | All 36 sheets above in one file | |
-| `SeniorCare-Flowchart.pdf` | All 36 sheets printed on Letter paper | |
+| `ALL-PAGES.drawio` | All 37 sheets above in one file | |
+| `SeniorCare-Flowchart.pdf` | All 37 sheets printed on Letter paper | |
 
 The senior **Services** item shows the whole service flow on one sheet: apply (requirements checked against the senior's documents), then the statuses the senior sees: **Pending, Requirements Completed / Partial, Ready for Claim, Claimed**. The Social Pension roster is uploaded by the **OSCA Head** (Head Admin, Roster & Release Setup): the system counts the seniors and matches them per Barangay, the total must balance (seniors x amount, for example P3,000 each per quarter), and the payout goes straight to the Federation and the Barangays. Bulk-imported records come from the OSCA database and are saved as Approved; seniors already in the system are skipped, never doubled. The registration sheet shows the strict ID check: the ID must be the chosen ID type, and the name and birthday must both match. After 3 failed tries the senior is told to register in person.
 
 Connector **N** is the SeniorCare Assistant (chatbot) flow, shown on the senior sheets.
 
 **Updated 2026-12-14 to match the current system:** admin login picks the role first (and the barangay for a Barangay Admin), then asks for the PIN (set on first sign-in; idle lock after 5 minutes); the lockout limit comes from Settings > Security (default 3). Registration and the senior's new phone/email use a code (OTP); forgot password sends a code by email or SMS. Every upload asks for the document/ID type first: a card ID takes front and back, a paper document takes one whole page. Applications get a tracking number and an expected completion date; Head, Barangay, Encoder and Federation have **Track Application**, and lists show urgent/overdue first. Also added: Install the App (Android APK / Add to Home Screen), push notifications on the bell, Yearly Validation, Barangay Health Follow-up and Payout Day, Document Access Log, and senior incentive labels (Claimed / In Progress / Not Eligible). The senior Home no longer has a To-Do list.
+
+**Updated 2026-12-17:** Log In and Register open as a pop-up on the website; seniors sign in with a username **or OSCA ID**; the admin PIN is set on the first sign-in and asked only on the idle lock screen. Service Applications (Head, Barangay, Federation) list applicants in **DSS priority order** (verified IP first, then oldest, then score) with the basis, the responsible office and who has the application now; the tracking number opens its history (Track Application stays only for the Encoder). The senior Services page has two tabs (Services / My Applications). The Social Pension list is the **official LGU masterlist** (OSCA and the DSS never decide eligibility), with masterlist history, no-show reports and the representative authorization form; late claims by a representative need the relation and the signed authorization. The OSCA ID **Date Issued** is set when the ID is marked ready, given by the senior with a copy of an older card, and corrected by the Encoder or Barangay. The senior pop-up opens the health profile inside it and lets the admin pick which documents to arrange. The Encoder no longer assesses Social Pension eligibility. System Admin has Signed-in Devices.
+
+The roles, responsibilities and step-by-step processes (who does what) are in `../SeniorCare-Roles-and-Processes.docx`.
 
 ## Print or export on Letter paper
 
