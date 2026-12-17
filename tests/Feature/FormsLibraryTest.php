@@ -97,4 +97,30 @@ class FormsLibraryTest extends TestCase
         $this->withoutMiddleware()->get(route('senior.register.printed'))->assertOk()->assertSee('Wala pang naka-upload na printed form');
         $this->withoutMiddleware()->get(route('forms.file', $reg))->assertForbidden();
     }
+
+    public function test_transfer_forms_show_where_the_transfer_is_done(): void
+    {
+        Storage::disk('local')->put('printable-forms/in.pdf', 'pdf');
+        Storage::disk('local')->put('printable-forms/out.pdf', 'pdf');
+        $in = DB::table('printable_forms')->insertGetId(['title' => 'Transfer-in Form', 'category' => 'transfer_in', 'file_path' => 'printable-forms/in.pdf', 'file_name' => 'in.pdf', 'is_active' => 1]);
+        $out = DB::table('printable_forms')->insertGetId(['title' => 'Transfer-out Form', 'category' => 'transfer_out', 'file_path' => 'printable-forms/out.pdf', 'file_name' => 'out.pdf', 'is_active' => 1]);
+
+        // Transfer-in is printed with the registration form, so seniors may open it; transfer-out is for the admins.
+        $this->withoutMiddleware()->get(route('senior.register.printed'))->assertOk()->assertSee('Transfer-in Form')->assertDontSee('Transfer-out Form');
+        $this->withoutMiddleware()->get(route('forms.file', $in))->assertOk();
+        $this->withoutMiddleware()->get(route('forms.file', $out))->assertForbidden();
+        $this->as('barangay_admin')->get(route('forms.file', $out))->assertOk();
+
+        // The print buttons where the work is done.
+        session(['role' => 'barangay_admin']);
+        $html = view('partials.category_forms', ['category' => 'transfer_out'])->render();
+        $this->assertStringContainsString(e(route('forms.file', $out)), $html);
+        $this->assertStringContainsString('Print: Transfer-out Form', $html);
+
+        // Nothing uploaded yet: the System Admin is pointed to Printable Forms.
+        DB::table('printable_forms')->where('id', $out)->update(['is_active' => 0]);
+        session(['role' => 'system_admin']);
+        $this->assertStringContainsString(route('admin.system.forms'), view('partials.category_forms', ['category' => 'transfer_out'])->render());
+        $this->assertSame('', trim(view('partials.category_forms', ['category' => 'transfer_out', 'compact' => true])->render()));
+    }
 }

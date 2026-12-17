@@ -53,6 +53,12 @@
                     <div class="col-12 small text-muted">No OSCA ID yet. An OSCA ID is issued once approved.</div>
                 @elseif($registrationType === 'transfer')
                     <div class="col-12 small text-muted">Treated as a new applicant and given a new Bansud OSCA ID. Collect the old ID once the new one is issued.</div>
+                    <div class="col-12">
+                        <div class="border rounded p-2 bg-light d-flex flex-wrap align-items-center gap-2">
+                            <span class="small fw-semibold"><i class="bi bi-printer me-1"></i> Transfer form (print with the registration form):</span>
+                            @include('partials.category_forms', ['category' => 'transfer_in'])
+                        </div>
+                    </div>
                     <div class="col-md-6">
                         <label class="form-label" for="transferred_from">Transferred from (town or city, province) <span class="required-mark">*</span></label>
                         <input type="text" name="transferred_from" id="transferred_from" class="form-control" maxlength="255" value="{{ old('transferred_from') }}" required placeholder="e.g. Pinamalayan, Oriental Mindoro">

@@ -22,9 +22,14 @@ class FormsLibraryController extends Controller
 
     public const CATEGORIES = [
         'registration' => 'Registration',
+        'transfer_in' => 'Transfer-in (from another town)',
+        'transfer_out' => 'Transfer-out (to another town)',
         'services' => 'Services',
         'other' => 'Other',
     ];
+
+    /** Printed together with the registration form, so seniors may open them without signing in. */
+    public const PUBLIC_CATEGORIES = ['registration', 'transfer_in'];
 
     /** Roles that open the Forms Library. */
     public const ROLES = ['head_admin', 'encoder', 'barangay_admin', 'federation_president', 'system_admin'];
@@ -52,6 +57,12 @@ class FormsLibraryController extends Controller
     public static function registrationForms()
     {
         return self::uploaded(false, 'registration');
+    }
+
+    /** Active forms of one category (e.g. transfer_in, transfer_out), for the print buttons where the work happens. */
+    public static function formsFor(string $category)
+    {
+        return self::uploaded(false, $category);
     }
 
     public function index(Request $request)
@@ -99,14 +110,14 @@ class FormsLibraryController extends Controller
         ]);
     }
 
-    /** Opens (or downloads) an uploaded form. Registration forms are public; the others need an admin. */
+    /** Opens (or downloads) an uploaded form. Registration and transfer-in forms are public; the others need an admin. */
     public function file(Request $request, int $id)
     {
         abort_unless(self::ready(), 404);
         $form = DB::table('printable_forms')->where('id', $id)->first();
         abort_unless($form && Storage::disk(self::DISK)->exists($form->file_path), 404);
         $isAdmin = in_array(session('role'), self::ROLES, true);
-        abort_unless($isAdmin || ($form->category === 'registration' && $form->is_active), 403);
+        abort_unless($isAdmin || (in_array($form->category, self::PUBLIC_CATEGORIES, true) && $form->is_active), 403);
 
         $headers = ['X-Content-Type-Options' => 'nosniff'];
         if ($request->boolean('download') || !self::printable($form->file_name)) {

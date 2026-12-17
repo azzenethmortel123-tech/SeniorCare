@@ -26,7 +26,12 @@
                             <td class="fw-semibold">
                                 {{ $request->senior ? $request->senior->last_name . ', ' . $request->senior->first_name : 'Senior record removed' }}
                             </td>
-                            <td>{{ ucfirst($request->request_type ?? 'archive') }} · {{ $request->reason }}</td>
+                            <td>
+                                {{ ucfirst($request->request_type ?? 'archive') }} · {{ $request->reason }}
+                                @if(($request->request_type ?? 'archive') !== 'restore' && $request->reason === 'Transferred')
+                                    <div class="mt-1">@include('partials.category_forms', ['category' => 'transfer_out', 'compact' => true])</div>
+                                @endif
+                            </td>
                             <td>
                                 {{ $request->notes ?: '—' }}
                                 @if($request->review_notes)

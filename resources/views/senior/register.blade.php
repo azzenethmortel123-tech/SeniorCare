@@ -1170,6 +1170,12 @@ html body .alert-custom { border-radius: 16px; }
                         <input type="text" id="transferred_from" name="transferred_from" value="{{ old('transferred_from') }}" maxlength="255" required placeholder="Hal. Pinamalayan, Oriental Mindoro">
                     </div>
                 </div>
+                @if(\App\Http\Controllers\FormsLibraryController::formsFor('transfer_in')->isNotEmpty())
+                    <div class="alert alert-light border small mb-3">
+                        <div class="fw-semibold mb-2"><i class="bi bi-printer me-1"></i> I-print at sagutan din ang transfer form, at dalhin sa Barangay o OSCA:</div>
+                        @include('partials.category_forms', ['category' => 'transfer_in', 'tl' => true, 'compact' => true])
+                    </div>
+                @endif
                 <ul class="reg-checklist">
                     <li><i class="bi bi-person-vcard"></i> Dalhin ang valid ID, at ang lumang OSCA ID kung hawak mo pa</li>
                     <li><i class="bi bi-camera"></i> Ihanda ang 1x1 ID picture o selfie</li>

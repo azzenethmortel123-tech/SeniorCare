@@ -37,6 +37,9 @@
                             {{ $archiveRequest->notes ?: '—' }}
                             @if(!empty($archiveRequest->proof_document_path))<a href="{{ \App\Services\SeniorFiles::url($archiveRequest->proof_document_path) }}" target="_blank" rel="noopener" class="d-inline-block mt-1 small"><i class="bi bi-image"></i> View document</a>@endif
                             @if($archiveRequest->review_notes)<div class="text-muted">Note: {{ $archiveRequest->review_notes }}</div>@endif
+                            @if(($archiveRequest->request_type ?? 'archive') !== 'restore' && $archiveRequest->reason === 'Transferred')
+                                <div class="mt-1">@include('partials.category_forms', ['category' => 'transfer_out', 'compact' => true])</div>
+                            @endif
                         </td>
                         <td class="small text-nowrap">{{ $archiveRequest->event_date?->format('M d, Y') ?? '—' }}</td>
                         <td class="small">

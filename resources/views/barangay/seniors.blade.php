@@ -371,6 +371,10 @@
                             <label class="form-check-label" for="reasonTransferred">Transferred (moved residence)</label>
                         </div>
                     </div>
+                    <div class="border rounded p-2 bg-light mb-3" id="transferOutForms" hidden>
+                        <div class="small fw-semibold mb-2"><i class="bi bi-printer me-1"></i> Transfer form: print it, have it filled and signed, then attach a photo below.</div>
+                        @include('partials.category_forms', ['category' => 'transfer_out'])
+                    </div>
                     <div class="mb-3">
                         <label class="form-label">Date (optional)</label>
                         <input type="date" name="event_date" class="form-control" max="{{ today()->toDateString() }}">
@@ -442,6 +446,16 @@
             archiveSelectedInputs.appendChild(input);
         });
         document.getElementById('archiveForm').action = '{{ route('barangay.seniors.archive.requests') }}';
+        (function () {
+            // Transfer-out: the printable transfer form shows only when "Transferred" is picked.
+            const box = document.getElementById('transferOutForms');
+            const form = document.getElementById('archiveForm');
+            if (!box || form.dataset.transferReady) return;
+            form.dataset.transferReady = '1';
+            const sync = () => { box.hidden = !document.getElementById('reasonTransferred').checked; };
+            form.querySelectorAll('input[name="reason"]').forEach((radio) => radio.addEventListener('change', sync));
+            sync();
+        })();
         (function () {
             const proof = document.getElementById('archiveProof');
             const camera = document.getElementById('archiveProofCamera');

@@ -37,7 +37,7 @@
                 <button type="submit" class="btn-sa-primary"><i class="bi bi-cloud-arrow-up me-1"></i> Upload</button>
             </div>
         </form>
-        <p class="small text-muted mt-2 mb-0"><i class="bi bi-info-circle me-1"></i>A form in <strong>Registration</strong> can also be downloaded by seniors from the registration page ("Printed form").</p>
+        <p class="small text-muted mt-2 mb-0"><i class="bi bi-info-circle me-1"></i>A form in <strong>Registration</strong> can also be downloaded by seniors from the registration page ("Printed form"). A <strong>Transfer-in</strong> form shows on the transfer registration (online, printed form page, Encoder and Barangay). A <strong>Transfer-out</strong> form shows on the Barangay archive request when "Transferred" is picked, and on transferred archive requests.</p>
     </div>
 </div>
 

@@ -54,6 +54,20 @@
                 @endforeach
             @endif
 
+            @php $transferInForms = \App\Http\Controllers\FormsLibraryController::formsFor('transfer_in'); @endphp
+            @if($transferInForms->isNotEmpty())
+                <h3 class="h6 fw-bold mt-4 mb-2"><i class="bi bi-arrow-left-right me-1"></i> Lumipat mula sa ibang bayan? I-print din ito:</h3>
+                @foreach($transferInForms as $form)
+                    @php $printable = \App\Http\Controllers\FormsLibraryController::printable($form->file_name); @endphp
+                    <div class="pf-form">
+                        <i class="bi {{ str_ends_with(strtolower($form->file_name), '.pdf') ? 'bi-file-earmark-pdf' : 'bi-file-earmark-text' }}" aria-hidden="true"></i>
+                        <div><strong>{{ $form->title }}</strong>@if($form->description)<small>{{ $form->description }}</small>@endif</div>
+                        @if($printable)<a href="{{ route('forms.file', $form->id) }}" target="_blank" rel="noopener" class="rc-btn" style="width:auto" data-no-loader><i class="bi bi-printer"></i> I-print</a>@endif
+                        <a href="{{ route('forms.file', ['id' => $form->id, 'download' => 1]) }}" class="pf-dl" data-no-loader><i class="bi bi-download"></i> I-download</a>
+                    </div>
+                @endforeach
+            @endif
+
             <div class="rc-box mt-3">
                 <h3><i class="bi bi-list-check me-1"></i> Paano</h3>
                 <ol class="pf-steps">
