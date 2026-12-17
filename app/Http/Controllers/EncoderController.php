@@ -845,12 +845,18 @@ public function applicationShow($id)
     // =========================================================
     public function allowances(Request $request)
     {
+        // The number cards open the same list filtered: with eligible seniors, with claims, or archived.
+        $claimStatus = in_array($request->input('claim_status'), ['eligible', 'claimed'], true) ? $request->input('claim_status') : null;
         $releases = DB::table('allowance_releases')
             ->leftJoin('barangays', 'allowance_releases.barangay_id', '=', 'barangays.id')
             ->select('allowance_releases.*', 'barangays.name as barangay_name')
-            ->where('allowance_releases.archived', 0)
+            ->where('allowance_releases.archived', $request->boolean('archived') ? 1 : 0)
+            ->when($claimStatus, fn ($query) => $query->whereExists(fn ($sub) => $sub->selectRaw('1')->from('allowances')
+                ->whereColumn('allowances.allowance_release_id', 'allowance_releases.id')
+                ->when($claimStatus === 'claimed', fn ($claimed) => $claimed->where('allowances.status', 'Claimed'))))
             ->orderByDesc('allowance_releases.date_released')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
         $stats = [
             'total_releases' => DB::table('allowance_releases')->where('archived', 0)->count(),
@@ -867,6 +873,7 @@ public function applicationShow($id)
                 ->where('seniors.is_deceased', 0)
                 ->where('allowances.status', 'Claimed')
                 ->count(),
+            'archived' => DB::table('allowance_releases')->where('archived', 1)->count(),
         ];
 
         $barangays = DB::table('barangays')->orderBy('name')->get();

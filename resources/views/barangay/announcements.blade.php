@@ -7,19 +7,19 @@
 @section('content')
 @php
     $statCards = [
-        ['label' => 'Aktibo', 'value' => $stats['total'] ?? 0, 'icon' => 'bi-megaphone-fill', 'color' => '#1B4A35'],
-        ['label' => 'Paparating', 'value' => $stats['upcoming'] ?? 0, 'icon' => 'bi-calendar-event-fill', 'color' => '#1B4A35'],
-        ['label' => 'Today', 'value' => $stats['today'] ?? 0, 'icon' => 'bi-calendar-day-fill', 'color' => '#B7791F'],
+        ['label' => 'Aktibo', 'value' => $stats['total'] ?? 0, 'icon' => 'bi-megaphone-fill', 'color' => '#1B4A35', 'show' => null],
+        ['label' => 'Paparating', 'value' => $stats['upcoming'] ?? 0, 'icon' => 'bi-calendar-event-fill', 'color' => '#1B4A35', 'show' => 'upcoming'],
+        ['label' => 'Today', 'value' => $stats['today'] ?? 0, 'icon' => 'bi-calendar-day-fill', 'color' => '#B7791F', 'show' => 'today'],
     ];
 @endphp
 
 <div class="row g-3 mb-3">
     @foreach($statCards as $card)
         <div class="col-6 col-md-4">
-            <div class="head-stat-card">
+            <a href="{{ route('barangay.announcements', array_filter(['show' => $card['show'], 'q' => $query !== '' ? $query : null])) }}" class="head-stat-card head-stat-link {{ ($show ?? null) === $card['show'] ? 'is-current' : '' }}" title="Show {{ strtolower($card['label']) }}">
                 <div class="head-stat-icon" style="--icon-color: {{ $card['color'] }}"><i class="bi {{ $card['icon'] }}"></i></div>
                 <div><div class="head-stat-value">{{ $card['value'] }}</div><div class="head-stat-label">{{ $card['label'] }}</div></div>
-            </div>
+            </a>
         </div>
     @endforeach
 </div>
@@ -33,6 +33,7 @@
         <form method="GET" action="{{ route('barangay.announcements') }}" class="announcement-search">
             <label class="visually-hidden" for="announcementSearch">Search announcements</label>
             <i class="bi bi-search"></i>
+            @if($show ?? null)<input type="hidden" name="show" value="{{ $show }}">@endif
             <input id="announcementSearch" type="search" name="q" value="{{ $query }}" placeholder="Search announcements">
             @if($query !== '')
                 <a href="{{ route('barangay.announcements') }}" aria-label="Clear search"><i class="bi bi-x-lg"></i></a>
@@ -112,6 +113,7 @@
     .announcement-copy { min-width:0; flex:1; }.announcement-copy h3 { margin:0; font-size:.95rem; font-weight:700; color:var(--text-dark); }.announcement-copy p { margin:5px 0 8px; color:var(--text-muted); font-size:.84rem; line-height:1.5; }.announcement-meta { display:flex; flex-wrap:wrap; gap:12px; color:var(--os-text-2, #64748b); font-size:.75rem; }.announcement-meta span { display:inline-flex; align-items:center; gap:5px; }.announcement-meta i { color:var(--primary); }
     .announcement-status { padding:3px 7px; border:1px solid #dbe4dd; color:#38633e; background:var(--os-forest-soft, #f0f7f1); border-radius:3px; font-size:.78rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; }.announcement-status.today { color:var(--os-warning-ink, #a16207); background:var(--os-warning-soft, #fff7ed); border-color:var(--os-warning-soft, #fed7aa); }.announcement-status.published { color:var(--os-text-2, #64748b); background:var(--os-ivory-2, #f8fafc); border-color:var(--os-beige, #e2e8f0); }
     .announcement-empty { padding:52px 20px; text-align:center; color:var(--text-muted); }.announcement-empty i { display:block; color:var(--os-text-3, #a8b8aa); font-size:2rem; margin-bottom:10px; }.announcement-empty h3 { color:var(--text-dark); font-size:.95rem; margin:0 0 5px; }.announcement-empty p { margin:0; font-size:.82rem; }.announcement-pagination { padding:14px 20px; border-top:1px solid var(--card-border); }.announcement-pagination .pagination { margin:0; justify-content:flex-end; }.announcement-pagination .page-link { color:var(--primary); border-radius:3px; }
+a.head-stat-card { color:inherit; text-decoration:none; }
     .head-stat-card { display:flex; align-items:center; gap:10px; min-height:68px; padding:10px 12px; border:1px solid var(--card-border); border-left:4px solid var(--primary); border-radius:2px; background:#fff; }.head-stat-icon { display:grid; place-items:center; width:34px; height:34px; flex:0 0 auto; border:1px solid var(--os-border-strong, #cbd5e1); border-radius:2px; background:var(--os-ivory, #f1f5f3); color:var(--icon-color); font-size:1rem; }.head-stat-value { color:var(--text-dark); font-size:1.2rem; font-weight:800; line-height:1; }.head-stat-label { margin-top:4px; color:var(--text-muted); font-size:.78rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }.announcement-panel { padding:12px; }.announcement-panel .announcement-panel-head { padding:0 0 12px; border-bottom:0; }.announcement-title { color:var(--primary); }.audience-badge { display:inline-block; padding:3px 8px; border:1px solid var(--os-border-strong, #cbd5e1); background:var(--os-ivory-2, #f8fafc); color:var(--os-text-soft, #334155); border-radius:2px; font-size:.78rem; font-weight:600; }.announcement-empty { padding:55px 20px !important; }.announcement-empty strong,.announcement-empty span { display:block; }.announcement-empty strong { color:var(--text-dark); font-size:.95rem; }.announcement-empty span { font-size:.82rem; margin-top:4px; }
     @media (max-width: 767.98px) { .announcement-intro { padding:18px; }.intro-mark { display:none; }.announcement-panel-head { align-items:stretch; flex-direction:column; }.announcement-search { width:100%; }.announcement-list { padding:0 14px; }.announcement-item { gap:11px; }.announcement-meta { gap:7px; }.announcement-meta span { width:100%; } }
 </style>

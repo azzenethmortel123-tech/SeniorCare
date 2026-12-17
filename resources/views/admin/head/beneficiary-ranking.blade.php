@@ -22,6 +22,8 @@
         .summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
         .summary-card, .filter-card, .table-card { background: #fff; border: 1px solid var(--border); border-radius: 4px; }
         .summary-card { border-left: 4px solid var(--green); padding: 14px 16px; }
+        a.summary-card { display: block; color: inherit; text-decoration: none; transition: box-shadow .15s ease, transform .15s ease; }
+        a.summary-card:hover { box-shadow: 0 6px 16px rgba(15, 23, 42, .1); transform: translateY(-1px); }
         .summary-card.high { border-left-color: var(--os-danger, #dc2626); } .summary-card.medium { border-left-color: var(--os-warning, #d97706); } .summary-card.low { border-left-color: var(--os-info, #2563eb); }
         .summary-value { font-size: 1.4rem; font-weight: 700; margin: 0; } .summary-label { color: var(--muted); font-size: .78rem; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; margin: 0; }
         .filter-card { padding: 16px; margin-bottom: 16px; } .filter-label { color: var(--muted); font-size: .78rem; font-weight: 700; text-transform: uppercase; }
@@ -92,10 +94,10 @@
                 </form>
             </div>
             <div class="summary-grid">
-                <div class="summary-card"><p class="summary-value">{{ $summary['total'] }}</p><p class="summary-label">Scored beneficiaries</p></div>
-                <div class="summary-card high"><p class="summary-value">{{ $summary['high'] }}</p><p class="summary-label">High priority</p></div>
-                <div class="summary-card medium"><p class="summary-value">{{ $summary['medium'] }}</p><p class="summary-label">Medium priority</p></div>
-                <div class="summary-card low"><p class="summary-value">{{ $summary['low'] }}</p><p class="summary-label">Low priority</p></div>
+                @foreach([['', '', 'total', 'Scored beneficiaries'], ['High', 'high', 'high', 'High priority'], ['Medium', 'medium', 'medium', 'Medium priority'], ['Low', 'low', 'low', 'Low priority']] as [$band, $bandClass, $summaryKey, $bandLabel])
+                    <a href="{{ request()->fullUrlWithQuery(['priority_band' => $band ?: null, 'page' => null]) }}" title="Show {{ strtolower($bandLabel) }}"
+                       class="summary-card {{ $bandClass }} {{ (string) request('priority_band') === $band ? 'is-current' : '' }}"><p class="summary-value">{{ $summary[$summaryKey] }}</p><p class="summary-label">{{ $bandLabel }}</p></a>
+                @endforeach
             </div>
 
             <div class="d-flex flex-wrap gap-2 mb-3" aria-label="IP priority">

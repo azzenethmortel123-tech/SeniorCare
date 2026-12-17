@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pension Release Review | OSCA Head</title>
+    <title>Pensions & Allowances | OSCA Head</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <style>
@@ -25,11 +25,12 @@
         <header class="workspace-banner">
             <div class="d-flex align-items-center gap-2">
                 <button class="btn btn-sm btn-light d-lg-none border" id="sidebarToggle" type="button"><i class="bi bi-list fs-5"></i></button>
-                <div><h5 class="fw-bold mb-0">Pension Release Review</h5><small class="text-muted">Review release outcomes and print the final reports</small></div>
+                <div><h5 class="fw-bold mb-0">Pensions &amp; Allowances</h5><small class="text-muted">Follow-up &amp; Review: schedule the no-shows, review outcomes and print the final reports</small></div>
             </div>
             <div id="headBellWrap">@include('partials.admin_notification_bell')</div>
         </header>
         <div class="dashboard-container">
+            @include('admin.head.partials.pension_tabs', ['active' => 'review'])
             @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
             <div class="alert alert-info">For releases with no original no-shows, the OSCA Head reviews the original claim report. For releases with no-shows, the OSCA Head sets a follow-up date and venue, the Federation coordinates the Barangays, and the OSCA Head reviews the consolidated outcomes. Print the reviewed report when it is needed.</div>
             @if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif

@@ -45,7 +45,7 @@
         }
     </style>
     @stack('styles')
-    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261216c">
+    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261217a">
 </head>
 <body>
     @include('admin.federation.partials.sidebar')

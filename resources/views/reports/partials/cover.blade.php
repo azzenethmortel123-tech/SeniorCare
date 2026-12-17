@@ -251,6 +251,14 @@
             var tables = document.querySelectorAll('table:not(.signatures)');
             var last = tables.length ? tables[tables.length - 1] : null;
             var holder = last ? (last.closest('.table-responsive, .table-card, .content-card, .report-table-card, section') || last) : null;
+            // Sections after the last table (e.g. an empty list with no table) still come before the signatures.
+            var block = last ? (last.closest('section, .content-card, .table-card, .report-table-card') || holder) : null;
+            if (block) {
+                for (var sib = block.nextElementSibling; sib; sib = sib.nextElementSibling) {
+                    if (sib.matches('section, .content-card, .table-card, .report-table-card') && !sib.matches('.no-print, .d-print-none, .screen-only, [data-cover-signatures]')) block = sib;
+                }
+            }
+            holder = block || holder;
             if (holder && holder.parentElement) holder.insertAdjacentElement('afterend', signatures);
             else (cover.parentElement || document.body).appendChild(signatures);
         }

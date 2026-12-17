@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Allowance Release - SeniorCare</title>
+    <title>Pensions & Allowances - SeniorCare</title>
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Bootstrap Icons -->
@@ -459,7 +459,8 @@
                     <i class="bi bi-list fs-4"></i>
                 </button>
                 <div>
-                    <h4 class="fw-bold mb-0" style="font-size: 1.35rem;">Pension &amp; Allowance Releases</h4>
+                    <h4 class="fw-bold mb-0" style="font-size: 1.35rem;">Pensions &amp; Allowances</h4>
+                    <small class="text-secondary fw-semibold">Releases &amp; Claims: who is eligible and who has claimed, per Barangay</small>
                 </div>
             </div>
 
@@ -479,6 +480,7 @@
 
         <!-- Content -->
         <div class="dashboard-container">
+            @include('admin.head.partials.pension_tabs', ['active' => 'releases'])
 
             @if(session('success'))
                 <div class="alert alert-success alert-dismissible fade show shadow-sm border-0 mb-3">

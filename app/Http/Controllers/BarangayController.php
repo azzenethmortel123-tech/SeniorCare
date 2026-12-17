@@ -1155,11 +1155,27 @@ class BarangayController extends Controller
     {
         [$barangayId, $barangayName] = $this->barangayContext();
 
-        $events = DB::table('events')
-            ->where('archived', 0)
+        // The cards and the list count the same events: approved, sent on by the Federation, for this barangay or for all.
+        $show = in_array($request->input('show'), ['upcoming', 'today', 'archived'], true) ? $request->input('show') : null;
+        $scoped = fn () => DB::table('events')
             ->where('approval_status', 'approved')
             ->whereNotNull('federation_forwarded_at')
-            ->whereDate('date', '>=', now()->subDays(60)->toDateString())
+            ->where(function ($query) use ($barangayId) {
+                $query->whereNotExists(function ($subquery) {
+                    $subquery->select(DB::raw(1))->from('event_barangays as global_event')->whereColumn('global_event.event_id', 'events.id');
+                })->orWhereExists(function ($subquery) use ($barangayId) {
+                    $subquery->select(DB::raw(1))->from('event_barangays as scoped_event')
+                        ->whereColumn('scoped_event.event_id', 'events.id')->where('scoped_event.barangay_id', $barangayId);
+                });
+            });
+
+        $events = DB::table('events')
+            ->where('archived', $show === 'archived' ? 1 : 0)
+            ->where('approval_status', 'approved')
+            ->whereNotNull('federation_forwarded_at')
+            ->when($show === null, fn ($query) => $query->whereDate('date', '>=', now()->subDays(60)->toDateString()))
+            ->when($show === 'upcoming', fn ($query) => $query->whereDate('date', '>=', now()->toDateString()))
+            ->when($show === 'today', fn ($query) => $query->whereDate('date', now()->toDateString()))
             ->when($request->filled('q'), function ($query) use ($request) {
                 $term = '%' . trim($request->q) . '%';
                 $query->where(function ($search) use ($term) {
@@ -1190,15 +1206,15 @@ class BarangayController extends Controller
             ->get();
 
         $stats = [
-            'total' => DB::table('events')->where('archived', 0)->where('approval_status', 'approved')->count(),
-            'upcoming' => DB::table('events')->where('archived', 0)->where('approval_status', 'approved')->where('date', '>=', now()->toDateString())->count(),
-            'today' => DB::table('events')->where('archived', 0)->where('approval_status', 'approved')->whereDate('date', now()->toDateString())->count(),
-            'archived' => DB::table('events')->where('archived', 1)->count(),
+            'total' => $scoped()->where('archived', 0)->whereDate('date', '>=', now()->subDays(60)->toDateString())->count(),
+            'upcoming' => $scoped()->where('archived', 0)->whereDate('date', '>=', now()->toDateString())->count(),
+            'today' => $scoped()->where('archived', 0)->whereDate('date', now()->toDateString())->count(),
+            'archived' => $scoped()->where('archived', 1)->count(),
         ];
 
         $query = trim((string) $request->input('q', ''));
 
-        return view('barangay.events', compact('events', 'barangayName', 'stats', 'query'));
+        return view('barangay.events', compact('events', 'barangayName', 'stats', 'query', 'show'));
     }
 
     public function announcements(Request $request)
@@ -1226,7 +1242,10 @@ class BarangayController extends Controller
                         });
                     });
             });
+        $show = in_array($request->input('show'), ['upcoming', 'today'], true) ? $request->input('show') : null;
         $announcements = (clone $visibleAnnouncements)
+            ->when($show === 'upcoming', fn ($builder) => $builder->whereDate('date', '>=', now()->toDateString()))
+            ->when($show === 'today', fn ($builder) => $builder->whereDate('date', now()->toDateString()))
             ->when($query !== '', function ($builder) use ($query) {
                 $builder->where(function ($search) use ($query) {
                     $search->where('title', 'like', "%{$query}%")
@@ -1241,11 +1260,11 @@ class BarangayController extends Controller
 
         $stats = [
             'total' => (clone $visibleAnnouncements)->count(),
-            'upcoming' => (clone $visibleAnnouncements)->where('date', '>=', now()->toDateString())->count(),
+            'upcoming' => (clone $visibleAnnouncements)->whereDate('date', '>=', now()->toDateString())->count(),
             'today' => (clone $visibleAnnouncements)->whereDate('date', now()->toDateString())->count(),
         ];
 
-        return view('barangay.announcements', compact('announcements', 'barangayName', 'query', 'stats'));
+        return view('barangay.announcements', compact('announcements', 'barangayName', 'query', 'stats', 'show'));
     }
 
     public function broadcasts()

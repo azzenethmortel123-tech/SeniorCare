@@ -46,6 +46,8 @@
             padding: 22px 28px 28px;
         }
 
+        a.stat-mini-card.stat-link { color: inherit; text-decoration: none; transition: box-shadow .15s ease, transform .15s ease; }
+        a.stat-mini-card.stat-link:hover { box-shadow: 0 6px 16px rgba(15, 23, 42, .1); transform: translateY(-1px); }
         .stat-mini-card {
             background: #fff;
             border: 1px solid var(--enc-border);
@@ -274,40 +276,40 @@
 
         <div class="row g-3 mb-3">
             <div class="col-6 col-md-3">
-                <div class="stat-mini-card">
+                <a href="{{ route('admin.encoder.allowances') }}" class="stat-mini-card stat-link" title="Show active releases">
                     <div class="stat-mini-icon"><i class="bi bi-cash-stack"></i></div>
                     <div>
                         <div class="stat-mini-value">{{ $stats['total_releases'] ?? 0 }}</div>
                         <div class="stat-mini-label">Aktibong Releases</div>
                     </div>
-                </div>
+                </a>
             </div>
             <div class="col-6 col-md-3">
-                <div class="stat-mini-card">
+                <a href="{{ route('admin.encoder.allowances', ['claim_status' => 'eligible']) }}" class="stat-mini-card stat-link" title="Show releases with eligible seniors">
                     <div class="stat-mini-icon"><i class="bi bi-people-fill"></i></div>
                     <div>
                         <div class="stat-mini-value">{{ $stats['total_eligible'] ?? 0 }}</div>
                         <div class="stat-mini-label">Total Eligible</div>
                     </div>
-                </div>
+                </a>
             </div>
             <div class="col-6 col-md-3">
-                <div class="stat-mini-card">
+                <a href="{{ route('admin.encoder.allowances', ['claim_status' => 'claimed']) }}" class="stat-mini-card stat-link" title="Show releases with claimed allowances">
                     <div class="stat-mini-icon" style="background:#e9fff1; color:#0f766e;"><i class="bi bi-check-circle-fill"></i></div>
                     <div>
                         <div class="stat-mini-value">{{ $stats['total_claimed'] ?? 0 }}</div>
                         <div class="stat-mini-label">Claimed</div>
                     </div>
-                </div>
+                </a>
             </div>
             <div class="col-6 col-md-3">
-                <div class="stat-mini-card">
+                <a href="{{ route('admin.encoder.allowances', ['archived' => 1]) }}" class="stat-mini-card stat-link" title="Show archived releases">
                     <div class="stat-mini-icon" style="background:#eef2ff; color:var(--os-text-soft, #475569);"><i class="bi bi-archive-fill"></i></div>
                     <div>
                         <div class="stat-mini-value">{{ $stats['archived'] ?? 0 }}</div>
                         <div class="stat-mini-label">Archived</div>
                     </div>
-                </div>
+                </a>
             </div>
         </div>
 

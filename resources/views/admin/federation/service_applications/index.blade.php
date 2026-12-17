@@ -11,7 +11,8 @@
     @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
     @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
 
-    @include('partials.service_board.stats', ['totals' => $totals])
+    @include('partials.service_board.stats', ['totals' => $totals, 'stage' => $stage ?? null,
+        'stageUrl' => fn ($key) => route('admin.federation.service_applications.service', ['service' => $serviceKey ?? 'all', 'stage' => $key])])
 
     @if($mode === 'list')
         @include('partials.service_board.list', [

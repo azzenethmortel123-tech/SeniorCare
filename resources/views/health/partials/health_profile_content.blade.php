@@ -247,6 +247,9 @@
     <a class="btn btn-outline-secondary w-100 mb-4" href="{{ $isAdmin ? route('admin.health-profile.show', array_filter(['seniorId' => $senior->id, 'frame' => ($frame ?? false) ? 1 : null])) : route('senior.health_profile') }}">{{ __('Cancel editing') }}</a>
 @endif
 @endif
+@if($isAdmin)
+    @include('partials.health_referrals.senior_history', ['senior' => $senior])
+@endif
 <script>
 document.querySelectorAll('.illness-toggle').forEach(toggle => {
     const treatment = toggle.closest('.illness-row').querySelector('.treatment-select');

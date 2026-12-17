@@ -536,7 +536,8 @@
         tr.health-priority td:first-child { box-shadow: inset 3px 0 0 #a12626; }
         .health-letter-cell .btn { display: inline-flex; gap: 5px; align-items: center; width: auto !important; min-width: 0; height: auto; padding: 4px 10px !important; }
         .health-empty { padding: 30px 12px; color: var(--text-muted); text-align: center; }
-        @media (max-width: 767px) {
+        /* Cards on a phone screen only; on paper the tables stay tables. */
+        @media screen and (max-width: 767px) {
             .health-stack { min-width: 0 !important; }
             .health-stack thead { display: none; }
             .health-stack, .health-stack tbody, .health-stack tr, .health-stack td { display: block; width: 100%; }

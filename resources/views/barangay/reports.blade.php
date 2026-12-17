@@ -10,6 +10,8 @@
         border-radius: 2px; padding: 14px 16px; min-height: 78px;
         display: flex; align-items: center; justify-content: space-between;
     }
+    a.stat-mini.stat-link { color: inherit; text-decoration: none; transition: box-shadow .15s ease, transform .15s ease; }
+    a.stat-mini.stat-link:hover { box-shadow: 0 6px 16px rgba(15, 23, 42, .1); transform: translateY(-1px); }
     .stat-mini .num { font-size: 1.45rem; font-weight: 800; color: var(--text-dark); line-height: 1; }
     .stat-mini .lbl { margin-top: 5px; font-size: .78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: .45px; font-weight: 700; }
     .stat-mini .stat-icon { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid var(--os-border-strong, #cbd5e1); border-radius: 2px; background: var(--os-ivory, #f1f5f3); color: var(--primary); font-size: 1rem; }
@@ -120,16 +122,16 @@
 <!-- Overview -->
 <div class="reports-overview summary-section mb-4">
     <div>
-        <div class="stat-mini"><div><div class="num">{{ $summary['total'] }}</div><div class="lbl">Total Seniors</div></div><div class="stat-icon"><i class="bi bi-people-fill"></i></div></div>
+        <a href="{{ route('barangay.seniors', ['status' => 'all']) }}" class="stat-mini stat-link" title="Open total seniors in Seniors"><div><div class="num">{{ $summary['total'] }}</div><div class="lbl">Total Seniors</div></div><div class="stat-icon"><i class="bi bi-people-fill"></i></div></a>
     </div>
     <div>
-        <div class="stat-mini"><div><div class="num">{{ $summary['approved'] }}</div><div class="lbl">Approved</div></div><div class="stat-icon text-success"><i class="bi bi-check-circle-fill"></i></div></div>
+        <a href="{{ route('barangay.seniors', ['status' => 'Approved']) }}" class="stat-mini stat-link" title="Open approved in Seniors"><div><div class="num">{{ $summary['approved'] }}</div><div class="lbl">Approved</div></div><div class="stat-icon text-success"><i class="bi bi-check-circle-fill"></i></div></a>
     </div>
     <div>
-        <div class="stat-mini"><div><div class="num">{{ $summary['pending'] }}</div><div class="lbl">Pending</div></div><div class="stat-icon text-warning"><i class="bi bi-hourglass-split"></i></div></div>
+        <a href="{{ route('barangay.seniors', ['status' => 'Pending']) }}" class="stat-mini stat-link" title="Open pending in Seniors"><div><div class="num">{{ $summary['pending'] }}</div><div class="lbl">Pending</div></div><div class="stat-icon text-warning"><i class="bi bi-hourglass-split"></i></div></a>
     </div>
     <div>
-        <div class="stat-mini"><div><div class="num">{{ $summary['rejected'] }}</div><div class="lbl">Rejected</div></div><div class="stat-icon text-danger"><i class="bi bi-x-circle-fill"></i></div></div>
+        <a href="{{ route('barangay.seniors', ['status' => 'Rejected']) }}" class="stat-mini stat-link" title="Open rejected in Seniors"><div><div class="num">{{ $summary['rejected'] }}</div><div class="lbl">Rejected</div></div><div class="stat-icon text-danger"><i class="bi bi-x-circle-fill"></i></div></a>
     </div>
 </div>
 <nav class="report-tabs report-primary-tabs" aria-label="Barangay report sections">
@@ -174,9 +176,9 @@
     <div class="report-section-heading"><div><h5><i class="bi bi-archive-fill text-success me-2"></i>Archived Records</h5><p>Deceased and transferred senior records.</p></div><div class="print-actions"><button type="button" class="btn btn-outline-secondary btn-sm" onclick="printArchivedReport()"><i class="bi bi-printer me-1"></i> Print Archived</button></div></div>
 
     <div class="archive-overview mb-3">
-        <div><div class="stat-mini"><div><div class="num">{{ $archivedSummary['total'] }}</div><div class="lbl">Total Archived</div></div><div class="stat-icon text-secondary"><i class="bi bi-archive-fill"></i></div></div></div>
-        <div><div class="stat-mini"><div><div class="num">{{ $archivedSummary['deceased'] }}</div><div class="lbl">Deceased</div></div><div class="stat-icon text-danger"><i class="bi bi-person-x-fill"></i></div></div></div>
-        <div><div class="stat-mini"><div><div class="num">{{ $archivedSummary['transferred'] }}</div><div class="lbl">Transferred</div></div><div class="stat-icon text-warning"><i class="bi bi-arrow-left-right"></i></div></div></div>
+        <div><a href="{{ route('barangay.reports', array_merge(request()->only(['date', 'age_group']), ['type' => 'all'])) }}#archived" class="stat-mini stat-link {{ $filterType === 'all' ? 'is-current' : '' }}" title="Show total archived"><div><div class="num">{{ $archivedSummary['total'] }}</div><div class="lbl">Total Archived</div></div><div class="stat-icon text-secondary"><i class="bi bi-archive-fill"></i></div></a></div>
+        <div><a href="{{ route('barangay.reports', array_merge(request()->only(['date', 'age_group']), ['type' => 'Deceased'])) }}#archived" class="stat-mini stat-link {{ $filterType === 'Deceased' ? 'is-current' : '' }}" title="Show deceased"><div><div class="num">{{ $archivedSummary['deceased'] }}</div><div class="lbl">Deceased</div></div><div class="stat-icon text-danger"><i class="bi bi-person-x-fill"></i></div></a></div>
+        <div><a href="{{ route('barangay.reports', array_merge(request()->only(['date', 'age_group']), ['type' => 'Transferred'])) }}#archived" class="stat-mini stat-link {{ $filterType === 'Transferred' ? 'is-current' : '' }}" title="Show transferred"><div><div class="num">{{ $archivedSummary['transferred'] }}</div><div class="lbl">Transferred</div></div><div class="stat-icon text-warning"><i class="bi bi-arrow-left-right"></i></div></a></div>
     </div>
 
     <form method="GET" action="{{ route('barangay.reports') }}#archived" class="filter-bar row g-3 align-items-end">

@@ -222,6 +222,8 @@
             background: #fff;
         }
 
+        a.stat-banner-card.is-link { color: inherit; text-decoration: none; transition: box-shadow .15s ease, transform .15s ease; }
+        a.stat-banner-card.is-link:hover { box-shadow: 0 6px 16px rgba(15, 23, 42, .1); transform: translateY(-1px); }
         .stat-banner-card.info { border-left-color: var(--os-info, #2563eb); }
         .stat-banner-card.warning { border-left-color: var(--os-warning, #f59e0b); }
         .stat-banner-card.success { border-left-color: var(--os-success, #16a34a); }
@@ -531,27 +533,27 @@
                 $stageTabs = ['' => ['All', $totals['total'] ?? 0], 'processing' => ['Processing', $totals['processing'] ?? 0], 'claimed' => ['Claimed', $totals['claimed'] ?? 0], 'rejected' => ['Rejected', $totals['rejected'] ?? 0]];
             @endphp
             <div class="stat-banner-grid services-banner-grid" id="svcStats">
-                <div class="stat-banner-card warning">
+                <a href="{{ route('admin.head.services.applicants', ['service' => $serviceKey ?? 'all', 'stage' => 'processing']) }}" title="Show processing applications" class="stat-banner-card warning is-link {{ ($stage ?? null) === 'processing' ? 'is-current' : '' }}">
                     <div>
                         <p class="stat-banner-value">{{ number_format($totals['processing'] ?? 0) }}</p>
                         <p class="stat-banner-label">Processing</p>
                     </div>
                     <div class="stat-banner-icon"><i class="bi bi-hourglass-split"></i></div>
-                </div>
-                <div class="stat-banner-card success">
+                </a>
+                <a href="{{ route('admin.head.services.applicants', ['service' => $serviceKey ?? 'all', 'stage' => 'claimed']) }}" title="Show claimed applications" class="stat-banner-card success is-link {{ ($stage ?? null) === 'claimed' ? 'is-current' : '' }}">
                     <div>
                         <p class="stat-banner-value">{{ number_format($totals['claimed'] ?? 0) }}</p>
                         <p class="stat-banner-label">Claimed</p>
                     </div>
                     <div class="stat-banner-icon"><i class="bi bi-check-circle-fill"></i></div>
-                </div>
-                <div class="stat-banner-card">
+                </a>
+                <a href="{{ route('admin.head.services.applicants', ['service' => $serviceKey ?? 'all', 'stage' => 'rejected']) }}" title="Show rejected applications" class="stat-banner-card is-link {{ ($stage ?? null) === 'rejected' ? 'is-current' : '' }}">
                     <div>
                         <p class="stat-banner-value">{{ number_format($totals['rejected'] ?? 0) }}</p>
                         <p class="stat-banner-label">Rejected</p>
                     </div>
                     <div class="stat-banner-icon"><i class="bi bi-x-circle-fill"></i></div>
-                </div>
+                </a>
             </div>
 
             @if($mode === 'list')

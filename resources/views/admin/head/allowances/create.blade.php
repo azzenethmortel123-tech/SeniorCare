@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Create Pension / Allowance Release - SeniorCare</title>
+    <title>Pensions & Allowances - SeniorCare</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
 
@@ -391,8 +391,8 @@
                     <i class="bi bi-list fs-4"></i>
                 </button>
                 <div>
-                    <h4 class="fw-bold mb-0" style="font-size: 1.35rem;">Create Pension / Allowance Release</h4>
-                    <small class="text-secondary fw-semibold">Office of Senior Citizens Affairs | Bansud, Oriental Mindoro</small>
+                    <h4 class="fw-bold mb-0" style="font-size: 1.35rem;">Pensions &amp; Allowances</h4>
+                    <small class="text-secondary fw-semibold">Masterlist &amp; Setup: upload the LGU list and set up a release</small>
                 </div>
             </div>
 
@@ -408,6 +408,7 @@
         </header>
 
         <div class="dashboard-container">
+            @include('admin.head.partials.pension_tabs', ['active' => 'setup'])
             @if($errors->any())
                 <div class="alert alert-danger">
                     <strong>The release was not saved. Please check the following:</strong>

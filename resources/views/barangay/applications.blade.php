@@ -14,7 +14,8 @@
 @endpush
 
 @section('content')
-    @include('partials.service_board.stats', ['totals' => $totals])
+    @include('partials.service_board.stats', ['totals' => $totals, 'stage' => $stage ?? null,
+        'stageUrl' => fn ($key) => route('barangay.applications.service', ['service' => $serviceKey ?? 'all', 'stage' => $key])])
 
     @if($mode === 'list')
         @include('partials.service_board.list', [

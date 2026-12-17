@@ -291,10 +291,7 @@
                     <div class="sidebar-nav-group-links">
                         <a class="{{ $navLink(request()->routeIs('admin.head.services*', 'admin.reports.incentives*', 'admin.applications.track*')) }}" href="{{ route('admin.head.services') }}"><i class="bi bi-clipboard2-check-fill"></i> Service Applications</a>
                         <a class="{{ $navLink(request()->routeIs('admin.forms.library')) }}" href="{{ route('admin.forms.library') }}"><i class="bi bi-printer-fill"></i> Forms Library</a>
-                        <span class="sidebar-nav-sublabel">Pensions</span>
-                        <a class="{{ $navLink(request()->routeIs('admin.head.allowances.create')) }}" href="{{ route('admin.head.allowances.create') }}"><i class="bi bi-building"></i> Roster &amp; Release Setup</a>
-                        <a class="{{ $navLink(request()->routeIs('admin.head.allowances', 'admin.head.allowances.view', 'admin.allowances.*')) }}" href="{{ route('admin.head.allowances') }}"><i class="bi bi-people"></i> Barangay Beneficiaries</a>
-                        <a class="{{ $navLink(request()->routeIs('admin.head.pension_no_show_schedules')) }}" href="{{ route('admin.head.pension_no_show_schedules') }}"><i class="bi bi-calendar2-week"></i> Release Schedules</a>
+                        <a class="{{ $navLink(request()->routeIs('admin.head.allowances*', 'admin.allowances.*', 'admin.head.pension_no_show_schedules*', 'admin.head.pension_roster.*')) }}" href="{{ route('admin.head.allowances') }}"><i class="bi bi-cash-stack"></i> Pensions &amp; Allowances</a>
                     </div>
                 </details>
 
@@ -434,7 +431,7 @@
         }
     }
 </style>
-<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261216c">
+<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261217a">
 
 @include('partials.admin_floating_chat')
 @include('partials.admin_mobile_nav')

@@ -1988,3 +1988,10 @@ html body .senior-dashboard-summary .senior-summary-banner--total .metric-label 
     }
     html:not(#osca-p) body:not(:has(#osca-p)) :is(.stat-mini-icon, .stat-banner-icon, .head-stat-icon, .stat-icon, .metric-icon, .osca-stat-icon):not(#osca-p) { display: none !important; }
 }
+
+/* A number card that is a link: pointer on hover, and a gold ring on the card whose list is open (kept last so it wins over the unified card rules). */
+html body:not(:has(#seniorSidebar)) a:is(.osca-stat, .stat-mini-card, .stat-mini, .stat-banner-card, .head-stat-card, .summary-card, .masterlist-stat) { cursor: pointer; }
+html body:not(:has(#seniorSidebar)) a:is(.osca-stat, .stat-mini-card, .stat-mini, .stat-banner-card, .head-stat-card, .summary-card, .masterlist-stat):hover { transform: translateY(-2px); box-shadow: var(--osca-shadow-lg, 0 10px 24px rgba(15, 23, 42, .12)) !important; }
+html body:not(:has(#seniorSidebar)) :is(.osca-stat, .stat-mini-card, .stat-mini, .stat-banner-card, .head-stat-card, .summary-card, .masterlist-stat).is-current {
+    box-shadow: inset 0 0 0 3px var(--osca-gold-bright, #D49A3A) !important;
+}

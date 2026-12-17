@@ -1,15 +1,18 @@
-{{-- Processing / Claimed / Rejected totals. Needs $totals. --}}
+{{-- Processing / Claimed / Rejected totals. Needs $totals; optional $stageUrl (fn (string $stage) => url) makes each card open that list, and $stage marks the open one. --}}
+@php
+    $statCards = [
+        ['processing', 'warning', 'Processing', 'bi-hourglass-split'],
+        ['claimed', 'success', 'Claimed', 'bi-check-circle-fill'],
+        ['rejected', '', 'Rejected', 'bi-x-circle-fill'],
+    ];
+@endphp
 <div class="sb-stats" id="svcStats">
-    <div class="stat-banner-card warning">
-        <div><p class="stat-banner-value">{{ number_format($totals['processing'] ?? 0) }}</p><p class="stat-banner-label">Processing</p></div>
-        <div class="stat-banner-icon"><i class="bi bi-hourglass-split"></i></div>
-    </div>
-    <div class="stat-banner-card success">
-        <div><p class="stat-banner-value">{{ number_format($totals['claimed'] ?? 0) }}</p><p class="stat-banner-label">Claimed</p></div>
-        <div class="stat-banner-icon"><i class="bi bi-check-circle-fill"></i></div>
-    </div>
-    <div class="stat-banner-card">
-        <div><p class="stat-banner-value">{{ number_format($totals['rejected'] ?? 0) }}</p><p class="stat-banner-label">Rejected</p></div>
-        <div class="stat-banner-icon"><i class="bi bi-x-circle-fill"></i></div>
-    </div>
+    @foreach($statCards as [$key, $tone, $label, $icon])
+        @php $href = isset($stageUrl) ? $stageUrl($key) : null; @endphp
+        <{{ $href ? 'a' : 'div' }} @if($href) href="{{ $href }}" title="Show {{ strtolower($label) }} applications" @endif
+            class="stat-banner-card {{ $tone }} {{ $href ? 'is-link' : '' }} {{ ($stage ?? null) === $key ? 'is-current' : '' }}">
+            <div><p class="stat-banner-value">{{ number_format($totals[$key] ?? 0) }}</p><p class="stat-banner-label">{{ $label }}</p></div>
+            <div class="stat-banner-icon"><i class="bi {{ $icon }}"></i></div>
+        </{{ $href ? 'a' : 'div' }}>
+    @endforeach
 </div>

@@ -91,6 +91,10 @@
     .sp-meta strong { color: #fff; }
     .sp-stats { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .sp-stat { position: relative; z-index: 1; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); border-radius: 14px; padding: 8px 14px; text-align: center; min-width: 92px; backdrop-filter: blur(2px); }
+    a.sp-stat { color: inherit; text-decoration: none; cursor: pointer; transition: background .15s ease, transform .15s ease; user-select: none; }
+    a.sp-stat:hover, a.sp-stat:focus-visible { background: rgba(255,255,255,.2); transform: translateY(-1px); }
+    #sp-services, #sp-conditions, #sp-assistance { scroll-margin-top: 90px; }
+    .sp-card.sp-flash { box-shadow: 0 0 0 3px var(--os-amber, #D49A3A); transition: box-shadow .3s ease; }
     .sp-stat i { display: block; color: var(--os-amber, #D49A3A); font-size: 1rem; margin-bottom: 2px; }
     .sp-stat b { display: block; font-size: 1.25rem; color: #fff; line-height: 1.1; }
     .sp-stat span { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; font-weight: 700; color: rgba(255,255,255,.85); }
@@ -192,9 +196,9 @@
             </div>
         </div>
         <div class="sp-stats">
-            <div class="sp-stat"><i class="bi bi-clipboard2-check"></i><b>{{ $serviceHistory->count() }}</b><span>Services</span></div>
-            <div class="sp-stat"><i class="bi bi-heart-pulse"></i><b>{{ $illnesses->count() }}</b><span>Conditions</span></div>
-            <div class="sp-stat"><i class="bi bi-handbag"></i><b>{{ $assistances->count() }}</b><span>Assistance</span></div>
+            <a href="#sp-services" class="sp-stat" data-sp-jump title="Go to Service Applications"><i class="bi bi-clipboard2-check"></i><b>{{ $serviceHistory->count() }}</b><span>Services</span></a>
+            <a href="#sp-conditions" class="sp-stat" data-sp-jump title="Go to Health Conditions"><i class="bi bi-heart-pulse"></i><b>{{ $illnesses->count() }}</b><span>Conditions</span></a>
+            <a href="#sp-assistance" class="sp-stat" data-sp-jump title="Go to Assistance Received"><i class="bi bi-handbag"></i><b>{{ $assistances->count() }}</b><span>Assistance</span></a>
         </div>
     </div>
 
@@ -210,7 +214,7 @@
     @include('partials.senior_registration_details', ['senior' => $senior])
 
     <div class="sp-grid">
-        <div class="sp-card">
+        <div class="sp-card" id="sp-conditions">
             <div class="sp-card-title"><i class="bi bi-heart-pulse"></i> Health Conditions</div>
             <div class="sp-card-body">
                 @if($illnesses->isNotEmpty())
@@ -231,7 +235,7 @@
             </div>
         </div>
 
-        <div class="sp-card">
+        <div class="sp-card" id="sp-assistance">
             <div class="sp-card-title"><i class="bi bi-handbag"></i> Assistance Received</div>
             <div class="sp-card-body">
                 @if($assistances->isNotEmpty())
@@ -253,7 +257,7 @@
             </div>
         </div>
 
-        <div class="sp-card">
+        <div class="sp-card" id="sp-services">
             <div class="sp-card-title"><i class="bi bi-clipboard2-check"></i> Service Applications</div>
             <div class="sp-card-body">
                 @if($serviceHistory->isNotEmpty())
@@ -319,3 +323,18 @@
         </div>
     </div>
 </div>
+@once
+<script>
+    // Number boxes in the header: scroll to their section (works in the page and in the pop-up) and mark it briefly.
+    document.addEventListener('click', function (event) {
+        var jump = event.target.closest('[data-sp-jump]');
+        if (!jump) return;
+        var target = document.querySelector(jump.getAttribute('href'));
+        if (!target) return;
+        event.preventDefault();
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        target.classList.add('sp-flash');
+        setTimeout(function () { target.classList.remove('sp-flash'); }, 1400);
+    });
+</script>
+@endonce

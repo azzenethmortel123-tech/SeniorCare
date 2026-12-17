@@ -158,6 +158,22 @@ class HealthReferralTest extends TestCase
         $this->asHead()->get(route('admin.health_referrals.index'))->assertOk()->assertSee('Check-ups')->assertSee('1 new');
     }
 
+    public function test_health_profile_shows_referral_history_to_head_and_barangay_only(): void
+    {
+        $referral = $this->issueForAna();
+        $render = function (string $role) {
+            session(['role' => $role]);
+
+            return view('partials.health_referrals.senior_history', ['senior' => (object) ['id' => 1]])->render();
+        };
+
+        $head = $render('head_admin');
+        $this->assertStringContainsString($referral->reference_no, $head);
+        $this->assertStringContainsString(route('admin.health_referrals.show', $referral->id), $head);
+        $this->assertStringContainsString(route('barangay.health_referrals.show', $referral->id), $render('barangay_admin'));
+        $this->assertStringNotContainsString($referral->reference_no, $render('encoder'));
+    }
+
     public function test_barangay_posts_status_remarks_and_files_for_its_own_seniors_only(): void
     {
         $referral = $this->issueForAna();
