@@ -6,14 +6,13 @@
 <link rel="stylesheet" href="{{ asset('assets/css/osca-auth.css') }}?v=20261216c">
 {{-- The same photo as the home page (the one the System Admin uploaded). --}}
 <style>body { background-image: linear-gradient(rgba(18, 39, 27, .55), rgba(18, 39, 27, .55)), url('{{ \App\Services\SystemSettingsService::landingHeroUrl() }}'); }</style>
-{{-- Inside the login pop-up of the public pages: the card only, no page background. Register opens as its own page. --}}
+{{-- Inside the login pop-up of the public pages: the card only, no page background. The registration forms themselves open as their own pages. --}}
 <script>
     (function () {
         if (window.top === window.self) return;
         var parentHasPopup = false;
         try { parentHasPopup = !!window.top.document.getElementById('oscaLoginModal'); } catch (e) {}
         if (!parentHasPopup) return;
-        if (/\/register/.test(location.pathname)) { window.top.location.href = location.href; return; }
         document.documentElement.classList.add('in-modal');
     })();
 </script>

@@ -1,6 +1,7 @@
 {{--
-    Log In as a pop-up on the public pages: the same login pages (choice, Senior, Admin, OTP, PIN) load inside it,
-    so nothing new to keep in step. Once signed in (or on Register), the whole page goes there.
+    Log In and Register as a pop-up on the public pages: the same pages (login choice, Senior, Admin, OTP, PIN,
+    registration choice) load inside it, so nothing new to keep in step. Once signed in, or once a registration
+    form is chosen, the whole page goes there.
 --}}
 <dialog class="osca-login-modal" id="oscaLoginModal" aria-label="Log In">
     <button type="button" class="olm-close" data-olm-close aria-label="Close"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
@@ -37,7 +38,7 @@
         var frame = document.getElementById('oscaLoginFrame');
         var box = modal.querySelector('.olm-box');
         if (!modal || typeof modal.showModal !== 'function') return; // old browsers keep the normal pages
-        var loginPaths = ['/login', '/senior/login', '/admin/login'];
+        var popupPaths = ['/login', '/senior/login', '/admin/login', '/senior/register'];
         var observer = null;
 
         function fit() {
@@ -82,7 +83,10 @@
             if (!link || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || link.target === '_blank') return;
             var url;
             try { url = new URL(link.href, location.href); } catch (e) { return; }
-            if (url.origin !== location.origin || loginPaths.indexOf(url.pathname.replace(/\/$/, '')) === -1) return;
+            var path = url.pathname.replace(/\/$/, '');
+            if (url.origin !== location.origin || popupPaths.indexOf(path) === -1) return;
+            // "Register" opens the choice; a chosen kind (?type=new) is the form itself, a page of its own.
+            if (path === '/senior/register' && url.searchParams.has('type')) return;
             event.preventDefault();
             open(url.href);
         });
