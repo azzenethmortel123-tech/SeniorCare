@@ -21,6 +21,9 @@ class SeniorPensionHistory
     public const NO_SHOW = 'no_show';
     public const NOT_CLAIMED = 'not_claimed';
 
+    /** Not claimed yet but still claimable: shown on top, with what to do. */
+    public const WAITING = [self::UPCOMING, self::FOLLOW_UP, self::HELD, self::NO_SHOW];
+
     /** @return \Illuminate\Support\Collection<int, array> newest first */
     public static function for(int $seniorId)
     {
@@ -121,7 +124,7 @@ class SeniorPensionHistory
         return [
             'claimed_total' => (float) $claimed->sum('amount'),
             'claimed_count' => $claimed->count(),
-            'waiting' => $entries->whereIn('state', [self::UPCOMING, self::FOLLOW_UP, self::HELD])->count(),
+            'waiting' => $entries->whereIn('state', self::WAITING)->count(),
             'last_claimed' => $claimed->sortByDesc('claimed_at')->first(),
         ];
     }

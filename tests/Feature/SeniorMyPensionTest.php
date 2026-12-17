@@ -86,6 +86,7 @@ class SeniorMyPensionTest extends TestCase
             ['id' => 2, 'title' => 'Q2 Social Pension', 'date_released' => '2026-06-10', 'approval_status' => 'approved', 'archived' => 1, 'release_type' => 'pension'],
             ['id' => 3, 'title' => 'Q4 Social Pension', 'date_released' => today()->addWeek()->toDateString(), 'approval_status' => 'approved', 'archived' => 0, 'release_type' => 'pension'],
             ['id' => 4, 'title' => 'Draft Ayuda', 'date_released' => today()->addWeek()->toDateString(), 'approval_status' => 'pending', 'archived' => 0, 'release_type' => 'aid'],
+            ['id' => 6, 'title' => 'Q2b Social Pension', 'date_released' => '2026-11-10', 'approval_status' => 'approved', 'archived' => 1, 'release_type' => 'pension'],
             ['id' => 5, 'title' => 'Q3 Social Pension', 'date_released' => '2026-09-10', 'approval_status' => 'approved', 'archived' => 1, 'release_type' => 'pension'],
         ]);
         DB::table('allowances')->insert([
@@ -94,6 +95,7 @@ class SeniorMyPensionTest extends TestCase
             ['id' => 3, 'allowance_release_id' => 3, 'senior_id' => 7, 'amount' => 3000, 'status' => 'Not Yet Claimed', 'claimed_at' => null, 'representative_name' => null],
             ['id' => 4, 'allowance_release_id' => 4, 'senior_id' => 7, 'amount' => 500, 'status' => 'Not Yet Claimed', 'claimed_at' => null, 'representative_name' => null],
             ['id' => 5, 'allowance_release_id' => 5, 'senior_id' => 7, 'amount' => 3000, 'status' => 'No Show', 'claimed_at' => null, 'representative_name' => null],
+            ['id' => 7, 'allowance_release_id' => 6, 'senior_id' => 7, 'amount' => 3000, 'status' => 'No Show', 'claimed_at' => null, 'representative_name' => null],
             ['id' => 6, 'allowance_release_id' => 1, 'senior_id' => 8, 'amount' => 9999, 'status' => 'Claimed', 'claimed_at' => '2026-03-10 09:00:00', 'representative_name' => null],
         ]);
         // Q2: claimed late in the follow-up. Q3: no show with a follow-up next week.
@@ -122,7 +124,8 @@ class SeniorMyPensionTest extends TestCase
         $this->assertSame('Rosa Cruz', $entries[2]['representative']);
         $summary = \App\Services\SeniorPensionHistory::summary($entries->values());
         $this->assertSame(6000.0, $summary['claimed_total']);
-        $this->assertSame(2, $summary['waiting']);
+        $this->assertSame('no_show', $entries[7]['state']);
+        $this->assertSame(3, $summary['waiting'], 'Upcoming, follow-up and the plain No Show are still claimable.');
     }
 
     public function test_my_pension_page_and_navigation(): void
@@ -132,13 +135,32 @@ class SeniorMyPensionTest extends TestCase
             ->assertOk()
             ->assertSee('My Pension')
             ->assertSee('Q4 Social Pension')
-            ->assertSee('Paparating na payout')
+            ->assertSee('Upcoming payout')
             ->assertSee('No Show · may follow-up')
             ->assertSee('Barangay Hall')
             ->assertSee('₱6,000.00')
-            ->assertSee('kinuha ng kinatawan')
+            ->assertSee('na-claim ng representative')
+            ->assertSee('Hindi ka naka-claim sa araw ng payout. Mangyaring maghintay ng anunsyo para sa pag-claim mo nito.')
             ->assertDontSee('Draft Ayuda')
             ->assertDontSee('9,999');
+
+        // English: plain English terms.
+        $this->withSession(['senior_id' => 7, 'role' => 'senior', 'portal_locale' => 'en'])
+            ->get(route('senior.my_pension'))
+            ->assertOk()
+            ->assertSee('Upcoming payout')
+            ->assertSee('No Show · follow-up set')
+            ->assertSee('claimed by representative')
+            ->assertSee('Claim history');
+
+        // No pension yet: one message only, no empty cards.
+        DB::table('allowances')->where('senior_id', 7)->delete();
+        $this->withSession(['senior_id' => 7, 'role' => 'senior', 'portal_locale' => 'tl'])
+            ->get(route('senior.my_pension'))
+            ->assertOk()
+            ->assertSee('Wala pang anunsyo ng Pension Release')
+            ->assertDontSee('Claim history')
+            ->assertDontSee('Total na na-claim');
 
         $this->flushSession();
         $this->get(route('senior.my_pension'))->assertRedirect();

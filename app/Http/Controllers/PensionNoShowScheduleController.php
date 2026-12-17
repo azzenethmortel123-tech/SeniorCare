@@ -804,8 +804,8 @@ class PensionNoShowScheduleController extends Controller
         Notification::notifySeniors(
             $held->pluck('senior_id')->map(fn ($id) => (int) $id)->unique()->all(),
             'pension_held_at_office',
-            'Naka-hold sa OSCA Office ang iyong pension',
-            "Hindi mo pa nakukuha ang iyong pension ({$title}). Naka-hold ito sa OSCA Office hanggang makuha mo. Puwede mo itong kunin doon sa anumang araw na bukas ang opisina. Dalhin ang iyong OSCA ID. Kung representative ang kukuha, dalhin ang authorization letter at ID ng representative."
+            'Naka-hold sa OSCA Office ang pension mo',
+            "Hindi mo pa na-claim ang pension mo ({$title}), kaya naka-hold ito sa OSCA Office. Puwede mo itong i-claim doon kahit anong araw na bukas ang office. Dalhin ang OSCA ID mo. Kung representative ang kukuha, dalhin niya ang authorization letter at ang ID niya."
         );
         Notification::notifyAdminsForRole(
             'encoder',

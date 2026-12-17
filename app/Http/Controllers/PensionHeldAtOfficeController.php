@@ -104,8 +104,8 @@ class PensionHeldAtOfficeController extends Controller
         Notification::notifySenior(
             (int) $held->senior_id,
             'pension_office_claimed',
-            'Natanggap na ang iyong pension',
-            "Naitala na ang pagkuha ng iyong pension ({$held->title}) sa OSCA Office. Salamat!",
+            'Na-claim mo na ang pension mo',
+            "Na-record na na-claim mo ang pension mo ({$held->title}) sa OSCA Office. Salamat!",
             email: false
         );
 

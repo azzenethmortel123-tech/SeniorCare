@@ -132,18 +132,18 @@
 
     @if(($pendingPayouts ?? collect())->isNotEmpty())
         <section class="sh-card" id="payouts">
-            <div class="sh-card-head"><h2>{{ __('Mga payout na makukuha mo') }}</h2><a href="{{ route('senior.my_pension') }}" class="sh-link">{{ __('My Pension') }}</a></div>
+            <div class="sh-card-head"><h2>{{ __('Payouts you can claim') }}</h2><a href="{{ route('senior.my_pension') }}" class="sh-link">{{ __('My Pension') }}</a></div>
             @foreach($pendingPayouts as $payout)
                 <div class="sh-payout">
                     <div>
                         <strong>{{ $payout['title'] }}</strong>
                         @if(!empty($payout['held']))
-                            <span>₱{{ number_format($payout['amount'], 2) }} · {{ __('Naka-hold sa OSCA Office. Puwede mo itong kunin doon sa anumang araw na bukas ang opisina.') }}</span>
+                            <span>₱{{ number_format($payout['amount'], 2) }} · {{ __('Held at the OSCA Office. Claim it there on any office day.') }}</span>
                         @else
                             <span>₱{{ number_format($payout['amount'], 2) }} · {{ $payout['follow_up'] ? __('Follow-up na pagkuha') : __('Release') }} {{ __('sa') }} {{ \Carbon\Carbon::parse($payout['date'])->format('M d, Y') }}@if($payout['time']), {{ \Carbon\Carbon::parse($payout['time'])->format('g:i A') }}@endif @if($payout['venue']) · {{ $payout['venue'] }}@endif</span>
                         @endif
                     </div>
-                    <a class="btn btn-outline-success btn-sm" href="{{ route('senior.allowances.authorization_form', $payout['id']) }}"><i class="bi bi-file-earmark-word" aria-hidden="true"></i> {{ __('Form ng kinatawan') }}</a>
+                    <a class="btn btn-outline-success btn-sm" href="{{ route('senior.allowances.authorization_form', $payout['id']) }}"><i class="bi bi-file-earmark-word" aria-hidden="true"></i> {{ __('Representative form') }}</a>
                 </div>
             @endforeach
             <div class="sh-payout-help">
