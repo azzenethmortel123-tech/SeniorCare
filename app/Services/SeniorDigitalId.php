@@ -55,9 +55,7 @@ class SeniorDigitalId
             ->unique()
             ->implode(', ');
 
-        $issuedAt = Schema::hasTable('senior_id_handoffs')
-            ? DB::table('senior_id_handoffs')->where('senior_id', $senior->id)->orderBy('id')->value('created_at')
-            : null;
+        $issuedAt = self::issuedOn($senior);
 
         return [
             'controlNo' => $senior->osca_id_no,
@@ -78,6 +76,23 @@ class SeniorDigitalId
             ],
             'seal' => file_exists(public_path(self::SEAL_PATH)) ? asset(self::SEAL_PATH) : null,
         ];
+    }
+
+    /**
+     * The "Date Issued" on the physical card: the saved date, else the day the system made the ID
+     * (marked ready for pickup, or its number given). Null when nobody has recorded it yet.
+     */
+    public static function issuedOn(object $senior): ?string
+    {
+        if (!empty($senior->osca_id_issued_on)) {
+            return (string) $senior->osca_id_issued_on;
+        }
+        if (!Schema::hasTable('senior_id_handoffs')) {
+            return null;
+        }
+        $handoff = DB::table('senior_id_handoffs')->where('senior_id', $senior->id)->orderBy('id')->first();
+
+        return $handoff ? ($handoff->id_ready_at ?? $handoff->created_at ?? null) : null;
     }
 
     /** Name block under the benefits list, e.g. ['name' => 'HON. RONALDO M. MORADA', 'position' => 'MUNICIPAL MAYOR']. */

@@ -662,5 +662,9 @@
     "To change your password, open Account Settings. If you forgot it, sign out and press \"Forgot password?\" on the Senior Login; a code is sent to your mobile number or email.": "Para palitan ang password, buksan ang Account Settings. Kung nakalimutan ito, mag-sign out at pindutin ang \"Nakalimutan ang password?\" sa Senior Login; padadalhan kayo ng code sa mobile number o email.",
     "open": "bukas",
     "Open the Services tab, choose a service, and send your application.": "Buksan ang Services tab, pumili ng serbisyo, at ipadala ang iyong application.",
-    "See services": "Tingnan ang mga serbisyo"
+    "See services": "Tingnan ang mga serbisyo",
+    "Date Issued on your ID": "Date Issued sa iyong ID",
+    "If this is wrong, tell your Barangay or the OSCA Office.": "Kung mali ito, sabihan ang iyong Barangay o ang OSCA Office.",
+    "Date Issued (written on your OSCA ID)": "Date Issued (nakasulat sa iyong OSCA ID)",
+    "This date will appear on your digital ID.": "Lalabas ang petsang ito sa iyong digital ID."
 }

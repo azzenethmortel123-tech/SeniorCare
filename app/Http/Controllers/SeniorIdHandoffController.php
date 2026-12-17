@@ -257,6 +257,10 @@ class SeniorIdHandoffController extends Controller
             return false;
         }
 
+        // The card is made today: that is its Date Issued, unless one was already recorded.
+        if (Schema::hasColumn('seniors', 'osca_id_issued_on')) {
+            DB::table('seniors')->where('id', $seniorId)->whereNull('osca_id_issued_on')->update(['osca_id_issued_on' => today()->toDateString()]);
+        }
         DB::table('senior_id_handoffs')->where('id', $handoff->id)->update([
             'id_ready_at' => now(),
             'barangay_notified_at' => now(),

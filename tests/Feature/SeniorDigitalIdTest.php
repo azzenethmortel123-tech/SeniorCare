@@ -32,9 +32,12 @@ class SeniorDigitalIdTest extends TestCase
             $t->string('status')->default('Approved');
             $t->boolean('active')->default(1);
             $t->boolean('is_deceased')->default(0);
+            $t->date('osca_id_issued_on')->nullable();
         });
         Schema::create('senior_documents', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('senior_id'), $t->string('doc_type'), $t->string('file_path')]);
-        Schema::create('senior_id_handoffs', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('senior_id'), $t->timestamps()]);
+        Schema::create('senior_id_handoffs', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('senior_id'), $t->timestamp('id_ready_at')->nullable(), $t->timestamps()]);
+        Schema::create('barangay_admin_accounts', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('barangay_id'), $t->string('role')->default('barangay_admin'), $t->string('status')->default('Active'), $t->timestamp('archived_at')->nullable()]);
+        Schema::create('system_activity_logs', fn (Blueprint $t) => [$t->id(), $t->unsignedBigInteger('actor_admin_id')->nullable(), $t->string('actor_name')->nullable(), $t->string('action'), $t->string('target_type')->nullable(), $t->unsignedBigInteger('target_id')->nullable(), $t->string('target_name')->nullable(), $t->text('description')->nullable(), $t->timestamp('created_at')->nullable()]);
         Schema::create('osca_members', function (Blueprint $t) {
             $t->id();
             $t->string('group_key');
@@ -101,5 +104,42 @@ class SeniorDigitalIdTest extends TestCase
         $this->assertStringContainsString('Wala pa po kayong OSCA ID', $pending);
         $this->assertStringNotContainsString('MUNICIPALITY OF BANSUD', $pending);
         $this->assertStringNotContainsString('class="sid-flip"', $pending);
+    }
+
+    public function test_date_issued_comes_from_the_card_then_the_day_the_id_was_made(): void
+    {
+        // Made by the system: the day it was marked ready wins over the day its number was given.
+        DB::table('senior_id_handoffs')->where('senior_id', 1)->update(['id_ready_at' => '2026-11-20 10:00:00']);
+        $this->assertSame('November 20, 2026', SeniorDigitalId::for(DB::table('seniors')->find(1))['dateIssued']);
+
+        // The date written on the physical card wins.
+        DB::table('seniors')->where('id', 1)->update(['osca_id_issued_on' => '2026-02-20']);
+        $this->assertSame('February 20, 2026', SeniorDigitalId::for(DB::table('seniors')->find(1))['dateIssued']);
+
+        // An existing senior with no system record has none yet.
+        DB::table('senior_id_handoffs')->delete();
+        DB::table('seniors')->where('id', 1)->update(['osca_id_issued_on' => null]);
+        $this->assertNull(SeniorDigitalId::for(DB::table('seniors')->find(1))['dateIssued']);
+    }
+
+    public function test_encoder_or_own_barangay_records_the_date_issued_with_an_audit_entry(): void
+    {
+        DB::table('barangay_admin_accounts')->insert([['id' => 31, 'barangay_id' => 1], ['id' => 32, 'barangay_id' => 2]]);
+        $post = fn (array $session, string $date) => $this->withoutMiddleware()->withSession($session)
+            ->from('/admin/seniors/1/profile')
+            ->post(route('admin.seniors.osca_id_issued', 1), ['osca_id_issued_on' => $date]);
+
+        $post(['role' => 'encoder', 'admin_id' => 2], '2026-02-20')->assertRedirect('/admin/seniors/1/profile');
+        $this->assertSame('2026-02-20', substr((string) DB::table('seniors')->where('id', 1)->value('osca_id_issued_on'), 0, 10));
+        $this->assertStringContainsString('Feb 20, 2026', (string) DB::table('system_activity_logs')->where('action', 'osca_id_issued_on_updated')->value('description'));
+
+        $this->flushSession();
+        $post(['role' => 'encoder', 'admin_id' => 2], now()->addDay()->toDateString())->assertSessionHasErrors('osca_id_issued_on');
+        $this->flushSession();
+        // Another barangay's admin cannot reach this senior.
+        $post(['role' => 'barangay_admin', 'admin_id' => 32, 'account_source' => 'barangay_admin'], '2026-01-01')->assertNotFound();
+        $this->flushSession();
+        $post(['role' => 'barangay_admin', 'admin_id' => 31, 'account_source' => 'barangay_admin'], '2026-01-05')->assertRedirect();
+        $this->assertSame('2026-01-05', substr((string) DB::table('seniors')->where('id', 1)->value('osca_id_issued_on'), 0, 10));
     }
 }

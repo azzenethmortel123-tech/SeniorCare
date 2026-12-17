@@ -72,6 +72,12 @@
                     </span>
                 </span>
             </button>
+            @if(!$digitalId['dateIssued'])
+                <a class="sid-missing" href="{{ route('senior.profile', ['add' => 'osca_id']) }}">
+                    <i class="bi bi-calendar-plus" aria-hidden="true"></i>
+                    <span>{{ __('Walang Date Issued pa. I-upload ang kopya ng iyong OSCA ID at ilagay ang petsa.') }}</span>
+                </a>
+            @endif
         @else
             <div class="sid-empty">
                 <span class="sid-empty-icon"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
@@ -89,6 +95,9 @@
     .sid-stage { position: relative; width: min(760px, 100%, calc((100dvh - 80px) * 733 / 491)); }
     .sid-x { position: absolute; top: -40px; right: 0; width: 32px; height: 32px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .92); color: #1d1d1d; display: grid; place-items: center; font-size: .95rem; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); }
     .sid-x:hover { background: #fff; }
+    .sid-missing { display: flex; gap: 10px; align-items: center; margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: #fff; color: var(--os-forest, #18371b); font-size: .92rem; font-weight: 700; line-height: 1.35; text-decoration: none; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); }
+    .sid-missing i { color: var(--os-amber, #D49A3A); font-size: 1.3rem; }
+    .sid-missing:hover { color: var(--os-forest, #18371b); background: #fffbea; }
     .sid-x:focus-visible, .sid-flip:focus-visible { outline: 3px solid var(--os-amber, #D49A3A); outline-offset: 3px; }
     body.sid-open { overflow: hidden; }
 

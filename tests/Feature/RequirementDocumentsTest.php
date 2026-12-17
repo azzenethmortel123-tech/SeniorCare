@@ -41,6 +41,7 @@ class RequirementDocumentsTest extends TestCase
             $table->string('status')->default('Approved');
             $table->boolean('active')->default(true);
             $table->boolean('is_deceased')->default(false);
+            $table->date('osca_id_issued_on')->nullable();
         });
         Schema::create('senior_documents', function ($table) {
             $table->id();
@@ -674,5 +675,24 @@ class RequirementDocumentsTest extends TestCase
         $head()->post(route('admin.applications.originals', $application->id), ['received' => []])->assertRedirect();
         $this->assertSame(1, (int) DB::table('service_applications')->value('originals_pending'));
         $this->assertSame(1, DB::table('service_application_status_logs')->where('note', 'like', 'Original received at the office:%')->count());
+    }
+
+    public function test_senior_gives_the_date_issued_with_the_osca_id_copy(): void
+    {
+        $senior = $this->senior(80);
+        DB::table('seniors')->where('id', $senior->id)->update(['osca_id_no' => '5608']);
+        $upload = fn (array $data) => $this->flushSession()->withoutMiddleware()->withSession(['senior_id' => $senior->id])
+            ->post(route('senior.documents.upload'), ['doc_kind' => 'OSCA ID',
+                'document' => UploadedFile::fake()->createWithContent('osca-front.jpg', 'front-' . uniqid()),
+                'document_back' => UploadedFile::fake()->createWithContent('osca-back.jpg', 'back-' . uniqid())] + $data);
+
+        $upload([])->assertSessionHasErrors('osca_id_issued_on');
+        $upload(['osca_id_issued_on' => '2026-02-20'])->assertRedirect(route('senior.profile'))->assertSessionHasNoErrors();
+        $this->assertSame('2026-02-20', substr((string) DB::table('seniors')->where('id', $senior->id)->value('osca_id_issued_on'), 0, 10));
+        $this->assertSame(2, DB::table('senior_documents')->where('senior_id', $senior->id)->where('doc_type', 'like', 'OSCA ID%')->count());
+
+        // Once recorded, the senior cannot change it; OSCA or the Barangay corrects it.
+        $upload(['osca_id_issued_on' => '2025-01-01'])->assertSessionHasNoErrors();
+        $this->assertSame('2026-02-20', substr((string) DB::table('seniors')->where('id', $senior->id)->value('osca_id_issued_on'), 0, 10));
     }
 }

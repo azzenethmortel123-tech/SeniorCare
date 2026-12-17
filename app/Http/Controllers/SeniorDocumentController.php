@@ -16,11 +16,36 @@ use Illuminate\Support\Facades\Storage;
  */
 class SeniorDocumentController extends Controller
 {
-    public function show(int $id)
+    public function show(\Illuminate\Http\Request $request, int $id)
     {
         $senior = $this->senior($id);
+        $rows = $this->rows($senior->id);
+
+        // The admin picks which documents to work on; a card's front and back come together.
+        $documentGroups = [];
+        foreach ($rows as $row) {
+            $base = trim(preg_replace('/\s*\(back\)\s*$/i', '', (string) $row->doc_type)) ?: 'Document';
+            $documentGroups[$base] ??= ['label' => $base, 'ids' => [], 'sides' => 0, 'uploaded' => null];
+            $documentGroups[$base]['ids'][] = (int) $row->id;
+            $documentGroups[$base]['sides']++;
+            $documentGroups[$base]['uploaded'] ??= $row->uploaded_at ?? null;
+        }
+        $documentGroups = array_values($documentGroups);
+        $picked = collect((array) $request->query('docs', []))
+            ->flatMap(fn ($value) => explode('-', (string) $value))
+            ->map(fn ($value) => (int) $value)
+            ->filter()
+            ->unique()
+            ->all();
+        if ($request->boolean('all')) {
+            $picked = $rows->pluck('id')->map(fn ($value) => (int) $value)->all();
+        }
+
         $documents = [];
-        foreach ($this->rows($senior->id) as $row) {
+        foreach ($rows as $row) {
+            if (!in_array((int) $row->id, $picked, true)) {
+                continue;
+            }
             $documents[] = [
                 'url' => route('admin.seniors.documents.file', ['id' => $senior->id, 'document' => $row->id]),
                 'key' => 'd' . $row->id,
@@ -56,7 +81,9 @@ class SeniorDocumentController extends Controller
         $savedLayout = \App\Services\DocumentPrintLayouts::get('senior', (int) $senior->id);
         $layoutSaveUrl = \App\Services\DocumentPrintLayouts::ready() ? route('admin.seniors.documents.layout', $senior->id) : null;
 
-        return view('admin.applications.documents', compact('application', 'documents', 'requirements', 'originals', 'backUrl', 'pageTitle', 'savedLayout', 'layoutSaveUrl'));
+        $pickerUrl = route('admin.seniors.documents', $senior->id);
+
+        return view('admin.applications.documents', compact('application', 'documents', 'requirements', 'originals', 'backUrl', 'pageTitle', 'savedLayout', 'layoutSaveUrl', 'documentGroups', 'picked', 'pickerUrl'));
     }
 
     /** Saves how this senior's documents page is arranged, for the next time it is opened. */

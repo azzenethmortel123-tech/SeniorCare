@@ -211,6 +211,12 @@ Route::get('/admin/seniors/{id}/profile', [\App\Http\Controllers\SeniorProfileCo
     ->whereNumber('id')
     ->name('admin.seniors.profile');
 
+// The Date Issued on the senior's physical OSCA ID (shown on the digital ID).
+Route::post('/admin/seniors/{id}/osca-id-issued', [\App\Http\Controllers\SeniorOscaIdDateController::class, 'update'])
+    ->middleware('admin.role:encoder,barangay_admin')
+    ->whereNumber('id')
+    ->name('admin.seniors.osca_id_issued');
+
 // Every document in a senior's record (registration IDs too), on printable A4 pages.
 Route::middleware('admin.role:head_admin,encoder,federation_president,barangay_admin')->group(function () {
     Route::get('/admin/seniors/{id}/documents', [\App\Http\Controllers\SeniorDocumentController::class, 'show'])

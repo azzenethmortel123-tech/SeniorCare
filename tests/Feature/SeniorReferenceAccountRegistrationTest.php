@@ -852,7 +852,7 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
 
         // The admins open every one of them on printable A4 pages.
         $page = $this->withSession(['role' => 'encoder', 'admin_id' => 2])->withoutMiddleware()
-            ->get('http://localhost/admin/seniors/' . $seniorId . '/documents')->assertOk()
+            ->get('http://localhost/admin/seniors/' . $seniorId . '/documents?all=1')->assertOk()
             ->assertSee('Senior documents')
             ->assertSee('Valid ID - UMID (back)');
         $ids = DB::table('senior_documents')->where('senior_id', $seniorId)->orderBy('id')->pluck('id')->all();

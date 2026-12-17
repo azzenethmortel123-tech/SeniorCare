@@ -658,7 +658,11 @@ public function seniorChatReply(Request $request, $id)
             'document_quality' => 'nullable|string|max:40',
             'id_number' => 'nullable|string|max:40',
             'id_expiry' => 'nullable|string|max:10',
+            'osca_id_issued_on' => [$issuedNeeded = ($request->input('doc_kind') === 'OSCA ID' && self::oscaIdDateMissing($seniorId)) ? 'required' : 'nullable', 'date', 'before_or_equal:today', 'after:1990-01-01'],
         ], [
+            'osca_id_issued_on.required' => 'Ilagay ang Date Issued na nakasulat sa iyong OSCA ID.',
+            'osca_id_issued_on.before_or_equal' => 'Hindi puwedeng lampas sa araw na ito ang Date Issued.',
+            'osca_id_issued_on.date' => 'Hindi tamang petsa ang Date Issued.',
             'document_back.required' => 'Kailangan din ang likod ng ID (back).',
             'doc_kind.required' => 'Piliin kung anong document ito.',
             'id_type.required_if' => 'Piliin kung anong klase ng ID ito.',
@@ -692,9 +696,27 @@ public function seniorChatReply(Request $request, $id)
             }
         }
 
+        // The Date Issued on the senior's card goes on the digital ID. Once recorded, only OSCA or the Barangay changes it.
+        if ($issuedNeeded && !empty($data['osca_id_issued_on'])) {
+            DB::table('seniors')->where('id', $seniorId)->whereNull('osca_id_issued_on')->update(['osca_id_issued_on' => $data['osca_id_issued_on']]);
+            rescue(fn () => app(\App\Services\AuditLogService::class)->log('osca_id_issued_on_recorded', 'senior', $seniorId, null,
+                'Senior uploaded a copy of the OSCA ID with Date Issued ' . \Carbon\Carbon::parse($data['osca_id_issued_on'])->format('M d, Y') . '.'), null, false);
+        }
+
         return redirect()->route('senior.profile')->with('status', $saved
             ? 'Naidagdag sa iyong documents ang ' . $docType . '. Ito na ang gagamitin sa susunod mong pag-apply.'
             : 'Nasa iyong documents na ang file na ito, kaya hindi na inulit.');
+    }
+
+    /** The senior has an OSCA ID number but no Date Issued recorded for it yet. */
+    public static function oscaIdDateMissing(int $seniorId): bool
+    {
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('seniors', 'osca_id_issued_on')) {
+            return false;
+        }
+        $senior = DB::table('seniors')->where('id', $seniorId)->first();
+
+        return $senior && filled($senior->osca_id_no ?? null) && \App\Services\SeniorDigitalId::issuedOn($senior) === null;
     }
 
     public function accountSettings()

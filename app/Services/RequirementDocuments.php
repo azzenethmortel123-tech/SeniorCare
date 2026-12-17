@@ -222,8 +222,8 @@ class RequirementDocuments
                 }
             }
         }
-        // A valid ID is asked for at registration too.
-        $types += ['Valid ID' => ['label' => 'Valid ID', 'photo' => false]];
+        // A valid ID is asked for at registration too; the OSCA ID copy is the senior's backup of their card.
+        $types += ['Valid ID' => ['label' => 'Valid ID', 'photo' => false], 'OSCA ID' => ['label' => 'OSCA ID', 'photo' => false]];
 
         return $types;
     }

@@ -62,4 +62,22 @@ class SeniorDocumentPairTest extends TestCase
         $this->withoutMiddleware()->withSession(['role' => 'head_admin', 'admin_id' => 1])
             ->get(route('admin.seniors.documents.view', ['id' => 1, 'document' => 99]))->assertNotFound();
     }
+
+    public function test_admin_picks_which_documents_to_edit(): void
+    {
+        $session = ['role' => 'head_admin', 'admin_id' => 1];
+
+        // Nothing is loaded until documents are picked; a card's front and back are one choice.
+        $this->withoutMiddleware()->withSession($session)->get(route('admin.seniors.documents', 1))->assertOk()
+            ->assertSee('Documents to edit')->assertSee('Choose the documents to edit')
+            ->assertSee('value="2-3"', false)->assertSee('Front &amp; back', false)
+            ->assertDontSee('"key":"d2"', false);
+
+        $this->withoutMiddleware()->withSession($session)->get(route('admin.seniors.documents', ['id' => 1, 'docs' => ['4-5']]))->assertOk()
+            ->assertSee('"key":"d4"', false)->assertSee('"key":"d5"', false)
+            ->assertDontSee('"key":"d2"', false)->assertDontSee('"key":"d1"', false);
+
+        $this->withoutMiddleware()->withSession($session)->get(route('admin.seniors.documents', ['id' => 1, 'all' => 1]))->assertOk()
+            ->assertSee('"key":"d1"', false)->assertSee('"key":"d5"', false);
+    }
 }

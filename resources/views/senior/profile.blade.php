@@ -172,7 +172,9 @@
         @endif
     </section>
 
-    @php $documentErrors = collect($errors->getMessages())->only(['doc_kind', 'id_type', 'id_number', 'document', 'document_back'])->flatten(); @endphp
+    @php $documentErrors = collect($errors->getMessages())->only(['doc_kind', 'id_type', 'id_number', 'document', 'document_back', 'osca_id_issued_on'])->flatten();
+        $oscaIssued = \App\Services\SeniorDigitalId::issuedOn($senior);
+        $oscaDateMissing = filled($senior->osca_id_no ?? null) && $oscaIssued === null; @endphp
     <dialog class="sc-dialog" id="addDocumentDialog" aria-labelledby="addDocumentTitle">
         <form method="POST" action="{{ route('senior.documents.upload') }}" enctype="multipart/form-data" class="sc-dialog-box" data-doc-form
               data-person-first="{{ $senior->first_name }}" data-person-last="{{ $senior->last_name }}" data-person-birthdate="{{ substr((string) $senior->birthdate, 0, 10) }}">
@@ -248,6 +250,16 @@
                         <img alt="" class="sc-doc-preview" data-doc-preview hidden>
                     </div>
                 </div>
+                {{-- The OSCA ID copy: its Date Issued goes on the digital ID. --}}
+                <div class="mt-2" id="oscaIssuedWrap" @if(old('doc_kind') !== 'OSCA ID') hidden @endif>
+                    @if($oscaIssued)
+                        <p class="sc-help mb-0"><i class="bi bi-calendar-check"></i> {{ __('Date Issued on your ID') }}: <strong>{{ \Carbon\Carbon::parse($oscaIssued)->format('F d, Y') }}</strong>. {{ __('If this is wrong, tell your Barangay or the OSCA Office.') }}</p>
+                    @else
+                        <label class="sc-label" for="oscaIssuedOn">{{ __('Date Issued (written on your OSCA ID)') }}</label>
+                        <input type="date" id="oscaIssuedOn" name="osca_id_issued_on" value="{{ old('osca_id_issued_on') }}" class="form-control" max="{{ today()->toDateString() }}" data-osca-issued>
+                        <small class="sc-help d-block mt-1">{{ __('This date will appear on your digital ID.') }}</small>
+                    @endif
+                </div>
                 <p class="sc-help mt-2 mb-0" id="docCheckNote" hidden>{{ __('IDs are checked against your name and birthday. This does not replace the office check of the original.') }}</p>
             </div>
             <div class="sc-dialog-foot">
@@ -281,6 +293,10 @@
             idType.required = isId;
             const oneSided = isId && idType.options[idType.selectedIndex]?.dataset.oneSided === '1';
             const card = kind.value === 'OSCA ID' || (isId && !oneSided);
+            const issuedWrap = document.getElementById('oscaIssuedWrap');
+            issuedWrap.hidden = kind.value !== 'OSCA ID';
+            const issued = issuedWrap.querySelector('[data-osca-issued]');
+            if (issued) issued.required = kind.value === 'OSCA ID';
             back.hidden = !card;
             front.dataset.docPhoto = option && option.dataset.photo === '1' ? '1' : '0';
             front.dataset.docMatch = matched.includes(kind.value) ? '1' : '0';
@@ -316,6 +332,11 @@
         idType.addEventListener('change', update);
         update();
         @if($documentErrors->isNotEmpty())
+            document.getElementById('addDocumentDialog').showModal();
+        @elseif(request('add') === 'osca_id')
+            // From the digital ID: "I-upload ang kopya ng iyong OSCA ID".
+            kind.value = 'OSCA ID';
+            update();
             document.getElementById('addDocumentDialog').showModal();
         @endif
     })();

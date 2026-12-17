@@ -54,6 +54,13 @@
         .card ul { margin: 0; padding-left: 18px; font-size: .84rem; }
         .card li { margin-bottom: 4px; }
         .check { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 6px; font-size: .84rem; }
+        .doc-pick { padding: 8px 10px; border: 1px solid #e3e8e1; border-radius: 8px; cursor: pointer; }
+        .doc-pick:has(input:checked) { border-color: var(--os-forest-2, #295b2e); background: #eef5ee; }
+        .doc-pick input { margin-top: 3px; accent-color: var(--os-forest-2, #295b2e); }
+        .doc-pick-actions { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
+        .doc-pick-open { padding: 7px 14px; border: 0; border-radius: 8px; background: var(--os-forest-2, #295b2e); color: #fff; font-weight: 700; cursor: pointer; }
+        .doc-pick-all { color: var(--os-forest-2, #295b2e); font-size: .84rem; font-weight: 700; }
+        .doc-pick-empty { line-height: 1.6; }
         .hint { color: var(--muted); font-size: .8rem; }
         .flag-count { margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--os-warning-soft, #fef3c7); color: var(--os-warning-ink, #92400e); font-size: .78rem; font-weight: 700; vertical-align: middle; }
         .doc-check { margin-bottom: 8px; padding: 8px 10px; border: 1px solid var(--line); border-left-width: 4px; border-radius: 6px; font-size: .8rem; }
@@ -189,6 +196,31 @@
 
 <div class="layout">
     <aside class="side">
+        @isset($documentGroups)
+            {{-- Pick which of the senior's documents to arrange; only those are loaded. --}}
+            <section class="card doc-picker">
+                <h2><i class="bi bi-ui-checks"></i> Documents to edit</h2>
+                @if(empty($documentGroups))
+                    <p class="hint mb-0">No documents in this senior's record yet.</p>
+                @else
+                    <form method="GET" action="{{ $pickerUrl }}" id="docPicker">
+                        @foreach($documentGroups as $group)
+                            @php $value = implode('-', $group['ids']); $on = !array_diff($group['ids'], $picked); @endphp
+                            <label class="check doc-pick">
+                                <input type="checkbox" name="docs[]" value="{{ $value }}" @checked($on)>
+                                <span>{{ $group['label'] }}
+                                    <small class="hint" style="display:block">{{ $group['sides'] === 2 ? 'Front & back' : ($group['sides'] > 2 ? $group['sides'] . ' files' : '1 file') }}@if($group['uploaded']) · {{ \Carbon\Carbon::parse($group['uploaded'])->format('M d, Y') }}@endif</small>
+                                </span>
+                            </label>
+                        @endforeach
+                        <div class="doc-pick-actions">
+                            <button type="submit" class="doc-pick-open"><i class="bi bi-box-arrow-in-right"></i> Open selected</button>
+                            <a href="{{ $pickerUrl }}?all=1" class="doc-pick-all">Open all</a>
+                        </div>
+                    </form>
+                @endif
+            </section>
+        @endisset
         <section class="card">
             <h2>{{ isset($pageTitle) ? 'Senior' : 'Application' }}</h2>
             <dl>
@@ -303,7 +335,9 @@
     </aside>
 
     <main class="pages" id="pages">
-        @if(empty($documents))
+        @if(isset($documentGroups) && empty($documents) && !empty($documentGroups))
+            <div class="empty doc-pick-empty"><i class="bi bi-ui-checks" style="font-size:2rem;color:var(--os-forest-2, #295b2e)"></i><br><strong>Choose the documents to edit</strong><br><span class="hint">Tick them under "Documents to edit", then press "Open selected". Only those are loaded, so the page stays organized.</span></div>
+        @elseif(empty($documents))
             <div class="empty">{{ isset($pageTitle) ? "No documents in this senior's record yet." : 'No uploaded requirements on this application.' }}</div>
         @else
             <div class="loading" id="loading"><i class="bi bi-hourglass-split"></i> Preparing the pages...</div>
@@ -318,6 +352,7 @@
     const documents = @json($documents);
     const saved = @json($savedLayout['layout'] ?? null);
     const saveUrl = @json($layoutSaveUrl ?? null);
+    const partial = @json(isset($documentGroups) && count($documents) < collect($documentGroups ?? [])->sum('sides'));
     const csrf = @json(csrf_token());
     const heading = {
         t1: @json('OSCA Bansud · ' . $application->service_name),
@@ -481,12 +516,18 @@
     }
 
     function snapshot() {
-        const known = documents.map(doc => doc.key);
+        let known = documents.map(doc => doc.key);
         const list = items.filter(item => item.kind === 'image' || item.kind === 'text').map(item => item.kind === 'text'
             ? { kind: 'text', html: item.html, floats: floatsOut(item) }
             : Object.assign({ kind: 'image', caption: item.caption, label: item.label, scale: item.scale, rotate: item.rotate, dx: item.dx, dy: item.dy, notes: item.notes || [], floats: floatsOut(item) },
                 item.key ? { key: item.key, page: item.page || 0 } : { data: item.src }));
         const paper = document.getElementById('paper').value;
+        // Only some documents are open: the saved arrangement of the others is kept as it was.
+        if (partial && saved) {
+            const open = new Set(known);
+            (saved.items || []).forEach(entry => { if (entry.key && !open.has(entry.key)) list.push(entry); });
+            known = Array.from(new Set(known.concat(saved.known || [])));
+        }
         return { v: 1, perPage, paper, headings, known, items: list };
     }
 
@@ -1021,7 +1062,7 @@
     });
     document.getElementById('printBtn').addEventListener('click', () => window.print());
 
-    if (documents.length || (saved && saved.items && saved.items.length)) load();
+    if (documents.length || (!partial && saved && saved.items && saved.items.length)) load();
 })();
 </script>
 @include('partials.confirm-modal')

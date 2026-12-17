@@ -58,6 +58,13 @@
 @once
 <style>
     .sp-wrap { color: var(--os-text, #26372D); }
+    .sp-issued { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin-top: 4px; }
+    .sp-issued-edit { padding: 1px 8px; border: 1px solid rgba(255,255,255,.45); border-radius: 999px; background: transparent; color: inherit; font-size: .78rem; font-weight: 700; }
+    .sp-issued-form { display: flex; gap: 6px; align-items: center; }
+    .sp-issued-form[hidden] { display: none; }
+    .sp-issued-form .form-control { width: 160px; }
+    .sp-issued-msg { flex-basis: 100%; font-size: .82rem; font-weight: 700; color: #ffe29a; }
+    .sp-issued-msg.is-error { color: #ffc9c9; }
     .sp-head {
         position: relative; overflow: hidden;
         display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
@@ -140,6 +147,25 @@
                     · {{ $barangayName ?: 'Barangay not specified' }}
                     @if($age) · {{ $age }} years old @endif
                 </div>
+                @if(filled($senior->osca_id_no ?? null))
+                    @php
+                        $idIssued = \App\Services\SeniorDigitalId::issuedOn($senior);
+                        $canSetIssued = in_array($role, ['encoder', 'barangay_admin'], true) && \Illuminate\Support\Facades\Schema::hasColumn('seniors', 'osca_id_issued_on');
+                    @endphp
+                    <div class="sp-meta sp-issued">
+                        ID Date Issued: <strong>{{ $idIssued ? \Carbon\Carbon::parse($idIssued)->format('M d, Y') : 'Not recorded' }}</strong>
+                        @if($canSetIssued)
+                            <button type="button" class="sp-issued-edit" onclick="this.nextElementSibling.hidden = !this.nextElementSibling.hidden" title="Record or correct the Date Issued on the physical ID"><i class="bi bi-pencil"></i> {{ $idIssued ? 'Correct' : 'Record' }}</button>
+                            <form method="POST" action="{{ route('admin.seniors.osca_id_issued', $senior->id) }}" class="sp-issued-form" @unless($errors->has('osca_id_issued_on')) hidden @endunless>
+                                @csrf
+                                <input type="date" name="osca_id_issued_on" value="{{ old('osca_id_issued_on', $idIssued ? substr((string) $idIssued, 0, 10) : '') }}" max="{{ today()->toDateString() }}" class="form-control form-control-sm" required>
+                                <button type="submit" class="btn btn-sm btn-warning">Save</button>
+                            </form>
+                        @endif
+                        @error('osca_id_issued_on')<div class="sp-issued-msg is-error">{{ $message }}</div>@enderror
+                        @if(session('status') && str_starts_with((string) session('status'), 'Date Issued'))<div class="sp-issued-msg">{{ session('status') }}</div>@endif
+                    </div>
+                @endif
                 <div class="mt-2"><x-status-badge :status="$senior->status ?? 'Pending'" /></div>
             </div>
         </div>
