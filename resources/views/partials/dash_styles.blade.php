@@ -4,14 +4,14 @@
     .dh-kicker { display: block; color: var(--os-gold); font-size: 12px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; }
     .dh-hello { margin-bottom: 20px; }
     .dh-hello h1 { margin: 6px 0 0 !important; color: var(--os-forest) !important; font-size: clamp(1.6rem, 1.3rem + 1vw, 2rem) !important; font-weight: 700 !important; line-height: 1.15; }
-    .dh-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .dh-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
     .dh-stats.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .dh-stats.is-five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-    .dh-stat { display: flex; min-height: 128px; flex-direction: column; gap: 6px; padding: 18px 24px; border: 1px solid var(--os-beige); border-radius: 22px; background: #fff; color: var(--os-text); text-decoration: none; }
+    .dh-stat { display: flex; min-height: 88px; flex-direction: column; gap: 4px; padding: 12px 16px; border: 1px solid var(--os-beige); border-radius: 16px; background: #fff; color: var(--os-text); text-decoration: none; }
     .dh-stat:hover { color: var(--os-text); box-shadow: 0 16px 30px -24px rgba(18, 59, 42, .6); }
     a.dh-stat:focus-visible, a.dh-action:focus-visible { outline: 3px solid var(--os-amber); outline-offset: 2px; }
     .dh-stat span { color: var(--os-text-2); font-size: .92rem; }
-    .dh-stat strong { color: var(--os-forest); font-size: 2.2rem; font-weight: 700; line-height: 1; }
+    .dh-stat strong { color: var(--os-forest); font-size: 1.6rem; font-weight: 700; line-height: 1; }
     .dh-stat small { color: var(--os-text-2); font-size: .8rem; }
     .dh-stat.is-dark { border-color: var(--os-forest); background: var(--os-forest); }
     .dh-stat.is-dark span, .dh-stat.is-dark small { color: #e9e1cc; }
@@ -64,12 +64,12 @@
     .dh-bar-track { height: 8px; overflow: hidden; border-radius: 999px; background: var(--os-beige); }
     .dh-bar-track i { display: block; height: 100%; border-radius: 999px; background: var(--os-forest-2); }
     .dh-empty { color: var(--os-text-2); }
-    .dh-action-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 20px; }
-    .dh-action { display: flex; min-height: 190px; flex-direction: column; gap: 12px; padding: 24px; border: 1px solid var(--os-beige); border-radius: 24px; background: #fff; color: var(--os-forest); text-decoration: none; }
+    .dh-action-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .dh-action { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 12px; row-gap: 2px; padding: 12px 16px; border: 1px solid var(--os-beige); border-radius: 16px; background: #fff; color: var(--os-forest); text-decoration: none; }
     .dh-action:hover { color: var(--os-forest); box-shadow: 0 16px 30px -22px rgba(18, 59, 42, .6); }
-    .dh-action-icon { display: grid; width: 46px; height: 46px; place-items: center; margin-bottom: 18px; border-radius: 12px; background: var(--os-beige); font-size: 1.3rem; }
-    .dh-action strong { font-size: 1.2rem; font-weight: 700; line-height: 1.2; }
-    .dh-action small { color: var(--os-text-2); font-size: .92rem; }
+    .dh-action-icon { display: grid; grid-row: span 2; width: 40px; height: 40px; place-items: center; border-radius: 10px; background: var(--os-beige); font-size: 1.15rem; }
+    .dh-action strong { font-size: 1.02rem; font-weight: 700; line-height: 1.2; }
+    .dh-action small { color: var(--os-text-2); font-size: .84rem; line-height: 1.35; }
     .dh-action.is-dark { border-color: var(--os-forest); background: var(--os-forest); color: var(--os-ivory); }
     .dh-action.is-dark .dh-action-icon { background: var(--os-amber); color: var(--os-forest); }
     .dh-action.is-dark small { color: #e9e1cc; }
@@ -96,8 +96,8 @@
         .dh-stat { padding: 16px; }
         .dh-stat strong { font-size: 2.2rem; }
         .dh-card, .dh-dark { padding: 20px; }
-        .dh-action { min-height: 150px; padding: 18px; }
-        .dh-action strong { font-size: 1.2rem; }
+        .dh-action { padding: 10px 12px; }
+        .dh-action strong { font-size: 1rem; }
         .dh-row { flex-wrap: wrap; }
     }
 </style>

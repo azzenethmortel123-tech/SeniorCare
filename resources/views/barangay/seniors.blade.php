@@ -114,17 +114,12 @@
         <a href="{{ route('barangay.seniors', ['sitio' => $activeSitio]) }}" class="btn btn-sm btn-outline-secondary">Clear</a>
     @endif
 </form>
-<div class="sitio-tabs">
-    <a href="{{ route('barangay.seniors') }}" class="sitio-tab {{ $activeSitio === 'all' ? 'active' : '' }}">
-        All Seniors <span class="badge bg-light text-secondary ms-1">{{ $seniors->total() }}</span>
-    </a>
-    @foreach($sitioZones as $sitio)
-        <a href="{{ route('barangay.seniors', ['sitio' => $sitio->id]) }}"
-           class="sitio-tab {{ (string) $activeSitio === (string) $sitio->id ? 'active' : '' }}">
-            {{ $sitio->name }} <span class="badge bg-light text-secondary ms-1">{{ $sitioCounts[$sitio->id] ?? 0 }}</span>
-        </a>
-    @endforeach
-</div>
+@include('partials.masterlist_barangay', [
+    'mlLabel' => 'Sitio / Zone',
+    'mlBarangays' => collect([['label' => 'All sitios', 'count' => $seniors->total(), 'url' => route('barangay.seniors'), 'active' => $activeSitio === 'all']])
+        ->concat($sitioZones->map(fn ($sitio) => ['label' => $sitio->name, 'count' => $sitioCounts[$sitio->id] ?? 0, 'url' => route('barangay.seniors', ['sitio' => $sitio->id]), 'active' => (string) $activeSitio === (string) $sitio->id]))
+        ->all(),
+])
 
 <div class="masterlist-legend"><span><i class="legend-dot red"></i> Deceased</span><span><i class="legend-dot yellow"></i> SSS / GSIS / PVAO</span><span><i class="legend-dot green"></i> Social Pensioner</span><span><i class="legend-dot gray"></i> Not Validated</span></div>
 

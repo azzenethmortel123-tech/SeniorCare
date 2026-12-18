@@ -11,8 +11,21 @@
    The header, sidebar and bottom bar keep their place during the page change, so only the content changes. */
 #seniorSidebar { view-transition-name: osca-nav; }
 .sc-bottomnav { view-transition-name: osca-tabbar; }
-::view-transition-group(osca-nav), ::view-transition-group(osca-tabbar) { animation-duration: 0s; }
-::view-transition-old(osca-nav), ::view-transition-old(osca-tabbar) { display: none; }
+/* Admin sidebars and top bars stay still too (one per page, so each name is used once). */
+:is(.sidebar-panel, .enc-sidebar, .fed-sidebar, .sa-sidebar) { view-transition-name: osca-admin-nav; }
+:is(.sa-topbar, .fed-topbar, .sc-topbar) { view-transition-name: osca-topbar; }
+::view-transition-group(osca-nav), ::view-transition-group(osca-tabbar),
+::view-transition-group(osca-admin-nav), ::view-transition-group(osca-topbar) { animation-duration: 0s; }
+::view-transition-old(osca-nav), ::view-transition-old(osca-tabbar),
+::view-transition-old(osca-admin-nav), ::view-transition-old(osca-topbar) { display: none; }
+
+/* No white flash between pages: the page background is cream from the first paint. */
+html { background-color: #F7F3E9; }
+
+/* Dropdowns and pop-ups open with a short, soft fade. */
+.dropdown-menu.show { animation: osca-pop .14s ease-out; }
+.modal.fade .modal-dialog { transition: transform .18s ease-out, opacity .18s ease-out; }
+@keyframes osca-pop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 
 /* 3. Clear hover and press feedback on buttons, cards and menu links. */
 :where(.btn, button, [role="button"], a, .form-control, .form-select, .sc-tile, .choice-card, .card, .sa-card) {
@@ -36,6 +49,8 @@ html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) {
     @view-transition { navigation: none; }
     html { scroll-behavior: auto; }
+    .dropdown-menu.show { animation: none; }
+    .modal.fade .modal-dialog { transition: none; }
     :where(.btn, button, [role="button"], a, .form-control, .form-select, .sc-tile, .choice-card, .card, .sa-card) { transition: none; }
     :where(.btn, button, [role="button"], .rc-btn, .btn-sa-primary, .btn-sa-outline):active:not(:disabled) { transform: none; }
 }

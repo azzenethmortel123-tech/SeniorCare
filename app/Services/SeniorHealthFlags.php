@@ -128,6 +128,7 @@ class SeniorHealthFlags
             return false;
         }
 
-        return empty($senior->health_check_at) || Carbon::parse($senior->health_check_at)->lt(now()->firstOfQuarter());
+        // Answered once; later changes go through the quarterly Health Update.
+        return empty($senior->health_check_at);
     }
 }

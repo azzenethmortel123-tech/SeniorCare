@@ -68,6 +68,8 @@
     'urgentHealthUrl' => route('admin.reports.health', ['level' => 'urgent']) . '#flagged',
 ])
 
+@include('partials.dashboard_analytics', ['analytics' => \App\Services\DashboardAnalytics::build()])
+
 @include('partials.illness_trends', [
     'trends' => \App\Services\IllnessTrends::build(request()),
     'trendsLink' => route('admin.reports.health'),

@@ -125,10 +125,10 @@ class SeniorHealthFlagsTest extends TestCase
         $this->assertSame(['Arthritis'], $flags->letterConditions($flags->forSenior($seniorId))->all());
     }
 
-    public function test_health_check_is_due_until_answered_this_quarter(): void
+    public function test_health_check_is_answered_only_once(): void
     {
         $this->assertTrue(SeniorHealthFlags::checkIsDue((object) ['health_check_at' => null]));
-        $this->assertTrue(SeniorHealthFlags::checkIsDue((object) ['health_check_at' => now()->subMonths(4)]));
+        $this->assertFalse(SeniorHealthFlags::checkIsDue((object) ['health_check_at' => now()->subMonths(4)]));
         $this->assertFalse(SeniorHealthFlags::checkIsDue((object) ['health_check_at' => now()]));
     }
 

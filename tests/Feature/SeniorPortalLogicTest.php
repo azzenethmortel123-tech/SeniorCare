@@ -399,15 +399,12 @@ class SeniorPortalLogicTest extends TestCase
         $this->assertContains('Arthritis', $snapshotNames);
 
         $quarterSnapshot = DB::table('senior_health_updates')->first();
-        $this->assertSame(42000.0, (float) $quarterSnapshot->annual_income);
-        $this->assertSame('Hindi', $quarterSnapshot->receives_pension);
-        $this->assertSame('OSCA Bansud', $quarterSnapshot->org_affiliated);
+        // Income, pension and organization are not part of the quarterly update (kept in the profile).
+        $this->assertNull($quarterSnapshot->annual_income);
         $this->assertSame('senior', $quarterSnapshot->recorded_by_type);
         $this->assertSame('submitted', $quarterSnapshot->review_status);
         $this->assertSame(['Food pack — Government', 'Medicine — NGO'], json_decode($quarterSnapshot->assistance_received, true));
         $this->assertSame(['Wheelchair', 'Medicine'], json_decode($quarterSnapshot->assistance_needed, true));
-        $this->assertSame('42000', DB::table('seniors')->where('id', 1)->value('annual_income'));
-        $this->assertSame('Hindi', DB::table('seniors')->where('id', 1)->value('receives_pension'));
     }
 
     public function test_duplicate_quarterly_health_submission_is_blocked_by_service(): void

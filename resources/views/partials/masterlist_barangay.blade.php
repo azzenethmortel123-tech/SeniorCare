@@ -1,6 +1,6 @@
 {{--
     A barangay drop-down above a masterlist, in place of the long rows of barangay buttons.
-    $mlBarangays: list of ['label', 'count', 'url', 'active'].
+    $mlBarangays: list of ['label', 'count', 'url', 'active']. $mlLabel (optional): "Barangay" by default.
 --}}
 @once
 <style>
@@ -15,8 +15,8 @@
 @endonce
 
     <div class="ml-brgy">
-        <label for="mlBarangay"><i class="bi bi-geo-alt me-1"></i>Barangay</label>
-        <select id="mlBarangay" onchange="if (this.value) window.location.href = this.value" aria-label="Barangay">
+        <label for="mlBarangay"><i class="bi bi-geo-alt me-1"></i>{{ $mlLabel ?? 'Barangay' }}</label>
+        <select id="mlBarangay" onchange="if (this.value) window.location.href = this.value" aria-label="{{ $mlLabel ?? 'Barangay' }}">
             @foreach($mlBarangays as $option)
                 <option value="{{ $option['url'] }}" @selected($option['active'])>{{ $option['label'] }} ({{ number_format($option['count']) }})</option>
             @endforeach

@@ -12,7 +12,7 @@
     <title>Health Profile · {{ $senior->last_name }}, {{ $senior->first_name }}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261218a">
+    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261218f">
     <style>
         html, body { background: var(--os-ivory, #F7F3E9); }
         body { padding: 16px; font-family: var(--os-font, Arial, sans-serif); color: var(--os-text, #26372D); }

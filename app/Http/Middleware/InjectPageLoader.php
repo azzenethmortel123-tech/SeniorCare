@@ -150,7 +150,7 @@ class InjectPageLoader
         // Smooth page changes and button feedback (assets/css/osca-motion.css), in the head so it applies from the start.
         $head = stripos($content, '</head>');
         if ($head !== false && !str_contains($content, 'osca-motion.css')) {
-            $content = substr($content, 0, $head).'<link rel="stylesheet" href="'.e($path('assets/css/osca-motion.css')).'?v=3">'
+            $content = substr($content, 0, $head).'<link rel="stylesheet" href="'.e($path('assets/css/osca-motion.css')).'?v=4">'
                 // Accessibility floor: visible keyboard focus, finger-sized targets, readable small print.
                 .'<link rel="stylesheet" href="'.e($path('assets/css/osca-a11y.css')).'?v=3">'.substr($content, $head);
         }

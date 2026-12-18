@@ -199,42 +199,6 @@
                     </fieldset>
 
                     <fieldset class="sc-fieldset">
-                        <legend>{{ __('Income and Pension') }}</legend>
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label" for="annual_income">{{ __('Annual Income (₱)') }} *</label>
-                                <input type="number" id="annual_income" name="annual_income" min="0" max="9999999999.99" step="0.01" class="form-control" required
-                                       value="{{ old('annual_income', is_numeric($senior->annual_income ?? null) ? $senior->annual_income : '') }}">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label" for="quarterlyPensionStatus">{{ __('Receiving another pension?') }} *</label>
-                                <select name="receives_pension" id="quarterlyPensionStatus" class="form-select" required>
-                                    <option value="">{{ __('Select') }}</option>
-                                    <option value="Oo" @selected(old('receives_pension', $senior->receives_pension) === 'Oo')>{{ __('Yes') }}</option>
-                                    <option value="Hindi" @selected(old('receives_pension', $senior->receives_pension) === 'Hindi')>{{ __('No') }}</option>
-                                </select>
-                            </div>
-                            <div class="col-md-6 {{ old('receives_pension', $senior->receives_pension) === 'Oo' ? '' : 'd-none' }}" id="quarterlyPensionSourceWrap">
-                                <label class="form-label" for="quarterlyPensionSource">{{ __('Pension source') }} *</label>
-                                <select name="pension_source" id="quarterlyPensionSource" class="form-select">
-                                    <option value="">{{ __('Select') }}</option>
-                                    @foreach(['Government', 'Private', 'Relatives'] as $source)
-                                        <option value="{{ $source }}" @selected(old('pension_source', $senior->pension_source) === $source)>{{ $source }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label" for="org_affiliated">{{ __('Organization') }} {!! $optional !!}</label>
-                                <input id="org_affiliated" name="org_affiliated" maxlength="255" class="form-control" value="{{ old('org_affiliated', $senior->org_affiliated) }}">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label" for="org_position">{{ __('Position in the organization') }} {!! $optional !!}</label>
-                                <input id="org_position" name="org_position" maxlength="100" class="form-control" value="{{ old('org_position', $senior->org_position) }}">
-                            </div>
-                        </div>
-                    </fieldset>
-
-                    <fieldset class="sc-fieldset">
                         <legend>{{ __('Assistance') }}</legend>
                         <div class="row g-3">
                             <div class="col-md-6">
@@ -276,22 +240,6 @@
 
 @push('scripts')
 <script>
-    const quarterlyPensionStatus = document.getElementById('quarterlyPensionStatus');
-    const quarterlyPensionSourceWrap = document.getElementById('quarterlyPensionSourceWrap');
-    const quarterlyPensionSource = document.getElementById('quarterlyPensionSource');
-
-    function updateQuarterlyPensionFields() {
-        const receivesPension = quarterlyPensionStatus.value === 'Oo';
-        quarterlyPensionSourceWrap.classList.toggle('d-none', !receivesPension);
-        quarterlyPensionSource.required = receivesPension;
-        quarterlyPensionSource.disabled = !receivesPension;
-    }
-
-    if (quarterlyPensionStatus) {
-        quarterlyPensionStatus.addEventListener('change', updateQuarterlyPensionFields);
-        updateQuarterlyPensionFields();
-    }
-
     // The health update pops up when it is open: once per visit, or again after a mistake in the form.
     const healthDialog = document.getElementById('healthUpdateDialog');
     if (healthDialog) {
