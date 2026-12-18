@@ -91,6 +91,11 @@
 
 @section('content')
 @include('partials.confirm-modal')
+@include('reports.partials.viewer', ['viewerReports' => \App\Services\ReportCatalog::barangay(), 'viewerReleases' => \App\Services\ReportCatalog::barangayReleases()])
+
+<details class="osca-rv-more" data-rv-more>
+    <summary><i class="bi bi-table"></i> Show the on-screen tables and actions</summary>
+
 @php
     $statusTabs = ['Pending' => 'warning', 'Interview' => 'info', 'Approved' => 'success', 'Rejected' => 'danger'];
     $selectedStatus = array_key_exists(request('status', 'Pending'), $statusTabs) ? request('status', 'Pending') : 'Pending';
@@ -270,6 +275,7 @@
     </div>
     <div class="generated-note">This is a system-generated report from OSCA SeniorCare.</div>
 </div>
+</details>
 @include('reports.partials.report-kit')
 @endsection
 

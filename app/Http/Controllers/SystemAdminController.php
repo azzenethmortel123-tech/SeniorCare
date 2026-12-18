@@ -42,8 +42,9 @@ class SystemAdminController extends Controller
     public function dashboard(SystemHealthService $health)
     {
         $snapshot = $health->snapshot();
+        $afterHours = \App\Services\OfficeHours::summary();
 
-        return view('admin.system.dashboard', compact('snapshot'));
+        return view('admin.system.dashboard', compact('snapshot', 'afterHours'));
     }
 
     public function health(SystemHealthService $health)
@@ -911,6 +912,17 @@ class SystemAdminController extends Controller
     // ==========================================================
     public function activityIndex(Request $request)
     {
+        // Outside office hours (8 AM to 5 PM, Monday to Friday): sign-ins, failed sign-ins and actions.
+        if (in_array($request->input('action'), ['after_hours', 'late_night'], true)) {
+            $entries = \App\Services\OfficeHours::entries($request->input('from'), $request->input('to'), $request->input('action') === 'late_night');
+            $page = max(1, (int) $request->input('page', 1));
+            $logs = new \Illuminate\Pagination\LengthAwarePaginator($entries->forPage($page, 25)->values(), $entries->count(), 25, $page,
+                ['path' => $request->url(), 'query' => $request->query()]);
+            $afterHours = true;
+
+            return view('admin.system.activity.index', compact('logs', 'afterHours'));
+        }
+
         $query = SystemActivityLog::query()->orderByDesc('created_at');
 
         if ($request->input('action') === 'security') {

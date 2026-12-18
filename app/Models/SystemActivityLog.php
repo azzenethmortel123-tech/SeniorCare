@@ -28,7 +28,7 @@ class SystemActivityLog extends Model
 
     /** Actions offered in the activity log filter. */
     public const FILTER_ACTIONS = [
-        'login_failed', 'account_locked', 'account_unlocked', 'senior_unlock_request_approved', 'senior_unlock_request_rejected',
+        'admin_signed_in', 'login_failed', 'account_locked', 'account_unlocked', 'senior_unlock_request_approved', 'senior_unlock_request_rejected',
         'created_account', 'updated_account', 'activated_account', 'deactivated_account', 'reset_password',
         'updated_settings', 'updated_smtp_settings', 'tested_smtp_settings', 'updated_notification_settings',
         'updated_security_settings', 'created_database_backup',
@@ -86,6 +86,8 @@ class SystemActivityLog extends Model
             'created_database_backup' => 'Created a database backup',
             'submitted_masterlist' => 'Submitted a masterlist to the LGU',
             'login_failed'         => 'Failed login attempt',
+            'admin_signed_in'      => 'Signed in',
+            'admin_after_hours_use' => 'Used the system after office hours',
             'account_locked'       => 'Account locked',
             'account_unlocked'     => 'Account unlocked',
             'senior_unlock_request_approved' => 'Approved an unlock request',

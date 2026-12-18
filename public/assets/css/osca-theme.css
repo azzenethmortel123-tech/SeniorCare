@@ -887,6 +887,11 @@ html body :is(.main-workspace, .sa-main, .fed-main) :is(.osca-panel-title h2, .s
         .osca-floating-chat, [id*="floatingChat"], .osca-assistant, .osca-help-widget, .osca-page-loader, .modal, .modal-backdrop,
         .toast-container, .senior-view-modal, .float-chat-btn, .float-chat-window) { display: none !important; }
 }
+@media print {
+    /* The side menu of every portal stays off the paper; the page uses the full width. */
+    html body :is(.enc-sidebar, .sidebar-panel, .sa-sidebar, .fed-sidebar, .osca-nav-side, .osca-nav-toggle, .osca-nav-fab, .osca-nav-backdrop, .sidebar-backdrop) { display: none !important; }
+    html body :is(.main-workspace, .sa-main, .fed-main) { margin-left: 0 !important; }
+}
 
 /* ── Senior profile photo (registration selfie) ───────────────────── */
 .osca-avatar {

@@ -41,6 +41,18 @@
             @endif
         </span>
     </a>
+    <a href="{{ route('admin.system.activity', ['action' => 'after_hours', 'from' => now()->subDays(6)->toDateString()]) }}" class="osca-stat {{ $afterHours['late_night'] > 0 ? 'tone-red' : ($afterHours['total'] > 0 ? 'tone-gold' : 'tone-green') }}">
+        <span class="osca-stat-icon"><i class="bi bi-moon-stars-fill"></i></span>
+        <span>
+            <span class="osca-stat-value d-block">{{ number_format($afterHours['total']) }}</span>
+            <span class="osca-stat-label d-block">After-hours activity (7 days)</span>
+            @if($afterHours['late_night'] > 0)
+                <span class="osca-stat-hint">{{ $afterHours['late_night'] }} late at night</span>
+            @elseif($afterHours['total'] > 0)
+                <span class="osca-stat-hint">{{ $afterHours['people'] }} {{ \Illuminate\Support\Str::plural('person', $afterHours['people']) }}</span>
+            @endif
+        </span>
+    </a>
     <a href="{{ route('admin.system.health') }}#errors" class="osca-stat {{ $errors24h > 0 ? 'tone-red' : 'tone-green' }}">
         <span class="osca-stat-icon"><i class="bi bi-bug-fill"></i></span>
         <span>

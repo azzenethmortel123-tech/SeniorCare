@@ -273,7 +273,7 @@
         document.body.appendChild(editor);
         // A small "Cover page" button next to the page's Print button (or above the first table).
         var printButton = Array.prototype.find.call(document.querySelectorAll('button, a'), function (el) {
-            return /print/i.test(el.textContent) && !el.closest('dialog, .osca-print-cover, .osca-col-bar, nav, aside');
+            return /print/i.test(el.textContent) && !el.closest('dialog, .osca-print-cover, .osca-col-bar, nav, aside, .osca-rv');
         });
         var open = document.querySelector('[data-cover-open]');
         if (!open) {

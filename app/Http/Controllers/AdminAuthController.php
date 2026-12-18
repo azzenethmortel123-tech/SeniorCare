@@ -109,9 +109,11 @@ class AdminAuthController extends Controller
             && $role === 'system_admin'
             && $request->boolean('remember_device');
 
-        // The PIN is not asked at every sign-in: only to set it the first time. After that it is
-        // asked when the screen locks after some minutes without activity.
-        if (AdminPin::appliesTo($match['table']) && !AdminPin::hasPin($match['row'])) {
+        // The PIN is not asked at every sign-in: only to set it the first time, and on a new device
+        // (a browser where this account has not typed it yet). After that it is asked only when
+        // the screen locks after some minutes without activity.
+        if (AdminPin::appliesTo($match['table'])
+            && (!AdminPin::hasPin($match['row']) || !AdminPin::knownDevice($request, $match['table'], (int) $match['row']->id))) {
             $request->session()->regenerate();
             session(['admin_pin' => [
                 'table' => $match['table'],
@@ -120,6 +122,7 @@ class AdminAuthController extends Controller
                 'remember_device' => $rememberDevice,
                 'at' => now()->getTimestamp(),
                 'tries' => 0,
+                'new_device' => AdminPin::hasPin($match['row']),
             ]]);
 
             return redirect()->route('admin.login.pin');
@@ -463,13 +466,25 @@ class AdminAuthController extends Controller
 
         // The idle lock counts from the sign-in.
         AdminPin::unlock();
+        // Every sign-in is kept with its time; outside office hours the System Admin sees it.
+        \App\Services\OfficeHours::recordSignIn($admin, (string) ($match['table'] === 'barangay_admin_accounts' ? 'barangay_admin' : ($match['role'] ?? $admin->role)), $match['table'] === 'barangay_admin_accounts');
+        session(['after_hours_noted' => now()->format('Y-m-d H')]);
 
+        // Every admin account's device is listed (Signed-in devices); only the System Admin can be remembered.
         $deviceSessions = app(\App\Services\AdminDeviceSessions::class);
-        $deviceCookie = $match['table'] === 'admins' && ($match['role'] ?? null) === 'system_admin'
-            ? $deviceSessions->register($request, (int) $admin->id, (bool) ($match['remember_device'] ?? false))
-            : $deviceSessions->forgetCookie();
+        $systemAdmin = $match['table'] === 'admins' && ($match['role'] ?? null) === 'system_admin';
+        $deviceCookie = $deviceSessions->register($request, (int) $admin->id, $systemAdmin && (bool) ($match['remember_device'] ?? false), $match['table']);
+        if (!$systemAdmin && $match['table'] !== 'admins' && !$deviceSessions->allAccounts()) {
+            $deviceCookie = $deviceSessions->forgetCookie();
+        }
 
-        return redirect()->route(AdminRoles::home($match['role']))->withCookie($deviceCookie);
+        $response = redirect()->route(AdminRoles::home($match['role']))->withCookie($deviceCookie);
+        // After a PIN on this browser, the PIN is asked again only when idle.
+        if (AdminPin::appliesTo($match['table'])) {
+            $response->withCookie(AdminPin::rememberDevice($request, $match['table'], (int) $admin->id));
+        }
+
+        return $response;
     }
 
     public function logout(Request $request)

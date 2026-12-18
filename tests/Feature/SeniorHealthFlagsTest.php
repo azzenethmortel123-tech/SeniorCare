@@ -260,4 +260,72 @@ class SeniorHealthFlagsTest extends TestCase
         $this->assertInstanceOf(SeniorHealthUpdate::class, SeniorHealthUpdate::first());
         $this->assertTrue(app(SeniorHealthFlags::class)->flagged()->isEmpty());
     }
+
+    public function test_senior_changes_the_treatment_of_own_illnesses_only(): void
+    {
+        $this->activityLogTable();
+        $mine = $this->senior('Mine');
+        $other = $this->senior('Other');
+        $this->illness($mine, 'Arthritis', 'Hindi');
+        $this->illness($other, 'Gout', 'Hindi');
+        $myIllness = DB::table('senior_illnesses')->where('senior_id', $mine)->value('id');
+        $otherIllness = DB::table('senior_illnesses')->where('senior_id', $other)->value('id');
+
+        $this->withoutMiddleware()->withSession(['senior_id' => $mine])
+            ->post(route('senior.health_update.illnesses'), ['treatment' => [$myIllness => 'Oo', $otherIllness => 'Oo']])
+            ->assertRedirect(route('senior.health_update'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('Oo', DB::table('senior_illnesses')->where('id', $myIllness)->value('treatment_status'));
+        $this->assertSame('Hindi', DB::table('senior_illnesses')->where('id', $otherIllness)->value('treatment_status'));
+        $this->assertSame(1, DB::table('system_activity_logs')->where('action', 'illness_treatment_updated')->count());
+
+        $this->withoutMiddleware()->withSession(['senior_id' => $mine])
+            ->post(route('senior.health_update.illnesses'), ['treatment' => [$myIllness => 'Maybe']])
+            ->assertSessionHasErrors('treatment.' . $myIllness);
+    }
+
+    public function test_illness_trends_count_each_senior_once_by_period_and_barangay(): void
+    {
+        DB::table('barangays')->insert(['id' => 2, 'name' => 'Other']);
+        $a = $this->senior('A');
+        $b = $this->senior('B');
+        $c = $this->senior('C', ['barangay_id' => 2]);
+        $gone = $this->senior('Gone', ['is_deceased' => 1]);
+        $thisYear = now()->startOfYear()->addDays(5);
+        $lastYear = $thisYear->copy()->subYear();
+        foreach ([
+            [$a, 'HIV', 'Oo', $thisYear], [$a, 'hiv ', 'Oo', $thisYear], [$b, 'Hiv', 'Hindi', $thisYear],
+            [$c, 'high  blood', 'Hindi', $thisYear], [$gone, 'HIV', 'Hindi', $thisYear], [$b, 'Gout', 'Hindi', $lastYear],
+        ] as [$senior, $name, $status, $at]) {
+            DB::table('senior_illnesses')->insert(['senior_id' => $senior, 'illness_name' => $name, 'treatment_status' => $status, 'created_at' => $at]);
+        }
+
+        $year = \App\Services\IllnessTrends::build(request()->duplicate(['trend' => 'year']));
+        $rows = collect($year['rows'])->keyBy('name');
+        $this->assertSame(2, $rows['HIV']['count']);
+        $this->assertSame(1, $rows['HIV']['treated']);
+        $this->assertSame(2, $rows['HIV']['change']);
+        $this->assertSame(1, $rows['High Blood']['count']);
+        $this->assertFalse($rows->has('Gout'));
+        $this->assertSame(3, $year['seniors']);
+
+        $barangay = \App\Services\IllnessTrends::build(request()->duplicate(['trend' => 'all']), 2);
+        $this->assertSame(['High Blood'], collect($barangay['rows'])->pluck('name')->all());
+    }
+
+    private function activityLogTable(): void
+    {
+        Schema::create('system_activity_logs', function ($table) {
+            $table->id();
+            $table->unsignedBigInteger('actor_admin_id')->nullable();
+            $table->string('actor_name')->nullable();
+            $table->string('action');
+            $table->string('target_type')->nullable();
+            $table->unsignedBigInteger('target_id')->nullable();
+            $table->string('target_name')->nullable();
+            $table->text('description')->nullable();
+            $table->timestamp('created_at')->nullable();
+        });
+    }
 }

@@ -129,9 +129,11 @@ class Notification extends Model
         DB::afterCommit(function () use ($ids, $title, $message) {
             $columns = Schema::hasColumn('seniors', 'phone') ? ['id', 'first_name', 'email', 'phone'] : ['id', 'first_name', 'email'];
             $seniors = DB::table('seniors')->whereIn('id', $ids)->get($columns);
-            app(SeniorEmailNotificationService::class)->sendToSeniors($seniors->filter(fn ($senior) => filled($senior->email ?? null))->values(), $title, $message);
+            // Seniors who turned off email or SMS notices in Account Settings still see it in the portal.
+            $emailTo = \App\Services\SeniorNoticeSettings::keep($seniors, 'email');
+            app(SeniorEmailNotificationService::class)->sendToSeniors($emailTo->filter(fn ($senior) => filled($senior->email ?? null))->values(), $title, $message);
             // The same notice by SMS, when the "Other notices" SMS is turned on.
-            \App\Services\SmsService::toSeniors($seniors, 'notice', ['title' => $title, 'message' => $message]);
+            \App\Services\SmsService::toSeniors(\App\Services\SeniorNoticeSettings::keep($seniors, 'sms'), 'notice', ['title' => $title, 'message' => $message]);
         });
     }
 

@@ -65,6 +65,7 @@ class AdminDeviceSessionsTest extends TestCase
 
         $migration = require base_path('database/migrations/2026_12_30_000001_create_admin_device_sessions_table.php');
         $migration->up();
+        (require base_path('database/migrations/2027_01_03_000001_add_account_table_to_admin_device_sessions.php'))->up();
         SystemSettingsService::set('security_form_lock_seconds', '0');
         DB::table('admins')->insert([
             'id' => 1,
@@ -85,12 +86,12 @@ class AdminDeviceSessionsTest extends TestCase
         ]);
     }
 
-    /** The account already has a PIN, so the password signs in directly (the PIN is for the lock screen). */
+    /** The account already has a PIN and typed it on this browser before, so the password signs in directly. */
     private function signInRememberedDevice()
     {
         $this->assertSame(0, DB::table('admin_device_sessions')->count());
 
-        return $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class)
+        return $this->withCookie(AdminPin::KNOWN_COOKIE, AdminPin::deviceMark('admins', 1))->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class)
             ->post(route('admin.login.submit'), [
                 'role' => 'system_admin',
                 'username' => 'sys',
@@ -159,5 +160,22 @@ class AdminDeviceSessionsTest extends TestCase
         ])->get(route('admin.system.devices'))
             ->assertRedirect(route('admin.login'));
         $this->assertNull(session('role'));
+    }
+
+    public function test_the_system_admin_sees_and_signs_out_devices_of_other_admin_accounts(): void
+    {
+        DB::table('barangay_admin_accounts')->insert(['id' => 4, 'barangay_id' => 1, 'username' => 'brgy', 'password' => 'x']);
+        $other = DB::table('admin_device_sessions')->insertGetId(['admin_id' => 2, 'account_table' => 'admins', 'session_id' => 's-other', 'device_name' => 'Chrome on Android', 'last_activity' => now(), 'created_at' => now(), 'updated_at' => now()]);
+        $barangay = DB::table('admin_device_sessions')->insertGetId(['admin_id' => 4, 'account_table' => 'barangay_admin_accounts', 'session_id' => 's-brgy', 'device_name' => 'Edge on Windows', 'last_activity' => now(), 'created_at' => now(), 'updated_at' => now()]);
+        $session = ['admin_id' => 1, 'account_source' => 'admins', 'role' => 'system_admin', 'full_name' => 'System Admin'];
+
+        $this->withSession($session)->get(route('admin.system.devices'))
+            ->assertOk()->assertSee('Other admin accounts')->assertSee('Other Admin')->assertSee('Chrome on Android')->assertSee('Barangay Admin');
+
+        $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class)->withSession($session)
+            ->post(route('admin.system.devices.revoke', $barangay))->assertSessionHas('success');
+        $this->assertNotNull(DB::table('admin_device_sessions')->where('id', $barangay)->value('revoked_at'));
+        $this->assertNull(DB::table('admin_device_sessions')->where('id', $other)->value('revoked_at'));
+        $this->assertSame(1, DB::table('system_activity_logs')->where('action', 'admin_device_signed_out')->count());
     }
 }

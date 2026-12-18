@@ -18,19 +18,123 @@
     @endif
 
     <div class="sc-split">
+        <div>
         <section class="sc-card">
             <div class="sc-card-head">
                 <h2><i class="bi bi-heart-pulse"></i> {{ __('Quarterly Health Update') }}</h2>
                 <span class="sc-pill">Q{{ $quarter }} {{ $year }}</span>
             </div>
-
             @if($alreadySubmitted)
-                <div class="sc-empty"><i class="bi bi-check-circle-fill text-success"></i>{{ __('You already submitted the health update for :period. You can submit again next quarter.', ['period' => 'Q' . $quarter . ' ' . $year]) }}</div>
+                <div class="sc-empty"><i class="bi bi-check-circle-fill text-success"></i>{{ __('You already submitted the health update for :period. The next one opens on :date.', ['period' => 'Q' . $quarter . ' ' . $year, 'date' => $nextOpens->translatedFormat('F j, Y')]) }}</div>
             @else
-                <p class="text-muted">{{ __('Fill out the form below. You can submit once each quarter (January–March, April–June, July–September, October–December).') }}</p>
+                <div class="sc-notice tone-gold mb-0 sc-hu-open" role="status">
+                    <i class="bi bi-bell-fill" aria-hidden="true"></i>
+                    <div class="flex-grow-1">
+                        <strong>{{ __('The health update for :period is open.', ['period' => 'Q' . $quarter . ' ' . $year]) }}</strong>
+                        <div>{{ __('It takes about 3 minutes. Please answer it before :date.', ['date' => $closes->translatedFormat('F j, Y')]) }}</div>
+                    </div>
+                    <button type="button" class="sc-btn small text-nowrap" data-open-health-update><i class="bi bi-pencil-square"></i> {{ __('Answer now') }}</button>
+                </div>
+            @endif
+        </section>
 
-                <form action="{{ route('senior.health_update.submit') }}" method="POST">
+        <section class="sc-card">
+            <div class="sc-card-head">
+                <h2><i class="bi bi-capsule"></i> {{ __('My Illnesses') }}</h2>
+                <p>{{ __('Change it anytime when your treatment changes.') }}</p>
+            </div>
+            @if($myIllnesses->isEmpty())
+                @include('senior.partials.empty', ['card' => false, 'icon' => 'bi-heart', 'title' => __('No illness recorded.'), 'text' => __('Illnesses you add in the health update show here.')])
+            @else
+                <form method="POST" action="{{ route('senior.health_update.illnesses') }}">
                     @csrf
+                    <div class="sc-checklist">
+                        @foreach($myIllnesses as $illness)
+                            <div class="sc-check-row">
+                                <span class="fw-semibold">{{ $illness->illness_name }}</span>
+                                <select name="treatment[{{ $illness->id }}]" class="form-select form-select-sm" aria-label="{{ __('Treatment status') }}: {{ $illness->illness_name }}">
+                                    <option value="Oo" @selected($illness->treatment_status === 'Oo')>{{ __('Treated') }}</option>
+                                    <option value="Hindi" @selected($illness->treatment_status !== 'Oo')>{{ __('Not yet treated') }}</option>
+                                </select>
+                            </div>
+                        @endforeach
+                    </div>
+                    <div class="d-flex justify-content-end mt-3">
+                        <button type="submit" class="sc-btn small"><i class="bi bi-check2"></i> {{ __('Save changes') }}</button>
+                    </div>
+                </form>
+            @endif
+        </section>
+        </div>
+
+        <aside>
+            <section class="sc-card">
+                <div class="sc-card-head">
+                    <h2><i class="bi bi-clock-history"></i> {{ __('Health Update History') }}</h2>
+                </div>
+                @forelse($history as $h)
+                    <details class="sc-history" @if($loop->first) open @endif>
+                        <summary>
+                            <strong>Q{{ $h->quarter }} {{ $h->year }}</strong>
+                            <small>{{ \Carbon\Carbon::parse($h->submitted_at)->format('M d, Y') }}</small>
+                        </summary>
+                        <dl class="sc-mini-dl">
+                            @if($h->weight_kg)<div><dt>{{ __('Weight') }}</dt><dd>{{ $h->weight_kg }} kg</dd></div>@endif
+                            @if($h->height_in)<div><dt>{{ __('Height') }}</dt><dd>{{ intdiv((int) round($h->height_in), 12) }} ft {{ (int) round($h->height_in) % 12 }} in</dd></div>@endif
+                            @if($h->annual_income !== null)<div><dt>{{ __('Annual income') }}</dt><dd>₱{{ number_format((float) $h->annual_income, 2) }}</dd></div>@endif
+                            @if($h->receives_pension)<div><dt>{{ __('Pension') }}</dt><dd>{{ __($h->receives_pension === 'Oo' ? 'Yes' : 'No') }}@if($h->pension_source) — {{ $h->pension_source }}@endif</dd></div>@endif
+                            @if($h->org_affiliated)<div><dt>{{ __('Organization') }}</dt><dd>{{ $h->org_affiliated }}@if($h->org_position) — {{ $h->org_position }}@endif</dd></div>@endif
+                            @if($h->medication)<div><dt>{{ __('Medicines') }}</dt><dd>{{ $h->medication }}</dd></div>@endif
+                            @if($h->other_health_concerns)<div><dt>{{ __('Other concerns') }}</dt><dd>{{ $h->other_health_concerns }}</dd></div>@endif
+                            @if($h->assistance_received)<div><dt>{{ __('Assistance received') }}</dt><dd>{{ implode('; ', $h->assistance_received) }}</dd></div>@endif
+                            @if($h->assistance_needed)<div><dt>{{ __('Assistance needed') }}</dt><dd>{{ implode('; ', $h->assistance_needed) }}</dd></div>@endif
+                            @if($h->notes)<div><dt>{{ __('Notes') }}</dt><dd>{{ $h->notes }}</dd></div>@endif
+                        </dl>
+                        @if($h->illnessSnapshots->count() > 0)
+                            <div class="d-flex flex-wrap gap-1 mt-2">
+                                @foreach($h->illnessSnapshots as $snap)
+                                    <span class="sc-pill {{ $snap->treatment_status === 'Oo' ? '' : 'tone-gold' }}">{{ $snap->illness_name }} · {{ $treatmentLabel($snap->treatment_status) }}</span>
+                                @endforeach
+                            </div>
+                        @endif
+                    </details>
+                @empty
+                    @include('senior.partials.empty', ['card' => false, 'icon' => 'bi-heart', 'title' => __('You have not submitted a health update yet.'), 'text' => __('Use the form on this page to send your first update.')])
+                @endforelse
+            </section>
+
+            <section class="sc-card">
+                <div class="sc-card-head">
+                    <h2><i class="bi bi-book-half"></i> {{ __('Health Education') }}</h2>
+                    <p>{{ __('Short reminders from WHO, the Department of Health and CDC') }}</p>
+                </div>
+                @foreach([
+                    ['Hypertension / High Blood Pressure', 'High blood pressure may have no symptoms but can cause stroke and heart disease.', ['Limit salt and processed food.', 'Exercise properly and keep a healthy weight.', 'Have your blood pressure checked regularly.'], 'https://www.who.int/news-room/fact-sheets/detail/hypertension', 'WHO: Hypertension'],
+                    ['Diabetes', 'Diabetes can be controlled with proper food, medicine and regular monitoring.', ['Be careful with too much sugar.', 'Take care of your feet and check your blood sugar regularly.', 'Do not miss your check-ups.'], 'https://www.who.int/health-topics/diabetes', 'WHO: Diabetes'],
+                    ['Arthritis / Bone and Joint Pain', 'Joint pain often improves with proper rest, exercise and medicine.', ['Exercise gently and do not overexert yourself.', 'Keep a good sleeping place and posture.', 'Report new or painful movement to your doctor.'], 'https://www.cdc.gov/arthritis/basics/index.html', 'CDC: Arthritis Basics'],
+                    ['Heart Disease', 'A healthy lifestyle and regular check-ups help prevent complications.', ['Limit stress and avoid smoking.', 'Stay active at a safe level.', 'Monitor your blood pressure and cholesterol.'], 'https://doh.gov.ph/', 'Department of Health Philippines'],
+                ] as [$topic, $summary, $tips, $url, $source])
+                    <details class="sc-history">
+                        <summary><strong>{{ __($topic) }}</strong></summary>
+                        <p class="mb-1">{{ __($summary) }}</p>
+                        <ul class="mb-1 ps-3">@foreach($tips as $tip)<li>{{ __($tip) }}</li>@endforeach</ul>
+                        <a href="{{ $url }}" target="_blank" rel="noopener noreferrer" class="small"><i class="bi bi-link-45deg"></i> {{ $source }}</a>
+                    </details>
+                @endforeach
+            </section>
+        </aside>
+    </div>
+
+    @unless($alreadySubmitted)
+        <dialog class="sc-dialog sc-dialog-wide" id="healthUpdateDialog" aria-labelledby="healthUpdateTitle" data-auto-open="{{ $errors->any() ? 'always' : 'once' }}">
+                <form action="{{ route('senior.health_update.submit') }}" method="POST" class="sc-dialog-box">
+                    @csrf
+                    <div class="sc-dialog-head">
+                        <h2 id="healthUpdateTitle"><i class="bi bi-heart-pulse text-success me-1"></i>{{ __('Quarterly Health Update') }} · Q{{ $quarter }} {{ $year }}</h2>
+                        <button type="button" class="sc-icon-btn" data-sc-dismiss aria-label="{{ __('Close') }}"><i class="bi bi-x-lg"></i></button>
+                    </div>
+                    <div class="sc-dialog-body">
+                    <p class="text-muted">{{ __('Fill out the form below. You can submit once each quarter (January–March, April–June, July–September, October–December).') }}</p>
 
                     <fieldset class="sc-fieldset">
                         <legend>{{ __('Body and Health') }}</legend>
@@ -160,70 +264,14 @@
                         </div>
                     </fieldset>
 
-                    <div class="d-flex justify-content-end">
-                        <button type="submit" class="sc-btn"><i class="bi bi-send"></i> {{ __('Submit Health Update') }}</button>
+                    </div>
+                    <div class="sc-dialog-foot">
+                        <button type="button" class="sc-btn outline small" data-sc-dismiss>{{ __('Later') }}</button>
+                        <button type="submit" class="sc-btn small"><i class="bi bi-send"></i> {{ __('Submit Health Update') }}</button>
                     </div>
                 </form>
-            @endif
-        </section>
-
-        <aside>
-            <section class="sc-card">
-                <div class="sc-card-head">
-                    <h2><i class="bi bi-clock-history"></i> {{ __('Health Update History') }}</h2>
-                </div>
-                @forelse($history as $h)
-                    <details class="sc-history" @if($loop->first) open @endif>
-                        <summary>
-                            <strong>Q{{ $h->quarter }} {{ $h->year }}</strong>
-                            <small>{{ \Carbon\Carbon::parse($h->submitted_at)->format('M d, Y') }}</small>
-                        </summary>
-                        <dl class="sc-mini-dl">
-                            @if($h->weight_kg)<div><dt>{{ __('Weight') }}</dt><dd>{{ $h->weight_kg }} kg</dd></div>@endif
-                            @if($h->height_in)<div><dt>{{ __('Height') }}</dt><dd>{{ intdiv((int) round($h->height_in), 12) }} ft {{ (int) round($h->height_in) % 12 }} in</dd></div>@endif
-                            @if($h->annual_income !== null)<div><dt>{{ __('Annual income') }}</dt><dd>₱{{ number_format((float) $h->annual_income, 2) }}</dd></div>@endif
-                            @if($h->receives_pension)<div><dt>{{ __('Pension') }}</dt><dd>{{ __($h->receives_pension === 'Oo' ? 'Yes' : 'No') }}@if($h->pension_source) — {{ $h->pension_source }}@endif</dd></div>@endif
-                            @if($h->org_affiliated)<div><dt>{{ __('Organization') }}</dt><dd>{{ $h->org_affiliated }}@if($h->org_position) — {{ $h->org_position }}@endif</dd></div>@endif
-                            @if($h->medication)<div><dt>{{ __('Medicines') }}</dt><dd>{{ $h->medication }}</dd></div>@endif
-                            @if($h->other_health_concerns)<div><dt>{{ __('Other concerns') }}</dt><dd>{{ $h->other_health_concerns }}</dd></div>@endif
-                            @if($h->assistance_received)<div><dt>{{ __('Assistance received') }}</dt><dd>{{ implode('; ', $h->assistance_received) }}</dd></div>@endif
-                            @if($h->assistance_needed)<div><dt>{{ __('Assistance needed') }}</dt><dd>{{ implode('; ', $h->assistance_needed) }}</dd></div>@endif
-                            @if($h->notes)<div><dt>{{ __('Notes') }}</dt><dd>{{ $h->notes }}</dd></div>@endif
-                        </dl>
-                        @if($h->illnessSnapshots->count() > 0)
-                            <div class="d-flex flex-wrap gap-1 mt-2">
-                                @foreach($h->illnessSnapshots as $snap)
-                                    <span class="sc-pill {{ $snap->treatment_status === 'Oo' ? '' : 'tone-gold' }}">{{ $snap->illness_name }} · {{ $treatmentLabel($snap->treatment_status) }}</span>
-                                @endforeach
-                            </div>
-                        @endif
-                    </details>
-                @empty
-                    @include('senior.partials.empty', ['card' => false, 'icon' => 'bi-heart', 'title' => __('You have not submitted a health update yet.'), 'text' => __('Use the form on this page to send your first update.')])
-                @endforelse
-            </section>
-
-            <section class="sc-card">
-                <div class="sc-card-head">
-                    <h2><i class="bi bi-book-half"></i> {{ __('Health Education') }}</h2>
-                    <p>{{ __('Short reminders from WHO, the Department of Health and CDC') }}</p>
-                </div>
-                @foreach([
-                    ['Hypertension / High Blood Pressure', 'High blood pressure may have no symptoms but can cause stroke and heart disease.', ['Limit salt and processed food.', 'Exercise properly and keep a healthy weight.', 'Have your blood pressure checked regularly.'], 'https://www.who.int/news-room/fact-sheets/detail/hypertension', 'WHO: Hypertension'],
-                    ['Diabetes', 'Diabetes can be controlled with proper food, medicine and regular monitoring.', ['Be careful with too much sugar.', 'Take care of your feet and check your blood sugar regularly.', 'Do not miss your check-ups.'], 'https://www.who.int/health-topics/diabetes', 'WHO: Diabetes'],
-                    ['Arthritis / Bone and Joint Pain', 'Joint pain often improves with proper rest, exercise and medicine.', ['Exercise gently and do not overexert yourself.', 'Keep a good sleeping place and posture.', 'Report new or painful movement to your doctor.'], 'https://www.cdc.gov/arthritis/basics/index.html', 'CDC: Arthritis Basics'],
-                    ['Heart Disease', 'A healthy lifestyle and regular check-ups help prevent complications.', ['Limit stress and avoid smoking.', 'Stay active at a safe level.', 'Monitor your blood pressure and cholesterol.'], 'https://doh.gov.ph/', 'Department of Health Philippines'],
-                ] as [$topic, $summary, $tips, $url, $source])
-                    <details class="sc-history">
-                        <summary><strong>{{ __($topic) }}</strong></summary>
-                        <p class="mb-1">{{ __($summary) }}</p>
-                        <ul class="mb-1 ps-3">@foreach($tips as $tip)<li>{{ __($tip) }}</li>@endforeach</ul>
-                        <a href="{{ $url }}" target="_blank" rel="noopener noreferrer" class="small"><i class="bi bi-link-45deg"></i> {{ $source }}</a>
-                    </details>
-                @endforeach
-            </section>
-        </aside>
-    </div>
+        </dialog>
+    @endunless
 @endsection
 
 @push('scripts')
@@ -242,6 +290,16 @@
     if (quarterlyPensionStatus) {
         quarterlyPensionStatus.addEventListener('change', updateQuarterlyPensionFields);
         updateQuarterlyPensionFields();
+    }
+
+    // The health update pops up when it is open: once per visit, or again after a mistake in the form.
+    const healthDialog = document.getElementById('healthUpdateDialog');
+    if (healthDialog) {
+        document.querySelectorAll('[data-open-health-update]').forEach((button) => button.addEventListener('click', () => healthDialog.showModal()));
+        const seenKey = 'osca-health-update-shown:{{ $year }}-{{ $quarter }}';
+        let seen = false;
+        try { seen = sessionStorage.getItem(seenKey) === '1'; sessionStorage.setItem(seenKey, '1'); } catch (error) { /* private mode */ }
+        if (healthDialog.dataset.autoOpen === 'always' || !seen) healthDialog.showModal();
     }
 
     // The treatment answer only shows for a ticked illness.

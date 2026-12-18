@@ -150,4 +150,46 @@ class SystemAdminMonitoringTest extends TestCase
             ->get('/admin/system/health')
             ->assertForbidden();
     }
+
+    public function test_sign_ins_and_use_outside_office_hours_are_shown_to_the_system_admin(): void
+    {
+        $session = ['admin_id' => 1, 'role' => 'system_admin', 'account_source' => 'admins', 'full_name' => 'System Admin', 'admin' => 'sysadmin'];
+        $encoder = DB::table('admins')->find(2);
+        // Switched off for the other tests (they run at any hour); on here.
+        config(['osca_features.after_hours_tracking' => true]);
+
+        // Wednesday 2:00 PM: office hours. Signed in, but not listed as after hours.
+        \Illuminate\Support\Carbon::setTestNow('2026-12-16 14:00:00');
+        \App\Services\OfficeHours::recordSignIn($encoder, 'encoder', false);
+        // Wednesday 11:10 PM: late at night. The System Admin is told right away.
+        \Illuminate\Support\Carbon::setTestNow('2026-12-16 23:10:00');
+        \App\Services\OfficeHours::recordSignIn($encoder, 'encoder', false);
+        // Saturday morning: a weekend.
+        \Illuminate\Support\Carbon::setTestNow('2026-12-19 09:30:00');
+        \App\Services\OfficeHours::recordSignIn($encoder, 'encoder', false);
+
+        $this->assertSame(3, DB::table('system_activity_logs')->where('action', 'admin_signed_in')->count());
+        $this->assertStringContainsString('outside office hours (Late night)', (string) DB::table('system_activity_logs')->where('action', 'admin_signed_in')->where('created_at', '2026-12-16 23:10:00')->value('description'));
+        $this->assertDatabaseHas('notifications', ['recipient_role' => 'system_admin', 'type' => 'after_hours_sign_in']);
+        $this->assertSame(1, DB::table('notifications')->where('type', 'after_hours_sign_in')->count());
+
+        $entries = \App\Services\OfficeHours::entries('2026-12-01');
+        $this->assertSame(2, $entries->count());
+        $this->assertSame(1, \App\Services\OfficeHours::entries('2026-12-01', null, true)->count());
+        $summary = \App\Services\OfficeHours::summary();
+        $this->assertSame([2, 1, 1], [$summary['total'], $summary['late_night'], $summary['people']]);
+
+        // Opening admin pages after hours is noted once an hour, not on every click.
+        \Illuminate\Support\Carbon::setTestNow('2026-12-19 20:05:00');
+        $this->withSession($session)->get('/admin/system/dashboard')->assertOk()->assertSee('After-hours activity (7 days)');
+        $this->get('/admin/system/activity?action=after_hours&from=2026-12-01')
+            ->assertOk()
+            ->assertSee('Outside office hours.')
+            ->assertSee('Late night')
+            ->assertSee('Weekend')
+            ->assertDontSee('Wed, Dec 16, 2026 2:00 PM');
+        $this->assertSame(1, DB::table('system_activity_logs')->where('action', 'admin_after_hours_use')->count());
+
+        \Illuminate\Support\Carbon::setTestNow();
+    }
 }

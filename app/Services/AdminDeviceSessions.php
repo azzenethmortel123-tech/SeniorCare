@@ -21,15 +21,31 @@ class AdminDeviceSessions
         return Schema::hasTable('admin_device_sessions');
     }
 
-    public function register(Request $request, int $adminId, bool $remember): SymfonyCookie
+    /** admins or barangay_admin_accounts, from the signed-in session. */
+    public static function sessionTable(): ?string
     {
-        if (!$this->ready()) {
+        return match (session('account_source')) {
+            'admins' => 'admins',
+            'barangay_admin' => 'barangay_admin_accounts',
+            default => null,
+        };
+    }
+
+    /** True once the account_table column is there (every admin account, not only the System Admin). */
+    public function allAccounts(): bool
+    {
+        return $this->ready() && Schema::hasColumn('admin_device_sessions', 'account_table');
+    }
+
+    public function register(Request $request, int $adminId, bool $remember, string $table = 'admins'): SymfonyCookie
+    {
+        if (!$this->ready() || ($table !== 'admins' && !$this->allAccounts())) {
             return $this->forgetCookie();
         }
 
         $token = $remember ? Str::random(64) : null;
         $now = now();
-        $recordId = DB::table('admin_device_sessions')->insertGetId([
+        $recordId = DB::table('admin_device_sessions')->insertGetId(($this->allAccounts() ? ['account_table' => $table] : []) + [
             'admin_id' => $adminId,
             'session_id' => $request->session()->getId(),
             'device_name' => self::deviceName($request->userAgent()),
@@ -55,7 +71,7 @@ class AdminDeviceSessions
             return $this->forgetCookie();
         }
 
-        $device = $this->devices()->where('remember_token_hash', hash('sha256', $token))
+        $device = $this->ofTable('admins')->where('remember_token_hash', hash('sha256', $token))
             ->whereNull('revoked_at')
             ->where('remembered_until', '>', now())
             ->first();
@@ -116,23 +132,25 @@ class AdminDeviceSessions
     /** Refresh activity and return the current device row, including a revoked row if present. */
     public function syncCurrent(Request $request): ?object
     {
-        if (!$this->ready() || session('account_source') !== 'admins' || !session('admin_id')) {
+        $table = self::sessionTable();
+        if (!$this->ready() || !$table || !session('admin_id') || ($table !== 'admins' && !$this->allAccounts())) {
             return null;
         }
 
         $adminId = (int) session('admin_id');
         $deviceId = (int) session('admin_device_session_id', 0);
-        $query = $this->devices()->where('admin_id', $adminId);
+        $query = $this->ofTable($table)->where('admin_id', $adminId);
         $device = $deviceId > 0
             ? $query->where('id', $deviceId)->first()
             : $query->where('session_id', $request->session()->getId())->first();
 
         if (!$device) {
-            if (session('role') !== 'system_admin') {
+            // Before the account_table column, only the System Admin's devices were kept.
+            if (!$this->allAccounts() && session('role') !== 'system_admin') {
                 return null;
             }
 
-            $cookie = $this->register($request, $adminId, false);
+            $cookie = $this->register($request, $adminId, false, $table);
             Cookie::queue($cookie);
 
             return $this->devices()->where('id', (int) session('admin_device_session_id'))->first();
@@ -152,18 +170,13 @@ class AdminDeviceSessions
         return $this->devices()->where('id', $device->id)->first();
     }
 
-    public function forAdmin(int $adminId, int $currentDeviceId): array
+    public function forAdmin(int $adminId, int $currentDeviceId, string $table = 'admins'): array
     {
         if (!$this->ready()) {
             return [];
         }
 
-        $idleCutoff = now()->subMinutes(max(1, (int) config('session.lifetime', 120)));
-
-        return $this->devices()->where('admin_id', $adminId)
-            ->whereNull('revoked_at')
-            ->where(fn (Builder $query) => $query->where('last_activity', '>=', $idleCutoff)
-                ->orWhere('remembered_until', '>', now()))
+        return $this->active($this->ofTable($table)->where('admin_id', $adminId))
             ->orderByDesc('last_activity')
             ->get()
             ->map(fn ($device) => (object) [
@@ -177,13 +190,69 @@ class AdminDeviceSessions
             ->all();
     }
 
-    public function signOutOtherDevices(int $adminId, int $currentDeviceId): int
+    /**
+     * Devices of every other admin account (OSCA office and Barangay), for the System Admin:
+     * who, which role, which device and when last active.
+     */
+    public function othersFor(string $table, int $adminId): array
+    {
+        if (!$this->ready()) {
+            return [];
+        }
+        $rows = $this->active($this->devices())->orderByDesc('last_activity')->limit(200)->get()
+            ->reject(fn ($device) => ($device->account_table ?? 'admins') === $table && (int) $device->admin_id === $adminId);
+
+        $admins = DB::table('admins')->whereIn('id', $rows->where('account_table', '!=', 'barangay_admin_accounts')->pluck('admin_id')->unique())->get()->keyBy('id');
+        $barangayAccounts = collect();
+        if (Schema::hasTable('barangay_admin_accounts')) {
+            $withBarangay = Schema::hasTable('barangays');
+            $barangayAccounts = DB::table('barangay_admin_accounts')
+                ->when($withBarangay, fn ($query) => $query->leftJoin('barangays', 'barangays.id', '=', 'barangay_admin_accounts.barangay_id'))
+                ->whereIn('barangay_admin_accounts.id', $rows->where('account_table', 'barangay_admin_accounts')->pluck('admin_id')->unique())
+                ->get($withBarangay ? ['barangay_admin_accounts.*', 'barangays.name as barangay_name'] : ['barangay_admin_accounts.*'])->keyBy('id');
+        }
+
+        return $rows->map(function ($device) use ($admins, $barangayAccounts) {
+            $barangay = ($device->account_table ?? 'admins') === 'barangay_admin_accounts';
+            $account = $barangay ? $barangayAccounts->get($device->admin_id) : $admins->get($device->admin_id);
+
+            return (object) [
+                'id' => (int) $device->id,
+                'name' => $device->device_name,
+                'person' => $account ? ($barangay ? ($account->brgy_staff_name ?? $account->username) : ($account->full_name ?? $account->username)) : 'Removed account',
+                'role' => $barangay ? 'Barangay Admin' . (!empty($account->barangay_name) ? ' · ' . $account->barangay_name : '') : ($account ? AdminRoles::label((string) $account->role) : ''),
+                'remembered' => $device->remembered_until && Carbon::parse($device->remembered_until)->isFuture(),
+                'last_activity' => Carbon::parse($device->last_activity),
+            ];
+        })->values()->all();
+    }
+
+    /** The System Admin signs out one device of another account. */
+    public function revoke(int $deviceId): ?object
+    {
+        if (!$this->ready()) {
+            return null;
+        }
+        $device = $this->devices()->where('id', $deviceId)->whereNull('revoked_at')->first();
+        if ($device) {
+            DB::table('admin_device_sessions')->where('id', $deviceId)->update([
+                'remember_token_hash' => null,
+                'remembered_until' => null,
+                'revoked_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        return $device;
+    }
+
+    public function signOutOtherDevices(int $adminId, int $currentDeviceId, string $table = 'admins'): int
     {
         if (!$this->ready()) {
             return 0;
         }
 
-        return DB::table('admin_device_sessions')->where('admin_id', $adminId)
+        return $this->ofTable($table)->where('admin_id', $adminId)
             ->where('id', '!=', $currentDeviceId)
             ->whereNull('revoked_at')
             ->update([
@@ -196,8 +265,9 @@ class AdminDeviceSessions
 
     public function signOutCurrent(Request $request): SymfonyCookie
     {
-        if ($this->ready() && session('account_source') === 'admins' && session('admin_id')) {
-            $query = DB::table('admin_device_sessions')->where('admin_id', (int) session('admin_id'));
+        $table = self::sessionTable();
+        if ($this->ready() && $table && session('admin_id')) {
+            $query = $this->ofTable($table)->where('admin_id', (int) session('admin_id'));
             $deviceId = (int) session('admin_device_session_id', 0);
             if ($deviceId > 0) {
                 $query->where('id', $deviceId);
@@ -242,7 +312,27 @@ class AdminDeviceSessions
         return DB::table('admin_device_sessions');
     }
 
-    private static function deviceName(?string $userAgent): string
+    /** Rows of one account table (all rows are admins before the account_table column). */
+    private function ofTable(string $table): Builder
+    {
+        if (!$this->allAccounts()) {
+            return $table === 'admins' ? $this->devices() : $this->devices()->whereRaw('1 = 0');
+        }
+
+        return $this->devices()->where('account_table', $table);
+    }
+
+    /** Still signed in: not signed out, and used lately or remembered. */
+    private function active(Builder $query): Builder
+    {
+        $idleCutoff = now()->subMinutes(max(1, (int) config('session.lifetime', 120)));
+
+        return $query->whereNull('revoked_at')
+            ->where(fn (Builder $inner) => $inner->where('last_activity', '>=', $idleCutoff)
+                ->orWhere('remembered_until', '>', now()));
+    }
+
+    public static function deviceName(?string $userAgent): string
     {
         $userAgent = (string) $userAgent;
         $browser = match (true) {

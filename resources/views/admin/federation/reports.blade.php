@@ -29,6 +29,11 @@
 @endpush
 
 @section('content')
+@include('reports.partials.viewer', ['viewerReports' => \App\Services\ReportCatalog::federation()])
+
+<details class="osca-rv-more" data-rv-more>
+    <summary><i class="bi bi-table"></i> Show the on-screen tables and actions</summary>
+
     @php
         $pct = fn ($part, $whole) => $whole > 0 ? round($part / $whole * 100) : 0;
         $beneficiaries = $payout->sum();
@@ -227,5 +232,6 @@
             </section>
         </div>
     </div>
+</details>
 @include('reports.partials.report-kit')
 @endsection

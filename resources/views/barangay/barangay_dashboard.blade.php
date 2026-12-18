@@ -14,6 +14,10 @@
     'urgentHealth' => $urgentHealth,
     'urgentHealthUrl' => route('barangay.health_flags', ['level' => 'urgent']),
 ])
+@include('partials.illness_trends', [
+    'trends' => \App\Services\IllnessTrends::build(request(), (int) session('barangay_id') ?: null),
+    'trendsLink' => route('barangay.health_flags'),
+])
 @include('partials.admin_todo')
 @include('partials.calendar', ['calendarFor' => 'admin'])
 @endsection

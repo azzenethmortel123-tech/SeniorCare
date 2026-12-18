@@ -105,6 +105,13 @@ class EnsureAdminRole
         // Opening a page or sending a form is activity; background requests are not (the page itself reports typing and clicks).
         if (!$background) {
             \App\Services\AdminPin::touch();
+            // Use of the system outside office hours is noted (once an hour) for the System Admin.
+            \App\Services\OfficeHours::recordUse($request);
+        }
+
+        // An action the System Admin turned off for this role (Settings > Permissions).
+        if ($denied = \App\Services\RolePermissions::deny($request)) {
+            return $withRestoreCookie(NoStore::apply($denied));
         }
 
         // Signed-in pages are not kept by the browser: Back after signing out cannot show them.

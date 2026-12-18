@@ -334,6 +334,7 @@ class SeniorLoginController extends Controller
             'senior_name' => $full_name,
             'senior_limited_access' => $account->status !== 'Approved',
         ]);
+        \App\Services\SeniorDeviceSessions::register($request, (int) $account->id);
 
         if ($account->status !== 'Approved') {
             return redirect()->route('senior.health_profile')
@@ -346,6 +347,7 @@ class SeniorLoginController extends Controller
 
     public function logout(Request $request)
     {
+        \App\Services\SeniorDeviceSessions::signOutCurrent($request);
         $request->session()->invalidate();
         $request->session()->regenerateToken();
         return redirect()->route('senior.login.form')->with('status', 'Nakalogout ka na.');

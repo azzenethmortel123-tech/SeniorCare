@@ -278,9 +278,31 @@
             .sa-topbar > * { min-width: 0; }
             .sa-table { min-width: 640px; }
         }
+        .sa-hub { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 20px; align-items: start; }
+        .sa-hub-body { min-width: 0; }
+        .sa-hub-nav { position: sticky; top: 16px; padding: 10px; border: 1px solid var(--os-line, #e5e0d2); border-radius: 14px; background: #fff; }
+        .sa-hub-title { padding: 6px 10px 10px; color: var(--os-forest, #14532d); font-size: .78rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+        .sa-hub-title i { color: var(--os-amber, #c8962e); margin-right: 4px; }
+        .sa-hub-nav a { display: flex; gap: 10px; align-items: center; padding: 9px 12px; border-radius: 10px; color: #334155; font-size: .9rem; font-weight: 600; text-decoration: none; }
+        .sa-hub-nav a i { width: 18px; color: #64748b; }
+        .sa-hub-nav a:hover { background: #f6f3ea; color: var(--os-forest, #14532d); }
+        .sa-hub-nav a.active { background: var(--os-forest-soft, #ecfdf5); color: var(--os-forest, #14532d); box-shadow: inset 3px 0 0 var(--os-amber, #c8962e); }
+        .sa-hub-nav a.active i { color: var(--os-forest, #14532d); }
+        @media (max-width: 991.98px) {
+            .sa-hub { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+            .sa-hub-nav { position: static; display: flex; gap: 6px; overflow-x: auto; padding: 6px; scrollbar-width: none; }
+            .sa-hub-nav::-webkit-scrollbar { display: none; }
+            .sa-hub-title { display: none; }
+            .sa-hub-nav a { flex: none; padding: 8px 12px; white-space: nowrap; font-size: .85rem; }
+            /* Pages with buttons in the header: the buttons go on their own row under the title. */
+            html body .sa-topbar:has(.sa-topbar-actions > *) { flex-wrap: wrap !important; }
+            html body .sa-topbar:has(.sa-topbar-actions > *) > .sa-topbar-right { display: contents; }
+            html body .sa-topbar:has(.sa-topbar-actions > *) [data-profile-slot] { order: 2; display: flex; gap: 8px; align-items: center; margin-left: auto; }
+            html body .sa-topbar:has(.sa-topbar-actions > *) .sa-topbar-actions { order: 3; flex: 1 1 100%; width: 100%; justify-content: flex-start; }
+        }
     </style>
     @yield('extra_style')
-    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261217a">
+    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261218a">
     <link rel="stylesheet" href="{{ asset('assets/css/sa-uniform.css') }}?v=20261216c">
     <style>
         /* Flat SeniorCare sidebar: section labels, plain links, gold edge on the active page. */
@@ -325,35 +347,55 @@
             $saLink = fn (string $pattern) => request()->routeIs($pattern) ? 'active' : '';
             $saSetting = fn (string $section) => request()->routeIs('admin.system.settings*') && $settingsSection === $section ? 'active' : '';
         @endphp
+        @php
+            $saGroups = [
+                'accounts' => ['label' => 'Accounts', 'icon' => 'bi-people', 'items' => [
+                    ['Manage Accounts', 'bi-people', route('admin.system.accounts'), $saLink('admin.system.accounts*')],
+                    ['Reset Password', 'bi-key', route('admin.system.reset_password'), $saLink('admin.system.reset_password*')],
+                    ['Unlock Requests', 'bi-unlock', route('admin.system.unlock_requests'), $saLink('admin.system.unlock_requests*')],
+                    ['Signed-in Devices', 'bi-laptop', route('admin.system.devices'), $saLink('admin.system.devices*')],
+                ]],
+                'monitoring' => ['label' => 'Monitoring', 'icon' => 'bi-clipboard-data', 'items' => [
+                    ['Activity & Audit', 'bi-clipboard-data', route('admin.system.activity'), $saLink('admin.system.activity*')],
+                    ['System Health', 'bi-heart-pulse', route('admin.system.health'), $saLink('admin.system.health')],
+                    ['Error Log', 'bi-bug', route('admin.system.errors'), $saLink('admin.system.errors')],
+                    ['Document Access Log', 'bi-file-earmark-lock', route('admin.system.document_access'), $saLink('admin.system.document_access')],
+                ]],
+                'settings' => ['label' => 'Settings', 'icon' => 'bi-gear', 'items' => [
+                    ['General', 'bi-gear', route('admin.system.settings', ['section' => 'general']), $saSetting('general')],
+                    ['Email (SMTP)', 'bi-envelope', route('admin.system.settings', ['section' => 'smtp']), $saSetting('smtp')],
+                    ['SMS (IPROG)', 'bi-phone', route('admin.system.settings', ['section' => 'sms']), $saSetting('sms')],
+                    ['Messages (Email & SMS)', 'bi-chat-square-text', route('admin.system.settings', ['section' => 'messages']), $saSetting('messages') ?: $saSetting('emails')],
+                    ['Helpful Links', 'bi-link-45deg', route('admin.system.settings', ['section' => 'links']), $saSetting('links')],
+                    ['Notifications', 'bi-bell', route('admin.system.settings', ['section' => 'notifications']), $saSetting('notifications')],
+                    ['Security', 'bi-shield-lock', route('admin.system.settings', ['section' => 'security']), $saSetting('security')],
+                    ['Permissions', 'bi-toggles', route('admin.system.permissions'), $saLink('admin.system.permissions*')],
+                    ['Data Privacy', 'bi-incognito', route('admin.system.privacy'), $saLink('admin.system.privacy*')],
+                    ['Backup', 'bi-database-down', route('admin.system.settings', ['section' => 'backup']), $saSetting('backup')],
+                ]],
+            ];
+            $saHub = null;
+            foreach ($saGroups as $saKey => $saGroup) {
+                foreach ($saGroup['items'] as $saItem) {
+                    if ($saItem[3] === 'active') { $saHub = $saKey; }
+                }
+            }
+            $saHubFirst = fn (string $key) => $saGroups[$key]['items'][0][2];
+        @endphp
         <div class="sa-nav-section-label">Main</div>
         <a href="{{ route('admin.system.dashboard') }}" class="{{ $saLink('admin.system.dashboard') }}"><i class="bi bi-grid-1x2"></i> Dashboard</a>
 
-        <div class="sa-nav-section-label">Accounts</div>
-        <a href="{{ route('admin.system.accounts') }}" class="{{ $saLink('admin.system.accounts*') }}"><i class="bi bi-people"></i> Manage Accounts</a>
+        <div class="sa-nav-section-label">People</div>
+        <a href="{{ $saHubFirst('accounts') }}" class="{{ $saHub === 'accounts' ? 'active' : '' }}"><i class="bi bi-people"></i> Accounts</a>
         <a href="{{ route('admin.system.osca_members') }}" class="{{ $saLink('admin.system.osca_members*') }}"><i class="bi bi-person-vcard"></i> About OSCA Members</a>
-        <a href="{{ route('admin.system.reset_password') }}" class="{{ $saLink('admin.system.reset_password*') }}"><i class="bi bi-key"></i> Reset Password</a>
-        <a href="{{ route('admin.system.devices') }}" class="{{ $saLink('admin.system.devices*') }}"><i class="bi bi-laptop"></i> Signed-in Devices</a>
-        <a href="{{ route('admin.system.unlock_requests') }}" class="{{ $saLink('admin.system.unlock_requests*') }}"><i class="bi bi-unlock"></i> Unlock Requests</a>
         @if(\Illuminate\Support\Facades\Route::has('admin.system.support.index'))
             <a href="{{ route('admin.system.support.index') }}" class="{{ $saLink('admin.system.support*') }}"><i class="bi bi-headset"></i> Help Desk Tickets</a>
         @endif
 
-        <div class="sa-nav-section-label">Monitoring</div>
-        <a href="{{ route('admin.system.health') }}" class="{{ $saLink('admin.system.health') }}"><i class="bi bi-heart-pulse"></i> System Health</a>
-        <a href="{{ route('admin.system.errors') }}" class="{{ $saLink('admin.system.errors') }}"><i class="bi bi-bug"></i> Error Log</a>
-        <a href="{{ route('admin.system.activity') }}" class="{{ $saLink('admin.system.activity*') }}"><i class="bi bi-clipboard-data"></i> Monitoring &amp; Audit</a>
-        <a href="{{ route('admin.system.document_access') }}" class="{{ $saLink('admin.system.document_access') }}"><i class="bi bi-file-earmark-lock"></i> Document Access Log</a>
+        <div class="sa-nav-section-label">System</div>
+        <a href="{{ $saHubFirst('monitoring') }}" class="{{ $saHub === 'monitoring' ? 'active' : '' }}"><i class="bi bi-clipboard-data"></i> Monitoring</a>
         <a href="{{ route('admin.system.forms') }}" class="{{ $saLink('admin.system.forms*') }}"><i class="bi bi-printer"></i> Printable Forms</a>
-
-        <div class="sa-nav-section-label">Settings</div>
-        <a href="{{ route('admin.system.settings', ['section' => 'general']) }}" class="{{ $saSetting('general') }}"><i class="bi bi-gear"></i> General Settings</a>
-        <a href="{{ route('admin.system.settings', ['section' => 'smtp']) }}" class="{{ $saSetting('smtp') }}"><i class="bi bi-envelope"></i> Email (SMTP)</a>
-        <a href="{{ route('admin.system.settings', ['section' => 'sms']) }}" class="{{ $saSetting('sms') }}"><i class="bi bi-phone"></i> SMS (IPROG)</a>
-        <a href="{{ route('admin.system.settings', ['section' => 'messages']) }}" class="{{ $saSetting('messages') ?: $saSetting('emails') }}"><i class="bi bi-chat-square-text"></i> Messages (Email &amp; SMS)</a>
-        <a href="{{ route('admin.system.settings', ['section' => 'links']) }}" class="{{ $saSetting('links') }}"><i class="bi bi-link-45deg"></i> Helpful Links</a>
-        <a href="{{ route('admin.system.settings', ['section' => 'notifications']) }}" class="{{ $saSetting('notifications') }}"><i class="bi bi-bell"></i> Notification Settings</a>
-        <a href="{{ route('admin.system.settings', ['section' => 'security']) }}" class="{{ $saSetting('security') }}"><i class="bi bi-shield-lock"></i> Security</a>
-        <a href="{{ route('admin.system.settings', ['section' => 'backup']) }}" class="{{ $saSetting('backup') }}"><i class="bi bi-database-down"></i> Backup</a>
+        <a href="{{ $saHubFirst('settings') }}" class="{{ $saHub === 'settings' ? 'active' : '' }}"><i class="bi bi-gear"></i> Settings</a>
     </nav>
 
     <div class="sa-sidebar-footer">
@@ -388,7 +430,21 @@
     <div class="sa-body">
         @include('components.flash-messages')
 
-        @yield('content')
+        @if($saHub)
+            <div class="sa-hub">
+                <nav class="sa-hub-nav" aria-label="{{ $saGroups[$saHub]['label'] }}">
+                    <div class="sa-hub-title"><i class="bi {{ $saGroups[$saHub]['icon'] }}"></i> {{ $saGroups[$saHub]['label'] }}</div>
+                    @foreach($saGroups[$saHub]['items'] as [$saText, $saIcon, $saUrl, $saActive])
+                        <a href="{{ $saUrl }}" class="{{ $saActive }}"><i class="bi {{ $saIcon }}"></i><span>{{ $saText }}</span></a>
+                    @endforeach
+                </nav>
+                <div class="sa-hub-body">
+                    @yield('content')
+                </div>
+            </div>
+        @else
+            @yield('content')
+        @endif
     </div>
 </main>
 
@@ -397,6 +453,9 @@
     const t = document.getElementById('saSidebarToggle');
     const s = document.getElementById('saSidebar');
     if (t) t.addEventListener('click', () => s.classList.toggle('show'));
+    // On phones the hub menu scrolls sideways: bring the open page's link into view.
+    const hubActive = document.querySelector('.sa-hub-nav a.active');
+    if (hubActive && window.innerWidth < 992) hubActive.parentElement.scrollLeft = hubActive.offsetLeft - 12;
 </script>
 @yield('extra_script')
 @include('partials.admin_floating_chat')

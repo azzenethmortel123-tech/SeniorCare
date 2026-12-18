@@ -53,6 +53,9 @@
             overflow: hidden;
         }
 
+        /* Compact status cards: one row, no empty space (the theme's cards are taller). */
+        html body:not(:has(#seniorSidebar)) .row > [class*="col"] > .stat-mini-card.status-link { min-height: 0 !important; padding: 12px 16px !important; border-radius: 16px !important; }
+        html body:not(:has(#seniorSidebar)) .row > [class*="col"] > .stat-mini-card.status-link .fs-3 { font-size: 1.6rem !important; }
         .stat-mini-card {
             background: #fff;
             border: 1px solid var(--card-border);
@@ -443,21 +446,14 @@
                     @endif
                 </div>
 
-                <!-- Barangay Filter Tabs -->
-                <div class="brgy-tabs">
-                    <a href="{{ route('admin.encoder.senior_management.search.records', ['barangay' => 'all', 'query' => request('query')]) }}"
-                       class="brgy-tab {{ $barangayTab === 'all' ? 'active' : '' }}">
-                        All Seniors
-                        <span class="badge-count">{{ $allSeniorsCount }}</span>
-                    </a>
-                    @foreach($barangays as $b)
-                        <a href="{{ route('admin.encoder.senior_management.search.records', ['barangay' => $b->id, 'query' => request('query')]) }}"
-                           class="brgy-tab {{ (string) $barangayTab === (string) $b->id ? 'active' : '' }}">
-                            {{ $b->name }}
-                            <span class="badge-count">{{ $barangayCounts[$b->id] ?? 0 }}</span>
-                        </a>
-                    @endforeach
-                </div>
+                <!-- Barangay drop-down -->
+                @php
+                    $mlBarangays = [['label' => 'All barangays', 'count' => $allSeniorsCount, 'url' => route('admin.encoder.senior_management.search.records', ['barangay' => 'all', 'query' => request('query')]), 'active' => $barangayTab === 'all']];
+                    foreach ($barangays as $b) {
+                        $mlBarangays[] = ['label' => $b->name, 'count' => $barangayCounts[$b->id] ?? 0, 'url' => route('admin.encoder.senior_management.search.records', ['barangay' => $b->id, 'query' => request('query')]), 'active' => (string) $barangayTab === (string) $b->id];
+                    }
+                @endphp
+                @include('partials.masterlist_barangay', ['mlBarangays' => $mlBarangays])
 
                 <!-- Legend Strip -->
                 <div class="legend-strip">

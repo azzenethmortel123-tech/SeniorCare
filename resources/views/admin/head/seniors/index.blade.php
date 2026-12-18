@@ -149,6 +149,10 @@
             gap: 6px;
         }
 
+        /* Only the main filters show; the rest open with "More filters". */
+        .filter-more { display: none; }
+        .filter-more.is-open { display: contents; }
+        .filter-more-toggle[aria-expanded="true"] { background: #eef5ef; }
         .filter-container .filter-field {
             display: flex;
             align-items: center;
@@ -195,6 +199,13 @@
             padding-left: 9px;
         }
 
+        /* Compact status cards: one row, no empty space (the theme's cards are taller). */
+        html body:not(:has(#seniorSidebar)) .stat-banner-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 12px !important; margin-bottom: 14px !important; }
+        html body:not(:has(#seniorSidebar)) .stat-banner-grid > .stat-banner-card { min-height: 0 !important; padding: 12px 16px !important; border-radius: 16px !important; }
+        html body:not(:has(#seniorSidebar)) .stat-banner-grid > .stat-banner-card .stat-banner-value { font-size: 1.6rem !important; }
+        @media (max-width: 767.98px) {
+            html body:not(:has(#seniorSidebar)) .stat-banner-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+        }
         .stat-banner-grid {
             display: grid;
             grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -613,18 +624,14 @@
                     <span class="toolbar-note"><i class="bi bi-arrows-move me-1"></i> Scroll horizontally to view full layout</span>
                 </div>
 
-                <div class="brgy-tabs">
-                    <a href="{{ route('admin.head.seniors', array_merge(request()->except(['page', 'barangay_id', 'barangay']), ['barangay' => 'all'])) }}"
-                       class="brgy-tab {{ ($barangayTab ?? 'all') === 'all' ? 'active' : '' }}">
-                        All Seniors <span class="badge-count">{{ $allSeniorsCount ?? 0 }}</span>
-                    </a>
-                    @foreach(($barangays ?? []) as $b)
-                        <a href="{{ route('admin.head.seniors', array_merge(request()->except(['page', 'barangay_id', 'barangay']), ['barangay' => $b->id])) }}"
-                           class="brgy-tab {{ (string) ($barangayTab ?? 'all') === (string) $b->id ? 'active' : '' }}">
-                            {{ $b->name }} <span class="badge-count">{{ $barangayCounts[$b->id] ?? 0 }}</span>
-                        </a>
-                    @endforeach
-                </div>
+                @php
+                    $brgyBase = request()->except(['page', 'barangay_id', 'barangay']);
+                    $mlBarangays = [['label' => 'All barangays', 'count' => $allSeniorsCount ?? 0, 'url' => route('admin.head.seniors', $brgyBase + ['barangay' => 'all']), 'active' => ($barangayTab ?? 'all') === 'all']];
+                    foreach (($barangays ?? []) as $b) {
+                        $mlBarangays[] = ['label' => $b->name, 'count' => $barangayCounts[$b->id] ?? 0, 'url' => route('admin.head.seniors', $brgyBase + ['barangay' => $b->id]), 'active' => (string) ($barangayTab ?? 'all') === (string) $b->id];
+                    }
+                @endphp
+                @include('partials.masterlist_barangay', ['mlBarangays' => $mlBarangays])
 
                 @if(request('birthday') === 'today')
     <div class="alert alert-warning d-flex flex-wrap gap-2 align-items-center justify-content-between py-2 mb-3">
@@ -674,19 +681,32 @@
                             </select>
                         </div>
                         <div class="filter-field">
-                            <label class="filter-label" for="filterOscaId">OSCA ID</label>
-                            <select id="filterOscaId" name="has_osca_id" class="form-select form-select-sm bg-light filter-select auto-filter">
-                                <option value="">All</option>
-                                <option value="1" @selected(request('has_osca_id') === '1')>Has OSCA ID</option>
-                                <option value="0" @selected(request('has_osca_id') === '0')>None yet</option>
-                            </select>
-                        </div>
-                        <div class="filter-field">
                             <label class="filter-label" for="filterSocialPension">Soc. Pension</label>
                             <select id="filterSocialPension" name="social_pensioner" class="form-select form-select-sm bg-light filter-select auto-filter">
                                 <option value="">All</option>
                                 <option value="Yes" @selected(request('social_pensioner') === 'Yes')>Yes</option>
                                 <option value="No" @selected(request('social_pensioner') === 'No')>No</option>
+                            </select>
+                        </div>
+                        <div class="filter-field">
+                            <label class="filter-label" for="filterPwd">PWD</label>
+                            <select id="filterPwd" name="is_pwd" class="form-select form-select-sm bg-light filter-select auto-filter">
+                                <option value="">All</option>
+                                <option value="1" @selected(request('is_pwd') === '1')>Yes</option>
+                                <option value="0" @selected(request('is_pwd') === '0')>No</option>
+                            </select>
+                        </div>
+                        @php $moreOpen = collect(['has_osca_id','sss_gsis_pvao','has_philhealth','ip_status','active','is_deceased'])->contains(fn ($key) => request()->filled($key)); @endphp
+                        <button type="button" class="btn btn-sm btn-outline-secondary filter-more-toggle" data-filter-more-toggle aria-expanded="{{ $moreOpen ? 'true' : 'false' }}">
+                            <i class="bi bi-sliders me-1"></i> More filters
+                        </button>
+                        <div class="filter-more {{ $moreOpen ? 'is-open' : '' }}" data-filter-more>
+                        <div class="filter-field">
+                            <label class="filter-label" for="filterOscaId">OSCA ID</label>
+                            <select id="filterOscaId" name="has_osca_id" class="form-select form-select-sm bg-light filter-select auto-filter">
+                                <option value="">All</option>
+                                <option value="1" @selected(request('has_osca_id') === '1')>Has OSCA ID</option>
+                                <option value="0" @selected(request('has_osca_id') === '0')>None yet</option>
                             </select>
                         </div>
                         <div class="filter-field">
@@ -717,14 +737,6 @@
                         </div>
                         @endif
                         <div class="filter-field">
-                            <label class="filter-label" for="filterPwd">PWD</label>
-                            <select id="filterPwd" name="is_pwd" class="form-select form-select-sm bg-light filter-select auto-filter">
-                                <option value="">All</option>
-                                <option value="1" @selected(request('is_pwd') === '1')>Yes</option>
-                                <option value="0" @selected(request('is_pwd') === '0')>No</option>
-                            </select>
-                        </div>
-                        <div class="filter-field">
                             <label class="filter-label" for="filterActive">Active</label>
                             <select id="filterActive" name="active" class="form-select form-select-sm bg-light filter-select auto-filter">
                                 <option value="">All</option>
@@ -739,6 +751,7 @@
                                 <option value="1" @selected(request('is_deceased') === '1')>Yes</option>
                                 <option value="0" @selected(request('is_deceased') === '0')>No</option>
                             </select>
+                        </div>
                         </div>
                         <div class="filter-actions">
                             <button type="submit" class="btn btn-sm btn-success">Apply</button>
@@ -896,6 +909,15 @@
             }, 500);
         });
     }
+    // "More filters": the less used filters stay folded until needed.
+    document.querySelectorAll('[data-filter-more-toggle]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const more = button.parentElement.querySelector('[data-filter-more]');
+            const open = !more.classList.contains('is-open');
+            more.classList.toggle('is-open', open);
+            button.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+    });
 </script>
 </body>
 </html>

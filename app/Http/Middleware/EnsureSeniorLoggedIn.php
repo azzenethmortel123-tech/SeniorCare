@@ -26,6 +26,14 @@ class EnsureSeniorLoggedIn
             return redirect()->route('senior.login.form');
         }
 
+        // Signed out from Account Settings on another device.
+        if (!\App\Services\SeniorDeviceSessions::touch($request, (int) $seniorId)) {
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('senior.login.form')->with('status', 'Na-sign out ang device na ito mula sa ibang device. Mag-sign in ulit kung ikaw ito.');
+        }
+
         $limitedAccess = $senior->status !== 'Approved';
         session(['senior_limited_access' => $limitedAccess]);
 

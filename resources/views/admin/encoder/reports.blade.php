@@ -426,6 +426,11 @@
         </header>
 
         <div class="dashboard-container">
+            @include('reports.partials.viewer', ['viewerReports' => \App\Services\ReportCatalog::encoder(), 'viewerFilters' => \App\Services\ReportCatalog::encoderFilters()])
+
+<details class="osca-rv-more" data-rv-more>
+    <summary><i class="bi bi-table"></i> Show the on-screen tables and actions</summary>
+
 
             <section class="report-document-header d-print-none" aria-label="Report information">
                 <div class="eyebrow">Official Administrative Report</div>
@@ -643,6 +648,7 @@
                 <div class="generated-note">Generated via OSCA SeniorCare System — Encoder Portal</div>
             </div>
 
+</details>
         </div>
     </main>
 </div>

@@ -78,7 +78,7 @@ class AnnouncementPublisher
                 "Mula sa {$by}. {$when} sa {$data['place']}.",
                 Route::has('senior.announcements') ? route('senior.announcements') : null
             );
-            app(SeniorEmailNotificationService::class)->sendToSeniors($seniors, 'Bagong Announcement', 'May bagong announcement mula sa ' . $by . '.', [
+            app(SeniorEmailNotificationService::class)->sendToSeniors(SeniorNoticeSettings::keep($seniors, 'email'), 'Bagong Announcement', 'May bagong announcement mula sa ' . $by . '.', [
                 'Announcement' => $data['title'],
                 'Petsa' => \Carbon\Carbon::parse($data['date'])->format('F d, Y'),
                 'Oras' => $data['time'],

@@ -776,8 +776,74 @@ public function seniorChatReply(Request $request, $id)
         if (!$seniorId) return redirect()->route('senior.login.form');
 
         $senior = DB::table('seniors')->where('id', $seniorId)->first();
+        $devices = \App\Services\SeniorDeviceSessions::forSenior((int) $seniorId, (int) session(\App\Services\SeniorDeviceSessions::SESSION_KEY, 0));
+        $notices = \App\Services\SeniorNoticeSettings::of($senior);
+        $noticesReady = \App\Services\SeniorNoticeSettings::ready();
+        $smsOn = \App\Services\SmsService::enabled();
 
-        return view('senior.account_settings', compact('senior'));
+        return view('senior.account_settings', compact('senior', 'devices', 'notices', 'noticesReady', 'smsOn'));
+    }
+
+    /** Account Settings: sign out one other phone or computer. */
+    public function signOutDevice(int $deviceId)
+    {
+        $seniorId = (int) session('senior_id');
+        if ($deviceId === (int) session(\App\Services\SeniorDeviceSessions::SESSION_KEY, 0)) {
+            return back()->withErrors(['device' => __('To sign out this device, use Sign Out in the menu.')]);
+        }
+        if (!\App\Services\SeniorDeviceSessions::revoke($seniorId, $deviceId)) {
+            return back()->withErrors(['device' => __('That device is already signed out.')]);
+        }
+        app(AuditLogService::class)->log('senior_device_signed_out', 'senior', $seniorId, null, 'Senior signed out one of their devices.');
+
+        return back()->with('status', __('The device was signed out.'));
+    }
+
+    /** Account Settings: sign out every device except this one. */
+    public function signOutOtherDevices()
+    {
+        $seniorId = (int) session('senior_id');
+        $count = \App\Services\SeniorDeviceSessions::revokeOthers($seniorId, (int) session(\App\Services\SeniorDeviceSessions::SESSION_KEY, 0));
+        if ($count > 0) {
+            app(AuditLogService::class)->log('senior_device_signed_out', 'senior', $seniorId, null, "Senior signed out {$count} other device(s).");
+        }
+
+        return back()->with('status', $count > 0 ? __('The other devices were signed out.') : __('No other device is signed in.'));
+    }
+
+    /** Account Settings: also get general notices by email and SMS, or not. */
+    public function updateNoticeSettings(Request $request)
+    {
+        $seniorId = (int) session('senior_id');
+        if (!\App\Services\SeniorNoticeSettings::ready()) {
+            return back();
+        }
+
+        DB::table('seniors')->where('id', $seniorId)->update([
+            'notify_email' => $request->boolean('notify_email'),
+            'notify_sms' => $request->boolean('notify_sms'),
+            'updated_at' => now(),
+        ]);
+        app(AuditLogService::class)->log('senior_notice_settings_updated', 'senior', $seniorId, null,
+            'Email notices ' . ($request->boolean('notify_email') ? 'on' : 'off') . ', SMS notices ' . ($request->boolean('notify_sms') ? 'on' : 'off') . '.');
+
+        return back()->with('status', __('Your notification settings are saved.'));
+    }
+
+    /** Account Settings: a copy of the senior's own records, as one page they can open, keep or print. */
+    public function downloadMyData()
+    {
+        $seniorId = (int) session('senior_id');
+        $data = app(\App\Services\SeniorDataExport::class)->build($seniorId);
+        app(AuditLogService::class)->log('senior_data_downloaded', 'senior', $seniorId, null, 'Senior downloaded a copy of their data.');
+
+        $html = view('senior.my_data_export', $data)->render();
+        $file = 'seniorcare-my-data-' . now()->format('Y-m-d') . '.html';
+
+        return response($html, 200, [
+            'Content-Type' => 'text/html; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $file . '"',
+        ]);
     }
 
     public function updateAccountPassword(Request $request)
@@ -799,8 +865,10 @@ public function seniorChatReply(Request $request, $id)
             'password' => Hash::make($request->new_password),
             'updated_at' => now(),
         ]);
+        // A new password also signs out the other phones and computers.
+        \App\Services\SeniorDeviceSessions::revokeOthers((int) $seniorId, (int) session(\App\Services\SeniorDeviceSessions::SESSION_KEY, 0));
 
-        return back()->with('status', 'Matagumpay na napalitan ang iyong password.');
+        return back()->with('status', 'Matagumpay na napalitan ang iyong password. Na-sign out na rin ang ibang device.');
     }
 
     public function editProfileForm()
@@ -1274,8 +1342,14 @@ public function seniorChatReply(Request $request, $id)
         // dito bawat quarter, hindi na gagawa ng bagong listahan.
         $illnessChoices = SeniorIllness::choicesFor(SeniorIllness::where('senior_id', $senior_id)->get());
 
+        // The form is open once each quarter; after sending it, it opens again on the first day of the next quarter.
+        $closes = now()->lastOfQuarter();
+        $nextOpens = now()->firstOfQuarter()->addMonthsNoOverflow(3);
+        $myIllnesses = SeniorIllness::where('senior_id', $senior_id)->orderBy('illness_name')->get();
+
         return view('senior.health_update', compact(
-            'senior', 'quarter', 'year', 'alreadySubmitted', 'history', 'illnessChoices', 'assistanceRecords'
+            'senior', 'quarter', 'year', 'alreadySubmitted', 'history', 'illnessChoices', 'assistanceRecords',
+            'closes', 'nextOpens', 'myIllnesses'
         ));
         }
 
@@ -1354,6 +1428,37 @@ public function seniorChatReply(Request $request, $id)
             return redirect()->route('senior.health_update')
                 ->with('status', $e->getMessage());
         }
+    }
+
+    /** The senior changes "being treated / not yet" of an illness anytime, not only in the quarterly update. */
+    public function updateIllnessTreatment(Request $request)
+    {
+        $senior_id = session('senior_id');
+        if (!$senior_id) return redirect()->route('senior.login.form');
+
+        $request->validate([
+            'treatment' => 'required|array',
+            'treatment.*' => 'required|in:Oo,Hindi',
+        ]);
+
+        $changed = [];
+        $illnesses = SeniorIllness::where('senior_id', $senior_id)->whereIn('id', array_keys($request->input('treatment')))->get();
+        foreach ($illnesses as $illness) {
+            $status = $request->input('treatment.' . $illness->id);
+            if ($illness->treatment_status !== $status) {
+                $illness->treatment_status = $status;
+                $illness->save();
+                $changed[] = $illness->illness_name . ': ' . ($status === 'Oo' ? 'treated' : 'not yet treated');
+            }
+        }
+
+        if ($changed) {
+            app(AuditLogService::class)->log('illness_treatment_updated', 'senior', $senior_id, null,
+                'Senior updated the treatment of: ' . implode('; ', $changed) . '.');
+        }
+
+        return redirect()->route('senior.health_update')
+            ->with('status', $changed ? __('Saved. Your illness list is updated.') : __('Nothing was changed.'));
     }
 
     private function splitAssistanceLines(?string $value): array

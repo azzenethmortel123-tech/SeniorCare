@@ -2238,7 +2238,7 @@ class AdminPortalController extends Controller
                 ->get();
 
             app(SeniorEmailNotificationService::class)->sendToSeniors(
-                $eventSeniors,
+                \App\Services\SeniorNoticeSettings::keep($eventSeniors, 'email'),
                 'Bagong Event',
                 'May bagong event na maaaring para sa iyo.',
                 [

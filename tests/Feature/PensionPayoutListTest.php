@@ -21,7 +21,7 @@ class PensionPayoutListTest extends TestCase
             $table->string('first_name'); $table->string('middle_name')->nullable(); $table->string('last_name'); $table->date('birthdate')->nullable();
         });
         Schema::create('allowance_releases', function ($table) {
-            $table->id(); $table->string('title'); $table->date('date_released')->nullable(); $table->string('release_type')->nullable();
+            $table->id(); $table->string('title'); $table->date('date_released')->nullable(); $table->unsignedBigInteger('barangay_id')->nullable(); $table->string('release_type')->nullable();
             $table->string('approval_status')->nullable(); $table->unsignedBigInteger('social_pension_roster_import_id')->nullable(); $table->boolean('archived')->default(false); $table->decimal('total_budget', 12, 2)->nullable(); $table->string('funding_agency')->nullable(); $table->string('funding_level')->nullable();
         });
         Schema::create('allowances', function ($table) {
@@ -103,5 +103,30 @@ class PensionPayoutListTest extends TestCase
         $this->assertStringContainsString('PANALIGAN, NIDA MARIANO', $html);
         $this->assertStringContainsString('23-Feb-51', $html);
         $this->assertStringNotContainsString('ABAJA', $html);
+    }
+
+    public function test_the_reports_viewer_lists_the_payout_papers_and_the_releases(): void
+    {
+        $keys = array_column(\App\Services\ReportCatalog::head(), 'key');
+        foreach (['seniors', 'payout_posting', 'payout_checklist', 'no_show'] as $key) {
+            $this->assertContains($key, $keys);
+        }
+        $posting = collect(\App\Services\ReportCatalog::head())->firstWhere('key', 'payout_posting');
+        $this->assertTrue($posting['release']);
+        $this->assertStringContainsString('__ID__', $posting['url']);
+
+        // The Head sees every release; a Barangay only approved ones.
+        $this->assertSame([2, 1], array_column(\App\Services\ReportCatalog::releases(), 'id'));
+        $this->withSession(['role' => 'barangay_admin', 'admin_id' => 5]);
+        $this->assertSame([1], array_column(\App\Services\ReportCatalog::barangayReleases(), 'id'));
+    }
+
+    public function test_a_page_opened_as_paper_gets_only_the_paper_view(): void
+    {
+        $request = \Illuminate\Http\Request::create('/admin/allowances/release/1/payout-list', 'GET', ['paper' => 1]);
+        $response = (new \App\Http\Middleware\InjectPageLoader())->handle($request, fn () => response('<html><head></head><body><p>List</p></body></html>', 200, ['Content-Type' => 'text/html; charset=UTF-8']));
+
+        $this->assertStringContainsString('osca-paper-view.js', $response->getContent());
+        $this->assertStringNotContainsString('osca-loader.js', $response->getContent());
     }
 }

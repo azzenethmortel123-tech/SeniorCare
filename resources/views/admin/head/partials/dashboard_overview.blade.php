@@ -68,6 +68,11 @@
     'urgentHealthUrl' => route('admin.reports.health', ['level' => 'urgent']) . '#flagged',
 ])
 
+@include('partials.illness_trends', [
+    'trends' => \App\Services\IllnessTrends::build(request()),
+    'trendsLink' => route('admin.reports.health'),
+])
+
 @include('partials.admin_todo')
 
 <div class="dh-grid">

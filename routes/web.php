@@ -424,6 +424,16 @@ Route::middleware('senior.auth')
 
     Route::post('/account-settings/password', [SeniorPortalController::class, 'updateAccountPassword'])
         ->name('account.settings.password');
+    Route::post('/account-settings/devices/{deviceId}/sign-out', [SeniorPortalController::class, 'signOutDevice'])
+        ->whereNumber('deviceId')
+        ->name('account.devices.sign_out');
+    Route::post('/account-settings/devices/sign-out-others', [SeniorPortalController::class, 'signOutOtherDevices'])
+        ->name('account.devices.sign_out_others');
+    Route::post('/account-settings/notifications', [SeniorPortalController::class, 'updateNoticeSettings'])
+        ->name('account.notifications');
+    Route::get('/account-settings/my-data', [SeniorPortalController::class, 'downloadMyData'])
+        ->middleware('throttle:6,1')
+        ->name('account.my_data');
 
     Route::get('/announcements', [SeniorPortalController::class, 'announcements'])
         ->name('announcements');
@@ -454,6 +464,8 @@ Route::middleware('senior.auth')
 
     Route::post('/health-update', [SeniorPortalController::class, 'healthUpdateSubmit'])
         ->name('health_update.submit');
+    Route::post('/health-update/illnesses', [SeniorPortalController::class, 'updateIllnessTreatment'])
+        ->name('health_update.illnesses');
 
     Route::get('/health-profile', [HealthProfileController::class, 'showMine'])
         ->name('health_profile');
@@ -638,8 +650,22 @@ Route::middleware('admin.role:system_admin')
         ->name('devices');
     Route::post('/devices/sign-out-others', [\App\Http\Controllers\SystemAdminDeviceSessionController::class, 'signOutOthers'])
         ->name('devices.sign_out_others');
+    Route::post('/devices/{deviceId}/sign-out', [\App\Http\Controllers\SystemAdminDeviceSessionController::class, 'revoke'])
+        ->whereNumber('deviceId')
+        ->name('devices.revoke');
 
     // Settings & Maintenance
+    // Data Privacy (RA 10173 removal upon request) and Permissions (role toggles), in the Settings hub.
+    Route::get('/settings/data-privacy', [\App\Http\Controllers\SystemPrivacyController::class, 'privacy'])
+        ->name('privacy');
+    Route::post('/settings/data-privacy/{seniorId}/remove', [\App\Http\Controllers\SystemPrivacyController::class, 'removePersonalData'])
+        ->whereNumber('seniorId')
+        ->name('privacy.remove');
+    Route::get('/settings/permissions', [\App\Http\Controllers\SystemPrivacyController::class, 'permissions'])
+        ->name('permissions');
+    Route::post('/settings/permissions', [\App\Http\Controllers\SystemPrivacyController::class, 'updatePermissions'])
+        ->name('permissions.update');
+
     Route::get('/settings', [SystemAdminController::class, 'settingsIndex'])
         ->name('settings');
     Route::post('/settings', [SystemAdminController::class, 'updateSettings'])

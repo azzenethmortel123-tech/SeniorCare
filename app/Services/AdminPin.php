@@ -122,6 +122,34 @@ final class AdminPin
 
     // ── Idle lock ──────────────────────────────────────────────────────
 
+    /** Cookie that remembers which accounts already typed their PIN on this browser. */
+    public const KNOWN_COOKIE = 'osca_admin_known_device';
+    public const KNOWN_DAYS = 365;
+
+    public static function deviceMark(string $table, int $id): string
+    {
+        return substr(hash_hmac('sha256', $table . ':' . $id, (string) config('app.key')), 0, 20);
+    }
+
+    /** True when this account already typed its PIN on this browser (not a new device). */
+    public static function knownDevice(\Illuminate\Http\Request $request, string $table, int $id): bool
+    {
+        $marks = explode('.', (string) $request->cookie(self::KNOWN_COOKIE, ''));
+
+        return in_array(self::deviceMark($table, $id), $marks, true);
+    }
+
+    /** Remembers this account on this browser, so its PIN is asked again only when idle. */
+    public static function rememberDevice(\Illuminate\Http\Request $request, string $table, int $id): \Symfony\Component\HttpFoundation\Cookie
+    {
+        $marks = array_values(array_filter(explode('.', (string) $request->cookie(self::KNOWN_COOKIE, ''))));
+        $mark = self::deviceMark($table, $id);
+        $marks = array_slice(array_values(array_unique(array_merge([$mark], $marks))), 0, 10);
+
+        return cookie(self::KNOWN_COOKIE, implode('.', $marks), self::KNOWN_DAYS * 24 * 60, '/', config('session.domain'),
+            (bool) config('session.secure') || $request->isSecure(), true, false, 'lax');
+    }
+
     public const SESSION_ACTIVE = 'admin_last_active';
     public const SESSION_LOCKED = 'admin_locked';
 

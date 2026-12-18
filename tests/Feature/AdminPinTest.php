@@ -108,13 +108,16 @@ class AdminPinTest extends TestCase
 
         $this->http()->post(route('admin.login.pin.submit'), ['pin' => '1234', 'pin_confirmation' => '1234'])->assertSessionHasErrors('pin');
         $this->http()->post(route('admin.login.pin.submit'), ['pin' => '2580', 'pin_confirmation' => '2581'])->assertSessionHasErrors('pin');
-        $this->http()->post(route('admin.login.pin.submit'), ['pin' => '2580', 'pin_confirmation' => '2580'])
+        $response = $this->http()->post(route('admin.login.pin.submit'), ['pin' => '2580', 'pin_confirmation' => '2580'])
             ->assertRedirect(route('admin.head.dashboard'));
         $this->assertSame('head_admin', session('role'));
         $this->assertTrue(Hash::check('2580', (string) DB::table('admins')->where('id', 1)->value('login_pin')));
+        $known = $response->getCookie(AdminPin::KNOWN_COOKIE)?->getValue();
+        $this->assertNotEmpty($known);
 
-        // With a PIN already set, the password is enough; the PIN is asked only when the screen locks.
+        // On the same browser, the password is enough; the PIN is asked only when the screen locks.
         session()->flush();
+        $this->withCookie(AdminPin::KNOWN_COOKIE, $known);
         $this->login('head')->assertRedirect(route('admin.head.dashboard'));
         $this->assertSame('head_admin', session('role'));
         $this->assertNull(session('admin_pin'));
@@ -134,9 +137,17 @@ class AdminPinTest extends TestCase
         $this->login('enc')->assertRedirect(route('admin.encoder.dashboard'));
     }
 
-    public function test_the_pin_page_is_not_shown_at_sign_in_once_a_pin_is_set(): void
+    public function test_a_new_device_asks_the_pin_once_then_only_when_idle(): void
     {
         AdminPin::set('admins', 1, '2580');
+        // A browser where this account has not typed its PIN yet: the PIN is asked.
+        $this->login('head')->assertRedirect(route('admin.login.pin'));
+        $this->get(route('admin.login.pin'))->assertOk()->assertSee('new device');
+        $response = $this->http()->post(route('admin.login.pin.submit'), ['pin' => '2580'])->assertRedirect(route('admin.head.dashboard'));
+
+        // Next sign-in on that browser: the password is enough.
+        session()->flush();
+        $this->withCookie(AdminPin::KNOWN_COOKIE, $response->getCookie(AdminPin::KNOWN_COOKIE)->getValue());
         $this->login('head')->assertRedirect(route('admin.head.dashboard'));
         // Nothing is waiting for a PIN, so the sign-in PIN page sends back to sign in.
         session()->forget(['admin_id', 'role', 'account_source']);

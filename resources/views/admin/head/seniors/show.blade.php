@@ -400,7 +400,7 @@
         @if(session('role') === 'head_admin')
             <link rel="stylesheet" href="{{ asset('assets/css/head-admin-ui.css') }}?v=20261216c">
         @endif
-        <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261217a">
+        <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261218a">
         <style>
             html body .main-workspace { margin-left: 0 !important; }
             .dashboard-container { padding-top: 12px !important; }

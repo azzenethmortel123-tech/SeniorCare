@@ -36,6 +36,16 @@ class InjectPageLoader
             return $response;
         }
 
+        // Inside the Reports viewer (?paper=1) the page shows only its printed look on a sheet of paper:
+        // no loader, chat, bell or other extras.
+        if ($request->boolean('paper')) {
+            $file = 'assets/js/osca-paper-view.js';
+            $paper = '<script src="'.e((string) parse_url(asset($file), PHP_URL_PATH)).'?v='.(@filemtime(public_path($file)) ?: 1).'" defer></script>';
+            $response->setContent(substr($content, 0, $at).$paper.substr($content, $at));
+
+            return $response;
+        }
+
         // Admin pages speak English, senior and public pages Tagalog.
         $lang = $request->is('admin', 'admin/*', 'barangay', 'barangay/*') ? 'en' : 'tl';
         // Same-origin paths, so the page also works behind tunnels and other host names.
