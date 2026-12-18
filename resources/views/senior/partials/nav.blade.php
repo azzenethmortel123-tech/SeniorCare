@@ -29,6 +29,8 @@
     </div>
     <button type="button" class="sc-close" data-sc-close aria-label="{{ __('Close') }}"><i class="bi bi-x-lg"></i></button>
 
+    {{-- Menu and settings scroll together, so the menu keeps its room on short screens. --}}
+    <div class="sc-side-scroll">
     <nav class="sc-nav">
         @foreach([['', $navItems], ['My Health', $healthItems], ['My Account', $accountItems]] as [$group, $items])
             @if($items)
@@ -80,6 +82,7 @@
             @csrf
             <button type="submit" class="sc-logout"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> {{ __('Sign Out') }}</button>
         </form>
+    </div>
     </div>
 </aside>
 <div class="sc-backdrop" data-sc-close></div>
