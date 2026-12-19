@@ -44,8 +44,13 @@ class SeniorApplicationProgress
         }
         $requirementsLabel = $missing ? self::PARTIAL : self::COMPLETE;
 
-        $steps = [self::PENDING, $requirementsLabel, self::READY, self::CLAIMED];
+        // Social Pension ends with the approval of the DSWD, not with a claim.
+        $pension = SocialPension::isSlug($application->service_slug ?? null);
+        $steps = [self::PENDING, $requirementsLabel, $pension ? 'With DSWD' : self::READY, $pension ? 'Approved' : self::CLAIMED];
         [$index, $label] = match (true) {
+            $pension && $office === 'Endorsed' => [2, 'With DSWD'],
+            $pension && $office === 'Verified' && !$missing => [1, 'Waiting list'],
+            $pension && $office === self::CLAIMED => [3, 'Approved'],
             $office === self::REJECTED => [null, self::REJECTED],
             $office === self::CLAIMED => [3, self::CLAIMED],
             in_array($office, self::READY_STEPS, true) => [2, self::READY],

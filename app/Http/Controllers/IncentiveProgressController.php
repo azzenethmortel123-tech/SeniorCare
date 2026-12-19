@@ -42,6 +42,8 @@ class IncentiveProgressController extends Controller
 
                 return $batch;
             }),
+            // Social Pension is open, but these seniors cannot apply until the four questions are answered.
+            'notAsked' => IncentiveBatches::openFor(\App\Services\SocialPension::PROGRAM) ? \App\Services\SocialPension::notAsked($barangayId) : 0,
             'tab' => $tab,
             'records' => $groups[$tab],
             'counts' => array_map(fn ($rows) => $rows->count(), $groups),

@@ -1087,6 +1087,9 @@ Route::middleware('admin.role:head_admin')->group(function () {
     Route::post('/head_admin/incentives/batches/{batch}/payout', [\App\Http\Controllers\HeadIncentiveBatchController::class, 'payout'])
         ->whereNumber('batch')
         ->name('admin.head.incentive_batches.payout');
+    Route::post('/head_admin/incentives/batches/{batch}/approve', [\App\Http\Controllers\HeadIncentiveBatchController::class, 'approve'])
+        ->whereNumber('batch')
+        ->name('admin.head.incentive_batches.approve');
     // Older notifications still link here.
     Route::redirect('/admin/reports/birthdays', '/admin/reports/incentives');
 

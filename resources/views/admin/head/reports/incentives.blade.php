@@ -273,7 +273,7 @@
                 <div>
                     {{-- One of the services under Service Applications: its applicants, with the verify / endorse / payout steps. --}}
                     <h4 class="fw-bold mb-0" style="font-size: 1.35rem;">{{ $program ? $programs[$program]['label'] : 'Financial Incentives' }}</h4>
-                    <small class="text-secondary fw-semibold">{{ $program ? $programs[$program]['agency'] . ' cash incentive' : 'Provincial, Municipal and National (ECAP) cash incentives' }}</small>
+                    <small class="text-secondary fw-semibold">{{ $program ? $programs[$program]['agency'] . ($program === 'social_pension' ? ' monthly pension' : ' cash incentive') : 'Age incentives and the DSWD Social Pension' }}</small>
                 </div>
             </div>
             <div class="d-flex gap-2 no-print">
@@ -314,12 +314,12 @@
                 </a>
                 <a href="{{ route('admin.reports.incentives', array_filter(['program' => $program, 'status' => 'claimed'])) }}" class="osca-stat tone-green">
                     <span class="osca-stat-icon"><i class="bi bi-cash-coin"></i></span>
-                    <span><span class="osca-stat-value d-block">₱{{ number_format($program ? $outcomes->by_program[$program]->claimed_amount : $outcomes->claimed_amount, 2) }}</span><span class="osca-stat-label d-block">{{ $program ? $outcomes->by_program[$program]->claimed : $outcomes->claimed }} received in total</span></span>
+                    <span><span class="osca-stat-value d-block">{{ $program === 'social_pension' ? $outcomes->by_program[$program]->claimed : '₱' . number_format($program ? $outcomes->by_program[$program]->claimed_amount : $outcomes->claimed_amount, 2) }}</span><span class="osca-stat-label d-block">{{ $program === 'social_pension' ? 'Approved by the DSWD' : ($program ? $outcomes->by_program[$program]->claimed : $outcomes->claimed) . ' received in total' }}</span></span>
                 </a>
             </section>
 
             {{-- Only applications sent before there were batches; the rest are processed on the batch page. --}}
-            @php $olderWork = array_filter($program ? [$program => $programs[$program]] : $programs, fn ($key) => $verifiedCounts[$key] + $endorsedCounts[$key] > 0, ARRAY_FILTER_USE_KEY); @endphp
+            @php $olderWork = array_filter($program ? [$program => $programs[$program]] : $programs, fn ($key) => $key !== 'social_pension' && $verifiedCounts[$key] + $endorsedCounts[$key] > 0, ARRAY_FILTER_USE_KEY); @endphp
             @if($ready && $olderWork)
                 <section class="incentive-steps no-print">
                     @foreach($olderWork as $key => $rules)
@@ -416,7 +416,7 @@
                                         <td data-label="Incentive"><span>{{ $record->program_label }} <span class="incentive-sub">Age {{ $record->bracket }} · {{ $record->agency }}</span></span></td>
                                         <td data-label="Amount">{{ $record->amount_label }}</td>
                                         <td data-label="Status"><span>
-                                            <span class="incentive-state is-{{ $record->bucket }}" @if($record->reject_reason) title="{{ $record->reject_reason }}" @endif>{{ $record->bucket === 'returned' ? 'Returned' : ($record->step_status ?? ($record->bucket === 'upcoming' ? 'Can apply early' : 'Not yet applied')) }}</span>
+                                            <span class="incentive-state is-{{ $record->bucket }}" @if($record->reject_reason) title="{{ $record->reject_reason }}" @endif>{{ $record->bucket === 'returned' ? 'Returned' : ($record->step_label ?? ($record->bucket === 'upcoming' ? 'Can apply early' : 'Not yet applied')) }}</span>
                                             @if($record->bucket === 'returned')
                                                 <span class="incentive-sub" style="white-space: normal;">{{ $record->document_request }}</span>
                                             @elseif($record->ending_soon)

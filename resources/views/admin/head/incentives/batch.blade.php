@@ -11,6 +11,9 @@
     @php
         $total = $progress->total;
         $steps = ['open' => 'Applications', 'checking' => 'Checking', 'ready' => 'Submit list', 'submitted' => 'Go signal', 'payout' => 'Payout', 'done' => 'Completed'];
+        if ($isPension) {
+            $steps = ['open' => 'Applications', 'checking' => 'Checking', 'ready' => 'Choose for the slots', 'submitted' => 'With the DSWD', 'done' => 'Completed'];
+        }
         $at = array_search($stage, array_keys($steps), true);
     @endphp
     @if($at !== false)
@@ -23,15 +26,15 @@
 
     <section class="ib-card">
         <div class="ib-card-main">
-            <h3>{{ \App\Services\IncentiveBatches::STAGES[$stage] }}</h3>
+            <h3>{{ \App\Services\IncentiveBatches::stageLabel($batch, $stage) }}</h3>
             <p>
                 @switch($stage)
                     @case('open') Seniors can apply until {{ \Carbon\Carbon::parse($batch->deadline)->format('M d, Y') }}. @break
                     @case('checking') The Encoder must finish {{ $total->to_verify }} application(s) before the list can be submitted. @break
-                    @case('ready') {{ $total->ready }} senior(s) are complete and verified. Submit the masterlist to the {{ $program['agency'] }}. @break
-                    @case('submitted') The masterlist is with the {{ $program['agency'] }}. Once they give the go signal, approve {{ $total->endorsed }} senior(s) and set the payout. @break
+                    @case('ready') @if($isPension) {{ $total->ready }} verified applicant(s) for {{ $batch->slots ?: 'the' }} slot(s). Check the ranking below, then submit the list. @break @endif {{ $total->ready }} senior(s) are complete and verified. Submit the masterlist to the {{ $program['agency'] }}. @break
+                    @case('submitted') @if($isPension) {{ $total->endorsed }} senior(s) are with the DSWD. Once they answer, tick who was approved. @break @endif The masterlist is with the {{ $program['agency'] }}. Once they give the go signal, approve {{ $total->endorsed }} senior(s) and set the payout. @break
                     @case('payout') The barangays give it and record each claim. After the payout day, close it: whoever did not come is a No Show and you set their next date. @break
-                    @case('done') Everyone in this batch received the incentive. @break
+                    @case('done') @if($isPension) {{ $total->claimed }} approved by the DSWD. @if($total->ready) {{ $total->ready }} on the waiting list will join the next batch. @endif @break @endif Everyone in this batch received the incentive. @break
                     @default No complete and verified application in this batch.
                 @endswitch
             </p>
@@ -42,15 +45,16 @@
             <div><dt>To verify</dt><dd>{{ $total->to_verify }}</dd></div>
             <div><dt>Returned</dt><dd>{{ $total->returned }}</dd></div>
             <div><dt>Verified</dt><dd>{{ $total->verified }}</dd></div>
-            <div><dt>Received</dt><dd>{{ $total->claimed }}</dd></div>
+            <div><dt>{{ $isPension ? 'Approved' : 'Received' }}</dt><dd>{{ $total->claimed }}</dd></div>
+            @if($isPension && $batch->slots)<div><dt>Slots</dt><dd>{{ $batch->slots }}</dd></div>@endif
         </dl>
         <div class="ib-actions">
             @if($isOpen)
                 <button type="button" class="btn btn-outline-success" data-open-dialog="deadlineDialog">Change deadline</button>
                 <button type="button" class="btn btn-outline-danger" data-open-dialog="closeDialog">Close now</button>
-            @elseif($stage === 'ready')
+            @elseif($stage === 'ready' && !$isPension)
                 <button type="button" class="btn btn-success" data-open-dialog="submitDialog">Submit list to {{ $program['agency'] }}</button>
-            @elseif($stage === 'submitted')
+            @elseif($stage === 'submitted' && !$isPension)
                 <button type="button" class="btn btn-success" data-open-dialog="payoutDialog">Approve and schedule payout</button>
             @endif
         </div>
@@ -68,6 +72,9 @@
         </section>
     @endforeach
 
+    @if($isPension)
+        @include('admin.head.incentives._pension_ranking')
+    @else
     <section class="ib-panel">
         <div class="ib-head">
             <h2>Masterlist</h2>
@@ -93,6 +100,7 @@
             <p class="ib-note"><strong>Total: {{ $masterlist->count() }} senior(s), ₱{{ number_format($masterlist->sum('amount'), 2) }}</strong></p>
         @endif
     </section>
+    @endif
 
     <section class="ib-panel">
         <h2>By barangay</h2>
@@ -137,7 +145,7 @@
                 </div>
             </form>
         </dialog>
-    @elseif($stage === 'ready')
+    @elseif($stage === 'ready' && !$isPension)
         <dialog class="ib-dialog" id="submitDialog" aria-labelledby="submitTitle">
             <form method="POST" action="{{ route('admin.head.incentive_batches.submit', $batch->id) }}">
                 @csrf
@@ -151,7 +159,7 @@
                 </div>
             </form>
         </dialog>
-    @elseif($stage === 'submitted')
+    @elseif($stage === 'submitted' && !$isPension)
         <dialog class="ib-dialog" id="payoutDialog" aria-labelledby="payoutTitle">
             <form method="POST" action="{{ route('admin.head.incentive_batches.payout', $batch->id) }}">
                 @csrf

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\AuditLogService;
 use App\Services\IncentiveBatches;
 use App\Services\SeniorIncentives;
+use App\Services\SocialPension;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -43,8 +44,9 @@ class HeadIncentiveBatchController extends Controller
             'deadline' => 'required|date|after_or_equal:today',
             'brackets' => 'required|array|min:1',
             'brackets.*' => 'integer',
+            'slots' => ['nullable', Rule::requiredIf(SocialPension::is($request->input('program'))), 'integer', 'min:1', 'max:5000'],
             'notes' => 'nullable|string|max:1000',
-        ], ['brackets.required' => 'Choose at least one age bracket.']);
+        ], ['brackets.required' => 'Choose at least one age bracket.', 'slots.required' => 'Enter how many slots the DSWD gave.']);
         if (!array_intersect(array_keys(IncentiveBatches::bracketChoices($data['program'])), array_map('intval', $data['brackets']))) {
             return back()->withInput()->withErrors(['brackets' => 'Choose at least one age bracket of this incentive.']);
         }
@@ -56,7 +58,8 @@ class HeadIncentiveBatchController extends Controller
         $this->audit('incentive_batch_opened', $batch->id, "Opened \"{$batch->title}\" until {$batch->deadline}; {$batch->notified_count} senior(s) notified.");
 
         return redirect()->route('admin.head.incentive_batches.show', $batch->id)
-            ->with('success', "Applications are open. {$batch->notified_count} eligible senior(s) were notified.");
+            ->with('success', "Applications are open. {$batch->notified_count} eligible senior(s) were notified."
+                . ($batch->carried ? " {$batch->carried} from the waiting list are already included." : ''));
     }
 
     public function show(int $batch)
@@ -73,12 +76,20 @@ class HeadIncentiveBatchController extends Controller
                 $payout->claimed = $inPayout->where('step_status', SeniorIncentives::CLAIMED)->count();
             });
 
+        $isPension = SocialPension::is($record->program);
+        $stage = IncentiveBatches::stage($record, $progress->total);
+        $ranking = $isPension ? SocialPension::ranking($batch) : collect();
+
         return view('admin.head.incentives.batch', [
             'batch' => $record,
+            'isPension' => $isPension,
+            'ranking' => $ranking,
+            'suggested' => $isPension ? SocialPension::suggested($record, $ranking) : [],
+            'withAgency' => $isPension ? SocialPension::ranking($batch, SeniorIncentives::ENDORSED) : collect(),
             'program' => SeniorIncentives::program($record->program),
             'isOpen' => IncentiveBatches::isOpen($record),
             'progress' => $progress,
-            'stage' => IncentiveBatches::stage($record, $progress->total),
+            'stage' => $stage,
             'masterlist' => SeniorIncentives::listRows(['application_batch_id' => $batch]),
             'payouts' => $payouts,
             'barangays' => DB::table('barangays')->orderBy('name')->get(['id', 'name']),
@@ -109,9 +120,12 @@ class HeadIncentiveBatchController extends Controller
     }
 
     /** The masterlist goes to the agency: only complete and verified applications. */
-    public function submit(int $batch)
+    public function submit(Request $request, int $batch)
     {
         $record = $this->batch($batch);
+        if (SocialPension::is($record->program)) {
+            return $this->submitForSlots($request, $record);
+        }
         $result = IncentiveBatches::submit($record);
         if (!$result) {
             return back()->with('error', 'The list can be submitted once the batch is closed and the Encoder has checked every application.');
@@ -122,10 +136,66 @@ class HeadIncentiveBatchController extends Controller
         return back()->with('success', "{$submitted} senior(s) are in the list. Print the masterlist and bring it to the agency.");
     }
 
+    /** Social Pension: the Head chooses who fills the slots. The ranking only suggests; another choice needs a reason. */
+    private function submitForSlots(Request $request, object $record)
+    {
+        $data = $request->validate([
+            'applications' => 'required|array|min:1',
+            'applications.*' => 'integer',
+            'reason' => 'nullable|string|max:500',
+        ], ['applications.required' => 'Choose at least one senior.']);
+        $ranking = SocialPension::ranking((int) $record->id);
+        $chosen = $ranking->whereNull('problem')->whereIn('application_id', array_map('intval', $data['applications']))->pluck('application_id')->map(fn ($id) => (int) $id);
+        if ($chosen->count() !== count(array_unique($data['applications']))) {
+            return back()->withErrors(['applications' => 'The list changed. Check the choices again.']);
+        }
+        if ($record->slots && $chosen->count() > $record->slots) {
+            return back()->withErrors(['applications' => "Only {$record->slots} slot(s) are available. You chose {$chosen->count()}."]);
+        }
+        $suggested = collect(SocialPension::suggested($record, $ranking));
+        $changed = $chosen->diff($suggested)->isNotEmpty() || $suggested->diff($chosen)->isNotEmpty();
+        $reason = trim((string) ($data['reason'] ?? ''));
+        if ($changed && $reason === '') {
+            return back()->withErrors(['reason' => 'You changed the suggested list. Enter the reason.']);
+        }
+
+        $result = IncentiveBatches::submit($record, $chosen->all());
+        if (!$result) {
+            return back()->with('error', 'The list can be submitted once the batch is closed and the Encoder has checked every application.');
+        }
+        [$submitted, $leftOut] = $result;
+        $waiting = $ranking->count() - $submitted;
+        $names = $ranking->whereIn('application_id', $chosen)->map(fn ($row) => "#{$row->rank} {$row->full_name} ({$row->points})")->implode('; ');
+        $this->audit('social_pension_list_submitted', (int) $record->id, "\"{$record->title}\": {$submitted} submitted to the DSWD, {$waiting} on the waiting list, {$leftOut} incomplete left out. "
+            . ($changed ? "Changed from the suggested ranking: {$reason}. " : 'Followed the ranking. ') . $names);
+
+        return back()->with('success', "{$submitted} senior(s) are in the list to the DSWD. {$waiting} stay on the waiting list.");
+    }
+
+    /** The DSWD's answer on a submitted Social Pension list. */
+    public function approve(Request $request, int $batch)
+    {
+        $record = $this->batch($batch);
+        abort_unless(SocialPension::is($record->program), 404);
+        $data = $request->validate([
+            'go_signal' => 'accepted',
+            'approved' => 'nullable|array',
+            'approved.*' => 'integer',
+        ], ['go_signal.accepted' => 'Confirm that this is the official answer of the DSWD.']);
+        [$approved, $back] = SocialPension::approve($record, array_map('intval', $data['approved'] ?? []));
+        if (!$approved && !$back) {
+            return back()->with('error', 'No submitted application of this batch is waiting for the DSWD.');
+        }
+        $this->audit('social_pension_approved', $batch, "DSWD answer for \"{$record->title}\": {$approved} approved, {$back} back to the waiting list.");
+
+        return back()->with('success', ($approved ? "{$approved} senior(s) are now social pensioners. Include them in the next pension roster." : 'No one was approved this time.') . ($back ? " {$back} went back to the waiting list." : ''));
+    }
+
     /** Approved after the agency's go signal: sets the bulk payout and tells the seniors, barangays and Federation. */
     public function payout(Request $request, int $batch)
     {
         $record = $this->batch($batch);
+        abort_if(SocialPension::is($record->program), 404); // paid through the pension roster
         $data = $request->validate([
             'go_signal' => 'accepted',
             'title' => 'required|string|max:150',

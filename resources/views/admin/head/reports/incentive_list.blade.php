@@ -101,7 +101,7 @@
             </tbody>
             @if($rows->isNotEmpty())
                 <tfoot>
-                    <tr><td colspan="8">Total: {{ $rows->count() }} senior(s)</td><td class="num">₱{{ number_format($rows->sum('amount'), 2) }}</td>@if($batch)<td colspan="2"></td>@endif</tr>
+                    <tr><td colspan="8">Total: {{ $rows->count() }} senior(s)</td><td class="num">₱{{ number_format($rows->sum('amount'), 2) }}{{ ($rules['prefix'] ?? '') === 'social_pension_incentive_' ? ' a month' : '' }}</td>@if($batch)<td colspan="2"></td>@endif</tr>
                 </tfoot>
             @endif
         </table>

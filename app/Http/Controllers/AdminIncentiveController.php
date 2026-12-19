@@ -68,7 +68,8 @@ class AdminIncentiveController extends Controller
 
     public function endorse(Request $request)
     {
-        $data = $request->validate(['program' => ['required', Rule::in(array_keys(SeniorIncentives::programs()))]]);
+        // The Social Pension is submitted on its batch page, by slots.
+        $data = $request->validate(['program' => ['required', Rule::in(array_diff(array_keys(SeniorIncentives::programs()), [\App\Services\SocialPension::PROGRAM]))]]);
         abort_unless(SeniorIncentives::ready(), 409, 'Run the incentive payout SQL first.');
 
         $count = SeniorIncentives::endorse($data['program']);

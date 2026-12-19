@@ -7,7 +7,7 @@
             <button type="button" class="sc-icon-btn" data-sc-dismiss aria-label="{{ __('Close') }}"><i class="bi bi-x-lg"></i></button>
         </div>
         <div class="sc-dialog-body">
-            <p class="mb-2">{{ __('You can apply for these one-time incentives:') }}</p>
+            <p class="mb-2">{{ __('You can apply for:') }}</p>
             <ul class="sc-incentive-list">
                 @foreach($incentivePopup['items'] as $item)
                     <li>

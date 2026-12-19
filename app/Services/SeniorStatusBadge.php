@@ -19,6 +19,8 @@ class SeniorStatusBadge
         'Forwarded' => ['tone-teal', 'bi-send'],
         "At Mayor's Office" => ['tone-teal', 'bi-building'],
         'Endorsed' => ['tone-teal', 'bi-send-check'],
+        'With DSWD' => ['tone-teal', 'bi-send-check'],
+        'Waiting list' => ['tone-teal', 'bi-list-ol'],
         'Processing' => ['tone-teal', 'bi-arrow-repeat'],
         'In progress' => ['tone-teal', 'bi-arrow-repeat'],
         'Requirements Completed' => ['tone-teal', 'bi-clipboard-check'],

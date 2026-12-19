@@ -231,6 +231,9 @@ class SeniorIncentives
     /** The age right after the bracket ends ("75-79" ends at 80). */
     private static function bracketEnd(string $program, int $milestone): int
     {
+        if (SocialPension::is($program)) {
+            return 200; // every age from 60
+        }
         $rules = self::rules($program);
         if ($rules['exact'] || $milestone >= ($rules['yearly_from'] ?? PHP_INT_MAX)) {
             return $milestone + 1;
@@ -246,6 +249,9 @@ class SeniorIncentives
     /** "75-79", "99", "103" */
     public static function bracketLabel(string $program, int $milestone): string
     {
+        if (SocialPension::is($program)) {
+            return "{$milestone} and up";
+        }
         $last = self::bracketEnd($program, $milestone) - 1;
 
         return $last === $milestone ? (string) $milestone : "{$milestone}-{$last}";
@@ -258,7 +264,7 @@ class SeniorIncentives
 
     public static function amountLabel(string $program, int $milestone): string
     {
-        $label = '₱' . number_format(self::amount($program, $milestone), 2);
+        $label = '₱' . number_format(self::amount($program, $milestone), 2) . (SocialPension::is($program) ? ' a month' : '');
 
         return self::rules($program)['plaque_at'] === $milestone ? $label . ' & plaque of recognition' : $label;
     }
@@ -273,10 +279,11 @@ class SeniorIncentives
         $rules = self::rules($program);
         $milestone = self::milestoneOf($slug);
         $bracket = self::bracketLabel($program, $milestone);
+        $pension = SocialPension::is($program);
 
         return [
-            'title' => "{$rules['label']} ({$bracket} years old) - " . self::amountLabel($program, $milestone),
-            'description' => "One-time na cash incentive mula sa {$rules['source']} ({$rules['agency']}) para sa mga senior na edad {$bracket}. Ipapasa ito ng OSCA sa {$rules['agency']}, at aabisuhan ka sa schedule ng payout.",
+            'title' => $pension ? $rules['label'] : "{$rules['label']} ({$bracket} years old) - " . self::amountLabel($program, $milestone),
+            'description' => $pension ? $rules['description'] . " May limitadong slots ang {$rules['agency']}; ang hindi pa napili ay mananatili sa waiting list." : "One-time na cash incentive mula sa {$rules['source']} ({$rules['agency']}) para sa mga senior na edad {$bracket}. Ipapasa ito ng OSCA sa {$rules['agency']}, at aabisuhan ka sa schedule ng payout.",
             'office' => 'OSCA Office',
             'agency' => $rules['agency'],
             'location' => $rules['location'] ?? null,
@@ -311,6 +318,9 @@ class SeniorIncentives
 
         $age = self::ageOf($senior);
         $current = self::bracketFor($program, $age);
+        if (SocialPension::is($program)) {
+            return $current && SocialPension::standing($senior) === 'qualified' && !self::taken($senior->id, self::slug($program, $current)) ? $current : null;
+        }
         if ($current && !self::taken($senior->id, self::slug($program, $current))) {
             return $current;
         }
@@ -442,6 +452,10 @@ class SeniorIncentives
                 $milestone = collect(array_keys($rules['tiers']))->first(fn ($start) => $start > $age);
                 $state = $milestone ? 'next' : 'none';
             }
+            // Social Pension: why they cannot apply (already a pensioner, not asked yet, or not qualified).
+            if (SocialPension::is($key) && $state === 'waiting' && empty($claimable[$key])) {
+                $state = SocialPension::standing($senior);
+            }
             $cards[$key] = [
                 'rules' => $rules,
                 'state' => $state,
@@ -461,10 +475,11 @@ class SeniorIncentives
         $status = $statuses[self::slug($program, $milestone)] ?? null;
         $state = match (true) {
             $milestone === $claimable => IncentiveBatches::accepts($program, $milestone) ? 'Available' : 'Not yet open',
-            $status === self::CLAIMED => 'Claimed',
+            $status === self::CLAIMED => SocialPension::is($program) ? 'Approved' : 'Claimed',
             $status === self::SCHEDULED => 'Scheduled',
             in_array($status, self::IN_PROCESS, true) => 'In progress',
             $milestone > $age => 'Not eligible', // not old enough for this bracket yet
+            SocialPension::is($program) => 'Not applied',
             default => 'Not claimed',
         };
 
@@ -491,6 +506,10 @@ class SeniorIncentives
         if (Schema::hasColumn('seniors', 'phone')) {
             $seniorColumns[] = 'seniors.phone';
         }
+        if (in_array(SocialPension::PROGRAM, $programs, true)) {
+            array_push($seniorColumns, ...SocialPension::columns());
+        }
+        $youngest = collect($programs)->map(fn ($key) => collect(array_keys(self::rules($key)['tiers']))->min())->filter()->min() ?? 75;
         $hasPayout = self::ready();
 
         $applications = DB::table('service_applications')
@@ -519,7 +538,7 @@ class SeniorIncentives
             ->where('seniors.active', 1)
             ->where(fn ($q) => $q->whereNull('seniors.is_deceased')->orWhere('seniors.is_deceased', 0))
             ->whereNotNull('seniors.birthdate')
-            ->whereDate('seniors.birthdate', '<=', today()->subYears(74)->toDateString())
+            ->whereDate('seniors.birthdate', '<=', today()->subYears(min(74, $youngest - 1))->toDateString())
             ->when($barangayId, fn ($q) => $q->where('seniors.barangay_id', $barangayId))
             ->get($seniorColumns)
             ->flatMap(function ($senior) use ($programs, $taken) {
@@ -556,8 +575,9 @@ class SeniorIncentives
                 $row->bracket = self::bracketLabel($program, $milestone);
                 $row->amount_label = self::amountLabel($program, $milestone);
                 $row->files = self::filesOf($row->requirement_file_path ?? null, $row->requirement_file_name ?? null);
+                $row->step_label = (SocialPension::is($program) ? SocialPension::stepLabel($row->step_status) : null) ?? $row->step_status;
                 // The day the senior leaves this bracket: after it, an unclaimed one is lost.
-                $row->deadline = !empty($row->birthdate) ? Carbon::parse($row->birthdate)->addYears(self::bracketEnd($program, $milestone))->subDay() : null;
+                $row->deadline = !empty($row->birthdate) && !SocialPension::is($program) ? Carbon::parse($row->birthdate)->addYears(self::bracketEnd($program, $milestone))->subDay() : null;
                 $row->bucket = match (true) {
                     $row->step_status === null => $milestone > $age ? 'upcoming' : 'available',
                     $row->step_status === self::CLAIMED => 'claimed',
@@ -600,10 +620,11 @@ class SeniorIncentives
             ->where(fn ($q) => self::onlyIncentives($q))
             ->get(['service_slug', 'step_status']);
         $claimed = $applications->where('step_status', self::CLAIMED);
-        $amount = fn ($rows) => $rows->sum(fn ($row) => self::amount(self::programOf($row->service_slug), self::milestoneOf($row->service_slug)));
+        // An approved Social Pension is not money received yet: its payouts are counted with the pension.
+        $amount = fn ($rows) => $rows->reject(fn ($row) => SocialPension::isSlug($row->service_slug))->sum(fn ($row) => self::amount(self::programOf($row->service_slug), self::milestoneOf($row->service_slug)));
 
         return (object) [
-            'claimed' => $claimed->count(),
+            'claimed' => $claimed->reject(fn ($row) => SocialPension::isSlug($row->service_slug))->count(),
             'claimed_amount' => $amount($claimed),
             'in_process' => $applications->whereIn('step_status', [...self::IN_PROCESS, self::SCHEDULED])->count(),
             'rejected' => $applications->where('step_status', self::REJECTED)->count(),
@@ -763,13 +784,14 @@ class SeniorIncentives
     }
 
     /** Puts the verified applications of a batch (or those without a batch) on the list to the agency. Returns how many. */
-    public static function endorse(string $program, ?int $applicationBatchId = null): int
+    public static function endorse(string $program, ?int $applicationBatchId = null, ?array $onlyIds = null): int
     {
         $period = self::quarterLabel();
         $agency = self::rules($program)['agency'];
         $ids = self::inBatch(DB::table('service_applications'), $applicationBatchId)
             ->where('service_slug', 'like', self::rules($program)['prefix'] . '%')
             ->where('step_status', self::VERIFIED)
+            ->when($onlyIds !== null, fn ($q) => $q->whereIn('id', $onlyIds))
             ->pluck('id');
 
         $done = 0;
@@ -779,12 +801,36 @@ class SeniorIncentives
                 'endorsement_period' => $period,
             ]);
             if ($application) {
-                self::tellSenior($application, self::ENDORSED, EmailTemplates::text('incentive_steps', 'inc_endorsed', ['agency' => $agency]));
+                self::tellSenior($application, SocialPension::is($program) ? 'With DSWD' : self::ENDORSED, SocialPension::is($program)
+                    ? "Naipasa na ng OSCA ang pangalan mo sa {$agency}. Aabisuhan ka kapag may sagot na sila."
+                    : EmailTemplates::text('incentive_steps', 'inc_endorsed', ['agency' => $agency]));
                 $done++;
             }
         }
 
         return $done;
+    }
+
+    /** The DSWD approved this Social Pension application (use SocialPension::approve). */
+    public static function approveSocialPension(int $applicationId): bool
+    {
+        $application = self::move($applicationId, [self::ENDORSED], self::CLAIMED, 'Approved by the DSWD');
+        if ($application) {
+            self::tellSenior($application, 'Approved', 'Inaprubahan ng DSWD ang iyong Social Pension. Aabisuhan ka ng iyong Barangay sa petsa ng unang payout.');
+        }
+
+        return (bool) $application;
+    }
+
+    /** Submitted to the DSWD but not approved this time: keeps their place and the date they applied. */
+    public static function backToWaitingList(int $applicationId): bool
+    {
+        $application = self::move($applicationId, [self::ENDORSED], self::VERIFIED, 'Not yet approved by the DSWD; back to the waiting list', ['endorsed_at' => null, 'endorsement_period' => null]);
+        if ($application) {
+            self::tellSenior($application, 'Waiting list', 'Hindi ka pa napasama sa inaprubahan ng DSWD ngayon. Nasa waiting list ka pa rin at hindi na kailangang mag-apply ulit.');
+        }
+
+        return (bool) $application;
     }
 
     /**
@@ -910,6 +956,9 @@ class SeniorIncentives
             'note' => 'Recorded by the OSCA Office: already claimed before',
             'created_at' => now(),
         ]);
+        if (SocialPension::is($program)) {
+            DB::table('seniors')->where('id', $senior->id)->update(['social_pensioner' => 'Yes']);
+        }
 
         return $applicationId;
     }
@@ -924,7 +973,10 @@ class SeniorIncentives
             ->when($filters['period'] ?? null, fn ($q, $period) => $q->where('service_applications.endorsement_period', $period)->where('service_applications.step_status', '!=', self::REJECTED))
             // Masterlist of an application batch: only the complete and verified ones.
             ->when($filters['application_batch_id'] ?? null, fn ($q, $batchId) => $q->where('service_applications.application_batch_id', $batchId)
-                ->whereIn('service_applications.step_status', [self::VERIFIED, self::ENDORSED, self::SCHEDULED, self::CLAIMED]))
+                ->whereIn('service_applications.step_status', [self::VERIFIED, self::ENDORSED, self::SCHEDULED, self::CLAIMED])
+                // Social Pension: only those chosen for the slots, not the waiting list.
+                ->where(fn ($chosen) => $chosen->where('service_applications.step_status', '!=', self::VERIFIED)
+                    ->orWhere('service_applications.service_slug', 'not like', SocialPension::PROGRAM . '%')))
             ->when($filters['batch_id'] ?? null, fn ($q, $batchId) => $q->where('service_applications.payout_batch_id', $batchId))
             ->orderBy('barangays.name')
             ->orderBy('seniors.last_name')
@@ -944,6 +996,7 @@ class SeniorIncentives
                 $row->bracket = self::bracketLabel($program, $milestone);
                 $row->amount = self::amount($program, $milestone);
                 $row->amount_label = self::amountLabel($program, $milestone);
+                $row->step_label = (SocialPension::is($program) ? SocialPension::stepLabel($row->step_status) : null) ?? $row->step_status;
 
                 return $row;
             });
@@ -964,6 +1017,9 @@ class SeniorIncentives
 
         $rows = collect();
         foreach (self::programs(true) as $program => $rules) {
+            if (SocialPension::is($program)) {
+                continue; // by need, not by birthday
+            }
             // ECAP is applied for ahead, so its notice goes out months before the birthday month.
             $month = today()->addMonths($rules['apply_months_before']);
             foreach ($seniors as $senior) {

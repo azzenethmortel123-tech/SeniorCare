@@ -40,14 +40,14 @@
                     <div class="ib-card-main">
                         <h3>{{ $batch->title }}</h3>
                         <p>{{ $allPrograms[$batch->program]['label'] ?? $batch->program }} · {{ \App\Services\IncentiveBatches::bracketText($batch) }} · Closed {{ \Carbon\Carbon::parse($batch->closed_at ?: $batch->deadline)->format('M d, Y') }}</p>
-                        <p class="mt-1"><span class="ib-state {{ ['ready' => 'is-pending', 'submitted' => 'is-pending', 'payout' => 'is-verified', 'done' => 'is-verified'][$batch->stage] ?? '' }}">{{ \App\Services\IncentiveBatches::STAGES[$batch->stage] }}</span></p>
+                        <p class="mt-1"><span class="ib-state {{ ['ready' => 'is-pending', 'submitted' => 'is-pending', 'payout' => 'is-verified', 'done' => 'is-verified'][$batch->stage] ?? '' }}">{{ \App\Services\IncentiveBatches::stageLabel($batch, $batch->stage) }}</span></p>
                     </div>
                     <dl class="ib-counts">
                         <div><dt>Applied</dt><dd>{{ $batch->counts->applied }}</dd></div>
                         <div><dt>Verified</dt><dd>{{ $batch->counts->verified }}</dd></div>
-                        <div><dt>Received</dt><dd>{{ $batch->counts->claimed }}</dd></div>
+                        <div><dt>{{ \App\Services\SocialPension::is($batch->program) ? 'Approved' : 'Received' }}</dt><dd>{{ $batch->counts->claimed }}</dd></div>
                     </dl>
-                    <a href="{{ route('admin.head.incentive_batches.show', $batch->id) }}" class="btn {{ in_array($batch->stage, ['ready', 'submitted'], true) ? 'btn-success' : 'btn-outline-success' }}">{{ ['ready' => 'Submit list', 'submitted' => 'Set payout'][$batch->stage] ?? 'View' }}</a>
+                    <a href="{{ route('admin.head.incentive_batches.show', $batch->id) }}" class="btn {{ in_array($batch->stage, ['ready', 'submitted'], true) ? 'btn-success' : 'btn-outline-success' }}">{{ ['ready' => 'Submit list', 'submitted' => \App\Services\SocialPension::is($batch->program) ? 'DSWD answer' : 'Set payout'][$batch->stage] ?? 'View' }}</a>
                 </section>
             @endforeach
         @endif
@@ -74,6 +74,11 @@
                         @endforeach
                     </div>
                 @endforeach
+                <div id="ibSlotsBox" hidden>
+                    <label class="form-label" for="ibSlots">Slots from the DSWD</label>
+                    <input type="number" id="ibSlots" name="slots" class="form-control" min="1" max="5000" inputmode="numeric" value="{{ old('slots') }}" placeholder="e.g. 20">
+                    <p class="ib-note mt-1">Only seniors who meet the 4 conditions can apply. The waiting list joins this batch on its own.</p>
+                </div>
                 <label class="form-label" for="ibDeadline">Deadline of requirements</label>
                 <input type="date" id="ibDeadline" name="deadline" class="form-control" min="{{ today()->toDateString() }}" required value="{{ old('deadline') }}">
                 <label class="form-label" for="ibNotes">Notes (optional, for the office)</label>
@@ -98,6 +103,10 @@
             const sync = () => document.querySelectorAll('[data-brackets]').forEach((box) => {
                 box.hidden = box.dataset.brackets !== program.value;
                 box.querySelectorAll('input').forEach((input) => { input.disabled = box.hidden; });
+                const slots = document.getElementById('ibSlots');
+                slots.required = program.value === 'social_pension';
+                slots.disabled = !slots.required;
+                document.getElementById('ibSlotsBox').hidden = !slots.required;
             });
             program.addEventListener('change', sync);
             sync();

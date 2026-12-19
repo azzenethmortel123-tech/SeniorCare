@@ -35,6 +35,10 @@
     .ib-slot p { margin: 0; color: var(--os-text-2, #64748b); }
     .ib-slot-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0 14px; }
     .ib-apply .form-label { margin: 8px 0 4px; font-size: .88rem; font-weight: 700; }
+    .ib-pick { display: inline-flex; gap: 8px; align-items: center; min-height: 32px; margin: 0; cursor: pointer; }
+    .ib-pick .form-check-input { width: 20px; height: 20px; margin: 0; }
+    .ib-pick-name { display: none; }
+    .ib-off { opacity: .65; }
     .ib-consent .form-check-input { flex: 0 0 auto; }
     .ib-consent { display: flex; gap: 10px; align-items: flex-start; margin: 6px 0; font-weight: 600; }
     .ib-steps { display: flex; gap: 4px; margin: 0 0 12px; padding: 0; list-style: none; }
@@ -70,6 +74,8 @@
         .ib-table td::before { content: attr(data-label); flex: 0 0 auto; color: var(--os-text-2, #64748b); font-size: .82rem; font-weight: 700; text-align: left; }
         .ib-table td:first-child, .ib-table td[data-label="To correct"] { display: block; text-align: left; }
         .ib-table td:first-child::before, .ib-table td[data-label="Action"]::before { content: none; }
+        .ib-pick-name { display: inline; font-weight: 700; }
+        .ib-table td:has(.ib-pick) ~ td[data-label="Senior"] strong, .ib-table td:has(.ib-pick) ~ td[data-label="Rank"] { display: none; }
         .ib-table .ib-actions > * { flex: 1 1 40%; width: auto; }
         .ib-table .ib-actions form .btn { width: 100%; }
         .ib-file { display: flex; justify-content: flex-end; margin: 0 0 4px; }

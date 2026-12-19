@@ -157,6 +157,9 @@ class AdminTodoList
             $this->item('barangay_incentives_open', 'Seniors who can apply for an incentive', 'A batch is open. Help them prepare the requirements before the deadline.', 'bi-gift-fill', 'gold', 'View',
                 fn () => \App\Services\IncentiveBatches::open()->sum(fn ($batch) => \App\Services\IncentiveBatches::notYetApplied($batch, $barangayId)->count()),
                 'barangay.incentives', [], ['incentive_application_batches', 'service_applications']),
+            $this->item('barangay_pension_questions', 'Seniors to ask for the Social Pension', 'A batch is open. Answer the 4 questions ("Pension check") so those who qualify can apply.', 'bi-clipboard2-check', 'gold', 'Answer',
+                fn () => \App\Services\IncentiveBatches::openFor(SocialPension::PROGRAM) ? SocialPension::notAsked($barangayId) : 0,
+                'barangay.seniors', ['pension_check' => 'none'], ['incentive_application_batches'], ['seniors' => 'social_pension_no_other_pension']),
             $this->item('barangay_id_pickup', 'OSCA IDs ready for pickup', 'Tell the senior and mark it once collected.', 'bi-person-vcard-fill', 'green', 'Open',
                 fn () => DB::table('senior_id_handoffs')->join('seniors', 'senior_id_handoffs.senior_id', '=', 'seniors.id')
                     ->where('seniors.barangay_id', $barangayId)

@@ -36,6 +36,13 @@
         <div class="ib-empty mb-3">No incentive is open for application now. You will be notified when the OSCA Head opens one.</div>
     @endforelse
 
+    @if($notAsked)
+        <section class="ib-card">
+            <div class="ib-card-main"><h3>Social Pension: {{ $notAsked }} senior(s) not yet asked</h3><p>Answer the 4 questions first ("Pension check"). Only those who meet all 4 can apply.</p></div>
+            <a href="{{ route('barangay.seniors', ['pension_check' => 'none']) }}" class="btn btn-success">Answer the questions</a>
+        </section>
+    @endif
+
     @php
         $tabUrl = fn ($key) => route('barangay.incentives', array_filter(['status' => $key, 'search' => request('search')]));
         $count = fn ($key, $tone) => $counts[$key] ? [[$counts[$key], $tone, $counts[$key] . ' application(s)']] : [];
@@ -81,7 +88,7 @@
                                         <button type="submit" class="btn btn-sm btn-success">Send</button>
                                     </form>
                                 @else
-                                    <span class="ib-state is-{{ $record->bucket }}">{{ ['pending' => 'Being checked', 'returned' => 'Returned'][$record->bucket] ?? $record->step_status }}</span>
+                                    <span class="ib-state is-{{ $record->bucket }}">{{ ['pending' => 'Being checked', 'returned' => 'Returned'][$record->bucket] ?? $record->step_label }}</span>
                                     @if($record->bucket === 'scheduled' && !empty($record->payout_date))<small>{{ \Carbon\Carbon::parse($record->payout_date)->format('M d, Y') }} · {{ $record->venue }}</small>@endif
                                     @if($record->bucket === 'rejected' && $record->reject_reason)<small>{{ $record->reject_reason }}</small>@endif
                                 @endif

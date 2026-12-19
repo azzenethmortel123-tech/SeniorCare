@@ -101,6 +101,12 @@
         <option value="1" @selected(request('is_pwd') === '1')>PWD: Yes</option>
         <option value="0" @selected(request('is_pwd') === '0')>PWD: No</option>
     </select>
+    @if(\App\Services\PensionConditions::ready())
+        <select name="pension_check" class="form-select form-select-sm" aria-label="Filter by pension check">
+            <option value="">Pension check: All</option>
+            <option value="none" @selected(request('pension_check') === 'none')>Pension check: Not yet answered</option>
+        </select>
+    @endif
     @if(\App\Services\PhilHealthAdvice::ready())
         <select name="has_philhealth" class="form-select form-select-sm" aria-label="Filter by PhilHealth">
             <option value="">PhilHealth: All</option>

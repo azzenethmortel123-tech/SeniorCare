@@ -50,6 +50,9 @@
                 'applied' => ['tone-teal', 'bi-check2-circle', __('Already applied')],
                 'next' => ['tone-slate', 'bi-calendar', __('Not yet for your age')],
                 'none' => ['tone-slate', 'bi-dash-circle', __('Nothing left to claim')],
+                'pensioner' => ['tone-green', 'bi-check2-circle', __('Already a pensioner')],
+                'unasked' => ['tone-gold', 'bi-chat-left-text', __('For interview by the Barangay')],
+                'unqualified' => ['tone-slate', 'bi-dash-circle', __('Not qualified for now')],
             ];
         @endphp
         {{-- 1. Each program: the senior's bracket and amount, always shown; Apply only while the batch is open. --}}
@@ -63,10 +66,11 @@
                     </div>
                     <span class="sc-pill {{ $tone }}"><i class="bi {{ $icon }}" aria-hidden="true"></i> {{ $label }}</span>
                 </div>
+                @php $isPension = \App\Services\SocialPension::is($key); @endphp
                 @if($card['bracket'])
                     <dl class="fi-main">
-                        <div><dt>{{ $card['state'] === 'next' ? __('Next bracket') : __('Your bracket') }}</dt><dd>{{ $card['bracket'] }} <small class="fs-6 fw-semibold">{{ __('years old') }}</small></dd></div>
-                        <div><dt>{{ __('You will receive') }}</dt><dd>{{ $card['amount'] }}</dd></div>
+                        <div><dt>{{ $isPension ? __('For ages') : ($card['state'] === 'next' ? __('Next bracket') : __('Your bracket')) }}</dt><dd>{{ $isPension ? str_replace('and up', __('and up'), $card['bracket']) : $card['bracket'] }} <small class="fs-6 fw-semibold">{{ $isPension ? '' : __('years old') }}</small></dd></div>
+                        <div><dt>{{ $isPension ? __('Amount') : __('You will receive') }}</dt><dd>{{ str_replace('a month', __('a month'), $card['amount']) }}</dd></div>
                     </dl>
                 @endif
                 @if($card['state'] === 'open' && isset($catalog[$card['slug']]))
@@ -74,12 +78,18 @@
                     <button type="button" class="sc-btn fi-apply" data-sc-open="serviceDetails-{{ $card['slug'] }}"><i class="bi bi-send" aria-hidden="true"></i> {{ __('Apply') }}</button>
                 @elseif($card['state'] === 'waiting')
                     <p class="mb-0">{{ __('Applications are not open yet. Prepare the requirements; OSCA will notify you when they open.') }}</p>
+                @elseif($card['state'] === 'pensioner')
+                    <p class="mb-0">{{ __('You already receive the Social Pension. See your payouts in "Pension and aid".') }}</p>
+                @elseif($card['state'] === 'unasked')
+                    <p class="mb-0">{{ __('Your Barangay still has to ask you 4 questions before you can apply. Visit your Barangay.') }}</p>
+                @elseif($card['state'] === 'unqualified')
+                    <p class="mb-0">{{ __('This is for seniors who are frail, sickly or with disability, with no other pension, no regular income and no regular support from family. If your situation changed, tell your Barangay.') }}</p>
                 @endif
 
                 <details class="fi-more">
-                    <summary><i class="bi bi-chevron-down" aria-hidden="true"></i> {{ __('See the brackets and requirements') }}</summary>
+                    <summary><i class="bi bi-chevron-down" aria-hidden="true"></i> {{ $isPension ? __('See the requirements') : __('See the brackets and requirements') }}</summary>
                     @if($card['rules']['description'])<p class="sc-help mb-2">{{ $card['rules']['description'] }}</p>@endif
-                    <div class="sc-table-wrap">
+                    <div class="sc-table-wrap" @if($isPension) hidden @endif>
                         <table class="sc-ladder">
                             <thead><tr><th scope="col">{{ __('Age') }}</th><th scope="col">{{ __('Amount') }}</th><th scope="col">{{ __('Status') }}</th></tr></thead>
                             <tbody>

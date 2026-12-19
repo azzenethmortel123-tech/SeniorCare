@@ -29,6 +29,12 @@ class IncentiveBatches
         'empty' => 'No qualified application',
     ];
 
+    /** Words for a stage; the pension waits for the DSWD, not for a payout go signal. */
+    public static function stageLabel(object $batch, string $stage): string
+    {
+        return $stage === 'submitted' && SocialPension::is($batch->program) ? 'Waiting for the DSWD' : self::STAGES[$stage];
+    }
+
     /** False until the migration is run: incentives then stay open the whole year, as before. */
     public static function ready(): bool
     {
@@ -111,6 +117,9 @@ class IncentiveBatches
     /** "All age brackets" or "Age 85-89, 90-94". */
     public static function bracketText(object $batch): string
     {
+        if (SocialPension::is($batch->program)) {
+            return 'Age 60 and up, meets the 4 conditions';
+        }
         $brackets = self::bracketsOf($batch);
         $yearlyFrom = SeniorIncentives::program($batch->program)['yearly_from'];
 
@@ -128,7 +137,8 @@ class IncentiveBatches
             ->whereNotNull('seniors.birthdate')
             ->when($barangayId, fn ($q) => $q->where('seniors.barangay_id', $barangayId))
             ->orderBy('seniors.last_name')->orderBy('seniors.first_name')
-            ->get(['seniors.id', 'seniors.first_name', 'seniors.last_name', 'seniors.birthdate', 'seniors.status', 'seniors.active', 'seniors.is_deceased', 'seniors.barangay_id', 'barangays.name as barangay_name'])
+            ->get(['seniors.id', 'seniors.first_name', 'seniors.last_name', 'seniors.birthdate', 'seniors.status', 'seniors.active', 'seniors.is_deceased', 'seniors.barangay_id', 'barangays.name as barangay_name',
+                ...(SocialPension::is($batch->program) ? SocialPension::columns() : [])])
             ->map(function ($senior) use ($batch) {
                 $milestone = SeniorIncentives::claimableIn($batch->program, $senior);
                 if (!$milestone || !self::covers($batch, $milestone)) {
@@ -166,7 +176,7 @@ class IncentiveBatches
                 'created_by' => session('admin_id'),
                 'created_at' => now(),
                 'updated_at' => now(),
-            ]);
+            ] + (SocialPension::is($program) ? ['slots' => $data['slots'] ?? null] : []));
         });
         self::flush();
         if (!$id) {
@@ -174,6 +184,7 @@ class IncentiveBatches
         }
 
         $batch = DB::table('incentive_application_batches')->find($id);
+        $batch->carried = SocialPension::is($program) ? SocialPension::carryOver((int) $id) : 0;
         $seniors = self::notYetApplied($batch);
         $rules = SeniorIncentives::program($program);
         $deadline = Carbon::parse($batch->deadline)->format('M d, Y');
@@ -181,7 +192,7 @@ class IncentiveBatches
             $seniors->pluck('id'),
             'status_update',
             "Bukas na ang pasahan ng {$rules['label']}",
-            "Pasok ang edad mo. Puwede ka nang mag-apply at magpasa ng requirements hanggang {$deadline}. Kapag hindi umabot, hihintayin ang susunod na pagbubukas.",
+            (SocialPension::is($program) ? 'Pasok ka sa mga kondisyon.' : 'Pasok ang edad mo.') . " Puwede ka nang mag-apply at magpasa ng requirements hanggang {$deadline}. Kapag hindi umabot, hihintayin ang susunod na pagbubukas.",
             route('senior.incentives'),
             email: true
         );
@@ -274,6 +285,9 @@ class IncentiveBatches
         return match (true) {
             self::isOpen($batch) => 'open',
             $total->to_verify > 0 => 'checking',
+            // Social Pension: those still "verified" after the list was submitted are the waiting list.
+            SocialPension::is($batch->program) && $total->endorsed > 0 => 'submitted',
+            SocialPension::is($batch->program) && $total->claimed > 0 => 'done',
             $total->ready > 0 => 'ready',
             $total->endorsed > 0 => 'submitted',
             $total->scheduled > 0 => 'payout',
@@ -297,9 +311,10 @@ class IncentiveBatches
     /**
      * Submits the masterlist of a closed batch: the verified applications are endorsed, and the returned ones that
      * were not corrected are left out, so those seniors can apply again. Returns [submitted, left out], or null
-     * while the batch is open, still being checked or has nothing to submit.
+     * while the batch is open, still being checked or has nothing to submit. $onlyIds: the applications chosen
+     * for the slots (Social Pension); the others stay on the waiting list.
      */
-    public static function submit(object $batch): ?array
+    public static function submit(object $batch, ?array $onlyIds = null): ?array
     {
         if (self::stage($batch, self::progress($batch)->total) !== 'ready') {
             return null;
@@ -310,6 +325,6 @@ class IncentiveBatches
                 'Hindi nakumpleto ang requirements bago naipasa ang listahan. Puwede kang mag-apply ulit sa susunod na pagbubukas.', [SeniorIncentives::PENDING]))
             ->count();
 
-        return [SeniorIncentives::endorse($batch->program, (int) $batch->id), $leftOut];
+        return [SeniorIncentives::endorse($batch->program, (int) $batch->id, $onlyIds), $leftOut];
     }
 }

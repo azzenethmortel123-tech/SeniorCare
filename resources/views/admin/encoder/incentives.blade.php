@@ -69,7 +69,7 @@
                                 @if(($record->originals_pending ?? 0) > 0)<small class="ib-deadline">{{ $record->originals_pending }} original(s) not yet handed in</small>@endif
                             </div></td>
                             <td data-label="Status"><div>
-                                <span class="ib-state is-{{ $record->bucket }}">{{ ['returned' => 'Returned', 'pending' => 'To verify', 'endorsed' => 'List submitted', 'scheduled' => 'For payout', 'claimed' => 'Received'][$record->bucket] ?? $record->step_status }}</span>
+                                <span class="ib-state is-{{ $record->bucket }}">{{ ['returned' => 'Returned', 'pending' => 'To verify', 'endorsed' => 'List submitted', 'scheduled' => 'For payout', 'claimed' => 'Received'][\App\Services\SocialPension::is($record->program) ? '' : $record->bucket] ?? ($record->bucket === 'returned' ? 'Returned' : ($record->bucket === 'pending' ? 'To verify' : $record->step_label)) }}</span>
                                 @if($record->bucket === 'returned')<small>{{ $record->document_request }}</small>@elseif($record->bucket === 'rejected' && $record->reject_reason)<small>{{ $record->reject_reason }}</small>@elseif($record->bucket === 'scheduled' && $record->payout_date)<small>{{ \Carbon\Carbon::parse($record->payout_date)->format('M d, Y') }}</small>@elseif($record->bucket === 'claimed' && ($record->claimed_by ?? null) === 'representative')<small>By {{ $record->representative_name }}</small>@endif
                             </div></td>
                             <td data-label="Action"><div class="ib-actions">
