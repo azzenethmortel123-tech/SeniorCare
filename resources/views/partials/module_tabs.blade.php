@@ -10,9 +10,9 @@
     .module-tabs a:hover { border-color: #225026; color: #225026; }
     .module-tabs a.active { border-color: #225026; background: #225026; color: #fff; }
     .module-tabs .mt-pill { display: inline-flex; align-items: center; gap: 3px; padding: 0 7px; border-radius: 999px; font-size: .74rem; font-weight: 800; background: rgba(15, 23, 42, .08); color: inherit; }
-    .module-tabs a.active .mt-pill { background: rgba(255, 255, 255, .2); }
-    .module-tabs .mt-pill.mt-red { background: #b42318; color: #fff; }
-    .module-tabs .mt-pill.mt-gold { background: #e0a800; color: #2b2100; }
+    .module-tabs a.active .mt-pill:not(.mt-red):not(.mt-gold) { background: rgba(255, 255, 255, .2); }
+    .module-tabs a .mt-pill.mt-red { background: #b42318; color: #fff; }
+    .module-tabs a .mt-pill.mt-gold { background: #e0a800; color: #2b2100; }
     @media (max-width: 575.98px) {
         .module-tabs a { flex: 1 1 auto; justify-content: center; }
     }

@@ -1101,7 +1101,10 @@ public function seniorChatReply(Request $request, $id)
                 'requirement_files.*.max' => 'Hanggang 10MB lamang ang bawat file.',
             ]);
 
-            if (!isset($catalog[$slug])) {
+            if (!isset($catalog[$slug]) && SeniorIncentives::isIncentive($slug)) {
+                $message = "Hindi bukas ngayon ang pasahan para sa incentive na ito, o hindi ito para sa edad mo. Aabisuhan ka kapag binuksan ng OSCA.";
+                $message_type = "warning";
+            } elseif (!isset($catalog[$slug])) {
                 $message = "Hindi nahanap ang serbisyong pinili.";
                 $message_type = "danger";
             } elseif (!($catalog[$slug]['eligible'] ?? false)) {
@@ -1154,6 +1157,9 @@ public function seniorChatReply(Request $request, $id)
                         'requirement_file_name' => count($storedNames) === 1 ? $storedNames[0] : json_encode($storedNames),
                         'updated_at' => now(),
                     ];
+                    if (SeniorIncentives::isIncentive($slug) && \App\Services\IncentiveBatches::ready()) {
+                        $applicationUpdate['application_batch_id'] = \App\Services\IncentiveBatches::openFor(SeniorIncentives::programOf($slug))?->id;
+                    }
                     // What the upload check could not confirm, for the admin who checks the files.
                     if ($documentFlags && \App\Services\DocumentFlags::ready()) {
                         $applicationUpdate['document_flags'] = json_encode($documentFlags);

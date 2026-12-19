@@ -768,5 +768,9 @@
     "Use a password with at least 8 characters. Do not share it with anyone. Changing it also signs out your other devices.": "Gumamit ng password na hindi bababa sa 8 characters. Huwag itong ibahagi kanino man. Kapag pinalitan, masa-sign out din ang ibang device mo.",
     "Where you are signed in": "Saan ka naka-sign in",
     "Your devices will show here the next time you sign in.": "Makikita rito ang iyong mga device sa susunod mong pag-sign in.",
-    "Your notification settings are saved.": "Na-save ang iyong notification settings."
+    "Your notification settings are saved.": "Na-save ang iyong notification settings.",
+    "Not yet open": "Hindi pa bukas ang pasahan",
+    "Your bracket: :bracket, you will receive :amount.": "Ang bracket mo: :bracket. Matatanggap mo: :amount.",
+    "Send your requirements until :date.": "Magpasa ng requirements hanggang :date.",
+    "Applications are not open yet. OSCA will notify you when they open.": "Hindi pa bukas ang pasahan. Aabisuhan ka ng OSCA kapag binuksan."
 }

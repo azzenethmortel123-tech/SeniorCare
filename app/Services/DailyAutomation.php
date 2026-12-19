@@ -170,7 +170,9 @@ class DailyAutomation
                         (int) $barangayId,
                         'incentive_list_ready',
                         "{$group->count()} incentive(s) your seniors can apply for in {$monthName}",
-                        'Help them apply on the portal or at OSCA. ECAP can be applied for before the birthday.',
+                        IncentiveBatches::ready()
+                            ? 'Help them prepare the requirements. They can apply once the OSCA Head opens a batch.'
+                            : 'Help them apply on the portal or at OSCA. ECAP can be applied for before the birthday.',
                         null
                     );
                 }
@@ -178,8 +180,10 @@ class DailyAutomation
             Notification::notifySeniors(
                 $reaching->pluck('id')->unique(),
                 'status_update',
-                'May incentive kang puwedeng applyan',
-                'Tingnan ang Incentives sa Services para sa mga puwede mong i-apply at ang requirements.',
+                IncentiveBatches::ready() ? 'Pasok ka na sa isang incentive' : 'May incentive kang puwedeng applyan',
+                IncentiveBatches::ready()
+                    ? 'Tingnan sa Services ang halaga at ihanda na ang requirements. Makakapag-apply ka kapag bukas ang pasahan.'
+                    : 'Tingnan ang Incentives sa Services para sa mga puwede mong i-apply at ang requirements.',
                 route('senior.services'),
                 email: true
             );

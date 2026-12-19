@@ -1,0 +1,245 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Notification;
+use Carbon\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * Application batches of the financial incentives. Seniors always see their bracket and amount, but
+ * they can only apply while the OSCA Head has a batch open for that program and bracket.
+ * A batch closes by itself after its deadline, or earlier when the Head closes it. Whoever was not
+ * able to submit waits for the next batch.
+ */
+class IncentiveBatches
+{
+    private const CACHE = self::class . '.open';
+
+    /** False until the migration is run: incentives then stay open the whole year, as before. */
+    public static function ready(): bool
+    {
+        return Schema::hasTable('incentive_application_batches') && Schema::hasColumn('service_applications', 'application_batch_id');
+    }
+
+    /** Open batches by program key (one at a time per program). */
+    public static function open(): Collection
+    {
+        if (!app()->bound(self::CACHE)) {
+            app()->instance(self::CACHE, self::ready()
+                ? DB::table('incentive_application_batches')->whereNull('closed_at')
+                    ->whereDate('deadline', '>=', today()->toDateString())->orderBy('id')->get()->keyBy('program')
+                : collect());
+        }
+
+        return app(self::CACHE);
+    }
+
+    public static function openFor(string $program): ?object
+    {
+        return self::open()->get($program);
+    }
+
+    /** Read again after a batch is opened, closed or moved (and between tests). */
+    public static function flush(): void
+    {
+        app()->forgetInstance(self::CACHE);
+    }
+
+    /** True when an application for this bracket can be sent now. */
+    public static function accepts(string $program, int $milestone): bool
+    {
+        if (!self::ready()) {
+            return true;
+        }
+        $batch = self::openFor($program);
+
+        return $batch && self::covers($batch, $milestone);
+    }
+
+    public static function isOpen(object $batch): bool
+    {
+        return empty($batch->closed_at) && Carbon::parse($batch->deadline)->gte(today());
+    }
+
+    /** First ages of the brackets a batch is for; an empty list means every bracket. */
+    public static function bracketsOf(object $batch): array
+    {
+        return array_map('intval', json_decode((string) $batch->brackets, true) ?: []);
+    }
+
+    public static function covers(object $batch, int $milestone): bool
+    {
+        $brackets = self::bracketsOf($batch);
+        if ($brackets === [] || in_array($milestone, $brackets, true)) {
+            return true;
+        }
+        // "101 and up" is one choice for every yearly age.
+        $yearlyFrom = SeniorIncentives::program($batch->program)['yearly_from'];
+
+        return $yearlyFrom && $milestone >= $yearlyFrom && in_array($yearlyFrom, $brackets, true);
+    }
+
+    /** Bracket choices of a program: first age => "85-89 · ₱2,000.00". */
+    public static function bracketChoices(string $program): array
+    {
+        $rules = SeniorIncentives::program($program);
+        $choices = [];
+        foreach (array_keys($rules['tiers']) as $age) {
+            $choices[$age] = SeniorIncentives::bracketLabel($program, $age) . ' · ' . SeniorIncentives::amountLabel($program, $age);
+        }
+        if ($rules['yearly_from']) {
+            $choices[$rules['yearly_from']] = $rules['yearly_from'] . ' and up · ' . SeniorIncentives::amountLabel($program, $rules['yearly_from']);
+        }
+
+        return $choices;
+    }
+
+    /** "All age brackets" or "Age 85-89, 90-94". */
+    public static function bracketText(object $batch): string
+    {
+        $brackets = self::bracketsOf($batch);
+        $yearlyFrom = SeniorIncentives::program($batch->program)['yearly_from'];
+
+        return $brackets === [] ? 'All age brackets' : 'Age ' . implode(', ', array_map(
+            fn ($age) => $age === $yearlyFrom ? $age . ' and up' : SeniorIncentives::bracketLabel($batch->program, $age), $brackets));
+    }
+
+    /** Seniors who can apply in this batch and have not yet: the senior row with milestone, bracket and amount. */
+    public static function notYetApplied(object $batch): Collection
+    {
+        return DB::table('seniors')
+            ->leftJoin('barangays', 'barangays.id', '=', 'seniors.barangay_id')
+            ->where('seniors.status', 'Approved')->where('seniors.active', 1)
+            ->where(fn ($q) => $q->whereNull('seniors.is_deceased')->orWhere('seniors.is_deceased', 0))
+            ->whereNotNull('seniors.birthdate')
+            ->orderBy('seniors.last_name')->orderBy('seniors.first_name')
+            ->get(['seniors.id', 'seniors.first_name', 'seniors.last_name', 'seniors.birthdate', 'seniors.status', 'seniors.active', 'seniors.is_deceased', 'seniors.barangay_id', 'barangays.name as barangay_name'])
+            ->map(function ($senior) use ($batch) {
+                $milestone = SeniorIncentives::claimableIn($batch->program, $senior);
+                if (!$milestone || !self::covers($batch, $milestone)) {
+                    return null;
+                }
+                $senior->milestone = $milestone;
+                $senior->bracket = SeniorIncentives::bracketLabel($batch->program, $milestone);
+                $senior->amount_label = SeniorIncentives::amountLabel($batch->program, $milestone);
+
+                return $senior;
+            })->filter()->values();
+    }
+
+    /** Opens a batch and tells every senior who can apply, their barangay and the Federation. Null when one is already open. */
+    public static function create(array $data): ?object
+    {
+        $program = $data['program'];
+        $choices = array_keys(self::bracketChoices($program));
+        $brackets = array_values(array_intersect($choices, array_map('intval', $data['brackets'] ?? [])));
+
+        $id = DB::transaction(function () use ($data, $program, $brackets, $choices) {
+            // The service row is locked so a double click cannot open two batches.
+            DB::table('osca_services')->where('program_key', $program)->lockForUpdate()->first();
+            self::flush();
+            if (self::openFor($program)) {
+                return null;
+            }
+
+            return DB::table('incentive_application_batches')->insertGetId([
+                'program' => $program,
+                'title' => $data['title'],
+                'brackets' => $brackets === [] || count($brackets) === count($choices) ? null : json_encode($brackets),
+                'deadline' => $data['deadline'],
+                'notes' => $data['notes'] ?? null,
+                'created_by' => session('admin_id'),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        });
+        self::flush();
+        if (!$id) {
+            return null;
+        }
+
+        $batch = DB::table('incentive_application_batches')->find($id);
+        $seniors = self::notYetApplied($batch);
+        $rules = SeniorIncentives::program($program);
+        $deadline = Carbon::parse($batch->deadline)->format('M d, Y');
+        Notification::notifySeniors(
+            $seniors->pluck('id'),
+            'status_update',
+            "Bukas na ang pasahan ng {$rules['label']}",
+            "Pasok ang edad mo. Puwede ka nang mag-apply at magpasa ng requirements hanggang {$deadline}. Kapag hindi umabot, hihintayin ang susunod na pagbubukas.",
+            route('senior.services'),
+            email: true
+        );
+        $seniors->groupBy('barangay_id')->each(function ($group, $barangayId) use ($rules, $deadline) {
+            if ($barangayId) {
+                Notification::notifyBarangayAdmins((int) $barangayId, 'incentive_list_ready', "{$rules['label']}: applications are open",
+                    "{$group->count()} senior(s) from your barangay can apply until {$deadline}. Help them prepare the requirements.", null);
+            }
+        });
+        Notification::notifyAdminsForRole('federation_president', 'incentive_list_ready', "{$rules['label']}: applications are open",
+            "{$seniors->count()} senior(s) can apply until {$deadline}.", null);
+        DB::table('incentive_application_batches')->where('id', $id)->update(['notified_count' => $seniors->count()]);
+        $batch->notified_count = $seniors->count();
+
+        return $batch;
+    }
+
+    /** Stops accepting applications now. Those already sent continue. */
+    public static function close(int $id): bool
+    {
+        $closed = DB::table('incentive_application_batches')->where('id', $id)->whereNull('closed_at')
+            ->whereDate('deadline', '>=', today()->toDateString())
+            ->update(['closed_at' => now(), 'updated_at' => now()]);
+        self::flush();
+
+        return (bool) $closed;
+    }
+
+    /** Moves the deadline of a batch that is still open and tells the seniors who have not applied. */
+    public static function moveDeadline(object $batch, string $deadline): bool
+    {
+        if (!self::isOpen($batch)) {
+            return false;
+        }
+        DB::table('incentive_application_batches')->where('id', $batch->id)->update(['deadline' => $deadline, 'updated_at' => now()]);
+        self::flush();
+        $label = SeniorIncentives::program($batch->program)['label'];
+        Notification::notifySeniors(self::notYetApplied($batch)->pluck('id'), 'status_update', "Bagong deadline: {$label}",
+            'Hanggang ' . Carbon::parse($deadline)->format('M d, Y') . ' na ang pagpasa ng requirements.', route('senior.services'));
+
+        return true;
+    }
+
+    /** Counts of one batch, overall and per barangay. */
+    public static function progress(object $batch): object
+    {
+        $applied = DB::table('service_applications')
+            ->join('seniors', 'seniors.id', '=', 'service_applications.senior_id')
+            ->leftJoin('barangays', 'barangays.id', '=', 'seniors.barangay_id')
+            ->where('service_applications.application_batch_id', $batch->id)
+            ->get(['service_applications.step_status', 'barangays.name as barangay_name']);
+        // After closing, "not applied" is no longer tracked: ages and brackets keep changing.
+        $waiting = self::isOpen($batch) ? self::notYetApplied($batch) : collect();
+
+        $count = fn ($rows, $left) => (object) [
+            'applied' => $rows->count(),
+            'to_verify' => $rows->where('step_status', SeniorIncentives::PENDING)->count(),
+            'verified' => $rows->whereIn('step_status', [SeniorIncentives::VERIFIED, SeniorIncentives::ENDORSED, SeniorIncentives::SCHEDULED, SeniorIncentives::CLAIMED])->count(),
+            'rejected' => $rows->where('step_status', SeniorIncentives::REJECTED)->count(),
+            'waiting' => $left->count(),
+        ];
+        $name = fn ($row) => $row->barangay_name ?? 'No barangay';
+        $byApplied = $applied->groupBy($name);
+        $byWaiting = $waiting->groupBy($name);
+
+        return (object) [
+            'total' => $count($applied, $waiting),
+            'barangays' => $byApplied->keys()->merge($byWaiting->keys())->unique()->sort()
+                ->mapWithKeys(fn ($key) => [$key => $count($byApplied->get($key, collect()), $byWaiting->get($key, collect()))]),
+            'waiting' => $waiting,
+        ];
+    }
+}

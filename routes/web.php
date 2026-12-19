@@ -1062,6 +1062,20 @@ Route::middleware('admin.role:head_admin')->group(function () {
     Route::post('/admin/reports/incentives/senior/{senior}/already-claimed', [\App\Http\Controllers\AdminIncentiveController::class, 'recordPastClaim'])
         ->whereNumber('senior')
         ->name('admin.reports.incentives.record');
+    // Financial Incentives: application batches (open until a deadline).
+    Route::get('/head_admin/incentives/batches', [\App\Http\Controllers\HeadIncentiveBatchController::class, 'index'])
+        ->name('admin.head.incentive_batches');
+    Route::post('/head_admin/incentives/batches', [\App\Http\Controllers\HeadIncentiveBatchController::class, 'store'])
+        ->name('admin.head.incentive_batches.store');
+    Route::get('/head_admin/incentives/batches/{batch}', [\App\Http\Controllers\HeadIncentiveBatchController::class, 'show'])
+        ->whereNumber('batch')
+        ->name('admin.head.incentive_batches.show');
+    Route::post('/head_admin/incentives/batches/{batch}/deadline', [\App\Http\Controllers\HeadIncentiveBatchController::class, 'deadline'])
+        ->whereNumber('batch')
+        ->name('admin.head.incentive_batches.deadline');
+    Route::post('/head_admin/incentives/batches/{batch}/close', [\App\Http\Controllers\HeadIncentiveBatchController::class, 'close'])
+        ->whereNumber('batch')
+        ->name('admin.head.incentive_batches.close');
     // Older notifications still link here.
     Route::redirect('/admin/reports/birthdays', '/admin/reports/incentives');
 

@@ -80,7 +80,8 @@
     @php
         // Classification > sub-class > services and cash incentives, all set up by the OSCA Head.
         $incentivePrograms = \App\Services\SeniorIncentives::programs(true);
-        $claimableNow = \App\Services\SeniorIncentives::claimable($senior);
+        $claimableNow = \App\Services\SeniorIncentives::openClaimable($senior);
+        $inBracket = \App\Services\SeniorIncentives::claimable($senior);
         $tree = [];
         foreach (\App\Services\ServiceCatalog::classifications() as $classId => $class) {
             $groups = [];
@@ -153,6 +154,17 @@
                                     @endif
                                 </div>
                                 @if($program['description'])<p class="sc-help mb-2">{{ $program['description'] }}</p>@endif
+                                @if(isset($inBracket[$programKey]))
+                                    @php $programBatch = $milestone ? \App\Services\IncentiveBatches::openFor($programKey) : null; @endphp
+                                    <p class="mb-2">
+                                        <strong>{{ __('Your bracket: :bracket, you will receive :amount.', ['bracket' => \App\Services\SeniorIncentives::bracketLabel($programKey, $inBracket[$programKey]), 'amount' => \App\Services\SeniorIncentives::amountLabel($programKey, $inBracket[$programKey])]) }}</strong>
+                                        @if($programBatch)
+                                            {{ __('Send your requirements until :date.', ['date' => \Carbon\Carbon::parse($programBatch->deadline)->format('M d, Y')]) }}
+                                        @elseif(!$milestone)
+                                            {{ __('Applications are not open yet. OSCA will notify you when they open.') }}
+                                        @endif
+                                    </p>
+                                @endif
                                 <div class="sc-table-wrap">
                                     <table class="sc-ladder">
                                         <thead><tr><th scope="col">{{ __('Age') }}</th><th scope="col">{{ __('Amount') }}</th><th scope="col">{{ __('Status') }}</th></tr></thead>

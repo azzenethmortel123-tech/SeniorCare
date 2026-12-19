@@ -34,6 +34,7 @@ class SeniorStatusBadge
         // stopped
         'Rejected' => ['tone-red', 'bi-x-circle'],
         'Returned' => ['tone-red', 'bi-arrow-return-left'],
+        'Not yet open' => ['tone-gold', 'bi-hourglass-split'],
         'Not Eligible' => ['tone-slate', 'bi-slash-circle'],
     ];
 

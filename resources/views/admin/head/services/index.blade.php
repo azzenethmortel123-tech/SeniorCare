@@ -496,7 +496,7 @@
                         <small class="text-secondary fw-semibold">Service Applications{{ !empty($service['classification']) ? ' · ' . $service['classification'] : '' }}</small>
                     @else
                         <h4 class="fw-bold mb-0" style="font-size: 1.35rem;">Service Applications</h4>
-                        <small class="text-secondary fw-semibold">Every service and incentive, by category. View a service to see who applied.</small>
+                        <small class="text-secondary fw-semibold">Every service, by category. View a service to see who applied.</small>
                     @endif
                 </div>
             </div>

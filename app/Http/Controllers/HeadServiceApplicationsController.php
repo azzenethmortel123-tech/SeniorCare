@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * OSCA Head > Service Applications: one module for every service, age incentives included.
+ * OSCA Head > Service Applications: every service except the age incentives (HeadIncentiveBatchController).
  * The first page lists each service under its category with how many applications are processing,
  * claimed or rejected; "View" opens the applicants of that service, where the filters are.
  * Age incentives open their own applicants page (verify, endorse, schedule, record claim).
@@ -28,15 +28,14 @@ class HeadServiceApplicationsController extends Controller
             return redirect()->route('admin.head.services.applicants', ['service' => 'all', 'search' => $request->input('search')]);
         }
 
-        $rows = Board::serviceRows(fn ($key, $incentive) => $incentive
-            ? route('admin.reports.incentives', ['program' => $key])
-            : route('admin.head.services.applicants', $key));
+        // Age incentives are in their own module (Financial Incentives).
+        $rows = Board::serviceRows(fn ($key) => route('admin.head.services.applicants', $key), null, false);
 
         return view('admin.head.services.index', [
             'mode' => 'list',
             'rows' => $rows,
             'categories' => Board::categories($rows),
-            'totals' => Board::stageCounts(Board::base()),
+            'totals' => Board::stageCounts(Board::base(null, false)),
             'setup' => ServiceSetupView::build(),
         ]);
     }
@@ -52,14 +51,14 @@ class HeadServiceApplicationsController extends Controller
         $info = $all ? null : ServiceCatalog::find($service);
         abort_if(!$all && !$info, 404);
 
-        [$applications, $stage] = Board::applicants($request, $service);
+        [$applications, $stage] = Board::applicants($request, $service, null, false);
 
         return view('admin.head.services.index', [
             'mode' => 'applicants',
             'serviceKey' => $service,
             'service' => $info,
             'applications' => $applications,
-            'totals' => Board::stageCounts(Board::forService(Board::base(), $service)),
+            'totals' => Board::stageCounts(Board::forService(Board::base(null, false), $service)),
             'stage' => $stage,
             'barangays' => DB::table('barangays')->orderBy('name')->get(['id', 'name']),
             'setup' => null,

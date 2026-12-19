@@ -336,11 +336,17 @@ class SeniorIncentives
             ->all();
     }
 
-    /** Catalog entries (slug => service) for the Services page. */
+    /** The same, but only where the OSCA Head has an open application batch for the bracket. */
+    public static function openClaimable(?object $senior): array
+    {
+        return array_filter(self::claimable($senior), fn ($milestone, $program) => IncentiveBatches::accepts($program, $milestone), ARRAY_FILTER_USE_BOTH);
+    }
+
+    /** Catalog entries (slug => service) for the Services page: what can be sent now. */
     public static function catalogFor(?object $senior): array
     {
         $catalog = [];
-        foreach (self::claimable($senior) as $program => $milestone) {
+        foreach (self::openClaimable($senior) as $program => $milestone) {
             $slug = self::slug($program, $milestone);
             $catalog[$slug] = self::service($slug) + ['eligible' => true, 'ineligible_reason' => null];
         }
@@ -351,7 +357,7 @@ class SeniorIncentives
     /** What the pop-up lists, or null when there is nothing to apply for. */
     public static function popupFor(?object $senior): ?array
     {
-        $claimable = self::claimable($senior);
+        $claimable = self::openClaimable($senior);
         if (!$claimable) {
             return null;
         }
@@ -418,7 +424,7 @@ class SeniorIncentives
     {
         $status = $statuses[self::slug($program, $milestone)] ?? null;
         $state = match (true) {
-            $milestone === $claimable => 'Available',
+            $milestone === $claimable => IncentiveBatches::accepts($program, $milestone) ? 'Available' : 'Not yet open',
             $status === self::CLAIMED => 'Claimed',
             $status === self::SCHEDULED => 'Scheduled',
             in_array($status, self::IN_PROCESS, true) => 'In progress',

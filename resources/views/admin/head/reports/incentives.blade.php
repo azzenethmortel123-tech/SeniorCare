@@ -260,7 +260,7 @@
         $programs = \App\Services\SeniorIncentives::programs();
         $buckets = [
             'pending' => 'To verify', 'verified' => 'Verified', 'endorsed' => 'Endorsed', 'scheduled' => 'Scheduled',
-            'available' => 'Can apply, not yet applied', 'ending_soon' => 'Ending soon, not applied', 'upcoming' => 'Can apply early (ECAP)',
+            'available' => 'Eligible, not yet applied', 'ending_soon' => 'Ending soon, not applied', 'upcoming' => 'Can apply early (ECAP)',
             'claimed' => 'Claimed', 'rejected' => 'Rejected',
         ];
         $tabLink = fn ($key) => route('admin.reports.incentives', array_filter(['program' => $key, 'status' => request('status'), 'barangay' => request('barangay'), 'search' => request('search')]));
@@ -273,17 +273,17 @@
                 <div>
                     {{-- One of the services under Service Applications: its applicants, with the verify / endorse / payout steps. --}}
                     <h4 class="fw-bold mb-0" style="font-size: 1.35rem;">{{ $program ? $programs[$program]['label'] : 'Financial Incentives' }}</h4>
-                    <small class="text-secondary fw-semibold">Service Applications &middot; {{ $program ? $programs[$program]['agency'] . ' cash incentive' : 'Provincial, Municipal and National (ECAP) cash incentives' }}</small>
+                    <small class="text-secondary fw-semibold">{{ $program ? $programs[$program]['agency'] . ' cash incentive' : 'Provincial, Municipal and National (ECAP) cash incentives' }}</small>
                 </div>
             </div>
             <div class="d-flex gap-2 no-print">
                 <button onclick="window.print()" class="btn btn-sm btn-outline-secondary fw-bold"><i class="bi bi-printer me-1"></i> Print</button>
-                <a href="{{ route('admin.head.services') }}#service-applications" class="btn btn-sm btn-outline-success fw-bold"><i class="bi bi-arrow-left me-1"></i> Services</a>
             </div>
         </header>
 
         <div class="dashboard-container">
             @include('reports.partials.document-header', ['title' => 'Senior Incentive Report'])
+            @include('admin.head.partials.incentive_tabs', ['active' => 'applications'])
 
             @if(session('success'))<div class="alert alert-success no-print">{{ session('success') }}</div>@endif
             @if(session('error'))<div class="alert alert-danger no-print">{{ session('error') }}</div>@endif
@@ -292,14 +292,12 @@
                 <div class="alert alert-warning no-print"><i class="bi bi-database-exclamation me-1"></i> The payout tables are not in the database yet. Run the incentive payout SQL in phpMyAdmin to endorse and schedule payouts.</div>
             @endunless
 
-            @unless($program)
             <nav class="incentive-tabs no-print" aria-label="Program">
                 <a href="{{ $tabLink(null) }}" class="{{ $program ? '' : 'active' }}">All programs</a>
                 @foreach($programs as $key => $rules)
                     <a href="{{ $tabLink($key) }}" class="{{ $program === $key ? 'active' : '' }}">{{ $rules['label'] }} <small>· {{ $rules['agency'] }}</small></a>
                 @endforeach
             </nav>
-            @endunless
 
             <section class="osca-stat-grid no-print">
                 <a href="{{ route('admin.reports.incentives', array_filter(['program' => $program, 'status' => 'pending'])) }}" class="osca-stat tone-gold">

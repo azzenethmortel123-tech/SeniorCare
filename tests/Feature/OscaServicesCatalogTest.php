@@ -539,11 +539,11 @@ class OscaServicesCatalogTest extends TestCase
         $this->assertTrue($financial['incentives'], 'The age incentives are in the Financial Incentives section.');
         $this->assertSame('Financial Incentives', ServiceCatalog::sectionOf($incentiveSlug)['name']);
 
-        // One list of every service, incentives included, each with its category and counts.
+        // One list of every service with its category and counts; incentives are in their own module.
         $this->asHead()->get(route('admin.head.services'))->assertOk()
-            ->assertSee('Financial Incentives')->assertSee('IDs &amp; Certificates', false)
-            ->assertSee('Provincial Age Incentive')
-            ->assertSee(e(route('admin.reports.incentives', ['program' => 'provincial'])), false)
+            ->assertSee('IDs &amp; Certificates', false)
+            ->assertSee(route('admin.head.incentive_batches'), false)
+            ->assertDontSee(e(route('admin.reports.incentives', ['program' => 'provincial'])), false)
             ->assertSee(e(route('admin.head.services.applicants', $idSlug)), false);
 
         // View: the applicants of that service only, with Processing / Claimed / Rejected.
