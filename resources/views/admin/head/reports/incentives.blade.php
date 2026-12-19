@@ -214,7 +214,7 @@
         .incentive-tabs a.active { border-color: var(--primary-green); background: var(--primary-green); color: #fff; }
         .incentive-tabs small { opacity: .75; font-weight: 500; }
         .incentive-state { display: inline-block; padding: 3px 8px; border-radius: 3px; font-size: .75rem; font-weight: 700; white-space: nowrap; }
-        .incentive-state.is-available, .incentive-state.is-upcoming, .incentive-state.is-pending { border: 1px solid #e7d48f; background: #fdf8e6; color: #7a5c00; }
+        .incentive-state.is-available, .incentive-state.is-upcoming, .incentive-state.is-returned, .incentive-state.is-pending { border: 1px solid #e7d48f; background: #fdf8e6; color: #7a5c00; }
         .incentive-state.is-verified, .incentive-state.is-endorsed { border: 1px solid #b9d8bd; background: #eef7ef; color: #225026; }
         .incentive-state.is-scheduled { background: #225026; color: #fff; }
         .incentive-state.is-claimed { border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; }
@@ -258,8 +258,9 @@
 
     @php
         $programs = \App\Services\SeniorIncentives::programs();
+        $canReturn = \App\Services\SeniorIncentives::canReturn();
         $buckets = [
-            'pending' => 'To verify', 'verified' => 'Verified', 'endorsed' => 'Endorsed', 'scheduled' => 'Scheduled',
+            'pending' => 'To verify', 'returned' => 'Returned, waiting for the senior', 'verified' => 'Verified', 'endorsed' => 'Endorsed', 'scheduled' => 'Scheduled',
             'available' => 'Eligible, not yet applied', 'ending_soon' => 'Ending soon, not applied', 'upcoming' => 'Can apply early (ECAP)',
             'claimed' => 'Claimed', 'rejected' => 'Rejected',
         ];
@@ -414,8 +415,10 @@
                                         <td data-label="Incentive"><span>{{ $record->program_label }} <span class="incentive-sub">Age {{ $record->bracket }} · {{ $record->agency }}</span></span></td>
                                         <td data-label="Amount">{{ $record->amount_label }}</td>
                                         <td data-label="Status"><span>
-                                            <span class="incentive-state is-{{ $record->bucket }}" @if($record->reject_reason) title="{{ $record->reject_reason }}" @endif>{{ $record->step_status ?? ($record->bucket === 'upcoming' ? 'Can apply early' : 'Not yet applied') }}</span>
-                                            @if($record->ending_soon)
+                                            <span class="incentive-state is-{{ $record->bucket }}" @if($record->reject_reason) title="{{ $record->reject_reason }}" @endif>{{ $record->bucket === 'returned' ? 'Returned' : ($record->step_status ?? ($record->bucket === 'upcoming' ? 'Can apply early' : 'Not yet applied')) }}</span>
+                                            @if($record->bucket === 'returned')
+                                                <span class="incentive-sub" style="white-space: normal;">{{ $record->document_request }}</span>
+                                            @elseif($record->ending_soon)
                                                 <span class="incentive-soon"><i class="bi bi-exclamation-triangle-fill"></i> Ends {{ $record->deadline->format('M d, Y') }}</span>
                                             @elseif($record->bucket === 'scheduled' && !empty($record->payout_date))
                                                 <span class="incentive-sub">{{ \Carbon\Carbon::parse($record->payout_date)->format('M d, Y') }} · {{ $record->venue }}</span>
@@ -426,7 +429,7 @@
                                             @endif
                                         </span></td>
                                         <td class="incentive-action no-print" data-label="Action">
-                                            @if($record->bucket === 'pending')
+                                            @if(in_array($record->bucket, ['pending', 'returned'], true))
                                                 @if(count($record->files))<a href="{{ route('admin.applications.documents', $record->application_id) }}" class="btn btn-sm btn-outline-success"><i class="bi bi-printer"></i> Print documents</a>@endif
                                                 @foreach($record->files as $index => $fileName)
                                                     <a href="{{ route('admin.reports.incentives.file', ['application' => $record->application_id, 'file' => $index]) }}" target="_blank" class="btn btn-sm btn-outline-secondary" title="{{ $fileName }}"><i class="bi bi-paperclip"></i> File {{ $index + 1 }}</a>
@@ -435,8 +438,11 @@
                                                     @csrf
                                                     <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-check2"></i> Verify</button>
                                                 </form>
+                                                @if($canReturn && $record->bucket === 'pending')
+                                                    <button type="button" class="btn btn-sm btn-outline-success" data-dialog-open="returnDialog" data-action="{{ route('admin.reports.incentives.return', $record->application_id) }}" data-name="{{ $record->full_name }}"><i class="bi bi-arrow-return-left"></i> Return</button>
+                                                @endif
                                             @endif
-                                            @if(in_array($record->bucket, ['pending', 'verified', 'endorsed'], true))
+                                            @if(in_array($record->bucket, ['pending', 'returned', 'verified', 'endorsed'], true))
                                                 <button type="button" class="btn btn-sm btn-outline-danger" data-dialog-open="rejectDialog" data-action="{{ route('admin.reports.incentives.reject', $record->application_id) }}" data-name="{{ $record->full_name }}"><i class="bi bi-x-lg"></i> Reject</button>
                                             @elseif($record->bucket === 'scheduled')
                                                 <button type="button" class="btn btn-sm btn-success" data-dialog-open="claimDialog" data-action="{{ route('admin.reports.incentives.claim', $record->application_id) }}" data-name="{{ $record->full_name }}" data-amount="{{ $record->amount_label }}"><i class="bi bi-check2-circle"></i> Record Received</button>
@@ -446,7 +452,7 @@
                                                     <input type="hidden" name="program" value="{{ $record->program }}">
                                                     <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="bi bi-journal-check"></i> Already Claimed</button>
                                                 </form>
-                                            @elseif(!in_array($record->bucket, ['pending', 'verified', 'endorsed'], true))
+                                            @else
                                                 <span class="text-muted">—</span>
                                             @endif
                                         </td>
@@ -518,6 +524,20 @@
         <div class="dialog-foot">
             <button type="button" class="btn btn-outline-secondary" data-dialog-close>Cancel</button>
             <button type="submit" class="btn btn-success">Record</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog class="incentive-dialog" id="returnDialog" aria-labelledby="returnDialogTitle">
+    <form method="POST">
+        @csrf
+        <h2 id="returnDialogTitle">Return for correction</h2>
+        <p class="small text-muted" data-dialog-name></p>
+        <label class="form-label small fw-bold" for="returnReason">What to correct or add</label>
+        <textarea id="returnReason" name="reason" class="form-control" rows="3" maxlength="500" required placeholder="e.g. Malabo ang Birth Certificate, mag-upload ng mas malinaw"></textarea>
+        <div class="dialog-foot">
+            <button type="button" class="btn btn-outline-secondary" data-dialog-close>Cancel</button>
+            <button type="submit" class="btn btn-success">Return and notify</button>
         </div>
     </form>
 </dialog>

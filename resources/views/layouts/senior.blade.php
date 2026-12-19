@@ -81,7 +81,7 @@
 @include('partials.flash_popup')
 @if(\App\Services\SeniorHealthFlags::checkIsDue($layoutSenior))
     @include('senior.partials.health_check_popup', ['healthCheckSenior' => $layoutSenior])
-@elseif(!session('incentive_popup_shown') && !request()->routeIs('senior.services') && ($incentivePopup = \App\Services\SeniorIncentives::popupFor($layoutSenior)))
+@elseif(!session('incentive_popup_shown') && !request()->routeIs('senior.services', 'senior.incentives') && ($incentivePopup = \App\Services\SeniorIncentives::popupFor($layoutSenior)))
     @php session(['incentive_popup_shown' => true]); @endphp
     @include('senior.partials.incentive_popup', ['incentivePopup' => $incentivePopup])
 @endif

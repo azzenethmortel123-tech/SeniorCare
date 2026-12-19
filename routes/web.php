@@ -394,6 +394,9 @@ Route::middleware('senior.auth')
     Route::get('/dashboard', [SeniorPortalController::class, 'dashboard'])
         ->name('dashboard');
 
+    // Age incentives and the Social Pension, on one page.
+    Route::match(['get', 'post'], '/financial-incentives', [SeniorPortalController::class, 'services'])
+        ->name('incentives');
     Route::get('/my-pension', [SeniorPortalController::class, 'myPension'])
         ->name('my_pension');
 
@@ -1053,6 +1056,9 @@ Route::middleware('admin.role:head_admin')->group(function () {
     Route::post('/admin/reports/incentives/{application}/verify', [\App\Http\Controllers\AdminIncentiveController::class, 'verify'])
         ->whereNumber('application')
         ->name('admin.reports.incentives.verify');
+    Route::post('/admin/reports/incentives/{application}/return', [\App\Http\Controllers\AdminIncentiveController::class, 'returnToSenior'])
+        ->whereNumber('application')
+        ->name('admin.reports.incentives.return');
     Route::post('/admin/reports/incentives/{application}/reject', [\App\Http\Controllers\AdminIncentiveController::class, 'reject'])
         ->whereNumber('application')
         ->name('admin.reports.incentives.reject');

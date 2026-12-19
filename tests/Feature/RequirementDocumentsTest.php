@@ -501,7 +501,7 @@ class RequirementDocumentsTest extends TestCase
         $this->saved($senior, 'OSCA ID', 'osca');
         $this->saved($senior, 'Valid ID - Passport', 'passport');
 
-        $this->withoutMiddleware()->withSession(['senior_id' => $senior->id])->get(route('senior.services'))
+        $this->withoutMiddleware()->withSession(['senior_id' => $senior->id])->get(route('senior.incentives'))
             ->assertOk()
             ->assertSee('name="library_doc[0]"', false)
             ->assertSee('name="library_doc[3]"', false)

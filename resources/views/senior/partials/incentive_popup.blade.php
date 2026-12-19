@@ -20,7 +20,7 @@
         </div>
         <div class="sc-dialog-foot">
             <button type="button" class="sc-btn outline small" data-sc-dismiss>{{ __('Later') }}</button>
-            <a href="{{ count($incentivePopup['items']) === 1 ? route('senior.services', ['apply' => $incentivePopup['items'][0]['slug']]) : route('senior.services') }}" class="sc-btn small" autofocus><i class="bi bi-send"></i> {{ __('Apply') }}</a>
+            <a href="{{ count($incentivePopup['items']) === 1 ? route('senior.incentives', ['apply' => $incentivePopup['items'][0]['slug']]) : route('senior.incentives') }}" class="sc-btn small" autofocus><i class="bi bi-send"></i> {{ __('Apply') }}</a>
         </div>
     </div>
 </dialog>

@@ -170,7 +170,7 @@ class IncentiveBatches
             'status_update',
             "Bukas na ang pasahan ng {$rules['label']}",
             "Pasok ang edad mo. Puwede ka nang mag-apply at magpasa ng requirements hanggang {$deadline}. Kapag hindi umabot, hihintayin ang susunod na pagbubukas.",
-            route('senior.services'),
+            route('senior.incentives'),
             email: true
         );
         $seniors->groupBy('barangay_id')->each(function ($group, $barangayId) use ($rules, $deadline) {
@@ -208,7 +208,7 @@ class IncentiveBatches
         self::flush();
         $label = SeniorIncentives::program($batch->program)['label'];
         Notification::notifySeniors(self::notYetApplied($batch)->pluck('id'), 'status_update', "Bagong deadline: {$label}",
-            'Hanggang ' . Carbon::parse($deadline)->format('M d, Y') . ' na ang pagpasa ng requirements.', route('senior.services'));
+            'Hanggang ' . Carbon::parse($deadline)->format('M d, Y') . ' na ang pagpasa ng requirements.', route('senior.incentives'));
 
         return true;
     }

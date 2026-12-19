@@ -182,9 +182,9 @@ class DailyAutomation
                 'status_update',
                 IncentiveBatches::ready() ? 'Pasok ka na sa isang incentive' : 'May incentive kang puwedeng applyan',
                 IncentiveBatches::ready()
-                    ? 'Tingnan sa Services ang halaga at ihanda na ang requirements. Makakapag-apply ka kapag bukas ang pasahan.'
-                    : 'Tingnan ang Incentives sa Services para sa mga puwede mong i-apply at ang requirements.',
-                route('senior.services'),
+                    ? 'Tingnan sa Financial Incentives ang halaga at ihanda na ang requirements. Makakapag-apply ka kapag bukas ang pasahan.'
+                    : 'Tingnan ang Financial Incentives para sa mga puwede mong i-apply at ang requirements.',
+                route('senior.incentives'),
                 email: true
             );
         }

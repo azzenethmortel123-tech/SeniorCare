@@ -6,7 +6,7 @@
     $navItems = $limited ? [] : [
         ['senior.dashboard', 'senior.dashboard', 'bi-house-door-fill', 'Home'],
         ['senior.services', ['senior.services', 'senior.my_applications', 'senior.status_history'], 'bi-gift-fill', 'Services'],
-        ['senior.my_pension', 'senior.my_pension', 'bi-wallet2', 'My Pension'],
+        ['senior.incentives', 'senior.incentives', 'bi-wallet2', 'Financial Incentives'],
         ['senior.announcements', 'senior.announcements', 'bi-megaphone-fill', 'Announcements'],
     ];
     $healthItems = array_values(array_filter([
@@ -94,7 +94,7 @@
         <a href="{{ route('senior.dashboard') }}" class="{{ $isActive('senior.dashboard') ? 'active' : '' }}"><i class="bi bi-house-door-fill"></i>{{ __('Home') }}</a>
         <a href="{{ route('senior.services') }}" class="{{ $isActive(['senior.services', 'senior.my_applications', 'senior.status_history']) ? 'active' : '' }}"><i class="bi bi-gift-fill"></i>{{ __('Services') }}</a>
         <a href="{{ route('senior.announcements') }}" class="{{ $isActive('senior.announcements') ? 'active' : '' }}"><i class="bi bi-megaphone-fill"></i>{{ __('News') }}</a>
-        <a href="{{ route('senior.my_pension') }}" class="{{ $isActive('senior.my_pension') ? 'active' : '' }}"><i class="bi bi-wallet2"></i>{{ __('Pension') }}</a>
+        <a href="{{ route('senior.incentives') }}" class="{{ $isActive('senior.incentives') ? 'active' : '' }}"><i class="bi bi-wallet2"></i>{{ __('Incentives') }}</a>
     @endif
     <button type="button" data-sc-menu aria-controls="seniorSidebar" aria-expanded="false"><i class="bi bi-grid-fill"></i>{{ __('More') }}</button>
 </nav>

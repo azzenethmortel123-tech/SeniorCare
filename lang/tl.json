@@ -770,7 +770,19 @@
     "Your devices will show here the next time you sign in.": "Makikita rito ang iyong mga device sa susunod mong pag-sign in.",
     "Your notification settings are saved.": "Na-save ang iyong notification settings.",
     "Not yet open": "Hindi pa bukas ang pasahan",
-    "Your bracket: :bracket, you will receive :amount.": "Ang bracket mo: :bracket. Matatanggap mo: :amount.",
-    "Send your requirements until :date.": "Magpasa ng requirements hanggang :date.",
-    "Applications are not open yet. OSCA will notify you when they open.": "Hindi pa bukas ang pasahan. Aabisuhan ka ng OSCA kapag binuksan."
+    "Incentives": "Incentives",
+    "Open now": "Bukas na",
+    "Pension and aid": "Pension at ayuda",
+    "Your age incentives, Social Pension and payouts": "Ang iyong age incentives, Social Pension at mga payout",
+    "Your bracket": "Ang bracket mo",
+    "Next bracket": "Susunod na bracket",
+    "You will receive": "Matatanggap mo",
+    "years old": "taong gulang",
+    "Open until :date": "Bukas hanggang :date",
+    "Not yet for your age": "Hindi pa para sa edad mo",
+    "Already applied": "Nakapag-apply na",
+    "Nothing left to claim": "Wala nang matatanggap dito",
+    "Applications are not open yet. Prepare the requirements; OSCA will notify you when they open.": "Hindi pa bukas ang pasahan. Ihanda na ang requirements; aabisuhan ka ng OSCA kapag binuksan.",
+    "See the brackets and requirements": "Tingnan ang mga bracket at requirements",
+    "My incentive applications": "Mga aplikasyon ko sa incentives"
 }

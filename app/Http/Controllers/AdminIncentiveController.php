@@ -62,6 +62,17 @@ class AdminIncentiveController extends Controller
         return back()->with('success', 'Verified. It will be in the next list to the agency.');
     }
 
+    public function returnToSenior(Request $request, int $application)
+    {
+        $data = $request->validate(['reason' => 'required|string|max:500'], ['reason.required' => 'Tell the senior what to correct or add.']);
+        if (!SeniorIncentives::returnToSenior($application, $data['reason'])) {
+            return back()->with('error', 'Only an application not yet verified can be returned.');
+        }
+        $this->audit('incentive_returned', $application, 'Returned for correction: ' . $data['reason']);
+
+        return back()->with('success', 'Returned. The senior was notified and can upload the corrected file.');
+    }
+
     public function reject(Request $request, int $application)
     {
         $data = $request->validate(['reason' => 'required|string|max:255']);

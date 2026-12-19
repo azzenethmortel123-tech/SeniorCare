@@ -132,7 +132,7 @@
 
     @if(($pendingPayouts ?? collect())->isNotEmpty())
         <section class="sh-card" id="payouts">
-            <div class="sh-card-head"><h2>{{ __('Payouts you can claim') }}</h2><a href="{{ route('senior.my_pension') }}" class="sh-link">{{ __('My Pension') }}</a></div>
+            <div class="sh-card-head"><h2>{{ __('Payouts you can claim') }}</h2><a href="{{ route('senior.my_pension') }}" class="sh-link">{{ __('View all') }}</a></div>
             @foreach($pendingPayouts as $payout)
                 <div class="sh-payout">
                     <div>

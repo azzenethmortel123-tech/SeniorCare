@@ -1,17 +1,10 @@
-@extends('layouts.senior')
-
-@section('title', __('My Pension'))
-@section('page_title', __('My Pension'))
-@section('page_subtitle', __('Your Social Pension and aid: payout dates, amounts and claims'))
-
+{{-- Social Pension and aid of the senior: payout dates, amounts, claims. Needs $pensionEntries, $pensionSummary. --}}
 @use('App\Services\SeniorPensionHistory', 'H')
-
-@section('content')
     @php
         $fmtDate = fn ($date) => $date ? \Illuminate\Support\Carbon::parse($date)->format('M d, Y') : '—';
         $fmtTime = fn ($time) => $time ? \Illuminate\Support\Carbon::parse($time)->format('g:i A') : null;
-        $waiting = $entries->whereIn('state', H::WAITING);
-        $history = $entries->whereNotIn('state', H::WAITING);
+        $waiting = $pensionEntries->whereIn('state', H::WAITING);
+        $history = $pensionEntries->whereNotIn('state', H::WAITING);
         $badge = [
             H::UPCOMING => ['tone-teal', 'bi-calendar-event', __('Upcoming payout')],
             H::FOLLOW_UP => ['tone-gold', 'bi-arrow-repeat', __('No Show · follow-up set')],
@@ -37,16 +30,16 @@
         }
     </style>
 
-    @if($entries->isEmpty())
+    @if($pensionEntries->isEmpty())
         <section class="sc-card text-center py-5">
             <i class="bi bi-megaphone fs-1 d-block mb-2" style="color: var(--sc-green);" aria-hidden="true"></i>
             <h2 class="h5 fw-bold mb-0">{{ __('No pension release announced yet') }}</h2>
         </section>
     @else
     <div class="mp-summary">
-        <div class="sc-stat"><i class="bi bi-wallet2"></i><div><b>₱{{ number_format($summary['claimed_total'], 2) }}</b><span>{{ __('Total claimed') }} ({{ $summary['claimed_count'] }})</span></div></div>
-        <div class="sc-stat"><i class="bi bi-hourglass-split"></i><div><b>{{ $summary['waiting'] }}</b><span>{{ __('Waiting to be claimed') }}</span></div></div>
-        <div class="sc-stat"><i class="bi bi-calendar-check"></i><div><b>{{ $summary['last_claimed'] ? $fmtDate($summary['last_claimed']['claimed_at']) : '—' }}</b><span>{{ __('Last claimed') }}</span></div></div>
+        <div class="sc-stat"><i class="bi bi-wallet2"></i><div><b>₱{{ number_format($pensionSummary['claimed_total'], 2) }}</b><span>{{ __('Total claimed') }} ({{ $pensionSummary['claimed_count'] }})</span></div></div>
+        <div class="sc-stat"><i class="bi bi-hourglass-split"></i><div><b>{{ $pensionSummary['waiting'] }}</b><span>{{ __('Waiting to be claimed') }}</span></div></div>
+        <div class="sc-stat"><i class="bi bi-calendar-check"></i><div><b>{{ $pensionSummary['last_claimed'] ? $fmtDate($pensionSummary['last_claimed']['claimed_at']) : '—' }}</b><span>{{ __('Last claimed') }}</span></div></div>
     </div>
 
     @if($waiting->isNotEmpty())
@@ -119,4 +112,3 @@
     </section>
     @endif
     @endif
-@endsection

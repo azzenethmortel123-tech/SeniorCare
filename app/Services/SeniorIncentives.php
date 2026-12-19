@@ -420,6 +420,42 @@ class SeniorIncentives
         return $ladders;
     }
 
+    /**
+     * What the Financial Incentives page shows per program: the senior's bracket and amount, and whether
+     * they can apply. state: open, waiting (no open batch), applied, next (a later bracket) or none.
+     */
+    public static function cardsFor(object $senior): array
+    {
+        $age = self::ageOf($senior);
+        $claimable = self::claimable($senior);
+        $ladders = self::ladderFor($senior);
+        $cards = [];
+        foreach (self::programs(true) as $key => $rules) {
+            $milestone = $claimable[$key] ?? null;
+            $open = $milestone && IncentiveBatches::accepts($key, $milestone);
+            $state = $open ? 'open' : ($milestone ? 'waiting' : null);
+            if (!$milestone && $milestone = self::bracketFor($key, $age)) {
+                // Only approved, active seniors can apply; otherwise the bracket was already applied for.
+                $state = self::taken((int) $senior->id, self::slug($key, $milestone)) ? 'applied' : 'waiting';
+            }
+            if (!$milestone) {
+                $milestone = collect(array_keys($rules['tiers']))->first(fn ($start) => $start > $age);
+                $state = $milestone ? 'next' : 'none';
+            }
+            $cards[$key] = [
+                'rules' => $rules,
+                'state' => $state,
+                'slug' => $milestone ? self::slug($key, $milestone) : null,
+                'bracket' => $milestone ? self::bracketLabel($key, $milestone) : null,
+                'amount' => $milestone ? self::amountLabel($key, $milestone) : null,
+                'deadline' => $open ? (IncentiveBatches::openFor($key)->deadline ?? null) : null,
+                'ladder' => $ladders[$key] ?? [],
+            ];
+        }
+
+        return $cards;
+    }
+
     private static function ladderRow(string $program, int $milestone, string $ageLabel, int $age, ?int $claimable, Collection $statuses): array
     {
         $status = $statuses[self::slug($program, $milestone)] ?? null;
@@ -464,7 +500,7 @@ class SeniorIncentives
             ->get(array_merge($seniorColumns, [
                 'service_applications.id as application_id', 'service_applications.service_slug', 'service_applications.step_status',
                 'service_applications.reject_reason', 'service_applications.requirement_file_path', 'service_applications.requirement_file_name',
-            ], $hasPayout ? [
+            ], self::canReturn() ? ['service_applications.document_request', 'service_applications.document_request_fulfilled_at'] : [], $hasPayout ? [
                 'service_applications.claimed_by', 'service_applications.representative_name', 'service_applications.endorsement_period',
                 'batches.title as batch_title', 'batches.payout_date', 'batches.payout_time', 'batches.venue',
             ] : []));
@@ -525,6 +561,7 @@ class SeniorIncentives
                     $row->step_status === self::ENDORSED => 'endorsed',
                     $row->step_status === self::VERIFIED => 'verified',
                     $row->step_status === self::REJECTED => 'rejected',
+                    filled($row->document_request ?? null) && empty($row->document_request_fulfilled_at) => 'returned',
                     default => 'pending',
                 };
                 $row->ending_soon = $row->bucket === 'available' && $row->deadline && $row->deadline->lte(today()->addDays(self::ENDING_SOON_DAYS));
@@ -534,7 +571,7 @@ class SeniorIncentives
             ->when($search !== '', fn ($rows) => $rows->filter(fn ($row) => stripos($row->full_name, $search) !== false))
             ->when(!empty($filters['mobility']), fn ($rows) => $rows->filter(fn ($row) => ($row->mobility_status ?? null) === $filters['mobility']))
             ->sortBy(fn ($row) => [
-                array_search($row->bucket, ['pending', 'verified', 'endorsed', 'scheduled', 'available', 'upcoming', 'rejected', 'claimed'], true),
+                array_search($row->bucket, ['pending', 'returned', 'verified', 'endorsed', 'scheduled', 'available', 'upcoming', 'rejected', 'claimed'], true),
                 $row->ending_soon ? 0 : 1,
                 $row->last_name,
             ])
@@ -632,7 +669,7 @@ class SeniorIncentives
 
     private static function tellSenior(object $application, string $status, string $message): void
     {
-        Notification::notifySenior($application->senior_id, 'status_update', "Update sa Aplikasyon: {$application->service_name}", $message, route('senior.my_applications'), email: false);
+        Notification::notifySenior($application->senior_id, 'status_update', "Update sa Aplikasyon: {$application->service_name}", $message, route('senior.incentives'), email: false);
 
         $senior = DB::table('seniors')->where('id', $application->senior_id)->first();
         SmsService::toSenior($senior, 'service_update', ['service' => $application->service_name, 'status' => $status, 'message' => $message]);
@@ -649,13 +686,43 @@ class SeniorIncentives
     /** OSCA checked the requirements. */
     public static function verify(int $applicationId): bool
     {
-        $application = self::move($applicationId, [self::PENDING], self::VERIFIED, 'Requirements checked by OSCA');
+        $application = self::move($applicationId, [self::PENDING], self::VERIFIED, 'Requirements checked by OSCA',
+            // Verified without a new upload: the senior is no longer asked for it.
+            self::canReturn() ? ['document_request_fulfilled_at' => DB::raw('CASE WHEN document_request IS NULL THEN NULL ELSE COALESCE(document_request_fulfilled_at, updated_at) END')] : []);
         if ($application) {
             $agency = self::rules(self::programOf($application->service_slug))['agency'];
             self::tellSenior($application, self::VERIFIED, EmailTemplates::text('incentive_steps', 'inc_verified', ['agency' => $agency]));
         }
 
         return (bool) $application;
+    }
+
+    /** True when an application can be sent back for a missing or wrong document. */
+    public static function canReturn(): bool
+    {
+        return Schema::hasColumn('service_applications', 'document_request_fulfilled_at');
+    }
+
+    /**
+     * Sends a pending application back: the senior uploads the missing or corrected file on it, also after
+     * the batch deadline, since it was submitted on time.
+     */
+    public static function returnToSenior(int $applicationId, string $reason): bool
+    {
+        $application = DB::table('service_applications')->where('id', $applicationId)->first();
+        if (!self::canReturn() || !$application || !self::isIncentive($application->service_slug) || $application->step_status !== self::PENDING) {
+            return false;
+        }
+        DB::table('service_applications')->where('id', $applicationId)->update([
+            'document_request' => $reason,
+            'document_requested_at' => now(),
+            'document_request_fulfilled_at' => null,
+            'updated_at' => now(),
+        ]);
+        Notification::notifySenior((int) $application->senior_id, 'document_requested', "Ibinalik ang requirements: {$application->service_name}",
+            "Kailangang ayusin o idagdag: {$reason}. I-upload ito sa Financial Incentives.", route('senior.incentives') . '#application-' . $applicationId);
+
+        return true;
     }
 
     public static function reject(int $applicationId, string $reason): bool

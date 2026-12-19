@@ -401,11 +401,13 @@ class OscaServicesCatalogTest extends TestCase
         $seniorId = DB::table('seniors')->insertGetId(['first_name' => 'Ana', 'last_name' => 'Santos', 'birthdate' => now()->subYears(70), 'age' => 70]);
         $page = $this->withoutMiddleware()->withSession(['senior_id' => $seniorId])->get(route('senior.services'))->assertOk();
         $page->assertSee('data-sc-open="serviceCategory-' . $financial . '"', false)
-            ->assertSee('id="serviceCategory-' . $cash . '"', false)
-            // The incentives are inside Cash Incentives, by sub-class, not a separate table.
-            ->assertSee('Provincial Age Incentive')->assertSee('Municipal Age Incentive')->assertSee('National Cash Gift (ECAP)')
-            ->assertDontSee('id="incentives"', false)
+            // The age incentives are on their own page (Financial Incentives).
+            ->assertDontSee('id="serviceCategory-' . $cash . '"', false)
+            ->assertDontSee('Provincial Age Incentive')
             ->assertSee(route('services.form', $service->id), false);
+
+        $this->withoutMiddleware()->withSession(['senior_id' => $seniorId])->get(route('senior.incentives'))->assertOk()
+            ->assertSee('Provincial Age Incentive')->assertSee('Municipal Age Incentive')->assertSee('National Cash Gift (ECAP)');
 
         $this->withoutMiddleware()->withSession(['senior_id' => $seniorId])->get(route('services.form', $service->id))
             ->assertOk()->assertDownload('Burial Form.pdf');

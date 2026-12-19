@@ -130,10 +130,25 @@ class SeniorMyPensionTest extends TestCase
 
     public function test_my_pension_page_and_navigation(): void
     {
+        // The page also lists the age incentives and their applications.
+        Schema::create('service_applications', function ($t) {
+            $t->id();
+            $t->unsignedBigInteger('senior_id');
+            $t->string('service_slug')->nullable();
+            $t->string('service_name')->nullable();
+            $t->string('step_status')->nullable();
+            $t->timestamp('applied_at')->nullable();
+            $t->timestamps();
+        });
+        Schema::create('service_application_status_logs', function ($t) {
+            $t->id();
+            $t->unsignedBigInteger('application_id');
+            $t->timestamp('created_at')->nullable();
+        });
         $this->withSession(['senior_id' => 7, 'role' => 'senior'])
-            ->get(route('senior.my_pension'))
+            ->get(route('senior.incentives'))
             ->assertOk()
-            ->assertSee('My Pension')
+            ->assertSee('Financial Incentives')
             ->assertSee('Q4 Social Pension')
             ->assertSee('Upcoming payout')
             ->assertSee('No Show · may follow-up')
@@ -146,7 +161,7 @@ class SeniorMyPensionTest extends TestCase
 
         // English: plain English terms.
         $this->withSession(['senior_id' => 7, 'role' => 'senior', 'portal_locale' => 'en'])
-            ->get(route('senior.my_pension'))
+            ->get(route('senior.incentives'))
             ->assertOk()
             ->assertSee('Upcoming payout')
             ->assertSee('No Show · follow-up set')
@@ -156,7 +171,7 @@ class SeniorMyPensionTest extends TestCase
         // No pension yet: one message only, no empty cards.
         DB::table('allowances')->where('senior_id', 7)->delete();
         $this->withSession(['senior_id' => 7, 'role' => 'senior', 'portal_locale' => 'tl'])
-            ->get(route('senior.my_pension'))
+            ->get(route('senior.incentives'))
             ->assertOk()
             ->assertSee('Wala pang anunsyo ng Pension Release')
             ->assertDontSee('Claim history')

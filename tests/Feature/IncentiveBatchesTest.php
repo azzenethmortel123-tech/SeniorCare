@@ -114,6 +114,48 @@ class IncentiveBatchesTest extends SeniorIncentivesTestCase
         $this->assertSame([], SeniorIncentives::openClaimable($this->senior(86)));
     }
 
+    public function test_financial_incentives_page_has_the_amount_and_services_page_no_longer_lists_them(): void
+    {
+        $senior = $this->senior(87);
+        $page = fn (string $route, array $query = []) => $this->withoutMiddleware()->withSession(['senior_id' => $senior->id, 'portal_locale' => 'en'])->get(route($route, $query));
+        $applyDialog = 'serviceApply-' . SeniorIncentives::slug('provincial', 85);
+
+        $page('senior.incentives')->assertOk()->assertSee('Provincial Age Incentive')->assertSee('85-89')->assertSee('₱2,000.00')->assertDontSee($applyDialog);
+        $this->openBatch();
+        $page('senior.incentives')->assertOk()->assertSee($applyDialog);
+        $page('senior.services')->assertOk()->assertDontSee($applyDialog);
+        // Older links to an incentive on Services still work.
+        $slug = SeniorIncentives::slug('provincial', 85);
+        $page('senior.services', ['apply' => $slug])->assertRedirect(route('senior.incentives', ['apply' => $slug]));
+    }
+
+    public function test_returned_application_is_corrected_by_the_senior_even_after_the_deadline(): void
+    {
+        (require database_path('migrations/2026_11_02_000002_add_senior_self_service_tables.php'))->up();
+        $senior = $this->senior(87);
+        $this->openBatch();
+        $this->apply($senior, SeniorIncentives::slug('provincial', 85));
+        $id = DB::table('service_applications')->value('id');
+
+        $this->asHead()->post(route('admin.reports.incentives.return', $id), ['reason' => 'Malabo ang Birth Certificate'])->assertSessionHas('success');
+        $this->assertSame('returned', SeniorIncentives::report()->firstWhere('application_id', $id)->bucket);
+        $this->assertSame(1, DB::table('notifications')->where('type', 'document_requested')->where('recipient_id', $senior->id)->count());
+
+        $this->travel(11)->days();
+        IncentiveBatches::flush();
+        $this->withoutMiddleware()->withSession(['senior_id' => $senior->id])->get(route('senior.incentives'))->assertOk()->assertSee('Malabo ang Birth Certificate');
+        $this->withoutMiddleware()->withSession(['senior_id' => $senior->id])->post(route('senior.applications.upload_document', $id), [
+            'documents' => [UploadedFile::fake()->create('birth-clear.pdf', 10, 'application/pdf')],
+        ])->assertSessionHas('success');
+        $row = SeniorIncentives::report()->firstWhere('application_id', $id);
+        $this->assertSame('pending', $row->bucket);
+        $this->assertContains('birth-clear.pdf', $row->files);
+        $this->assertSame(1, DB::table('notifications')->where('type', 'requested_document_uploaded')->where('recipient_role', 'head_admin')->count());
+
+        $this->assertTrue(SeniorIncentives::verify($id));
+        $this->asHead()->post(route('admin.reports.incentives.return', $id), ['reason' => 'x'])->assertSessionHas('error');
+    }
+
     public function test_progress_counts_by_barangay_and_the_pages_open(): void
     {
         $applied = $this->senior(87);

@@ -1085,6 +1085,11 @@ public function seniorChatReply(Request $request, $id)
         if (!$senior_id) return redirect()->route('senior.login.form');
 
         $senior = DB::table('seniors')->where('id', $senior_id)->first();
+        // The same form and rules for both pages; Financial Incentives only lists the incentives.
+        $incentivesPage = $request->routeIs('senior.incentives');
+        if ($request->isMethod('get') && !$incentivesPage && SeniorIncentives::isIncentive($request->query('apply'))) {
+            return redirect()->route('senior.incentives', ['apply' => $request->query('apply')]);
+        }
         $message = null; $message_type = null;
         $catalog = $this->seniorServiceCatalog($senior);
 
@@ -1241,7 +1246,8 @@ public function seniorChatReply(Request $request, $id)
             'claimed' => $serviceApplications->where('step_status', 'Claimed')->count(),
         ];
 
-        $incentiveLadder = SeniorIncentives::ladderFor($senior);
+        // Read again: what was just sent can no longer be applied for.
+        $catalog = array_filter($this->seniorServiceCatalog($senior), fn ($service) => empty($service['program']) !== $incentivesPage);
         $documentLibrary = \App\Services\RequirementDocuments::library((int) $senior_id);
         // Read once; each Apply form checks its requirements against it.
         $documentItems = \App\Services\RequirementDocuments::libraryItems((int) $senior_id);
@@ -1249,8 +1255,23 @@ public function seniorChatReply(Request $request, $id)
         // My Applications are on this page too.
         $applications = $this->seniorApplications((int) $senior_id, $catalog);
 
+        if ($incentivesPage) {
+            $pensionEntries = \App\Services\SeniorPensionHistory::for((int) $senior_id);
+            $applications = $applications->filter(fn ($app) => SeniorIncentives::isIncentive($app->service_slug))->values();
+
+            return view('senior.incentives', [
+                'catalog' => $catalog, 'message' => $message, 'message_type' => $message_type,
+                'documentItems' => $documentItems, 'senior' => $senior,
+                'cards' => SeniorIncentives::cardsFor($senior),
+                'applications' => $applications,
+                'applicationHistory' => $applicationHistory->whereIn('application_id', $applications->pluck('id')->all())->values(),
+                'pensionEntries' => $pensionEntries,
+                'pensionSummary' => \App\Services\SeniorPensionHistory::summary($pensionEntries),
+            ]);
+        }
+
         return view('senior.services', compact(
-            'catalog', 'message', 'message_type', 'serviceApplications', 'applicationHistory', 'applicationStats', 'incentiveLadder', 'documentLibrary', 'documentItems', 'senior', 'applications'
+            'catalog', 'message', 'message_type', 'serviceApplications', 'applicationHistory', 'applicationStats', 'documentLibrary', 'documentItems', 'senior', 'applications'
         ));
     }
 
@@ -1475,18 +1496,12 @@ public function seniorChatReply(Request $request, $id)
     }
 
     // Application / Registration Status History
-    /** My Pension: payout dates, claims and amounts of the senior's Social Pension and allowances (read only). */
+    /** My Pension is now the second tab of Financial Incentives. */
     public function myPension()
     {
-        $seniorId = (int) session('senior_id');
-        if (!$seniorId) return redirect()->route('senior.login.form');
+        if (!session('senior_id')) return redirect()->route('senior.login.form');
 
-        $entries = \App\Services\SeniorPensionHistory::for($seniorId);
-
-        return view('senior.my_pension', [
-            'entries' => $entries,
-            'summary' => \App\Services\SeniorPensionHistory::summary($entries),
-        ]);
+        return redirect()->to(route('senior.incentives') . '#pension');
     }
 
     public function statusHistory()
