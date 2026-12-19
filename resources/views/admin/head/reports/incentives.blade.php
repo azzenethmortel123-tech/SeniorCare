@@ -258,9 +258,8 @@
 
     @php
         $programs = \App\Services\SeniorIncentives::programs();
-        $canReturn = \App\Services\SeniorIncentives::canReturn();
         $buckets = [
-            'pending' => 'To verify', 'returned' => 'Returned, waiting for the senior', 'verified' => 'Verified', 'endorsed' => 'Endorsed', 'scheduled' => 'Scheduled',
+            'pending' => 'To verify (Encoder)', 'returned' => 'Returned, waiting for the senior', 'verified' => 'Verified', 'endorsed' => 'Endorsed', 'scheduled' => 'Scheduled',
             'available' => 'Eligible, not yet applied', 'ending_soon' => 'Ending soon, not applied', 'upcoming' => 'Can apply early (ECAP)',
             'claimed' => 'Claimed', 'rejected' => 'Rejected',
         ];
@@ -303,7 +302,7 @@
             <section class="osca-stat-grid no-print">
                 <a href="{{ route('admin.reports.incentives', array_filter(['program' => $program, 'status' => 'pending'])) }}" class="osca-stat tone-gold">
                     <span class="osca-stat-icon"><i class="bi bi-file-earmark-check"></i></span>
-                    <span><span class="osca-stat-value d-block">{{ $counts['pending'] ?? 0 }}</span><span class="osca-stat-label d-block">To verify</span></span>
+                    <span><span class="osca-stat-value d-block">{{ $counts['pending'] ?? 0 }}</span><span class="osca-stat-label d-block">To verify</span><span class="osca-stat-hint">With the Encoder</span></span>
                 </a>
                 <a href="{{ route('admin.reports.incentives', array_filter(['program' => $program, 'status' => 'ending_soon'])) }}" class="osca-stat tone-red">
                     <span class="osca-stat-icon"><i class="bi bi-hourglass-bottom"></i></span>
@@ -347,7 +346,7 @@
                 <div class="incentive-card-head">
                     <div>
                         <h2><i class="bi bi-gift me-1"></i> {{ $program ? $programs[$program]['label'] : 'All Incentives' }}</h2>
-                        <p>One claim per age bracket and program. Steps: verify the requirements, endorse to the agency, schedule the payout, then record who received it.</p>
+                        <p>One claim per age bracket and program. The Encoder verifies the requirements. Then endorse to the agency, schedule the payout and record who received it.</p>
                     </div>
                     <span class="badge bg-success">{{ $records->count() }} records</span>
                 </div>
@@ -434,15 +433,9 @@
                                                 @foreach($record->files as $index => $fileName)
                                                     <a href="{{ route('admin.reports.incentives.file', ['application' => $record->application_id, 'file' => $index]) }}" target="_blank" class="btn btn-sm btn-outline-secondary" title="{{ $fileName }}"><i class="bi bi-paperclip"></i> File {{ $index + 1 }}</a>
                                                 @endforeach
-                                                <form method="POST" action="{{ route('admin.reports.incentives.verify', $record->application_id) }}" data-confirm="The requirements of {{ $record->full_name }} are complete and correct?" data-confirm-ok="Verify" data-confirm-tone="success">
-                                                    @csrf
-                                                    <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-check2"></i> Verify</button>
-                                                </form>
-                                                @if($canReturn && $record->bucket === 'pending')
-                                                    <button type="button" class="btn btn-sm btn-outline-success" data-dialog-open="returnDialog" data-action="{{ route('admin.reports.incentives.return', $record->application_id) }}" data-name="{{ $record->full_name }}"><i class="bi bi-arrow-return-left"></i> Return</button>
-                                                @endif
+                                                <span class="incentive-sub">{{ $record->bucket === 'returned' ? 'Waiting for the senior' : 'With the Encoder' }}</span>
                                             @endif
-                                            @if(in_array($record->bucket, ['pending', 'returned', 'verified', 'endorsed'], true))
+                                            @if(in_array($record->bucket, ['verified', 'endorsed'], true))
                                                 <button type="button" class="btn btn-sm btn-outline-danger" data-dialog-open="rejectDialog" data-action="{{ route('admin.reports.incentives.reject', $record->application_id) }}" data-name="{{ $record->full_name }}"><i class="bi bi-x-lg"></i> Reject</button>
                                             @elseif($record->bucket === 'scheduled')
                                                 <button type="button" class="btn btn-sm btn-success" data-dialog-open="claimDialog" data-action="{{ route('admin.reports.incentives.claim', $record->application_id) }}" data-name="{{ $record->full_name }}" data-amount="{{ $record->amount_label }}"><i class="bi bi-check2-circle"></i> Record Received</button>
@@ -452,7 +445,7 @@
                                                     <input type="hidden" name="program" value="{{ $record->program }}">
                                                     <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="bi bi-journal-check"></i> Already Claimed</button>
                                                 </form>
-                                            @else
+                                            @elseif(!in_array($record->bucket, ['pending', 'returned'], true))
                                                 <span class="text-muted">—</span>
                                             @endif
                                         </td>
@@ -524,20 +517,6 @@
         <div class="dialog-foot">
             <button type="button" class="btn btn-outline-secondary" data-dialog-close>Cancel</button>
             <button type="submit" class="btn btn-success">Record</button>
-        </div>
-    </form>
-</dialog>
-
-<dialog class="incentive-dialog" id="returnDialog" aria-labelledby="returnDialogTitle">
-    <form method="POST">
-        @csrf
-        <h2 id="returnDialogTitle">Return for correction</h2>
-        <p class="small text-muted" data-dialog-name></p>
-        <label class="form-label small fw-bold" for="returnReason">What to correct or add</label>
-        <textarea id="returnReason" name="reason" class="form-control" rows="3" maxlength="500" required placeholder="e.g. Malabo ang Birth Certificate, mag-upload ng mas malinaw"></textarea>
-        <div class="dialog-foot">
-            <button type="button" class="btn btn-outline-secondary" data-dialog-close>Cancel</button>
-            <button type="submit" class="btn btn-success">Return and notify</button>
         </div>
     </form>
 </dialog>

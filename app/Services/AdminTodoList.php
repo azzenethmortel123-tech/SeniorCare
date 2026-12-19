@@ -57,17 +57,11 @@ class AdminTodoList
                     ->orWhere(fn ($own) => $own->where('created_by', session('admin_id'))->whereIn('status', ['preview', 'returned'])))->count(),
                 'admin.head.allowances.create', [], ['social_pension_roster_imports']),
             $this->birthdaysToday('head_birthdays', 'admin.head.seniors'),
-            $this->item('head_incentives_verify', 'Incentive applications to verify', 'Check the uploaded requirements, then verify or reject.', 'bi-gift-fill', 'gold', 'Verify',
-                fn () => DB::table('service_applications')->where('step_status', SeniorIncentives::PENDING)
+            $this->item('head_incentives_endorse', 'Verified incentives to endorse', 'Checked by the Encoder. Add them to the list to the agency.', 'bi-gift-fill', 'gold', 'Endorse',
+                fn () => DB::table('service_applications')->where('step_status', SeniorIncentives::VERIFIED)
                     ->where(fn ($q) => SeniorIncentives::onlyIncentives($q))
                     ->count(),
-                'admin.reports.incentives', ['status' => 'pending'], ['service_applications'], ['service_applications' => 'service_slug']),
-            $this->item('head_originals', 'Originals to follow up (incentives)', 'Required originals not yet handed in at the office. Mark them received on the application documents page.', 'bi-building', 'gold', 'Follow up',
-                fn () => DB::table('service_applications')->where('originals_pending', '>', 0)
-                    ->whereNotIn('step_status', ['Rejected', 'Claimed'])
-                    ->where(fn ($q) => SeniorIncentives::onlyIncentives($q))
-                    ->count(),
-                'admin.reports.incentives', ['status' => 'pending'], ['service_applications'], ['service_applications' => 'originals_pending']),
+                'admin.reports.incentives', ['status' => 'verified'], ['service_applications'], ['service_applications' => 'service_slug']),
             $this->item('head_incentives_ending', 'Incentives ending soon, not applied', 'Ask the barangay to help these seniors apply before their age bracket ends.', 'bi-hourglass-bottom', 'red', 'View',
                 fn () => SeniorIncentives::report()->where('ending_soon', true)->count(),
                 'admin.reports.incentives', ['status' => 'ending_soon'], ['service_applications', 'seniors', 'barangays'], ['service_applications' => 'service_slug', 'seniors' => 'birthdate']),
@@ -84,6 +78,15 @@ class AdminTodoList
                 fn () => PensionHeldAtOffice::count(), 'admin.encoder.pension_held', [], ['pension_no_show_follow_up_claims', 'pension_no_show_consolidations']),
             $this->item('encoder_new_applications', 'New OSCA Office service applications', 'Check the requirements, then mark Received or reject.', 'bi-file-earmark-plus-fill', 'gold', 'Review',
                 $osca('Pending'), 'admin.encoder.service_applications.service', ['service' => 'all', 'step' => 'Pending'], ['service_applications']),
+            $this->item('encoder_incentives_verify', 'Incentive applications to verify', 'Check the uploaded requirements, then verify or return.', 'bi-gift-fill', 'gold', 'Verify',
+                fn () => SeniorIncentives::toVerifyCount(),
+                'admin.encoder.incentives', [], ['service_applications'], ['service_applications' => 'service_slug']),
+            $this->item('encoder_incentive_originals', 'Originals to follow up (incentives)', 'Required originals not yet handed in at the office. Mark them received on the application documents page.', 'bi-building', 'gold', 'Follow up',
+                fn () => DB::table('service_applications')->where('originals_pending', '>', 0)
+                    ->whereNotIn('step_status', ['Rejected', 'Claimed'])
+                    ->where(fn ($q) => SeniorIncentives::onlyIncentives($q))
+                    ->count(),
+                'admin.encoder.incentives', ['status' => 'all'], ['service_applications'], ['service_applications' => 'originals_pending']),
             $this->item('encoder_received_applications', 'OSCA Office applications at "Received"', 'Mark Ready for Pickup once it is done.', 'bi-arrow-right-circle-fill', 'teal', 'Continue',
                 $osca('Received'), 'admin.encoder.service_applications.service', ['service' => 'all', 'step' => 'Received'], ['service_applications']),
             $this->item('encoder_pickup_applications', 'OSCA Office applications ready for pickup', 'Mark Claimed once the senior collects it.', 'bi-bag-check-fill', 'green', 'Open',
@@ -133,6 +136,12 @@ class AdminTodoList
             $this->item('barangay_interview', 'Interviewed, waiting for a decision', 'Approve or reject after the interview.', 'bi-chat-square-text-fill', 'teal', 'Decide',
                 fn () => DB::table('seniors')->where('barangay_id', $barangayId)->where('active', 1)->where('status', 'Interview')->count(),
                 'barangay.seniors', ['status' => 'Interview'], ['seniors']),
+            $this->item('barangay_incentives_returned', 'Incentive requirements returned', 'Help the senior correct or add the document.', 'bi-arrow-return-left', 'red', 'Help',
+                fn () => SeniorIncentives::report(['barangay_id' => $barangayId, 'applications_only' => true])->where('bucket', 'returned')->count(),
+                'barangay.incentives', ['status' => 'returned'], ['service_applications'], ['service_applications' => 'document_request']),
+            $this->item('barangay_incentives_open', 'Seniors who can apply for an incentive', 'A batch is open. Help them prepare the requirements before the deadline.', 'bi-gift-fill', 'gold', 'View',
+                fn () => \App\Services\IncentiveBatches::open()->sum(fn ($batch) => \App\Services\IncentiveBatches::notYetApplied($batch, $barangayId)->count()),
+                'barangay.incentives', [], ['incentive_application_batches', 'service_applications']),
             $this->item('barangay_id_pickup', 'OSCA IDs ready for pickup', 'Tell the senior and mark it once collected.', 'bi-person-vcard-fill', 'green', 'Open',
                 fn () => DB::table('senior_id_handoffs')->join('seniors', 'senior_id_handoffs.senior_id', '=', 'seniors.id')
                     ->where('seniors.barangay_id', $barangayId)

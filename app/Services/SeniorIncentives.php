@@ -488,6 +488,9 @@ class SeniorIncentives
         if (Schema::hasColumn('seniors', 'mobility_status')) {
             $seniorColumns[] = 'seniors.mobility_status';
         }
+        if (Schema::hasColumn('seniors', 'phone')) {
+            $seniorColumns[] = 'seniors.phone';
+        }
         $hasPayout = self::ready();
 
         $applications = DB::table('service_applications')
@@ -500,7 +503,8 @@ class SeniorIncentives
             ->get(array_merge($seniorColumns, [
                 'service_applications.id as application_id', 'service_applications.service_slug', 'service_applications.step_status',
                 'service_applications.reject_reason', 'service_applications.requirement_file_path', 'service_applications.requirement_file_name',
-            ], self::canReturn() ? ['service_applications.document_request', 'service_applications.document_request_fulfilled_at'] : [], $hasPayout ? [
+            ], self::canReturn() ? ['service_applications.document_request', 'service_applications.document_request_fulfilled_at'] : [],
+                Schema::hasColumn('service_applications', 'originals_pending') ? ['service_applications.originals_pending'] : [], $hasPayout ? [
                 'service_applications.claimed_by', 'service_applications.representative_name', 'service_applications.endorsement_period',
                 'batches.title as batch_title', 'batches.payout_date', 'batches.payout_time', 'batches.venue',
             ] : []));
@@ -509,7 +513,7 @@ class SeniorIncentives
             ->map(fn ($row) => $row->id . '|' . $row->service_slug)
             ->flip();
 
-        $open = DB::table('seniors')
+        $open = !empty($filters['applications_only']) ? collect() : DB::table('seniors')
             ->leftJoin('barangays', 'barangays.id', '=', 'seniors.barangay_id')
             ->where('seniors.status', 'Approved')
             ->where('seniors.active', 1)
@@ -697,6 +701,15 @@ class SeniorIncentives
         return (bool) $application;
     }
 
+    /** New or corrected applications the Encoder has to check (not the ones waiting for the senior). */
+    public static function toVerifyCount(): int
+    {
+        return (int) rescue(fn () => DB::table('service_applications')->where('step_status', self::PENDING)
+            ->where(fn ($q) => self::onlyIncentives($q))
+            ->when(self::canReturn(), fn ($q) => $q->where(fn ($open) => $open->whereNull('document_request')->orWhereNotNull('document_request_fulfilled_at')))
+            ->count(), 0, false);
+    }
+
     /** True when an application can be sent back for a missing or wrong document. */
     public static function canReturn(): bool
     {
@@ -721,13 +734,19 @@ class SeniorIncentives
         ]);
         Notification::notifySenior((int) $application->senior_id, 'document_requested', "Ibinalik ang requirements: {$application->service_name}",
             "Kailangang ayusin o idagdag: {$reason}. I-upload ito sa Financial Incentives.", route('senior.incentives') . '#application-' . $applicationId);
+        $senior = DB::table('seniors')->where('id', $application->senior_id)->first(['first_name', 'last_name', 'barangay_id']);
+        if ($senior?->barangay_id) {
+            Notification::notifyBarangayAdmins((int) $senior->barangay_id, 'document_requested', 'Incentive requirements returned',
+                "{$senior->last_name}, {$senior->first_name} ({$application->service_name}): {$reason}", route('barangay.incentives', ['status' => 'returned']));
+        }
 
         return true;
     }
 
-    public static function reject(int $applicationId, string $reason): bool
+    /** $from: the steps it may be rejected at (the Encoder before verifying, the OSCA Head after). */
+    public static function reject(int $applicationId, string $reason, array $from = [self::PENDING, self::VERIFIED, self::ENDORSED]): bool
     {
-        $application = self::move($applicationId, [self::PENDING, self::VERIFIED, self::ENDORSED], self::REJECTED, 'Dahilan: ' . $reason, ['reject_reason' => $reason]);
+        $application = self::move($applicationId, $from, self::REJECTED, 'Dahilan: ' . $reason, ['reject_reason' => $reason]);
         if ($application) {
             self::tellSenior($application, self::REJECTED, EmailTemplates::text('incentive_steps', 'inc_rejected', ['reason' => $reason]));
         }

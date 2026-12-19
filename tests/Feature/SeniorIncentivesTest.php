@@ -106,7 +106,7 @@ class SeniorIncentivesTest extends SeniorIncentivesTestCase
         $post()->assertOk();
 
         $this->assertSame(1, DB::table('service_applications')->where('service_slug', $slug)->count());
-        $this->assertSame('head_admin', DB::table('notifications')->where('type', 'new_application')->value('recipient_role'));
+        $this->assertSame('encoder', DB::table('notifications')->where('type', 'new_application')->value('recipient_role'));
     }
 
     public function test_senior_cannot_apply_for_a_bracket_not_reached(): void

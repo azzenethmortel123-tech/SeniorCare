@@ -52,32 +52,12 @@ class AdminIncentiveController extends Controller
         ));
     }
 
-    public function verify(int $application)
-    {
-        if (!SeniorIncentives::verify($application)) {
-            return back()->with('error', 'Only a pending incentive application can be verified.');
-        }
-        $this->audit('incentive_verified', $application, 'Incentive requirements verified.');
-
-        return back()->with('success', 'Verified. It will be in the next list to the agency.');
-    }
-
-    public function returnToSenior(Request $request, int $application)
-    {
-        $data = $request->validate(['reason' => 'required|string|max:500'], ['reason.required' => 'Tell the senior what to correct or add.']);
-        if (!SeniorIncentives::returnToSenior($application, $data['reason'])) {
-            return back()->with('error', 'Only an application not yet verified can be returned.');
-        }
-        $this->audit('incentive_returned', $application, 'Returned for correction: ' . $data['reason']);
-
-        return back()->with('success', 'Returned. The senior was notified and can upload the corrected file.');
-    }
-
+    /** A verified application found not qualified later; the Encoder handles the ones not yet verified. */
     public function reject(Request $request, int $application)
     {
         $data = $request->validate(['reason' => 'required|string|max:255']);
-        if (!SeniorIncentives::reject($application, $data['reason'])) {
-            return back()->with('error', 'This application can no longer be rejected.');
+        if (!SeniorIncentives::reject($application, $data['reason'], [SeniorIncentives::VERIFIED, SeniorIncentives::ENDORSED])) {
+            return back()->with('error', 'Only a verified or endorsed application can be rejected here. The Encoder checks the new ones.');
         }
         $this->audit('incentive_rejected', $application, 'Incentive application rejected: ' . $data['reason']);
 

@@ -722,6 +722,8 @@ Route::middleware('admin.role:federation_president')
         Route::post('/barangay-archive-reports/{reportId}/forward', [FederationPresidentController::class, 'forwardArchiveReport'])
             ->whereNumber('reportId')
             ->name('archive_reports.forward');
+        Route::get('/incentives', [\App\Http\Controllers\IncentiveProgressController::class, 'federation'])
+            ->name('incentives');
         Route::get('/reports', [FederationPresidentController::class, 'reports'])
             ->name('reports');
         Route::get('/broadcasts', [FederationPresidentController::class, 'broadcasts'])
@@ -1053,12 +1055,6 @@ Route::middleware('admin.role:head_admin')->group(function () {
     Route::get('/admin/reports/incentives/{application}/file', [\App\Http\Controllers\AdminIncentiveController::class, 'file'])
         ->whereNumber('application')
         ->name('admin.reports.incentives.file');
-    Route::post('/admin/reports/incentives/{application}/verify', [\App\Http\Controllers\AdminIncentiveController::class, 'verify'])
-        ->whereNumber('application')
-        ->name('admin.reports.incentives.verify');
-    Route::post('/admin/reports/incentives/{application}/return', [\App\Http\Controllers\AdminIncentiveController::class, 'returnToSenior'])
-        ->whereNumber('application')
-        ->name('admin.reports.incentives.return');
     Route::post('/admin/reports/incentives/{application}/reject', [\App\Http\Controllers\AdminIncentiveController::class, 'reject'])
         ->whereNumber('application')
         ->name('admin.reports.incentives.reject');
@@ -1148,6 +1144,19 @@ Route::middleware('admin.role:encoder')
         ->name('admin.encoder.masterlist_export.check');
     Route::get('/masterlist-export/download', [\App\Http\Controllers\MasterlistExportController::class, 'download'])
         ->name('admin.encoder.masterlist_export.download');
+
+    // Financial Incentives: the Encoder checks the requirements of each application.
+    Route::get('/incentives', [\App\Http\Controllers\EncoderIncentiveController::class, 'index'])
+        ->name('admin.encoder.incentives');
+    Route::post('/incentives/{application}/verify', [\App\Http\Controllers\EncoderIncentiveController::class, 'verify'])
+        ->whereNumber('application')
+        ->name('admin.encoder.incentives.verify');
+    Route::post('/incentives/{application}/return', [\App\Http\Controllers\EncoderIncentiveController::class, 'returnToSenior'])
+        ->whereNumber('application')
+        ->name('admin.encoder.incentives.return');
+    Route::post('/incentives/{application}/reject', [\App\Http\Controllers\EncoderIncentiveController::class, 'reject'])
+        ->whereNumber('application')
+        ->name('admin.encoder.incentives.reject');
 
     // Pension still unclaimed after the follow-up cycle: held at the office; the Encoder records the claim any day.
     Route::get('/pension-held', [\App\Http\Controllers\PensionHeldAtOfficeController::class, 'index'])
@@ -1369,6 +1378,13 @@ Route::middleware('admin.role:barangay_admin')
     Route::get('/allowances/{allowanceId}/authorization-form', [\App\Http\Controllers\PensionClaimingController::class, 'barangayForm'])
         ->whereNumber('allowanceId')
         ->name('allowances.authorization_form');
+
+    // Financial Incentives: who among its seniors can apply, has applied or must correct something.
+    Route::get('/incentives', [\App\Http\Controllers\IncentiveProgressController::class, 'barangay'])
+        ->name('incentives');
+    Route::post('/incentives/{batch}/remind', [\App\Http\Controllers\IncentiveProgressController::class, 'remind'])
+        ->whereNumber('batch')
+        ->name('incentives.remind');
 
     Route::get('/applications', [BarangayController::class, 'applications'])
         ->name('applications');

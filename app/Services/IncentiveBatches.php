@@ -108,13 +108,14 @@ class IncentiveBatches
     }
 
     /** Seniors who can apply in this batch and have not yet: the senior row with milestone, bracket and amount. */
-    public static function notYetApplied(object $batch): Collection
+    public static function notYetApplied(object $batch, ?int $barangayId = null): Collection
     {
         return DB::table('seniors')
             ->leftJoin('barangays', 'barangays.id', '=', 'seniors.barangay_id')
             ->where('seniors.status', 'Approved')->where('seniors.active', 1)
             ->where(fn ($q) => $q->whereNull('seniors.is_deceased')->orWhere('seniors.is_deceased', 0))
             ->whereNotNull('seniors.birthdate')
+            ->when($barangayId, fn ($q) => $q->where('seniors.barangay_id', $barangayId))
             ->orderBy('seniors.last_name')->orderBy('seniors.first_name')
             ->get(['seniors.id', 'seniors.first_name', 'seniors.last_name', 'seniors.birthdate', 'seniors.status', 'seniors.active', 'seniors.is_deceased', 'seniors.barangay_id', 'barangays.name as barangay_name'])
             ->map(function ($senior) use ($batch) {
@@ -176,11 +177,11 @@ class IncentiveBatches
         $seniors->groupBy('barangay_id')->each(function ($group, $barangayId) use ($rules, $deadline) {
             if ($barangayId) {
                 Notification::notifyBarangayAdmins((int) $barangayId, 'incentive_list_ready', "{$rules['label']}: applications are open",
-                    "{$group->count()} senior(s) from your barangay can apply until {$deadline}. Help them prepare the requirements.", null);
+                    "{$group->count()} senior(s) from your barangay can apply until {$deadline}. Help them prepare the requirements.", route('barangay.incentives'));
             }
         });
         Notification::notifyAdminsForRole('federation_president', 'incentive_list_ready', "{$rules['label']}: applications are open",
-            "{$seniors->count()} senior(s) can apply until {$deadline}.", null);
+            "{$seniors->count()} senior(s) can apply until {$deadline}.", route('admin.federation.incentives', ['batch' => $id]));
         DB::table('incentive_application_batches')->where('id', $id)->update(['notified_count' => $seniors->count()]);
         $batch->notified_count = $seniors->count();
 
@@ -213,20 +214,28 @@ class IncentiveBatches
         return true;
     }
 
-    /** Counts of one batch, overall and per barangay. */
-    public static function progress(object $batch): object
+    /** Counts of one batch, overall and per barangay (or of one barangay only). */
+    public static function progress(object $batch, ?int $barangayId = null): object
     {
         $applied = DB::table('service_applications')
             ->join('seniors', 'seniors.id', '=', 'service_applications.senior_id')
             ->leftJoin('barangays', 'barangays.id', '=', 'seniors.barangay_id')
             ->where('service_applications.application_batch_id', $batch->id)
-            ->get(['service_applications.step_status', 'barangays.name as barangay_name']);
+            ->when($barangayId, fn ($q) => $q->where('seniors.barangay_id', $barangayId))
+            ->get(array_merge(['service_applications.step_status', 'barangays.name as barangay_name'],
+                SeniorIncentives::canReturn() ? ['service_applications.document_request', 'service_applications.document_request_fulfilled_at'] : []))
+            ->each(function ($row) {
+                // Waiting for the senior's correction.
+                $row->returned = $row->step_status === SeniorIncentives::PENDING
+                    && filled($row->document_request ?? null) && empty($row->document_request_fulfilled_at);
+            });
         // After closing, "not applied" is no longer tracked: ages and brackets keep changing.
-        $waiting = self::isOpen($batch) ? self::notYetApplied($batch) : collect();
+        $waiting = self::isOpen($batch) ? self::notYetApplied($batch, $barangayId) : collect();
 
         $count = fn ($rows, $left) => (object) [
             'applied' => $rows->count(),
-            'to_verify' => $rows->where('step_status', SeniorIncentives::PENDING)->count(),
+            'to_verify' => $rows->where('step_status', SeniorIncentives::PENDING)->where('returned', false)->count(),
+            'returned' => $rows->where('returned', true)->count(),
             'verified' => $rows->whereIn('step_status', [SeniorIncentives::VERIFIED, SeniorIncentives::ENDORSED, SeniorIncentives::SCHEDULED, SeniorIncentives::CLAIMED])->count(),
             'rejected' => $rows->where('step_status', SeniorIncentives::REJECTED)->count(),
             'waiting' => $left->count(),

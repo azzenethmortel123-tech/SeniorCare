@@ -36,6 +36,27 @@ class IncentiveBatchesTest extends SeniorIncentivesTestCase
         return $this->withoutMiddleware()->withSession(['role' => 'head_admin', 'admin_id' => 1]);
     }
 
+    private function asEncoder()
+    {
+        return $this->withoutMiddleware()->withSession(['role' => 'encoder', 'admin_id' => 2]);
+    }
+
+    private function asBarangay(int $barangayId)
+    {
+        if (!Schema::hasTable('barangay_admin_accounts')) {
+            Schema::create('barangay_admin_accounts', function ($table) {
+                $table->id();
+                $table->unsignedBigInteger('barangay_id');
+                $table->string('role')->default('barangay_admin');
+                $table->string('status')->default('Active');
+                $table->timestamp('archived_at')->nullable();
+            });
+        }
+        DB::table('barangay_admin_accounts')->insertOrIgnore(['id' => 10 + $barangayId, 'barangay_id' => $barangayId]);
+
+        return $this->withoutMiddleware()->withSession(['role' => 'barangay_admin', 'admin_id' => 10 + $barangayId, 'barangay_id' => $barangayId]);
+    }
+
     private function openBatch(array $overrides = [])
     {
         return $this->asHead()->post(route('admin.head.incentive_batches.store'), array_merge([
@@ -137,7 +158,7 @@ class IncentiveBatchesTest extends SeniorIncentivesTestCase
         $this->apply($senior, SeniorIncentives::slug('provincial', 85));
         $id = DB::table('service_applications')->value('id');
 
-        $this->asHead()->post(route('admin.reports.incentives.return', $id), ['reason' => 'Malabo ang Birth Certificate'])->assertSessionHas('success');
+        $this->asEncoder()->post(route('admin.encoder.incentives.return', $id), ['reason' => 'Malabo ang Birth Certificate'])->assertSessionHas('success');
         $this->assertSame('returned', SeniorIncentives::report()->firstWhere('application_id', $id)->bucket);
         $this->assertSame(1, DB::table('notifications')->where('type', 'document_requested')->where('recipient_id', $senior->id)->count());
 
@@ -150,10 +171,10 @@ class IncentiveBatchesTest extends SeniorIncentivesTestCase
         $row = SeniorIncentives::report()->firstWhere('application_id', $id);
         $this->assertSame('pending', $row->bucket);
         $this->assertContains('birth-clear.pdf', $row->files);
-        $this->assertSame(1, DB::table('notifications')->where('type', 'requested_document_uploaded')->where('recipient_role', 'head_admin')->count());
+        $this->assertSame(1, DB::table('notifications')->where('type', 'requested_document_uploaded')->where('recipient_role', 'encoder')->count());
 
         $this->assertTrue(SeniorIncentives::verify($id));
-        $this->asHead()->post(route('admin.reports.incentives.return', $id), ['reason' => 'x'])->assertSessionHas('error');
+        $this->asEncoder()->post(route('admin.encoder.incentives.return', $id), ['reason' => 'x'])->assertSessionHas('error');
     }
 
     public function test_progress_counts_by_barangay_and_the_pages_open(): void
@@ -169,5 +190,74 @@ class IncentiveBatchesTest extends SeniorIncentivesTestCase
 
         $this->asHead()->get(route('admin.head.incentive_batches'))->assertOk()->assertSee('Provincial 1st batch');
         $this->asHead()->get(route('admin.head.incentive_batches.show', 1))->assertOk()->assertSee('Cruz, Berto')->assertSee('Close now');
+    }
+
+    public function test_encoder_verifies_and_the_head_only_rejects_after_that(): void
+    {
+        $senior = $this->senior(87);
+        $this->openBatch();
+        $this->apply($senior, SeniorIncentives::slug('provincial', 85));
+        $id = DB::table('service_applications')->value('id');
+        $this->assertSame(1, DB::table('notifications')->where('type', 'new_application')->where('recipient_role', 'encoder')->count());
+        $this->assertSame(1, SeniorIncentives::toVerifyCount());
+
+        $this->asEncoder()->get(route('admin.encoder.incentives'))->assertOk()->assertSee('Santos, Ana')->assertSee(route('admin.encoder.incentives.verify', $id), false);
+        $this->asHead()->get(route('admin.reports.incentives'))->assertOk()->assertSee('With the Encoder')->assertDontSee(route('admin.reports.incentives.reject', $id), false);
+        $this->asHead()->post(route('admin.reports.incentives.reject', $id), ['reason' => 'x'])->assertSessionHas('error');
+
+        $this->asEncoder()->post(route('admin.encoder.incentives.verify', $id))->assertSessionHas('success');
+        $this->assertSame(SeniorIncentives::VERIFIED, DB::table('service_applications')->value('step_status'));
+        $this->assertSame(1, DB::table('system_activity_logs')->where('action', 'incentive_verified')->count());
+        // Once verified, it is with the OSCA Head.
+        $this->asEncoder()->post(route('admin.encoder.incentives.reject', $id), ['reason' => 'x'])->assertSessionHas('error');
+        $this->asHead()->post(route('admin.reports.incentives.reject', $id), ['reason' => 'Not qualified'])->assertSessionHas('success');
+    }
+
+    public function test_barangay_sees_and_reminds_only_its_own_seniors_once_a_day(): void
+    {
+        (require database_path('migrations/2026_11_02_000002_add_senior_self_service_tables.php'))->up();
+        $own = $this->senior(87);
+        $other = $this->senior(88, ['first_name' => 'Berto', 'last_name' => 'Cruz', 'barangay_id' => 2]);
+        $this->asBarangay(1)->get(route('barangay.incentives'))->assertOk()->assertDontSee('Santos, Ana')->assertSee('No incentive is open');
+
+        $this->openBatch();
+        $this->assertSame(route('barangay.incentives'), DB::table('notifications')->where('recipient_barangay_id', 1)->value('link'));
+        $this->asBarangay(1)->get(route('barangay.incentives'))->assertOk()->assertSee('Santos, Ana')->assertDontSee('Cruz, Berto');
+
+        $reminders = fn ($id) => DB::table('notifications')->where('recipient_type', 'senior')->where('recipient_id', $id)->where('title', 'like', 'Paalala:%')->count();
+        $this->asBarangay(1)->post(route('barangay.incentives.remind', 1))->assertSessionHas('success');
+        $this->asBarangay(1)->post(route('barangay.incentives.remind', 1))->assertSessionHas('error');
+        $this->assertSame([1, 0], [$reminders($own->id), $reminders($other->id)]);
+
+        $this->apply($own, SeniorIncentives::slug('provincial', 85));
+        $this->asEncoder()->post(route('admin.encoder.incentives.return', DB::table('service_applications')->value('id')), ['reason' => 'Malabo ang ID'])->assertSessionHas('success');
+        $this->assertSame(0, SeniorIncentives::toVerifyCount());
+        $this->asBarangay(1)->get(route('barangay.incentives', ['status' => 'returned']))->assertOk()->assertSee('Malabo ang ID');
+        $this->asBarangay(2)->get(route('barangay.incentives', ['status' => 'returned']))->assertOk()->assertDontSee('Malabo ang ID');
+    }
+
+    public function test_federation_sees_counts_per_barangay_without_names_or_actions(): void
+    {
+        $this->senior(87);
+        $federation = fn () => $this->withoutMiddleware()->withSession(['role' => 'federation_president', 'admin_id' => 7]);
+        $federation()->get(route('admin.federation.incentives'))->assertOk()->assertSee('No incentive batch yet');
+
+        $this->openBatch();
+        $federation()->get(route('admin.federation.incentives'))->assertOk()
+            ->assertSee('Provincial 1st batch')->assertSee('Poblacion')->assertSee('0 of 1')->assertDontSee('Santos');
+    }
+
+    public function test_each_page_is_closed_to_the_other_roles(): void
+    {
+        $routes = app('router')->getRoutes();
+        foreach ([
+            'admin.encoder.incentives' => 'encoder', 'admin.encoder.incentives.verify' => 'encoder', 'admin.encoder.incentives.return' => 'encoder',
+            'admin.encoder.incentives.reject' => 'encoder', 'barangay.incentives' => 'barangay_admin', 'barangay.incentives.remind' => 'barangay_admin',
+            'admin.federation.incentives' => 'federation_president',
+        ] as $name => $role) {
+            $this->assertContains("admin.role:{$role}", $routes->getByName($name)->gatherMiddleware(), $name);
+        }
+        // Verifying is no longer done on the OSCA Head's page.
+        $this->assertNull($routes->getByName('admin.reports.incentives.verify'));
     }
 }

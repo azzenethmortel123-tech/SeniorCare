@@ -314,7 +314,7 @@
 
             @else
                 @php
-                    $federationServicesActive = request()->routeIs('admin.federation.service_applications.*', 'admin.federation.pension_no_show_schedules*', 'admin.federation.pension_releases*', 'admin.applications.track*', 'admin.forms.library*');
+                    $federationServicesActive = request()->routeIs('admin.federation.incentives', 'admin.federation.service_applications.*', 'admin.federation.pension_no_show_schedules*', 'admin.federation.pension_releases*', 'admin.applications.track*', 'admin.forms.library*');
                     $federationCoordinationActive = request()->routeIs('admin.federation.archive_reports', 'admin.federation.id_handoffs');
                     $federationSharingActive = request()->routeIs('admin.federation.broadcasts', 'admin.federation.announcements', 'admin.federation.events');
                 @endphp
@@ -325,6 +325,7 @@
                     <summary><i class="bi bi-heart-pulse-fill"></i> Services &amp; Benefits <i class="bi bi-chevron-down sidebar-group-chevron"></i></summary>
                     <div class="sidebar-nav-group-links">
                         <a class="nav-link {{ request()->routeIs('admin.federation.service_applications.*', 'admin.applications.track*') ? 'active' : '' }}" href="{{ route('admin.federation.service_applications.index') }}"><i class="bi bi-file-earmark-text-fill"></i> Service Applications</a>
+                        <a class="nav-link {{ request()->routeIs('admin.federation.incentives') ? 'active' : '' }}" href="{{ route('admin.federation.incentives') }}"><i class="bi bi-gift-fill"></i> Financial Incentives</a>
                         <a class="nav-link {{ request()->routeIs('admin.federation.pension_no_show_schedules*', 'admin.federation.pension_releases*') ? 'active' : '' }}" href="{{ route('admin.federation.pension_releases') }}"><i class="bi bi-cash-stack"></i> Pensions &amp; Allowances</a>
                         <a class="nav-link {{ request()->routeIs('admin.forms.library*') ? 'active' : '' }}" href="{{ route('admin.forms.library') }}"><i class="bi bi-printer-fill"></i> Forms Library</a>
                     </div>

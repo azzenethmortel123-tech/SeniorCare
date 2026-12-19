@@ -151,6 +151,13 @@
             @if($encoderNewApplications > 0)<span class="badge rounded-pill text-bg-warning ms-auto" title="New applications to receive">{{ $encoderNewApplications }}</span>@endif
         </a>
 
+        @php $encoderIncentives = \App\Services\SeniorIncentives::toVerifyCount(); @endphp
+        <a class="enc-link {{ request()->routeIs('admin.encoder.incentives*') ? 'active' : '' }}"
+           href="{{ route('admin.encoder.incentives') }}">
+            <i class="bi bi-gift"></i> Financial Incentives
+            @if($encoderIncentives > 0)<span class="badge rounded-pill text-bg-warning ms-auto" title="Incentive applications to verify">{{ $encoderIncentives }}</span>@endif
+        </a>
+
         <a class="enc-link {{ request()->routeIs('admin.applications.track*') ? 'active' : '' }}"
            href="{{ route('admin.applications.track') }}">
             <i class="bi bi-search"></i> Track Application

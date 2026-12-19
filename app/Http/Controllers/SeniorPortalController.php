@@ -1191,18 +1191,18 @@ public function seniorChatReply(Request $request, $id)
                     \App\Services\ApplicationRouting::audit((int) $applicationId, null, 'Pending');
 
                     $senior = DB::table('seniors')->where('id', $senior_id)->first();
-                    // Incentives are checked by the OSCA Head; OSCA Office services by the Encoder;
+                    // Incentives and OSCA Office services are checked by the Encoder;
                     // the other services by the Federation President.
                     $isIncentive = SeniorIncentives::isIncentive($slug);
                     $isOscaOffice = \App\Services\ApplicationRouting::isOscaOffice($slug);
                     Notification::notifyAdminsForRole(
-                        $isIncentive ? 'head_admin' : ($isOscaOffice ? 'encoder' : 'federation_president'),
+                        $isIncentive || $isOscaOffice ? 'encoder' : 'federation_president',
                         'new_application',
                         $isIncentive ? 'New incentive application' : ($isOscaOffice ? 'New OSCA Office service application' : 'Bagong Aplikasyon sa Serbisyo'),
                         ($senior ? "{$senior->last_name}, {$senior->first_name}" : 'Isang senior')
                             . " ay nag-apply para sa \"{$service['title']}\".",
                         $isIncentive
-                            ? route('admin.reports.incentives', ['status' => 'pending'])
+                            ? route('admin.encoder.incentives')
                             : ($isOscaOffice
                                 ? route('admin.encoder.service_applications.service', ['service' => $slug, 'step' => 'Pending'])
                                 : route('admin.federation.service_applications.index'))

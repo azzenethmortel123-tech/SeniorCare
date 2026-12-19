@@ -58,16 +58,16 @@ class SeniorSelfServiceController extends Controller
         ]);
 
         $senior = DB::table('seniors')->where('id', $seniorId)->first(['first_name', 'last_name']);
-        // OSCA Office services are handled by the Encoder; the others by the Federation.
+        // Incentives and OSCA Office services are handled by the Encoder; the others by the Federation.
         $oscaOffice = \App\Services\ApplicationRouting::isOscaOffice($application->service_slug);
         $incentive = \App\Services\SeniorIncentives::isIncentive($application->service_slug);
         Notification::notifyAdminsForRole(
-            $incentive ? 'head_admin' : ($oscaOffice ? 'encoder' : 'federation_president'),
+            $incentive || $oscaOffice ? 'encoder' : 'federation_president',
             'requested_document_uploaded',
             'Requested document uploaded',
             ($senior ? "{$senior->last_name}, {$senior->first_name}" : 'A senior') . " uploaded the document you asked for on \"{$application->service_name}\".",
             $incentive
-                ? route('admin.reports.incentives', ['status' => 'pending'])
+                ? route('admin.encoder.incentives')
                 : route($oscaOffice ? 'admin.encoder.service_applications.show' : 'admin.federation.service_applications.show', $id)
         );
 

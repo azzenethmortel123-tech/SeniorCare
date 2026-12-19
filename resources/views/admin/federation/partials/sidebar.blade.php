@@ -17,7 +17,8 @@
             $applicationsActive = request()->routeIs('admin.federation.service_applications.*', 'admin.applications.track*');
             $pensionsActive = request()->routeIs('admin.federation.pension_no_show_schedules*', 'admin.federation.pension_releases*');
             $formsActive = request()->routeIs('admin.forms.library*');
-            $servicesActive = $applicationsActive || $pensionsActive || $formsActive;
+            $incentivesActive = request()->routeIs('admin.federation.incentives');
+            $servicesActive = $applicationsActive || $incentivesActive || $pensionsActive || $formsActive;
             $coordinationActive = $reportsActive || $idHandoffsActive;
             $communicationActive = request()->routeIs('admin.federation.broadcasts', 'admin.federation.announcements', 'admin.federation.events');
         @endphp
@@ -26,6 +27,9 @@
             <div class="fed-subnav">
                 <a class="fed-link {{ $applicationsActive ? 'active' : '' }}" href="{{ route('admin.federation.service_applications.index') }}">
                     <i class="bi bi-file-earmark-text-fill"></i> Service Applications
+                </a>
+                <a class="fed-link {{ $incentivesActive ? 'active' : '' }}" href="{{ route('admin.federation.incentives') }}">
+                    <i class="bi bi-gift-fill"></i> Financial Incentives
                 </a>
                 <a class="fed-link {{ $pensionsActive ? 'active' : '' }}" href="{{ route('admin.federation.pension_releases') }}">
                     <i class="bi bi-cash-stack"></i> Pensions &amp; Allowances
