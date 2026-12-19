@@ -254,10 +254,101 @@ class IncentiveBatchesTest extends SeniorIncentivesTestCase
             'admin.encoder.incentives' => 'encoder', 'admin.encoder.incentives.verify' => 'encoder', 'admin.encoder.incentives.return' => 'encoder',
             'admin.encoder.incentives.reject' => 'encoder', 'barangay.incentives' => 'barangay_admin', 'barangay.incentives.remind' => 'barangay_admin',
             'admin.federation.incentives' => 'federation_president',
+            'admin.encoder.incentives.claims' => 'encoder', 'barangay.incentives.store' => 'barangay_admin', 'barangay.incentives.upload' => 'barangay_admin',
         ] as $name => $role) {
             $this->assertContains("admin.role:{$role}", $routes->getByName($name)->gatherMiddleware(), $name);
         }
         // Verifying is no longer done on the OSCA Head's page.
         $this->assertNull($routes->getByName('admin.reports.incentives.verify'));
+    }
+
+    public function test_masterlist_payout_and_claims_of_a_batch(): void
+    {
+        (require database_path('migrations/2026_11_02_000002_add_senior_self_service_tables.php'))->up();
+        $slug = SeniorIncentives::slug('provincial', 85);
+        $complete = $this->senior(87);
+        $incomplete = $this->senior(88, ['first_name' => 'Berto', 'last_name' => 'Cruz']);
+        $this->openBatch();
+        $this->apply($complete, $slug);
+        $this->apply($incomplete, $slug);
+        $idOf = fn ($senior) => (int) DB::table('service_applications')->where('senior_id', $senior->id)->value('id');
+        $submit = fn () => $this->asHead()->post(route('admin.head.incentive_batches.submit', 1));
+        $this->asEncoder()->post(route('admin.encoder.incentives.verify', $idOf($complete)));
+
+        // Not while open, and not while the Encoder still has something to check.
+        $submit()->assertSessionHas('error');
+        $this->asHead()->post(route('admin.head.incentive_batches.close', 1));
+        $submit()->assertSessionHas('error');
+        $this->asEncoder()->post(route('admin.encoder.incentives.return', $idOf($incomplete)), ['reason' => 'Kulang ang residency']);
+        $this->assertSame(1, IncentiveBatches::inStage('ready'));
+        $submit()->assertSessionHas('success');
+
+        $this->assertSame(['Endorsed', 'Rejected'], [DB::table('service_applications')->find($idOf($complete))->step_status, DB::table('service_applications')->find($idOf($incomplete))->step_status]);
+        Schema::create('osca_members', function ($table) {
+            $table->id();
+            foreach (['group_key', 'position', 'member_name'] as $column) {
+                $table->string($column)->nullable();
+            }
+            $table->timestamp('archived_at')->nullable();
+        });
+        // The one left out may apply in the next batch.
+        $this->assertSame(85, SeniorIncentives::claimableIn('provincial', $incomplete));
+        $this->asHead()->get(route('admin.reports.incentives.list', ['application_batch' => 1]))->assertOk()->assertSee('Santos, Ana')->assertDontSee('Cruz, Berto');
+
+        $payout = ['title' => '1st payout', 'payout_date' => today()->addDays(3)->toDateString(), 'venue' => 'Municipal Gym', 'mode' => 'onsite'];
+        $this->asHead()->post(route('admin.head.incentive_batches.payout', 1), $payout)->assertSessionHasErrors('go_signal');
+        $this->asHead()->post(route('admin.head.incentive_batches.payout', 1), $payout + ['go_signal' => 1])->assertSessionHas('success');
+        $this->asHead()->get(route('admin.head.incentive_batches.show', 1))->assertOk()->assertSee('1st payout')->assertSee('0 of 1');
+        $this->asHead()->get(route('admin.head.incentive_batches'))->assertOk()->assertSee('Payout scheduled');
+        $this->assertSame(1, DB::table('notifications')->where('type', 'incentive_ready')->where('recipient_role', 'encoder')->count());
+
+        // Received only from the payout day on.
+        $claim = fn (array $data = []) => $this->asEncoder()->post(route('admin.encoder.incentives.claims'), $data + ['ids' => [$idOf($complete), $idOf($incomplete)], 'claimed_by' => 'senior']);
+        $claim()->assertSessionHas('error');
+        $this->travel(3)->days();
+        $this->asEncoder()->get(route('admin.encoder.incentives', ['status' => 'payout']))->assertOk()->assertSee('bulkClaim');
+        $claim(['claimed_by' => 'representative', 'representative_name' => 'Maria'])->assertSessionHas('error');
+        $claim()->assertSessionHas('success');
+        $this->assertSame(['Claimed', 'Rejected'], DB::table('service_applications')->orderBy('id')->pluck('step_status')->all());
+        $batch = DB::table('incentive_application_batches')->find(1);
+        $this->assertSame('done', IncentiveBatches::stage($batch, IncentiveBatches::progress($batch)->total));
+        foreach (['incentive_batch_submitted', 'incentive_payout_approved', 'incentive_claim_confirmed'] as $action) {
+            $this->assertSame(1, DB::table('system_activity_logs')->where('action', $action)->count(), $action);
+        }
+    }
+
+    public function test_barangay_applies_and_corrects_for_its_own_senior_only(): void
+    {
+        (require database_path('migrations/2026_11_02_000002_add_senior_self_service_tables.php'))->up();
+        $own = $this->senior(87);
+        $other = $this->senior(88, ['barangay_id' => 2]);
+        $files = ['requirement_files' => [
+            0 => UploadedFile::fake()->create('osca-id.pdf', 10, 'application/pdf'),
+            1 => UploadedFile::fake()->create('birth.pdf', 10, 'application/pdf'),
+            2 => UploadedFile::fake()->create('residency.pdf', 10, 'application/pdf'),
+        ]];
+        $send = fn ($senior, array $data) => $this->asBarangay(1)->post(route('barangay.incentives.store', [$senior->id, 'provincial']), $data);
+
+        // Closed: nothing can be sent.
+        $send($own, $files + ['consent' => 1])->assertSessionHas('error');
+        $this->openBatch();
+        $this->asBarangay(1)->get(route('barangay.incentives.apply', [$own->id, 'provincial']))->assertOk()->assertSee('Send application');
+        $this->asBarangay(1)->get(route('barangay.incentives.apply', [$other->id, 'provincial']))->assertNotFound();
+        $send($other, $files + ['consent' => 1])->assertNotFound();
+        $send($own, $files)->assertSessionHasErrors('consent');
+        $send($own, ['consent' => 1])->assertSessionHasErrors();
+        $this->assertSame(0, DB::table('service_applications')->count());
+
+        $send($own, $files + ['consent' => 1])->assertSessionHas('success');
+        $send($own, $files + ['consent' => 1])->assertSessionHas('error');
+        $row = DB::table('service_applications')->first();
+        $this->assertSame([1, $own->id, 1], [DB::table('service_applications')->count(), (int) $row->senior_id, (int) $row->application_batch_id]);
+        $this->assertStringContainsString('Barangay Poblacion', DB::table('service_application_status_logs')->value('note'));
+
+        $this->asEncoder()->post(route('admin.encoder.incentives.return', $row->id), ['reason' => 'Malabo']);
+        $clear = fn () => ['documents' => [UploadedFile::fake()->create('clear.pdf', 10, 'application/pdf')]];
+        $this->asBarangay(2)->post(route('barangay.incentives.upload', $row->id), $clear())->assertNotFound();
+        $this->asBarangay(1)->post(route('barangay.incentives.upload', $row->id), $clear())->assertSessionHas('success');
+        $this->assertSame(1, SeniorIncentives::toVerifyCount());
     }
 }

@@ -26,6 +26,7 @@
         .sign-block { display: flex; justify-content: space-between; gap: 30px; margin-top: 40px; font-size: .88rem; }
         .sign-block .name { margin-top: 34px; font-weight: 700; text-transform: uppercase; }
         @media (max-width: 767px) { .list-page { margin: 10px 8px; padding: 18px 12px; overflow-x: auto; } .sign-block { flex-direction: column; } }
+        .osca-bell, .osca-bell-btn, [data-profile-slot] { display: none !important; } /* a paper page: no bell over the Print button */
         @page { size: Letter landscape; margin: 0.5in; }
         @media print {
             body { background: #fff; }
@@ -38,20 +39,20 @@
     <div class="list-tools">
         <p><i class="bi bi-info-circle me-1"></i>{{ $batch ? 'Bring this list on the payout day. Each senior or representative signs or puts a thumbmark.' : 'Submit this list to the ' . $rules['agency'] . '.' }}</p>
         <div class="d-flex gap-2">
-            <a href="{{ session('role') === 'encoder' ? route('admin.encoder.dashboard') : route('admin.reports.incentives') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> Back</a>
+            <a href="{{ session('role') === 'encoder' ? route('admin.encoder.incentives', ['status' => 'payout']) : route('admin.reports.incentives') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> Back</a>
             <button type="button" class="btn btn-sm btn-success" onclick="window.print()"><i class="bi bi-printer"></i> Print</button>
         </div>
     </div>
 
     <article class="list-page">
-        <header class="letterhead">
+        <div class="letterhead">
             <img src="{{ osca_logo() }}" alt="OSCA logo">
             <div>
                 <p>Republic of the Philippines</p>
                 <p>Province of Oriental Mindoro · Municipality of Bansud</p>
                 <p class="office">Office of Senior Citizens Affairs (OSCA)</p>
             </div>
-        </header>
+        </div>
 
         <h1>{{ $batch ? 'Payout List' : 'List of Qualified Applicants' }}: {{ $rules['label'] }}</h1>
         <p class="list-meta">

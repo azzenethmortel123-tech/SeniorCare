@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Schema;
  *  - National ECAP (NCSC): exact ages 80, 85, 90, 95 and 100; can be applied for 6 months before the birthday.
  *
  * Claims are service applications (slug {program}_incentive_{first age of the bracket}) handled by OSCA:
- * Pending > Verified > Endorsed (quarterly list to the agency) > Scheduled (payout batch) > Claimed.
+ * Pending > Verified > Endorsed (masterlist of the batch to the agency) > Scheduled (payout) > Claimed.
  * Only the bracket the senior is in now can be applied for. A missed bracket does not carry over.
  */
 class SeniorIncentives
@@ -505,7 +505,7 @@ class SeniorIncentives
                 'service_applications.reject_reason', 'service_applications.requirement_file_path', 'service_applications.requirement_file_name',
             ], self::canReturn() ? ['service_applications.document_request', 'service_applications.document_request_fulfilled_at'] : [],
                 Schema::hasColumn('service_applications', 'originals_pending') ? ['service_applications.originals_pending'] : [], $hasPayout ? [
-                'service_applications.claimed_by', 'service_applications.representative_name', 'service_applications.endorsement_period',
+                'service_applications.claimed_by', 'service_applications.representative_name', 'service_applications.endorsement_period', 'service_applications.payout_batch_id',
                 'batches.title as batch_title', 'batches.payout_date', 'batches.payout_time', 'batches.venue',
             ] : []));
 
@@ -754,12 +754,20 @@ class SeniorIncentives
         return (bool) $application;
     }
 
-    /** Puts every verified application of a program on this quarter's list to the agency. Returns how many. */
-    public static function endorse(string $program): int
+    /** Applications of one application batch, or (null) the ones sent before there were batches. */
+    private static function inBatch($query, ?int $batchId)
+    {
+        return $query->when(IncentiveBatches::ready(), fn ($q) => $batchId
+            ? $q->where('service_applications.application_batch_id', $batchId)
+            : $q->whereNull('service_applications.application_batch_id'));
+    }
+
+    /** Puts the verified applications of a batch (or those without a batch) on the list to the agency. Returns how many. */
+    public static function endorse(string $program, ?int $applicationBatchId = null): int
     {
         $period = self::quarterLabel();
         $agency = self::rules($program)['agency'];
-        $ids = DB::table('service_applications')
+        $ids = self::inBatch(DB::table('service_applications'), $applicationBatchId)
             ->where('service_slug', 'like', self::rules($program)['prefix'] . '%')
             ->where('step_status', self::VERIFIED)
             ->pluck('id');
@@ -780,8 +788,8 @@ class SeniorIncentives
     }
 
     /**
-     * Creates a payout batch and schedules every endorsed application of the program in it
-     * (only one barangay when given). Returns [batch id, how many were scheduled].
+     * Creates a payout batch and schedules the endorsed applications of the application batch in it
+     * (only one barangay when given; without application_batch_id, those sent before there were batches). Returns [batch id, how many were scheduled].
      */
     public static function schedulePayout(array $data): array
     {
@@ -800,7 +808,7 @@ class SeniorIncentives
             'updated_at' => now(),
         ]);
 
-        $ids = DB::table('service_applications')
+        $ids = self::inBatch(DB::table('service_applications'), $data['application_batch_id'] ?? null)
             ->join('seniors', 'seniors.id', '=', 'service_applications.senior_id')
             ->where('service_applications.service_slug', 'like', self::rules($program)['prefix'] . '%')
             ->where('service_applications.step_status', self::ENDORSED)
@@ -833,6 +841,11 @@ class SeniorIncentives
                 );
             }
         });
+
+        if ($scheduled->isNotEmpty()) {
+            Notification::notifyAdminsForRole('encoder', 'incentive_ready', self::rules($program)['label'] . ' payout scheduled',
+                "{$scheduled->count()} senior(s) on {$when} ({$data['venue']}). Mark each one who received it on the payout day.", route('admin.encoder.incentives', ['status' => 'payout']));
+        }
 
         return [$batchId, $scheduled->count()];
     }
@@ -889,6 +902,9 @@ class SeniorIncentives
             ->leftJoin('barangays', 'barangays.id', '=', 'seniors.barangay_id')
             ->when($filters['program'] ?? null, fn ($q, $program) => $q->where('service_applications.service_slug', 'like', self::rules($program)['prefix'] . '%'))
             ->when($filters['period'] ?? null, fn ($q, $period) => $q->where('service_applications.endorsement_period', $period)->where('service_applications.step_status', '!=', self::REJECTED))
+            // Masterlist of an application batch: only the complete and verified ones.
+            ->when($filters['application_batch_id'] ?? null, fn ($q, $batchId) => $q->where('service_applications.application_batch_id', $batchId)
+                ->whereIn('service_applications.step_status', [self::VERIFIED, self::ENDORSED, self::SCHEDULED, self::CLAIMED]))
             ->when($filters['batch_id'] ?? null, fn ($q, $batchId) => $q->where('service_applications.payout_batch_id', $batchId))
             ->orderBy('barangays.name')
             ->orderBy('seniors.last_name')

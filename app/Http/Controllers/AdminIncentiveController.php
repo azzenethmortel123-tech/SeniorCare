@@ -41,10 +41,12 @@ class AdminIncentiveController extends Controller
                     return $batch;
                 })
             : collect();
+        // Applications of a batch are submitted and paid on the batch page; these are the older ones without a batch.
+        $noBatch = fn ($q) => \App\Services\IncentiveBatches::ready() ? $q->whereNull('application_batch_id') : $q;
         $verifiedCounts = collect(SeniorIncentives::programs())->map(fn ($rules) => DB::table('service_applications')
-            ->where('service_slug', 'like', $rules['prefix'] . '%')->where('step_status', SeniorIncentives::VERIFIED)->count());
+            ->where('service_slug', 'like', $rules['prefix'] . '%')->where('step_status', SeniorIncentives::VERIFIED)->tap($noBatch)->count());
         $endorsedCounts = collect(SeniorIncentives::programs())->map(fn ($rules) => DB::table('service_applications')
-            ->where('service_slug', 'like', $rules['prefix'] . '%')->where('step_status', SeniorIncentives::ENDORSED)->count());
+            ->where('service_slug', 'like', $rules['prefix'] . '%')->where('step_status', SeniorIncentives::ENDORSED)->tap($noBatch)->count());
         $quarter = SeniorIncentives::quarterLabel();
 
         return view('admin.head.reports.incentives', compact(
@@ -101,17 +103,6 @@ class AdminIncentiveController extends Controller
                 : 'The payout was saved, but no endorsed application matched it.');
     }
 
-    public function recordClaim(Request $request, int $application)
-    {
-        $data = $this->claimData($request);
-        if (!SeniorIncentives::recordClaim($application, 'OSCA Office', $data['claimed_by'], $data['representative_name'] ?? null, $data['representative_relation'] ?? null)) {
-            return back()->with('error', 'Only a scheduled incentive can be recorded as received.');
-        }
-        $this->audit('incentive_claim_confirmed', $application, 'Incentive recorded as received by the ' . $data['claimed_by'] . '.');
-
-        return back()->with('success', 'Recorded as received.');
-    }
-
     public function recordPastClaim(Request $request, int $senior)
     {
         $data = $request->validate(['program' => ['required', Rule::in(array_keys(SeniorIncentives::programs()))]]);
@@ -127,7 +118,7 @@ class AdminIncentiveController extends Controller
         return back()->with('success', 'Recorded as already claimed.');
     }
 
-    /** Printable list: a quarter's endorsement to the agency, or a payout batch with signature lines. */
+    /** Printable list: the masterlist of a batch or a quarter's list to the agency, or a payout with signature lines. */
     public function printList(Request $request)
     {
         abort_unless(SeniorIncentives::ready(), 409, 'Run the incentive payout SQL first.');
@@ -136,11 +127,22 @@ class AdminIncentiveController extends Controller
             : null;
         abort_if($request->filled('batch') && !$batch, 404);
 
-        $program = $batch->program ?? $request->input('program');
-        abort_unless(isset(SeniorIncentives::programs()[$program]), 404);
-        $period = $batch ? null : ($request->input('period') ?: SeniorIncentives::quarterLabel());
+        $applicationBatch = $request->filled('application_batch') && \App\Services\IncentiveBatches::ready()
+            ? DB::table('incentive_application_batches')->find($request->integer('application_batch'))
+            : null;
+        abort_if($request->filled('application_batch') && !$applicationBatch, 404);
 
-        $rows = SeniorIncentives::listRows(['program' => $program, 'period' => $period, 'batch_id' => $batch->id ?? null]);
+        $program = $batch->program ?? $applicationBatch->program ?? $request->input('program');
+        abort_unless(isset(SeniorIncentives::programs()[$program]), 404);
+        $period = match (true) {
+            (bool) $batch => null,
+            (bool) $applicationBatch => $applicationBatch->title,
+            default => $request->input('period') ?: SeniorIncentives::quarterLabel(),
+        };
+
+        $rows = SeniorIncentives::listRows($applicationBatch
+            ? ['application_batch_id' => $applicationBatch->id]
+            : ['program' => $program, 'period' => $period, 'batch_id' => $batch->id ?? null]);
         $rules = SeniorIncentives::program($program);
         $signatory = DB::table('osca_members')
             ->where('group_key', 'office_leader')
@@ -157,17 +159,6 @@ class AdminIncentiveController extends Controller
         abort_unless($record && SeniorIncentives::isIncentive($record->service_slug), 404);
 
         return app(FederationPresidentController::class)->downloadServiceApplicationDocument($request, $application);
-    }
-
-    private function claimData(Request $request): array
-    {
-        return $request->validate([
-            'claimed_by' => 'required|in:senior,representative',
-            'representative_name' => 'required_if:claimed_by,representative|nullable|string|max:150',
-            'representative_relation' => 'nullable|string|max:80',
-        ], [
-            'representative_name.required_if' => 'Enter the name of the representative.',
-        ]);
     }
 
     private function audit(string $action, ?int $targetId, string $description): void

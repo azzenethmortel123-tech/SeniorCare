@@ -40,9 +40,14 @@
                     <div class="ib-card-main">
                         <h3>{{ $batch->title }}</h3>
                         <p>{{ $allPrograms[$batch->program]['label'] ?? $batch->program }} · {{ \App\Services\IncentiveBatches::bracketText($batch) }} · Closed {{ \Carbon\Carbon::parse($batch->closed_at ?: $batch->deadline)->format('M d, Y') }}</p>
+                        <p class="mt-1"><span class="ib-state {{ ['ready' => 'is-pending', 'submitted' => 'is-pending', 'payout' => 'is-verified', 'done' => 'is-verified'][$batch->stage] ?? '' }}">{{ \App\Services\IncentiveBatches::STAGES[$batch->stage] }}</span></p>
                     </div>
-                    <dl class="ib-counts"><div><dt>Applied</dt><dd>{{ $applied[$batch->id] ?? 0 }}</dd></div></dl>
-                    <a href="{{ route('admin.head.incentive_batches.show', $batch->id) }}" class="btn btn-outline-secondary">View</a>
+                    <dl class="ib-counts">
+                        <div><dt>Applied</dt><dd>{{ $batch->counts->applied }}</dd></div>
+                        <div><dt>Verified</dt><dd>{{ $batch->counts->verified }}</dd></div>
+                        <div><dt>Received</dt><dd>{{ $batch->counts->claimed }}</dd></div>
+                    </dl>
+                    <a href="{{ route('admin.head.incentive_batches.show', $batch->id) }}" class="btn {{ in_array($batch->stage, ['ready', 'submitted'], true) ? 'btn-success' : 'btn-outline-success' }}">{{ ['ready' => 'Submit list', 'submitted' => 'Set payout'][$batch->stage] ?? 'View' }}</a>
                 </section>
             @endforeach
         @endif

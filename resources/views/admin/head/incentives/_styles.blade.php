@@ -25,6 +25,22 @@
     .ib-file { display: inline-flex; gap: 4px; margin: 0 10px 2px 0; color: #225026; }
     .ib-more summary { color: #225026; font-weight: 700; cursor: pointer; }
     .ib-more ul { margin: 6px 0 0; padding-left: 18px; text-align: left; }
+    .ib-upload { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .ib-upload .form-control { flex: 1 1 180px; width: auto; min-width: 0; }
+    .ib-bulk { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 10px; }
+    .ib-slot { margin: 0 0 12px; padding: 12px 14px; border: 1px solid var(--os-beige, #e2e8f0); border-radius: 12px; }
+    .ib-slot legend { float: left; width: 100%; margin: 0 0 4px; padding: 0; font-size: 1rem; font-weight: 700; }
+    .ib-slot legend + * { clear: both; }
+    .ib-slot legend small { color: var(--os-text-2, #64748b); font-weight: 600; }
+    .ib-slot p { margin: 0; color: var(--os-text-2, #64748b); }
+    .ib-slot-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0 14px; }
+    .ib-apply .form-label { margin: 8px 0 4px; font-size: .88rem; font-weight: 700; }
+    .ib-consent .form-check-input { flex: 0 0 auto; }
+    .ib-consent { display: flex; gap: 10px; align-items: flex-start; margin: 6px 0; font-weight: 600; }
+    .ib-steps { display: flex; gap: 4px; margin: 0 0 12px; padding: 0; list-style: none; }
+    .ib-steps li { flex: 1 1 0; padding-top: 8px; border-top: 5px solid #dfe6dc; color: var(--os-text-2, #64748b); font-size: .85rem; font-weight: 700; }
+    .ib-steps li.is-done { border-color: #2b6536; color: #225026; }
+    .ib-steps li.is-now { border-color: #e0a800; color: #172b1a; }
     .ib-bar { display: flex; gap: 8px; align-items: center; white-space: nowrap; }
     .ib-bar span { width: 110px; height: 8px; border-radius: 999px; background: #e7ece6; overflow: hidden; }
     .ib-bar i { display: block; height: 100%; border-radius: 999px; background: #2b6536; }
@@ -42,6 +58,8 @@
         .ib-counts { width: 100%; justify-content: space-between; }
         .ib-card > .btn, .ib-actions, .ib-card > form, .ib-card .ib-actions form, .ib-actions .btn { width: 100%; }
         .ib-foot .btn { flex: 1 1 0; }
+        .ib-steps li:not(.is-now) span { display: none; }
+        .ib-steps li.is-now { flex: 2 1 0; white-space: nowrap; }
         .ib-filter .form-control, .ib-filter .form-select, .ib-filter .btn { flex-basis: 100%; max-width: none; }
     }
     @media (max-width: 767.98px) {
@@ -50,7 +68,7 @@
         .ib-table tr { display: block; margin-bottom: 10px; padding: 10px 12px; border: 1px solid var(--os-beige, #e2e8f0); border-radius: 12px; }
         .ib-table td { display: flex; gap: 12px; justify-content: space-between; padding: 4px 0; border: 0; text-align: right; }
         .ib-table td::before { content: attr(data-label); flex: 0 0 auto; color: var(--os-text-2, #64748b); font-size: .82rem; font-weight: 700; text-align: left; }
-        .ib-table td:first-child { display: block; text-align: left; }
+        .ib-table td:first-child, .ib-table td[data-label="To correct"] { display: block; text-align: left; }
         .ib-table td:first-child::before, .ib-table td[data-label="Action"]::before { content: none; }
         .ib-table .ib-actions > * { flex: 1 1 40%; width: auto; }
         .ib-table .ib-actions form .btn { width: 100%; }

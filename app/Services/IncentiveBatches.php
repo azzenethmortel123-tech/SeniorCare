@@ -18,6 +18,17 @@ class IncentiveBatches
 {
     private const CACHE = self::class . '.open';
 
+    /** Where a batch is now, from the first application to the last payout. */
+    public const STAGES = [
+        'open' => 'Accepting applications',
+        'checking' => 'Encoder is checking',
+        'ready' => 'Ready to submit',
+        'submitted' => 'Waiting for the go signal',
+        'payout' => 'Payout scheduled',
+        'done' => 'Completed',
+        'empty' => 'No qualified application',
+    ];
+
     /** False until the migration is run: incentives then stay open the whole year, as before. */
     public static function ready(): bool
     {
@@ -238,6 +249,11 @@ class IncentiveBatches
             'returned' => $rows->where('returned', true)->count(),
             'verified' => $rows->whereIn('step_status', [SeniorIncentives::VERIFIED, SeniorIncentives::ENDORSED, SeniorIncentives::SCHEDULED, SeniorIncentives::CLAIMED])->count(),
             'rejected' => $rows->where('step_status', SeniorIncentives::REJECTED)->count(),
+            // "Verified" split by how far they are.
+            'ready' => $rows->where('step_status', SeniorIncentives::VERIFIED)->count(),
+            'endorsed' => $rows->where('step_status', SeniorIncentives::ENDORSED)->count(),
+            'scheduled' => $rows->where('step_status', SeniorIncentives::SCHEDULED)->count(),
+            'claimed' => $rows->where('step_status', SeniorIncentives::CLAIMED)->count(),
             'waiting' => $left->count(),
         ];
         $name = fn ($row) => $row->barangay_name ?? 'No barangay';
@@ -250,5 +266,50 @@ class IncentiveBatches
                 ->mapWithKeys(fn ($key) => [$key => $count($byApplied->get($key, collect()), $byWaiting->get($key, collect()))]),
             'waiting' => $waiting,
         ];
+    }
+
+    /** Key of STAGES, from the batch and its total counts (progress()->total). */
+    public static function stage(object $batch, object $total): string
+    {
+        return match (true) {
+            self::isOpen($batch) => 'open',
+            $total->to_verify > 0 => 'checking',
+            $total->ready > 0 => 'ready',
+            $total->endorsed > 0 => 'submitted',
+            $total->scheduled > 0 => 'payout',
+            $total->claimed > 0 => 'done',
+            $total->returned > 0 => 'checking',
+            default => 'empty',
+        };
+    }
+
+    /** Closed batches the OSCA Head has to act on now: a list to submit, or a payout to approve. */
+    public static function inStage(string $stage): int
+    {
+        return self::ready()
+            ? DB::table('incentive_application_batches')
+                ->whereIn('id', DB::table('service_applications')->whereNotNull('application_batch_id')
+                    ->where('step_status', $stage === 'ready' ? SeniorIncentives::VERIFIED : SeniorIncentives::ENDORSED)->select('application_batch_id'))
+                ->get()->filter(fn ($batch) => self::stage($batch, self::progress($batch)->total) === $stage)->count()
+            : 0;
+    }
+
+    /**
+     * Submits the masterlist of a closed batch: the verified applications are endorsed, and the returned ones that
+     * were not corrected are left out, so those seniors can apply again. Returns [submitted, left out], or null
+     * while the batch is open, still being checked or has nothing to submit.
+     */
+    public static function submit(object $batch): ?array
+    {
+        if (self::stage($batch, self::progress($batch)->total) !== 'ready') {
+            return null;
+        }
+        $leftOut = DB::table('service_applications')->where('application_batch_id', $batch->id)
+            ->where('step_status', SeniorIncentives::PENDING)->pluck('id')
+            ->filter(fn ($id) => SeniorIncentives::reject((int) $id,
+                'Hindi nakumpleto ang requirements bago naipasa ang listahan. Puwede kang mag-apply ulit sa susunod na pagbubukas.', [SeniorIncentives::PENDING]))
+            ->count();
+
+        return [SeniorIncentives::endorse($batch->program, (int) $batch->id), $leftOut];
     }
 }

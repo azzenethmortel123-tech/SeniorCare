@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Notification;
 use App\Services\AuditLogService;
 use App\Services\IncentiveBatches;
+use App\Services\RequirementDocuments;
 use App\Services\SeniorIncentives;
+use App\Services\ServiceApplicationSubmission;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -71,6 +73,78 @@ class IncentiveProgressController extends Controller
             "{$seniors->count()} senior(s) of {$barangayName} reminded to apply.");
 
         return back()->with('success', "Reminder sent to {$seniors->count()} senior(s).");
+    }
+
+    /** The requirements of one open incentive, for the barangay to send for its senior. */
+    public function applyForm(int $senior, string $program)
+    {
+        [, $barangayName] = $this->barangayOfAdmin();
+        [$record, $slug, $service] = $this->openFor($senior, $program);
+        if (!$service) {
+            return redirect()->route('barangay.incentives')->with('error', 'This senior cannot apply for that incentive now. It may be closed, or already applied for.');
+        }
+
+        return view('barangay.incentive_apply', [
+            'barangayName' => $barangayName,
+            'senior' => $record,
+            'program' => $program,
+            'service' => $service,
+            'batch' => IncentiveBatches::openFor($program),
+            'slots' => RequirementDocuments::plan($service['requirements'], $senior, null, $service['requirement_rows'])['slots'],
+        ]);
+    }
+
+    public function apply(Request $request, int $senior, string $program)
+    {
+        [, $barangayName] = $this->barangayOfAdmin();
+        [$record, $slug, $service] = $this->openFor($senior, $program);
+        $request->validate([
+            'consent' => 'accepted',
+            'requirement_files' => 'nullable|array',
+            'requirement_files.*' => 'file|mimes:pdf,jpg,jpeg,png|max:10240',
+            'requirement_backs.*' => 'file|mimes:pdf,jpg,jpeg,png|max:10240',
+            'requirement_second.*' => 'file|mimes:pdf,jpg,jpeg,png|max:10240',
+        ], [
+            'consent.accepted' => 'Confirm that the senior agreed.',
+            '*.*.mimes' => 'Only PDF, JPG or PNG files are accepted.',
+            '*.*.max' => 'Each file must be 10 MB or smaller.',
+        ]);
+        $sent = $service ? ServiceApplicationSubmission::submit($request, $senior, $slug, $service, $barangayName) : null;
+        if (!$sent) {
+            return redirect()->route('barangay.incentives')->with('error', 'Not sent. The incentive is closed, or this senior has already applied.');
+        }
+
+        return redirect()->route('barangay.incentives', ['status' => 'applied'])
+            ->with('success', "Sent for {$record->first_name} {$record->last_name}. Tracking number: {$sent->tracking_no}.{$sent->bring_originals}");
+    }
+
+    /** The corrected or missing document of a returned application. */
+    public function upload(Request $request, int $application)
+    {
+        [$barangayId, $barangayName] = $this->barangayOfAdmin();
+        $record = DB::table('service_applications')->join('seniors', 'seniors.id', '=', 'service_applications.senior_id')
+            ->where('service_applications.id', $application)->where('seniors.barangay_id', $barangayId)
+            ->first(['service_applications.*']);
+        abort_unless($record && SeniorIncentives::isIncentive($record->service_slug), 404);
+        if (!ServiceApplicationSubmission::isWaitingForFiles($record)) {
+            return back()->with('error', 'This application is not waiting for a document.');
+        }
+        ServiceApplicationSubmission::addRequestedFiles($request, $record, $barangayName);
+        app(AuditLogService::class)->log('incentive_document_uploaded', 'service_application', $application, null, "Barangay {$barangayName} uploaded the corrected document.");
+
+        return back()->with('success', 'Sent. The Encoder will check it again.');
+    }
+
+    /** @return array{0: object, 1: ?string, 2: ?array} senior of this barangay, slug and service when it can be applied for now */
+    private function openFor(int $seniorId, string $program): array
+    {
+        [$barangayId] = $this->barangayOfAdmin();
+        $senior = DB::table('seniors')->where('id', $seniorId)->where('barangay_id', $barangayId)->first();
+        abort_unless($senior, 404);
+        $milestone = IncentiveBatches::openFor($program) ? (SeniorIncentives::openClaimable($senior)[$program] ?? null) : null;
+        $slug = $milestone ? SeniorIncentives::slug($program, $milestone) : null;
+
+        return [$senior, $slug, $slug ? SeniorIncentives::service($slug) : null];
     }
 
     /** View only. Opens on the newest batch that is still accepting applications. */

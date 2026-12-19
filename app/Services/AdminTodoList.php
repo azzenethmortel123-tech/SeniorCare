@@ -57,11 +57,12 @@ class AdminTodoList
                     ->orWhere(fn ($own) => $own->where('created_by', session('admin_id'))->whereIn('status', ['preview', 'returned'])))->count(),
                 'admin.head.allowances.create', [], ['social_pension_roster_imports']),
             $this->birthdaysToday('head_birthdays', 'admin.head.seniors'),
-            $this->item('head_incentives_endorse', 'Verified incentives to endorse', 'Checked by the Encoder. Add them to the list to the agency.', 'bi-gift-fill', 'gold', 'Endorse',
-                fn () => DB::table('service_applications')->where('step_status', SeniorIncentives::VERIFIED)
-                    ->where(fn ($q) => SeniorIncentives::onlyIncentives($q))
-                    ->count(),
-                'admin.reports.incentives', ['status' => 'verified'], ['service_applications'], ['service_applications' => 'service_slug']),
+            $this->item('head_incentives_submit', 'Incentive lists to submit', 'The batch is closed and checked. Submit the masterlist to the agency.', 'bi-gift-fill', 'gold', 'Submit',
+                fn () => \App\Services\IncentiveBatches::inStage('ready'),
+                'admin.head.incentive_batches', [], ['incentive_application_batches', 'service_applications']),
+            $this->item('head_incentives_go_signal', 'Incentive batches waiting for the go signal', 'Once the agency approves, set the payout.', 'bi-hourglass-split', 'slate', 'Open',
+                fn () => \App\Services\IncentiveBatches::inStage('submitted'),
+                'admin.head.incentive_batches', [], ['incentive_application_batches', 'service_applications']),
             $this->item('head_incentives_ending', 'Incentives ending soon, not applied', 'Ask the barangay to help these seniors apply before their age bracket ends.', 'bi-hourglass-bottom', 'red', 'View',
                 fn () => SeniorIncentives::report()->where('ending_soon', true)->count(),
                 'admin.reports.incentives', ['status' => 'ending_soon'], ['service_applications', 'seniors', 'barangays'], ['service_applications' => 'service_slug', 'seniors' => 'birthdate']),
@@ -81,6 +82,10 @@ class AdminTodoList
             $this->item('encoder_incentives_verify', 'Incentive applications to verify', 'Check the uploaded requirements, then verify or return.', 'bi-gift-fill', 'gold', 'Verify',
                 fn () => SeniorIncentives::toVerifyCount(),
                 'admin.encoder.incentives', [], ['service_applications'], ['service_applications' => 'service_slug']),
+            $this->item('encoder_incentives_claims', 'Incentives to record as received', 'The payout day has come. Mark each senior who received it.', 'bi-cash-coin', 'green', 'Record',
+                fn () => DB::table('service_applications')->join('incentive_payout_batches', 'incentive_payout_batches.id', '=', 'service_applications.payout_batch_id')
+                    ->where('service_applications.step_status', SeniorIncentives::SCHEDULED)->whereDate('incentive_payout_batches.payout_date', '<=', today()->toDateString())->count(),
+                'admin.encoder.incentives', ['status' => 'payout'], ['service_applications', 'incentive_payout_batches'], ['service_applications' => 'payout_batch_id']),
             $this->item('encoder_incentive_originals', 'Originals to follow up (incentives)', 'Required originals not yet handed in at the office. Mark them received on the application documents page.', 'bi-building', 'gold', 'Follow up',
                 fn () => DB::table('service_applications')->where('originals_pending', '>', 0)
                     ->whereNotIn('step_status', ['Rejected', 'Claimed'])

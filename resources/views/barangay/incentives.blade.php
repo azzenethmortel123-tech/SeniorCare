@@ -48,6 +48,7 @@
     ]])
 
     <section class="ib-panel">
+        @if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
         <form method="GET" action="{{ route('barangay.incentives') }}" class="ib-filter">
             <input type="hidden" name="status" value="{{ $tab }}">
             <input type="search" name="search" class="form-control" placeholder="Senior's name" aria-label="Senior's name" value="{{ request('search') }}">
@@ -71,8 +72,14 @@
                                         <summary>See what to prepare</summary>
                                         <ul>@foreach(\App\Services\SeniorIncentives::program($record->program)['requirements'] as $requirement)<li>{{ $requirement }}</li>@endforeach</ul>
                                     </details>
+                                    <a href="{{ route('barangay.incentives.apply', [$record->id, $record->program]) }}" class="btn btn-sm btn-success mt-2">Apply for the senior</a>
                                 @elseif($tab === 'returned')
                                     {{ $record->document_request }}
+                                    <form method="POST" action="{{ route('barangay.incentives.upload', $record->application_id) }}" enctype="multipart/form-data" class="ib-upload">
+                                        @csrf
+                                        <input type="file" name="documents[]" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png,image/*" multiple required aria-label="Corrected document of {{ $record->full_name }}">
+                                        <button type="submit" class="btn btn-sm btn-success">Send</button>
+                                    </form>
                                 @else
                                     <span class="ib-state is-{{ $record->bucket }}">{{ ['pending' => 'Being checked', 'returned' => 'Returned'][$record->bucket] ?? $record->step_status }}</span>
                                     @if($record->bucket === 'scheduled' && !empty($record->payout_date))<small>{{ \Carbon\Carbon::parse($record->payout_date)->format('M d, Y') }} · {{ $record->venue }}</small>@endif

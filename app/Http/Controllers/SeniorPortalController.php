@@ -16,9 +16,6 @@ use App\Models\Notification;
 use App\Models\SeniorIllness;
 use App\Services\AuditLogService;
 use App\Services\SeniorHealthUpdateService;
-use App\Mail\ServiceApplicationUpdateMail;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 class SeniorPortalController extends Controller
 {
     protected function seniorAnnouncementsQuery()
@@ -1117,112 +1114,12 @@ public function seniorChatReply(Request $request, $id)
                 $message_type = "warning";
             } else {
                 $service = $catalog[$slug];
-                // A used incentive stays used, even after it is claimed.
-                $doneStatuses = SeniorIncentives::isIncentive($slug) ? ['Rejected'] : ['Rejected', 'Ready for Pickup', 'Claimed'];
-                $hasActive = DB::table('service_applications')
-                    ->where('senior_id', $senior_id)
-                    ->where('service_slug', $slug)
-                    ->whereNotIn('step_status', $doneStatuses)
-                    ->exists();
-                // Checked before anything is stored; new IDs and certificates also go to the library.
-                [$storedFiles, $storedNames, $documentFlags] = $hasActive
-                    ? [[], [], []]
-                    : \App\Services\RequirementDocuments::collect($request, (int) $senior_id, $service['requirements'] ?? [], $service['requirement_rows'] ?? null);
-
-                $applicationId = DB::transaction(function () use ($senior_id, $slug, $service, $doneStatuses) {
-                    // Locked so a double submit cannot send the same application twice.
-                    DB::table('seniors')->where('id', $senior_id)->lockForUpdate()->first();
-
-                    $existing = DB::table('service_applications')
-                        ->where('senior_id', $senior_id)
-                        ->where('service_slug', $slug)
-                        ->whereNotIn('step_status', $doneStatuses)
-                        ->exists();
-
-                    return $existing ? null : DB::table('service_applications')->insertGetId([
-                        'senior_id'     => $senior_id,
-                        'service_slug'  => $slug,
-                        'service_name'  => $service['title'],
-                        'status'        => 'Pending',
-                        'step_status'   => 'Pending',
-                        'applied_at'    => now(),
-                        'updated_at'    => now(),
-                        'created_at'    => now(),
-                    ]);
-                });
-
-                if (!$applicationId) {
+                $sent = \App\Services\ServiceApplicationSubmission::submit($request, (int) $senior_id, $slug, $service);
+                if (!$sent) {
                     $message = "Ikaw ay may kasalukuyan pang aktibong aplikasyon sa serbisyong ito.";
                     $message_type = "warning";
                 } else {
-                    // Required originals are handed in at the office; each stays on the list until received.
-                    $officeOriginals = \App\Services\RequirementDocuments::officeOriginals($service['requirements'] ?? [], $service['requirement_rows'] ?? null);
-                    $applicationUpdate = [
-                        'requirement_file_path' => count($storedFiles) === 1 ? $storedFiles[0] : json_encode($storedFiles),
-                        'requirement_file_name' => count($storedNames) === 1 ? $storedNames[0] : json_encode($storedNames),
-                        'updated_at' => now(),
-                    ];
-                    if (SeniorIncentives::isIncentive($slug) && \App\Services\IncentiveBatches::ready()) {
-                        $applicationUpdate['application_batch_id'] = \App\Services\IncentiveBatches::openFor(SeniorIncentives::programOf($slug))?->id;
-                    }
-                    // What the upload check could not confirm, for the admin who checks the files.
-                    if ($documentFlags && \App\Services\DocumentFlags::ready()) {
-                        $applicationUpdate['document_flags'] = json_encode($documentFlags);
-                    }
-                    if ($officeOriginals && \Illuminate\Support\Facades\Schema::hasColumn('service_applications', 'original_documents')) {
-                        $applicationUpdate['original_documents'] = json_encode(array_map(
-                            fn ($label) => ['label' => $label, 'received_at' => null, 'received_by' => null],
-                            $officeOriginals
-                        ));
-                        $applicationUpdate['originals_pending'] = count($officeOriginals);
-                    }
-                    DB::table('service_applications')->where('id', $applicationId)->update($applicationUpdate);
-                    // Due date from the service's processing time (if the Head set one).
-                    \App\Services\ApplicationDeadlines::stamp((int) $applicationId);
-
-                    DB::table('service_application_status_logs')->insert([
-                        'application_id' => $applicationId,
-                        'from_step_status' => null,
-                        'to_step_status' => 'Pending',
-                        'changed_by' => $senior_id,
-                        'note' => 'Application submitted by senior',
-                        'created_at' => now(),
-                    ]);
-                    \App\Services\ApplicationRouting::audit((int) $applicationId, null, 'Pending');
-
-                    $senior = DB::table('seniors')->where('id', $senior_id)->first();
-                    // Incentives and OSCA Office services are checked by the Encoder;
-                    // the other services by the Federation President.
-                    $isIncentive = SeniorIncentives::isIncentive($slug);
-                    $isOscaOffice = \App\Services\ApplicationRouting::isOscaOffice($slug);
-                    Notification::notifyAdminsForRole(
-                        $isIncentive || $isOscaOffice ? 'encoder' : 'federation_president',
-                        'new_application',
-                        $isIncentive ? 'New incentive application' : ($isOscaOffice ? 'New OSCA Office service application' : 'Bagong Aplikasyon sa Serbisyo'),
-                        ($senior ? "{$senior->last_name}, {$senior->first_name}" : 'Isang senior')
-                            . " ay nag-apply para sa \"{$service['title']}\".",
-                        $isIncentive
-                            ? route('admin.encoder.incentives')
-                            : ($isOscaOffice
-                                ? route('admin.encoder.service_applications.service', ['service' => $slug, 'step' => 'Pending'])
-                                : route('admin.federation.service_applications.index'))
-                    );
-                    // Requirements the OSCA Head marked "original": the senior brings the paper to the office.
-                    $originals = array_values(array_unique(array_merge(
-                        \App\Services\ServiceCatalog::originalsOf($service['requirement_rows'] ?? []),
-                        $officeOriginals
-                    )));
-                    $bringOriginals = $originals ? ' ' . \App\Services\EmailTemplates::text('service_steps', 'msg_originals', ['documents' => implode(', ', $originals)]) : '';
-                    $this->sendServiceApplicationEmail(
-                        $senior,
-                        $service['title'],
-                        $service['office'],
-                        $service['requirements'] ?? [],
-                        'Pending',
-                        \App\Services\EmailTemplates::text('service_steps', $isIncentive ? 'msg_submitted_incentive' : ($isOscaOffice ? 'msg_submitted_osca' : 'msg_submitted')) . $bringOriginals
-                    );
-                    $trackingNo = \App\Services\ApplicationTracking::number((object) ['id' => $applicationId, 'applied_at' => now()]);
-                    $message = "Matagumpay na naipadala ang iyong aplikasyon! Ang iyong tracking number: {$trackingNo}. Pumunta sa tanggapan ({$service['office']}) dala ang mga kinakailangang requirements." . $bringOriginals;
+                    $message = "Matagumpay na naipadala ang iyong aplikasyon! Ang iyong tracking number: {$sent->tracking_no}. Pumunta sa tanggapan ({$service['office']}) dala ang mga kinakailangang requirements." . $sent->bring_originals;
                     $message_type = "success";
                 }
             }
@@ -1273,27 +1170,6 @@ public function seniorChatReply(Request $request, $id)
         return view('senior.services', compact(
             'catalog', 'message', 'message_type', 'serviceApplications', 'applicationHistory', 'applicationStats', 'documentLibrary', 'documentItems', 'senior', 'applications'
         ));
-    }
-
-    private function sendServiceApplicationEmail($senior, string $serviceName, string $office, array $requirements, string $status, string $message): void
-    {
-        \App\Services\SmsService::toSenior($senior, 'service_update', ['service' => $serviceName, 'status' => $status, 'message' => $message]);
-        if (empty($senior->email)) {
-            return;
-        }
-
-        try {
-            Mail::to($senior->email)->send(new ServiceApplicationUpdateMail(
-                $senior->first_name,
-                $serviceName,
-                $office,
-                $requirements,
-                $status,
-                $message
-            ));
-        } catch (\Throwable $e) {
-            Log::warning('Hindi naipadala ang service application email sa senior #' . $senior->id . ': ' . $e->getMessage());
-        }
     }
 
     /** My Applications is now part of Services: one page to apply and to follow each application. */

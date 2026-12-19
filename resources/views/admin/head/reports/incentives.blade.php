@@ -318,12 +318,14 @@
                 </a>
             </section>
 
-            @if($ready)
+            {{-- Only applications sent before there were batches; the rest are processed on the batch page. --}}
+            @php $olderWork = array_filter($program ? [$program => $programs[$program]] : $programs, fn ($key) => $verifiedCounts[$key] + $endorsedCounts[$key] > 0, ARRAY_FILTER_USE_KEY); @endphp
+            @if($ready && $olderWork)
                 <section class="incentive-steps no-print">
-                    @foreach($program ? [$program => $programs[$program]] : $programs as $key => $rules)
+                    @foreach($olderWork as $key => $rules)
                         <div class="incentive-step">
                             <h3>{{ $rules['label'] }}</h3>
-                            <p>{{ $verifiedCounts[$key] }} verified, waiting for the {{ $quarter }} list to the {{ $rules['agency'] }}. {{ $endorsedCounts[$key] }} endorsed, waiting for a payout date.</p>
+                            <p>Applications without a batch: {{ $verifiedCounts[$key] }} verified, waiting for the {{ $quarter }} list to the {{ $rules['agency'] }}. {{ $endorsedCounts[$key] }} endorsed, waiting for a payout date.</p>
                             <div class="d-flex flex-wrap gap-2">
                                 @if($verifiedCounts[$key] > 0)
                                     <form method="POST" action="{{ route('admin.reports.incentives.endorse') }}" data-confirm="Add the {{ $verifiedCounts[$key] }} verified application(s) to the {{ $quarter }} list to the {{ $rules['agency'] }}? The seniors will be told." data-confirm-ok="Endorse" data-confirm-tone="success">
@@ -346,7 +348,7 @@
                 <div class="incentive-card-head">
                     <div>
                         <h2><i class="bi bi-gift me-1"></i> {{ $program ? $programs[$program]['label'] : 'All Incentives' }}</h2>
-                        <p>One claim per age bracket and program. The Encoder verifies the requirements. Then endorse to the agency, schedule the payout and record who received it.</p>
+                        <p>One claim per age bracket and program. The Encoder verifies the requirements and records who received it. Submit the list and set the payout in Application Batches.</p>
                     </div>
                     <span class="badge bg-success">{{ $records->count() }} records</span>
                 </div>
@@ -438,7 +440,7 @@
                                             @if(in_array($record->bucket, ['verified', 'endorsed'], true))
                                                 <button type="button" class="btn btn-sm btn-outline-danger" data-dialog-open="rejectDialog" data-action="{{ route('admin.reports.incentives.reject', $record->application_id) }}" data-name="{{ $record->full_name }}"><i class="bi bi-x-lg"></i> Reject</button>
                                             @elseif($record->bucket === 'scheduled')
-                                                <button type="button" class="btn btn-sm btn-success" data-dialog-open="claimDialog" data-action="{{ route('admin.reports.incentives.claim', $record->application_id) }}" data-name="{{ $record->full_name }}" data-amount="{{ $record->amount_label }}"><i class="bi bi-check2-circle"></i> Record Received</button>
+                                                <span class="incentive-sub">The Encoder records it on the payout day</span>
                                             @elseif($record->bucket === 'available')
                                                 <form method="POST" action="{{ route('admin.reports.incentives.record', $record->id) }}" data-confirm="Record that {{ $record->full_name }} already received the {{ $record->program_label }} for age {{ $record->bracket }}? They will no longer be asked to apply for it." data-confirm-ok="Record" data-confirm-tone="success">
                                                     @csrf
@@ -493,30 +495,6 @@
         <div class="dialog-foot">
             <button type="button" class="btn btn-outline-secondary" data-dialog-close>Cancel</button>
             <button type="submit" class="btn btn-danger">Reject</button>
-        </div>
-    </form>
-</dialog>
-
-<dialog class="incentive-dialog" id="claimDialog" aria-labelledby="claimDialogTitle">
-    <form method="POST">
-        @csrf
-        <h2 id="claimDialogTitle">Record as received</h2>
-        <p class="small text-muted" data-dialog-name></p>
-        <label class="form-label small fw-bold" for="claimedBy">Received by</label>
-        <select id="claimedBy" name="claimed_by" class="form-select mb-2" data-claimed-by>
-            <option value="senior">The senior</option>
-            <option value="representative">A representative</option>
-        </select>
-        <div data-representative hidden>
-            <label class="form-label small fw-bold" for="representativeName">Representative's name</label>
-            <input type="text" id="representativeName" name="representative_name" class="form-control mb-2" maxlength="150">
-            <label class="form-label small fw-bold" for="representativeRelation">Relationship to the senior</label>
-            <input type="text" id="representativeRelation" name="representative_relation" class="form-control mb-2" maxlength="80" placeholder="e.g. Daughter">
-            <p class="small text-muted mb-0">Check the authorization letter, the representative's ID and a recent photo of the senior.</p>
-        </div>
-        <div class="dialog-foot">
-            <button type="button" class="btn btn-outline-secondary" data-dialog-close>Cancel</button>
-            <button type="submit" class="btn btn-success">Record</button>
         </div>
     </form>
 </dialog>
@@ -587,12 +565,6 @@
     }));
     document.querySelectorAll('[data-dialog-close]').forEach((button) => button.addEventListener('click', () => button.closest('dialog').close()));
     document.querySelectorAll('.incentive-dialog').forEach((dialog) => dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); }));
-    const claimedBy = document.querySelector('[data-claimed-by]');
-    claimedBy.addEventListener('change', () => {
-        const representative = document.querySelector('[data-representative]');
-        representative.hidden = claimedBy.value !== 'representative';
-        representative.querySelector('input').required = !representative.hidden;
-    });
 </script>
 @include('reports.partials.report-kit')
 </body>

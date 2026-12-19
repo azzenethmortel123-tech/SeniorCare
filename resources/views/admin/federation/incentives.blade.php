@@ -14,12 +14,13 @@
                 <p>{{ $batch->title }} · {{ \App\Services\IncentiveBatches::bracketText($batch) }}</p>
                 <p class="ib-deadline">
                     <span class="ib-state {{ $isOpen ? 'is-open' : '' }}">{{ $isOpen ? 'Open' : 'Closed' }}</span>
-                    {{ $isOpen ? 'Until' : 'Since' }} {{ \Carbon\Carbon::parse($isOpen ? $batch->deadline : ($batch->closed_at ?: $batch->deadline))->format('M d, Y') }}
+                    {{ $isOpen ? 'Until' : \App\Services\IncentiveBatches::STAGES[\App\Services\IncentiveBatches::stage($batch, $progress->total)] . ' · Since' }} {{ \Carbon\Carbon::parse($isOpen ? $batch->deadline : ($batch->closed_at ?: $batch->deadline))->format('M d, Y') }}
                 </p>
             </div>
             <dl class="ib-counts">
                 <div><dt>Applied</dt><dd>{{ $progress->total->applied }}</dd></div>
                 <div><dt>Verified</dt><dd>{{ $progress->total->verified }}</dd></div>
+                <div><dt>Received</dt><dd>{{ $progress->total->claimed }}</dd></div>
                 @if($isOpen)<div><dt>Not yet applied</dt><dd>{{ $progress->total->waiting }}</dd></div>@endif
             </dl>
             @if($batches->count() > 1)

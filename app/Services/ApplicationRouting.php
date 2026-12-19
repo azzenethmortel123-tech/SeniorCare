@@ -6,7 +6,7 @@ namespace App\Services;
  * Who is responsible for a service application right now, and what happens next.
  * It only describes the existing workflow (no step is changed here):
  *  - age incentives: the Encoder verifies, the OSCA Head endorses to the funding agency, OSCA schedules
- *    the payout, then the Barangay or the OSCA office records the claim;
+ *    the payout, then the Encoder (or the Barangay) records the claim;
  *  - Mayor's Office services (provincial_incentive_*): the Federation forwards, the Mayor's Office
  *    processes, the Federation records pickup;
  *  - services of the OSCA Office itself (e.g. ID Replacement): the Encoder receives, processes
@@ -30,9 +30,9 @@ class ApplicationRouting
         if (SeniorIncentives::isIncentive($slug)) {
             [$with, $next] = match ($step) {
                 SeniorIncentives::PENDING => ['OSCA Office (Encoder)', 'Check the requirements and verify the application'],
-                SeniorIncentives::VERIFIED => ['OSCA Head', 'Endorse in the next list to ' . $office],
+                SeniorIncentives::VERIFIED => ['OSCA Head', 'Submit in the masterlist to ' . $office],
                 SeniorIncentives::ENDORSED => [$office, 'Funding by the agency; OSCA then schedules the payout'],
-                SeniorIncentives::SCHEDULED, 'Ready for Pickup' => ['Barangay / OSCA Office', 'Release on the payout day and record the claim'],
+                SeniorIncentives::SCHEDULED, 'Ready for Pickup' => ['OSCA Office (Encoder) / Barangay', 'Release on the payout day and record the claim'],
                 default => ['OSCA Office', null],
             };
 

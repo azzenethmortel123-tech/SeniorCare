@@ -1058,9 +1058,6 @@ Route::middleware('admin.role:head_admin')->group(function () {
     Route::post('/admin/reports/incentives/{application}/reject', [\App\Http\Controllers\AdminIncentiveController::class, 'reject'])
         ->whereNumber('application')
         ->name('admin.reports.incentives.reject');
-    Route::post('/admin/reports/incentives/{application}/claim', [\App\Http\Controllers\AdminIncentiveController::class, 'recordClaim'])
-        ->whereNumber('application')
-        ->name('admin.reports.incentives.claim');
     Route::post('/admin/reports/incentives/senior/{senior}/already-claimed', [\App\Http\Controllers\AdminIncentiveController::class, 'recordPastClaim'])
         ->whereNumber('senior')
         ->name('admin.reports.incentives.record');
@@ -1078,6 +1075,12 @@ Route::middleware('admin.role:head_admin')->group(function () {
     Route::post('/head_admin/incentives/batches/{batch}/close', [\App\Http\Controllers\HeadIncentiveBatchController::class, 'close'])
         ->whereNumber('batch')
         ->name('admin.head.incentive_batches.close');
+    Route::post('/head_admin/incentives/batches/{batch}/submit', [\App\Http\Controllers\HeadIncentiveBatchController::class, 'submit'])
+        ->whereNumber('batch')
+        ->name('admin.head.incentive_batches.submit');
+    Route::post('/head_admin/incentives/batches/{batch}/payout', [\App\Http\Controllers\HeadIncentiveBatchController::class, 'payout'])
+        ->whereNumber('batch')
+        ->name('admin.head.incentive_batches.payout');
     // Older notifications still link here.
     Route::redirect('/admin/reports/birthdays', '/admin/reports/incentives');
 
@@ -1157,6 +1160,10 @@ Route::middleware('admin.role:encoder')
     Route::post('/incentives/{application}/reject', [\App\Http\Controllers\EncoderIncentiveController::class, 'reject'])
         ->whereNumber('application')
         ->name('admin.encoder.incentives.reject');
+    Route::post('/incentives/claims', [\App\Http\Controllers\EncoderIncentiveController::class, 'recordClaims'])
+        ->name('admin.encoder.incentives.claims');
+    Route::get('/incentives/list', [\App\Http\Controllers\AdminIncentiveController::class, 'printList'])
+        ->name('admin.encoder.incentives.list');
 
     // Pension still unclaimed after the follow-up cycle: held at the office; the Encoder records the claim any day.
     Route::get('/pension-held', [\App\Http\Controllers\PensionHeldAtOfficeController::class, 'index'])
@@ -1385,6 +1392,16 @@ Route::middleware('admin.role:barangay_admin')
     Route::post('/incentives/{batch}/remind', [\App\Http\Controllers\IncentiveProgressController::class, 'remind'])
         ->whereNumber('batch')
         ->name('incentives.remind');
+    // The barangay applies for its senior, or sends the corrected document.
+    Route::get('/incentives/apply/{senior}/{program}', [\App\Http\Controllers\IncentiveProgressController::class, 'applyForm'])
+        ->whereNumber('senior')
+        ->name('incentives.apply');
+    Route::post('/incentives/apply/{senior}/{program}', [\App\Http\Controllers\IncentiveProgressController::class, 'apply'])
+        ->whereNumber('senior')
+        ->name('incentives.store');
+    Route::post('/incentives/applications/{application}/upload', [\App\Http\Controllers\IncentiveProgressController::class, 'upload'])
+        ->whereNumber('application')
+        ->name('incentives.upload');
 
     Route::get('/applications', [BarangayController::class, 'applications'])
         ->name('applications');

@@ -30,46 +30,13 @@ class SeniorSelfServiceController extends Controller
         $seniorId = (int) session('senior_id');
         $application = DB::table('service_applications')->where('id', $id)->where('senior_id', $seniorId)->first();
         abort_if(!$application, 404);
-        if (empty($application->document_request) || $application->document_request_fulfilled_at) {
+        if (!\App\Services\ServiceApplicationSubmission::isWaitingForFiles($application)) {
             return back()->with('error', __('There is no pending document request for this application.'));
         }
 
-        $request->validate([
-            'documents' => 'required|array|min:1|max:5',
-            'documents.*' => 'file|mimes:pdf,jpg,jpeg,png|max:5120',
-        ], [
-            'documents.required' => __('Choose at least one file to upload.'),
-            'documents.*.mimes' => __('Only PDF, JPG or PNG files are accepted.'),
-            'documents.*.max' => __('Each file must be 5 MB or smaller.'),
-        ]);
-
-        $paths = $this->asList($application->requirement_file_path);
-        $names = $this->asList($application->requirement_file_name);
-        foreach ($request->file('documents') as $file) {
-            $paths[] = \App\Services\SeniorFiles::store($file, 'service-applications');
-            $names[] = $file->getClientOriginalName();
-        }
-
-        DB::table('service_applications')->where('id', $id)->update([
-            'requirement_file_path' => json_encode(array_values($paths)),
-            'requirement_file_name' => json_encode(array_values($names)),
-            'document_request_fulfilled_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        $senior = DB::table('seniors')->where('id', $seniorId)->first(['first_name', 'last_name']);
-        // Incentives and OSCA Office services are handled by the Encoder; the others by the Federation.
+        \App\Services\ServiceApplicationSubmission::addRequestedFiles($request, $application);
         $oscaOffice = \App\Services\ApplicationRouting::isOscaOffice($application->service_slug);
         $incentive = \App\Services\SeniorIncentives::isIncentive($application->service_slug);
-        Notification::notifyAdminsForRole(
-            $incentive || $oscaOffice ? 'encoder' : 'federation_president',
-            'requested_document_uploaded',
-            'Requested document uploaded',
-            ($senior ? "{$senior->last_name}, {$senior->first_name}" : 'A senior') . " uploaded the document you asked for on \"{$application->service_name}\".",
-            $incentive
-                ? route('admin.encoder.incentives')
-                : route($oscaOffice ? 'admin.encoder.service_applications.show' : 'admin.federation.service_applications.show', $id)
-        );
 
         return back()->with('success', $oscaOffice || $incentive
             ? __('Your document was sent. The OSCA Office will review it.')
@@ -293,12 +260,5 @@ class SeniorSelfServiceController extends Controller
         app(AuditLogService::class)->log('requested_document', 'service_application', $id, $application->service_name, 'Asked the senior for: ' . $data['document_request']);
 
         return back()->with('success', 'Document requested. The senior can upload it from My Applications.');
-    }
-
-    private function asList($value): array
-    {
-        $decoded = json_decode((string) $value, true);
-
-        return is_array($decoded) ? $decoded : (filled($value) ? [$value] : []);
     }
 }
