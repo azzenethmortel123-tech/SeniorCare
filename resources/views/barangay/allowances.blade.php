@@ -44,7 +44,7 @@
 
 <div class="content-card">
     <div class="p-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <div><h6 class="fw-bold mb-1"><i class="bi bi-cash-stack text-success me-2"></i>Active Allowance Releases</h6><small class="text-muted">Allowance releases for {{ $barangayName }} or all barangays</small></div>
+        <div><h6 class="fw-bold mb-1"><i class="bi bi-cash-stack text-success me-2"></i>Payouts to give</h6><small class="text-muted">Pension, allowance and incentive payouts for {{ $barangayName }} or all barangays</small></div>
         <form method="GET" class="d-flex gap-2">
             <input type="search" name="q" value="{{ request('q') }}" class="form-control form-control-sm" placeholder="Search release title">
             <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-search"></i></button>
@@ -59,7 +59,7 @@
                         <td><span class="fw-bold text-secondary">#{{ $release->id }}</span></td>
                         <td class="fw-semibold">
                             {{ $release->title }}
-                            <small class="d-block text-muted">{{ ($release->release_type ?? '') === 'pension' ? 'Social Pension' : 'Allowance / Ayuda' }} · {{ config('portal_content.allowance_funding_levels.' . ($release->funding_level ?? ''), 'Not recorded') }}{{ $release->funding_agency ? ' — ' . $release->funding_agency : '' }}</small>
+                            <small class="d-block text-muted">{{ \App\Services\IncentivePayouts::typeLabel($release->release_type ?? null) }} · {{ config('portal_content.allowance_funding_levels.' . ($release->funding_level ?? ''), 'Not recorded') }}{{ $release->funding_agency ? ' — ' . $release->funding_agency : '' }}</small>
                         </td>
                         <td>{{ $release->barangay_name ?? 'All' }}</td>
                         <td>{{ $release->date_released ? \Carbon\Carbon::parse($release->date_released)->format('M d, Y') : '—' }}</td>
@@ -72,7 +72,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="text-center text-muted py-5">No allowance releases found.</td></tr>
+                    <tr><td colspan="7" class="text-center text-muted py-5">No payouts found.</td></tr>
                 @endforelse
             </tbody>
         </table>
@@ -86,7 +86,7 @@
             <div>
                 <h6 class="fw-bold mb-1">{{ $selectedRelease->title }} — Beneficiary List</h6>
                 <small class="text-muted">
-                    {{ ($selectedRelease->release_type ?? '') === 'pension' ? 'Social Pension' : 'Allowance / Ayuda' }} ·
+                    {{ \App\Services\IncentivePayouts::typeLabel($selectedRelease->release_type ?? null) }} ·
                     {{ config('portal_content.allowance_funding_levels.' . ($selectedRelease->funding_level ?? ''), 'Not recorded') }}{{ $selectedRelease->funding_agency ? ' — ' . $selectedRelease->funding_agency : '' }} ·
                     Budget ₱{{ number_format((float) ($selectedRelease->total_budget ?? 0), 2) }} ·
                     {{ $selectedRelease->barangay_name ?? 'All Barangays' }} ·

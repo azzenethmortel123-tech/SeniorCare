@@ -34,7 +34,7 @@ class EncoderSeniorMasterlistFieldsTest extends TestCase
             sitio_zone_id INTEGER NOT NULL,
             weight_kg DECIMAL(5,2) NULL,
             height_in DECIMAL(5,2) NULL,
-            annual_income VARCHAR(255) NOT NULL,
+            annual_income VARCHAR(255) NULL,
             education_level VARCHAR(255) NOT NULL,
             course_taken VARCHAR(255) NULL,
             vocational VARCHAR(255) NULL,
@@ -198,8 +198,9 @@ class EncoderSeniorMasterlistFieldsTest extends TestCase
         $senior = Senior::where('email', 'lily@example.com')->firstOrFail();
 
         $this->assertSame('Yes', $senior->ip_status);
-        $this->assertSame('Yes', $senior->social_pensioner);
-        $this->assertSame('Yes', $senior->sss_gsis_pvao);
+        // Pension is asked by the Barangay at the interview, not taken from the registration.
+        $this->assertNotSame('Yes', $senior->social_pensioner);
+        $this->assertNotSame('Yes', $senior->sss_gsis_pvao);
         $this->assertFalse((bool) $senior->is_validated);
         $this->assertFalse((bool) $senior->is_deceased);
         $this->assertSame('Transferred', $senior->remarks);

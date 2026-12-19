@@ -234,9 +234,12 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
             ->assertSee('name="valid_id_document"', false)
             ->assertSee('name="claim_otp"', false)
             ->assertSee('name="ip_status"', false)
-            ->assertSee('name="social_pensioner"', false)
-            ->assertSee('name="sss_gsis_pvao"', false)
-            ->assertSee('name="receives_pension"', false)
+            ->assertSee('name="has_philhealth"', false)
+            // The Barangay asks about pension and income at the interview.
+            ->assertDontSee('name="social_pensioner"', false)
+            ->assertDontSee('name="sss_gsis_pvao"', false)
+            ->assertDontSee('name="receives_pension"', false)
+            ->assertDontSee('name="annual_income"', false)
             ->assertDontSee('Hindi alam / ipa-verify')
             ->assertSee('data-no-id-only', false)
             ->assertSee('data-osca-only', false)
@@ -491,10 +494,11 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
         $this->assertDatabaseHas('seniors', [
             'username' => 'anatest',
             'ip_status' => 'Yes',
-            'social_pensioner' => 'Yes',
-            'sss_gsis_pvao' => 'No',
-            'receives_pension' => 'Oo',
-            'pension_source' => 'Government',
+            // Sent by an old page, but no longer taken from the senior.
+            'social_pensioner' => null,
+            'sss_gsis_pvao' => null,
+            'receives_pension' => null,
+            'annual_income' => null,
         ]);
 
         unset($payload['receives_pension'], $payload['pension_source'], $payload['ip_status'], $payload['social_pensioner'], $payload['sss_gsis_pvao']);
@@ -511,11 +515,12 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
             'valid_id_back' => UploadedFile::fake()->create('valid-id-back.jpg', 100, 'image/jpeg'),
         ]);
 
-        // Pension questions are Oo/Hindi only; leaving them blank is rejected.
+        // Leaving the IP question blank is rejected; pension questions are no longer asked.
         $this->from('http://localhost/senior/register')
             ->post('http://localhost/senior/register', $payload)
             ->assertRedirect('http://localhost/senior/register')
-            ->assertSessionHasErrors(['receives_pension', 'ip_status', 'social_pensioner', 'sss_gsis_pvao']);
+            ->assertSessionHasErrors('ip_status')
+            ->assertSessionDoesntHaveErrors(['receives_pension', 'social_pensioner', 'sss_gsis_pvao', 'annual_income']);
 
         $this->assertDatabaseMissing('seniors', ['username' => 'nenaunknown']);
     }

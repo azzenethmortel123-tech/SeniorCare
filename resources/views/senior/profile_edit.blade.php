@@ -57,24 +57,8 @@
         </section>
 
         <section class="sc-card">
-            <div class="sc-card-head"><h2><i class="bi bi-cash-coin"></i> {{ __('Pension') }} · {{ __('Organization') }}</h2></div>
+            <div class="sc-card-head"><h2><i class="bi bi-people"></i> {{ __('Organization') }}</h2></div>
             <div class="row g-3">
-                <div class="col-md-6">
-                    <span class="form-label">{{ __('Receiving a pension?') }}</span>
-                    <div class="sc-yesno">
-                        <label><input type="radio" name="receives_pension" value="Oo" id="pension_yes" @checked(old('receives_pension', $senior->receives_pension) === 'Oo')> {{ __('Yes') }}</label>
-                        <label><input type="radio" name="receives_pension" value="Hindi" id="pension_no" @checked(old('receives_pension', $senior->receives_pension) !== 'Oo')> {{ __('No') }}</label>
-                    </div>
-                </div>
-                <div class="col-md-6" id="pension_source_group" @if(old('receives_pension', $senior->receives_pension) !== 'Oo') hidden @endif>
-                    <label class="form-label" for="pension_source">{{ __('Pension source') }}</label>
-                    <select id="pension_source" name="pension_source" class="form-select">
-                        <option value="">-- {{ __('Select') }} --</option>
-                        @foreach(['Government', 'Private', 'Relatives'] as $source)
-                            <option value="{{ $source }}" @selected(old('pension_source', $senior->pension_source) === $source)>{{ $source }}</option>
-                        @endforeach
-                    </select>
-                </div>
                 <div class="col-md-6"><label class="form-label" for="org_affiliated">{{ __('Senior Citizens Organization') }}</label><input type="text" id="org_affiliated" name="org_affiliated" class="form-control" value="{{ old('org_affiliated', $senior->org_affiliated) }}"></div>
                 <div class="col-md-6"><label class="form-label" for="org_position">{{ __('Position') }}</label><input type="text" id="org_position" name="org_position" class="form-control" value="{{ old('org_position', $senior->org_position) }}"></div>
             </div>
@@ -97,9 +81,6 @@
 
 @push('scripts')
 <script>
-    document.querySelectorAll('input[name="receives_pension"]').forEach((radio) => radio.addEventListener('change', () => {
-        document.getElementById('pension_source_group').hidden = !document.getElementById('pension_yes').checked;
-    }));
     document.getElementById('barangay').addEventListener('change', function () {
         const sitioSelect = document.getElementById('sitio_zone');
         sitioSelect.innerHTML = '<option value="">-- ' + @json(__('Select Sitio/Zone')) + ' --</option>';

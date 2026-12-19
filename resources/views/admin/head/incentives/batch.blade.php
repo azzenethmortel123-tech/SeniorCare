@@ -30,7 +30,7 @@
                     @case('checking') The Encoder must finish {{ $total->to_verify }} application(s) before the list can be submitted. @break
                     @case('ready') {{ $total->ready }} senior(s) are complete and verified. Submit the masterlist to the {{ $program['agency'] }}. @break
                     @case('submitted') The masterlist is with the {{ $program['agency'] }}. Once they give the go signal, approve {{ $total->endorsed }} senior(s) and set the payout. @break
-                    @case('payout') The Encoder marks each senior who received it. @break
+                    @case('payout') The barangays give it and record each claim. After the payout day, close it: whoever did not come is a No Show and you set their next date. @break
                     @case('done') Everyone in this batch received the incentive. @break
                     @default No complete and verified application in this batch.
                 @endswitch
@@ -64,6 +64,7 @@
             </div>
             <dl class="ib-counts"><div><dt>Received</dt><dd>{{ $payout->claimed }} of {{ $payout->total }}</dd></div></dl>
             <a href="{{ route('admin.reports.incentives.list', ['batch' => $payout->id]) }}" target="_blank" class="btn btn-outline-success">Print payout list</a>
+            @if($payout->release_id)<a href="{{ route('admin.head.allowances.view', $payout->release_id) }}" class="btn btn-success">Open payout</a>@endif
         </section>
     @endforeach
 

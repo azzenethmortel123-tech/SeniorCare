@@ -7,7 +7,7 @@ use App\Services\SeniorIncentives;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-/** Encoder > Financial Incentives: check the files of each application, then on the payout day record who received it. */
+/** Encoder > Financial Incentives: check the files of each application. Payouts are given and recorded by the Barangay. */
 class EncoderIncentiveController extends Controller
 {
     private const TABS = ['pending', 'returned', 'verified', 'payout', 'claimed', 'all'];
@@ -73,43 +73,6 @@ class EncoderIncentiveController extends Controller
         $this->audit('incentive_rejected', $application, 'Incentive application rejected: ' . $data['reason']);
 
         return back()->with('success', 'Rejected. The senior was told the reason.');
-    }
-
-    /** Records one or more seniors as received. A representative is recorded one senior at a time. */
-    public function recordClaims(Request $request)
-    {
-        $data = $request->validate([
-            'ids' => 'required|array|min:1|max:500',
-            'ids.*' => 'integer',
-            'claimed_by' => 'required|in:senior,representative',
-            'representative_name' => 'required_if:claimed_by,representative|nullable|string|max:150',
-            'representative_relation' => 'nullable|string|max:80',
-        ], [
-            'ids.required' => 'Select at least one senior.',
-            'representative_name.required_if' => 'Enter the name of the representative.',
-        ]);
-        $ids = array_values(array_unique(array_map('intval', $data['ids'])));
-        if ($data['claimed_by'] === 'representative' && count($ids) > 1) {
-            return back()->with('error', 'Record a representative one senior at a time.');
-        }
-        // Nobody can be recorded before the payout day.
-        $due = DB::table('service_applications')
-            ->join('incentive_payout_batches', 'incentive_payout_batches.id', '=', 'service_applications.payout_batch_id')
-            ->whereIn('service_applications.id', $ids)
-            ->whereDate('incentive_payout_batches.payout_date', '<=', today()->toDateString())
-            ->pluck('service_applications.id');
-
-        $done = 0;
-        foreach ($due as $id) {
-            if (SeniorIncentives::recordClaim((int) $id, 'OSCA Office', $data['claimed_by'], $data['representative_name'] ?? null, $data['representative_relation'] ?? null)) {
-                $this->audit('incentive_claim_confirmed', (int) $id, 'Incentive recorded as received by the ' . $data['claimed_by'] . '.');
-                $done++;
-            }
-        }
-
-        return $done
-            ? back()->with('success', "{$done} senior(s) recorded as received.")
-            : back()->with('error', 'Nothing was recorded. Only seniors in a payout on or before today can be recorded.');
     }
 
     private function audit(string $action, int $id, string $description): void

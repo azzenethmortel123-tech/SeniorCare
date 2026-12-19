@@ -108,7 +108,7 @@ class StaffPensionNoShowReportTest extends TestCase
         $this->assertSame(1, $summary['no_show']);
     }
 
-    public function test_osca_head_closing_an_allowance_release_does_not_change_unclaimed_aid_status(): void
+    public function test_osca_head_closing_an_allowance_release_marks_unclaimed_aid_as_no_show(): void
     {
         $releaseId = $this->createRelease('ayuda');
         $allowanceId = $this->createAllowance($releaseId, 'Not Yet Claimed');
@@ -117,7 +117,7 @@ class StaffPensionNoShowReportTest extends TestCase
             ->post(route('admin.head.allowances.end', $releaseId))
             ->assertRedirect(route('admin.head.allowances'));
 
-        $this->assertSame('Not Yet Claimed', DB::table('allowances')->where('id', $allowanceId)->value('status'));
+        $this->assertSame('No Show', DB::table('allowances')->where('id', $allowanceId)->value('status'));
     }
 
     private function createRelease(string $type, bool $archived = false, ?string $date = null): int

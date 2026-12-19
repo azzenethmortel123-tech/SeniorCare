@@ -348,7 +348,7 @@
                 <div class="incentive-card-head">
                     <div>
                         <h2><i class="bi bi-gift me-1"></i> {{ $program ? $programs[$program]['label'] : 'All Incentives' }}</h2>
-                        <p>One claim per age bracket and program. The Encoder verifies the requirements and records who received it. Submit the list and set the payout in Application Batches.</p>
+                        <p>One claim per age bracket and program. The Encoder verifies the requirements; the barangay gives the payout and records who received it. Submit the list and set the payout in Application Batches.</p>
                     </div>
                     <span class="badge bg-success">{{ $records->count() }} records</span>
                 </div>
@@ -440,7 +440,7 @@
                                             @if(in_array($record->bucket, ['verified', 'endorsed'], true))
                                                 <button type="button" class="btn btn-sm btn-outline-danger" data-dialog-open="rejectDialog" data-action="{{ route('admin.reports.incentives.reject', $record->application_id) }}" data-name="{{ $record->full_name }}"><i class="bi bi-x-lg"></i> Reject</button>
                                             @elseif($record->bucket === 'scheduled')
-                                                <span class="incentive-sub">The Encoder records it on the payout day</span>
+                                                <span class="incentive-sub">The barangay records it on the payout day</span>
                                             @elseif($record->bucket === 'available')
                                                 <form method="POST" action="{{ route('admin.reports.incentives.record', $record->id) }}" data-confirm="Record that {{ $record->full_name }} already received the {{ $record->program_label }} for age {{ $record->bracket }}? They will no longer be asked to apply for it." data-confirm-ok="Record" data-confirm-tone="success">
                                                     @csrf

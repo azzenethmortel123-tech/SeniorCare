@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\PensionConditions;
 use App\Services\SeniorIncentives;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -335,12 +336,18 @@ class BarangayController extends Controller
             'remarks.required' => 'Enter the reason or remarks.',
         ]);
         $action = $data['status'];
+        // The Social Pension conditions are asked at the interview, so they come with the approval.
+        $conditions = null;
+        if ($action === 'Approved' && PensionConditions::ready()
+            && Senior::where('id', $id)->where('barangay_id', $barangayId)->value('status') === 'Interview') {
+            $conditions = $request->validate(PensionConditions::rules(), PensionConditions::messages())['pension_conditions'];
+        }
         $remarks = trim((string) ($data['remarks'] ?? ''));
         $idConfirmed = $request->boolean('id_verified');
         $approvalProblems = [];
 
         $cardVerified = false;
-        $senior = DB::transaction(function () use ($id, $barangayId, $action, $remarks, $idConfirmed, &$approvalProblems, &$cardVerified) {
+        $senior = DB::transaction(function () use ($id, $barangayId, $action, $remarks, $idConfirmed, $conditions, &$approvalProblems, &$cardVerified) {
             $senior = Senior::query()
                 ->where('id', $id)
                 ->where('barangay_id', $barangayId)
@@ -378,6 +385,9 @@ class BarangayController extends Controller
                 $senior->status = 'Approved';
                 $senior->is_validated = true;
                 $senior->active = true;
+                if ($conditions) {
+                    PensionConditions::fill($senior, $conditions, (int) session('admin_id'));
+                }
                 $senior->reject_reason = null;
                 $senior->reject_stage = null;
                 $senior->resubmission_allowed = false;
@@ -572,6 +582,31 @@ class BarangayController extends Controller
         }
 
         return back()->with('success', "{$senior->first_name} {$senior->last_name} may now resubmit.");
+    }
+
+    /** The four Social Pension conditions of an approved senior: first answer, or a change in their situation. */
+    public function updatePensionConditions(Request $request, int $id)
+    {
+        [$barangayId] = $this->barangayContext();
+        abort_if(!$barangayId, 403, 'This account is not linked to a Barangay.');
+        abort_unless(PensionConditions::ready(), 503, 'This is not available yet.');
+        $answers = $request->validate(PensionConditions::rules(), PensionConditions::messages())['pension_conditions'];
+
+        $senior = Senior::query()->where('id', $id)->where('barangay_id', $barangayId)->where('status', 'Approved')->firstOrFail();
+        $before = PensionConditions::answers($senior);
+        PensionConditions::fill($senior, $answers, (int) session('admin_id'));
+        $senior->save();
+
+        $met = PensionConditions::met($senior);
+        $changes = collect(PensionConditions::QUESTIONS)
+            ->map(fn ($question, $field) => "{$question[1]} " . ($before[$field] ?? 'Not answered') . " → {$answers[$field]}")
+            ->implode('; ');
+        rescue(fn () => app(\App\Services\AuditLogService::class)->log(
+            'social_pension_conditions', 'senior', $senior->id, trim("{$senior->first_name} {$senior->last_name}"),
+            "The Barangay answered the Social Pension conditions (meets {$met} of 4). {$changes}"
+        ), null, false);
+
+        return back()->with('success', "Social Pension conditions of {$senior->first_name} {$senior->last_name} were saved. Meets {$met} of 4.");
     }
 
     /** Moves several Pending registrations to Interview at once, optionally telling each senior the schedule. */
@@ -863,6 +898,7 @@ class BarangayController extends Controller
                 'claim' => 'The claim cannot be updated before the release date.',
             ]);
         }
+        \App\Services\IncentivePayouts::sync($id);
         app(\App\Services\AuditLogService::class)->log(
             $claim['status'] === 'Claimed' ? 'pension_claim_recorded' : 'pension_claim_marked_unclaimed', 'senior', $claim['senior_id'], null,
             'Release #' . $claim['release_id'] . ': ' . ($claim['status'] === 'Claimed'
@@ -872,7 +908,7 @@ class BarangayController extends Controller
 
         return back()->with(
             'success',
-            $claim['status'] === 'Claimed' ? 'Pension record marked as claimed.' : 'Pension record marked as not yet claimed.'
+            $claim['status'] === 'Claimed' ? 'Marked as claimed.' : 'Marked as not yet claimed.'
         );
     }
 
@@ -917,6 +953,7 @@ class BarangayController extends Controller
         $claimedIds = $claimed;
         $claimed = $claimedIds->count();
         if ($claimed > 0) {
+            \App\Services\IncentivePayouts::sync($claimedIds);
             app(\App\Services\AuditLogService::class)->log(
                 'pension_claims_bulk_recorded', 'barangay', $barangayId, null,
                 "{$claimed} beneficiary(ies) marked as Claimed in person (allowance ids: " . $claimedIds->implode(', ') . ').'
@@ -1143,6 +1180,12 @@ class BarangayController extends Controller
             'representative_name' => 'required_if:claimed_by,representative|nullable|string|max:150',
             'representative_relation' => 'nullable|string|max:80',
         ], ['representative_name.required_if' => 'Enter the name of the representative.']);
+
+        // A payout with a release is recorded on the payout day page, with the No Show and follow-up steps.
+        $releaseId = \App\Services\IncentivePayouts::releaseId((int) DB::table('service_applications')->where('id', $id)->value('payout_batch_id'));
+        if ($releaseId) {
+            return redirect()->route('barangay.allowances.payout_day', $releaseId);
+        }
 
         if (!SeniorIncentives::recordClaim($id, "Barangay {$barangayName}", $data['claimed_by'], $data['representative_name'] ?? null, $data['representative_relation'] ?? null, $barangayId)) {
             return back()->with('error', 'Only a scheduled incentive of your barangay can be recorded.');

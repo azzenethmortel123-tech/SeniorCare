@@ -160,7 +160,14 @@ class BeneficiaryPrioritizationService
         $weights = $payload['weights'];
 
         $income = trim((string) ($senior->annual_income ?? ''));
-        if ($income === '') {
+        $noRegularIncome = $senior->social_pension_no_permanent_income ?? null;
+        if ($noRegularIncome !== null) {
+            // Asked by the Barangay at the interview; used before what was typed at registration.
+            if ((bool) $noRegularIncome) {
+                $score += $weights['low_income'];
+                $reasons[] = $this->factorText('No regular income, as confirmed by the Barangay.', $weights['low_income']);
+            }
+        } elseif ($income === '') {
             $missingData[] = 'annual_income';
             $dataQualityFlags[] = 'Annual income is missing.';
         } else {
@@ -505,6 +512,12 @@ class BeneficiaryPrioritizationService
 
     private function hasRecordedPension(object $senior): ?bool
     {
+        // Asked by the Barangay at the interview.
+        if (($senior->social_pension_no_other_pension ?? null) !== null) {
+            return !(bool) $senior->social_pension_no_other_pension
+                || $this->normalizeYesNo($senior->social_pensioner ?? null) === true;
+        }
+
         $pensionAnswer = $this->normalizeYesNo($senior->receives_pension ?? null);
         $otherPensionAnswers = [
             $this->normalizeYesNo($senior->social_pensioner ?? null),

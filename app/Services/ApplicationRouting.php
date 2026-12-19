@@ -32,7 +32,7 @@ class ApplicationRouting
                 SeniorIncentives::PENDING => ['OSCA Office (Encoder)', 'Check the requirements and verify the application'],
                 SeniorIncentives::VERIFIED => ['OSCA Head', 'Submit in the masterlist to ' . $office],
                 SeniorIncentives::ENDORSED => [$office, 'Funding by the agency; OSCA then schedules the payout'],
-                SeniorIncentives::SCHEDULED, 'Ready for Pickup' => ['OSCA Office (Encoder) / Barangay', 'Release on the payout day and record the claim'],
+                SeniorIncentives::SCHEDULED, 'Ready for Pickup' => ['Barangay', 'Release on the payout day and record the claim'],
                 default => ['OSCA Office', null],
             };
 

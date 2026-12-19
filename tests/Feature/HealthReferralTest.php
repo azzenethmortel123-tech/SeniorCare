@@ -114,7 +114,7 @@ class HealthReferralTest extends TestCase
 
     private function issueForAna(): object
     {
-        $this->asHead()->post(route('admin.reports.health.referral', 1))->assertRedirect(route('admin.reports.health.letter', 1));
+        $this->asHead()->post(route('admin.reports.health.referral', 1))->assertSessionHas('success');
 
         return DB::table('health_referrals')->where('senior_id', 1)->first();
     }
@@ -212,6 +212,29 @@ class HealthReferralTest extends TestCase
         // Resolved closes the referral.
         $this->asBarangay()->post(route('barangay.health_referrals.update', $referral->id), ['status' => 'resolved', 'remarks' => 'BP normal now.']);
         $this->assertNotNull(DB::table('health_referrals')->where('id', $referral->id)->value('closed_at'));
+    }
+
+    public function test_the_senior_prints_the_letter_and_the_barangay_sees_who_was_given_one(): void
+    {
+        $referral = $this->issueForAna();
+        $list = fn (int $account = 7) => $this->asBarangay($account)->get(route('barangay.health_referrals.index'))->assertOk();
+        $list()->assertSee('Cruz, Ana')->assertSee('Not yet printed');
+
+        $this->asSenior()->get(route('senior.health_referrals.letter', $referral->id))->assertOk()
+            ->assertSee($referral->reference_no)->assertSee('Hypertension, Diabetes')->assertDontSee('contenteditable="true" spellcheck', false);
+        $this->asSenior(2)->get(route('senior.health_referrals.letter', $referral->id))->assertNotFound();
+        $this->asSenior(2)->post(route('senior.health_referrals.printed', $referral->id))->assertNotFound();
+
+        $this->asSenior()->post(route('senior.health_referrals.printed', $referral->id))->assertNoContent();
+        $this->asSenior()->post(route('senior.health_referrals.printed', $referral->id))->assertNoContent();
+        $this->assertSame(1, DB::table('health_referral_updates')->where('remarks', HealthReferrals::PRINTED)->count());
+        $list()->assertDontSee('Not yet printed')->assertSee('Printed');
+        $list(8)->assertDontSee('Cruz, Ana');
+
+        // The Barangay can print it for a senior without an account, only for its own seniors.
+        $this->asBarangay()->get(route('barangay.health_referrals.letter', $referral->id))->assertOk()->assertSee('Ana Cruz');
+        $this->asBarangay(8)->get(route('barangay.health_referrals.letter', $referral->id))->assertNotFound();
+        $this->asBarangay(8)->post(route('barangay.health_referrals.printed', $referral->id))->assertNotFound();
     }
 
     public function test_senior_sees_history_and_uploads_but_cannot_change_status(): void

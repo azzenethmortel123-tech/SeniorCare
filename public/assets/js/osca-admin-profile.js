@@ -27,6 +27,8 @@
         const css = document.createElement('style');
         css.textContent = `
             .osca-bell-placed { margin-right: 4px; }
+            /* Straight inside the header: the bell takes the free space, so it stays beside the avatar. */
+            .osca-bell-beside { margin-left: auto !important; margin-right: 12px; }
             .osca-profile-trigger { cursor: pointer; border-radius: 12px; outline: none; }
             .osca-profile-trigger:focus-visible { box-shadow: 0 0 0 3px rgba(212, 154, 58, .55); }
             .osca-profile-chip { display: inline-grid; width: 42px; height: 42px; place-items: center; border: 0; border-radius: 50%; background: var(--os-forest, #225026); color: #fff; font-weight: 800; cursor: pointer; box-shadow: 0 0 0 2px var(--os-amber, #f4d03f); }
@@ -99,6 +101,13 @@
         chip.className = 'osca-profile-chip';
         chip.textContent = initials;
         chip.dataset.profileAvatar = '1';
+        // The header has its own bell: keep the two side by side at the right end.
+        const ownBell = header.querySelector('[data-osca-bell]');
+        if (ownBell) {
+            if (ownBell.parentElement !== header) Object.assign(ownBell.parentElement.style, { display: 'flex', alignItems: 'center', gap: '10px', marginLeft: 'auto' });
+            ownBell.insertAdjacentElement('afterend', chip);
+            return { header, targets: [chip], anchor: chip };
+        }
         const slot = header.querySelector('[data-profile-slot]');
         const holder = Array.from(header.children).filter((el) => getComputedStyle(el).display !== 'none').pop();
         (slot || (holder && holder !== header.firstElementChild && /flex/.test(getComputedStyle(holder).display) ? holder : header)).appendChild(chip);
@@ -148,6 +157,7 @@
             sideBell.classList.add('osca-bell-placed');
             const first = found.targets.length > 1 ? found.targets[0] : found.anchor;
             first.insertAdjacentElement('beforebegin', sideBell);
+            sideBell.classList.toggle('osca-bell-beside', sideBell.parentElement === found.header);
             return;
         }
         const bell = holder.querySelector('[data-osca-bell]');
@@ -157,6 +167,7 @@
         const first = found.targets[found.targets.length - 1] === found.anchor && found.targets.length > 1 ? found.targets[0] : found.anchor;
         const slot = found.header.querySelector('[data-profile-slot]');
         (slot && slot.contains(found.anchor) ? slot : first).insertAdjacentElement('beforebegin', bell);
+        bell.classList.toggle('osca-bell-beside', bell.parentElement === found.header);
         // The holder stays (hidden): it keeps the bell's style and script.
         holder.dataset.bellPlaced = '1';
     }

@@ -28,7 +28,7 @@ class PensionModuleCounts
 
                 if (Schema::hasTable('allowances') && Schema::hasTable('pension_no_show_schedules')) {
                     $counts['follow_up'] = DB::table('allowance_releases')
-                        ->where('release_type', 'pension')->where('archived', 1)
+                        ->where('archived', 1)
                         ->whereExists(fn ($q) => $q->from('allowances')
                             ->whereColumn('allowances.allowance_release_id', 'allowance_releases.id')
                             ->where('allowances.status', 'No Show'))

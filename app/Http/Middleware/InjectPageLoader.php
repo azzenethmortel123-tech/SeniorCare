@@ -103,7 +103,7 @@ class InjectPageLoader
                         ];
                     }
                 }
-                $script .= '<script src="'.e($path('assets/js/osca-admin-profile.js')).'?v=8" data-profile="'
+                $script .= '<script src="'.e($path('assets/js/osca-admin-profile.js')).'?v=9" data-profile="'
                     .e(json_encode($profile + [
                         'upload' => (string) parse_url(route('admin.profile.photo.store'), PHP_URL_PATH),
                         'remove' => (string) parse_url(route('admin.profile.photo.destroy'), PHP_URL_PATH),

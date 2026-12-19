@@ -595,7 +595,7 @@
                                 <tr>
                                     <td class="text-start ps-4">
                                         <div class="fw-bold text-success">{{ $r->title }}</div>
-                                        <small class="text-muted">{{ config('portal_content.allowance_categories.' . (($r->release_type ?? '') === 'pension' ? 'pension' : ($r->program_key ?? '')), 'Allowance') }}</small>
+                                        <small class="text-muted">{{ \App\Services\IncentivePayouts::typeLabel($r->release_type ?? null, config('portal_content.allowance_categories.' . ($r->program_key ?? ''), 'Allowance')) }}</small>
                                         <small class="d-block text-muted">
                                             {{ config('portal_content.allowance_funding_levels.' . ($r->funding_level ?? ''), 'Not recorded') }}{{ $r->funding_agency ? ' — ' . $r->funding_agency : '' }}
                                         </small>
@@ -618,7 +618,7 @@
                                                 <i class="bi bi-eye"></i> View
                                             </a>
                                             @if(!($showArchived ?? false) && $r->approval_status === 'approved' && $r->date_released && $r->date_released <= today()->toDateString())
-                                                <form method="POST" action="{{ route('admin.head.allowances.end', $r->id) }}" data-confirm="Close this release? Unclaimed pension records will be recorded as No Show.">
+                                                <form method="POST" action="{{ route('admin.head.allowances.end', $r->id) }}" data-confirm="Close this payout? Whoever did not claim will be recorded as No Show. Then set their next date in Follow-up &amp; Review.">
                                                     @csrf
                                                     <button type="submit" class="btn btn-sm btn-outline-danger action-btn">Close release</button>
                                                 </form>

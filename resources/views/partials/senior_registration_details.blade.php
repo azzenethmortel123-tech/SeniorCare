@@ -142,7 +142,9 @@
     <section class="osca-reg-section">
         <h3 class="osca-reg-title"><span class="osca-reg-step">4</span> Socio-Economic Status</h3>
         <dl class="osca-reg-grid">
-            <div><dt>Annual Income</dt><dd>{{ $regIncome }}</dd></div>
+            @if($senior->annual_income)
+                <div><dt>Annual Income</dt><dd>{{ $regIncome }}</dd></div>
+            @endif
             <div><dt>Educational Attainment</dt><dd>{{ $senior->education_level ?: $regBlank }}</dd></div>
             @if(! empty($senior->course_taken))
                 <div><dt>Course / Highest level completed</dt><dd>{{ $senior->course_taken }}</dd></div>
@@ -156,17 +158,34 @@
     </section>
 
     <section class="osca-reg-section">
-        <h3 class="osca-reg-title"><span class="osca-reg-step">5</span> Pension</h3>
+        <h3 class="osca-reg-title"><span class="osca-reg-step">5</span> IP, PhilHealth and Pension</h3>
         <dl class="osca-reg-grid">
-            <div><dt>Receives a Pension?</dt><dd>{{ $regYesNo($senior->receives_pension) }}</dd></div>
-            @if($senior->receives_pension === 'Oo')
-                <div><dt>If yes, from</dt><dd>{{ $senior->pension_source ?: $regBlank }}</dd></div>
-            @endif
             <div><dt>Member of Indigenous Peoples (IP)?</dt><dd>{{ $regIp }}</dd></div>
-            <div><dt>Receives Social Pension?</dt><dd>{{ $regYesNo($senior->social_pensioner) }}</dd></div>
-            <div><dt>Has a pension from SSS / GSIS / PVAO?</dt><dd>{{ $regYesNo($senior->sss_gsis_pvao) }}</dd></div>
             <div><dt>Has PhilHealth?</dt><dd>{{ $regYesNo($senior->has_philhealth ?? null) }}{{ !empty($senior->philhealth_no) ? ' · ' . $senior->philhealth_no : '' }}</dd></div>
+            {{-- Answers from older registrations, kept as recorded. --}}
+            @if(filled($senior->receives_pension))
+                <div><dt>Receives a Pension?</dt><dd>{{ $regYesNo($senior->receives_pension) }}{{ $senior->receives_pension === 'Oo' && $senior->pension_source ? ' · ' . $senior->pension_source : '' }}</dd></div>
+            @endif
+            @if(filled($senior->social_pensioner))
+                <div><dt>Receives Social Pension?</dt><dd>{{ $regYesNo($senior->social_pensioner) }}</dd></div>
+            @endif
+            @if(filled($senior->sss_gsis_pvao))
+                <div><dt>Has a pension from SSS / GSIS / PVAO?</dt><dd>{{ $regYesNo($senior->sss_gsis_pvao) }}</dd></div>
+            @endif
         </dl>
+        @if(\App\Services\PensionConditions::ready())
+            @php
+                $regConditions = \App\Services\PensionConditions::answers($senior);
+                $regConditionsMet = \App\Services\PensionConditions::met($senior);
+            @endphp
+            <h4 class="osca-reg-subtitle" style="margin:0;padding:12px 16px 4px;font-size:.85rem;font-weight:800;">DSWD Social Pension conditions
+                <span style="font-weight:400;">· {{ $regConditionsMet === null ? 'asked by the Barangay at the interview' : "meets {$regConditionsMet} of 4" . (!empty($senior->social_pension_verified_at) ? ', answered ' . \Carbon\Carbon::parse($senior->social_pension_verified_at)->format('M d, Y') : '') }}</span></h4>
+            <dl class="osca-reg-grid">
+                @foreach(\App\Services\PensionConditions::QUESTIONS as $regField => $regQuestion)
+                    <div><dt>{{ $regQuestion[1] }}</dt><dd>{{ $regConditions[$regField] ?? 'Not answered yet' }}</dd></div>
+                @endforeach
+            </dl>
+        @endif
     </section>
 
     <section class="osca-reg-section">

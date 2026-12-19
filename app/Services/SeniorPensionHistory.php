@@ -73,7 +73,7 @@ class SeniorPensionHistory
             $entry = [
                 'id' => (int) $row->id,
                 'title' => $row->title,
-                'type' => $row->release_type === 'pension' ? 'pension' : 'aid',
+                'type' => in_array($row->release_type, ['pension', IncentivePayouts::TYPE], true) ? $row->release_type : 'aid',
                 'amount' => (float) $row->amount,
                 'payout_date' => $payoutDate,
                 'payout_time' => $row->payout_time ?? null,

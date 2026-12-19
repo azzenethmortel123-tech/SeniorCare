@@ -107,6 +107,7 @@ class PayoutDayController extends Controller
             $this->forget($proofPath);
             throw ValidationException::withMessages(['claim' => $result]);
         }
+        \App\Services\IncentivePayouts::sync($id);
         $this->audit('pension_claim_recorded', $id, $representative
             ? 'Claimed by representative ' . trim($data['representative_name']) . ' (' . trim($data['representative_relation']) . ') with authorization proof.'
             : 'Claimed by the senior in person.');
@@ -132,6 +133,7 @@ class PayoutDayController extends Controller
             return $allowance->proof_document_path;
         });
         $this->forget($proof);
+        \App\Services\IncentivePayouts::sync($id);
         $this->audit('pension_claim_undone', $id, 'Claim taken back within the undo window by the officer who recorded it.');
 
         return response()->json(['person' => $this->personById($id, $barangayId), 'counts' => $this->counts($id, $barangayId)]);

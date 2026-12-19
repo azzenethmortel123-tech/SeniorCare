@@ -1,3 +1,5 @@
+{{-- The check-up referral letter. The OSCA Head may edit the text before printing; with $backUrl (senior or Barangay copy) it is read-only. --}}
+@php $copy = isset($backUrl); $edit = $copy ? '' : 'contenteditable="true" spellcheck="false"'; @endphp
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -45,15 +47,19 @@
 </head>
 <body>
     <div class="letter-tools">
-        <p><i class="bi bi-pencil-square me-1"></i>Click any text in the letter to edit it. Changes here are for this letter only.</p>
+        @if($copy)
+            <p>{{ ($forSenior ?? false) ? 'I-print ang sulat na ito at dalhin sa health center. Kung wala kang printer, magpa-print sa iyong Barangay.' : 'Print this for the senior if they cannot print it themselves.' }}</p>
+        @else
+            <p><i class="bi bi-pencil-square me-1"></i>Click any text in the letter to edit it. Changes here are for this letter only.</p>
+        @endif
         <div>
-            <a href="{{ route('admin.reports.health') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> Back</a>
-            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="location.reload()"><i class="bi bi-arrow-counterclockwise"></i> Reset</button>
-            <button type="button" class="btn btn-sm btn-success" onclick="window.print()"><i class="bi bi-printer"></i> Print</button>
+            <a href="{{ $backUrl ?? route('admin.reports.health') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> Back</a>
+            @unless($copy)<button type="button" class="btn btn-sm btn-outline-secondary" onclick="location.reload()"><i class="bi bi-arrow-counterclockwise"></i> Reset</button>@endunless
+            <button type="button" class="btn btn-sm btn-success" id="printLetter"><i class="bi bi-printer"></i> Print</button>
         </div>
     </div>
 
-    <div class="letter-reason"><strong>Why this letter:</strong> {{ $item->recommendation }} The system only recommends. Review the letter before printing.</div>
+    @unless($copy)<div class="letter-reason"><strong>Why this letter:</strong> {{ $item->recommendation }} The system only recommends. Review the letter before printing.</div>@endunless
 
     <article class="letter-page">
         <header class="letterhead">
@@ -66,29 +72,38 @@
             </div>
         </header>
 
-        <p class="mt-4 mb-0" contenteditable="true" spellcheck="false">{{ now()->format('F d, Y') }}</p>
+        <p class="mt-4 mb-0" {!! $edit !!}>{{ \Carbon\Carbon::parse($letterDate ?? now())->format('F d, Y') }}</p>
+        @isset($reference)<p class="mb-0">Referral No. {{ $reference }}</p>@endisset
 
-        <div class="letter-recipient" contenteditable="true" spellcheck="false"><strong>The Municipal Health Officer</strong>
+        <div class="letter-recipient" {!! $edit !!}><strong>The Municipal Health Officer</strong>
 Rural Health Unit
 Bansud, Oriental Mindoro</div>
 
-        <h1 class="letter-title" contenteditable="true" spellcheck="false">{{ $title }}</h1>
+        <h1 class="letter-title" {!! $edit !!}>{{ $title }}</h1>
 
-        <p contenteditable="true" spellcheck="false">Dear Sir/Madam:</p>
+        <p {!! $edit !!}>Dear Sir/Madam:</p>
 
         <div class="letter-body">
             @foreach($paragraphs as $paragraph)
-                <p contenteditable="true" spellcheck="false">{{ $paragraph }}</p>
+                <p {!! $edit !!}>{{ $paragraph }}</p>
             @endforeach
-            <p contenteditable="true" spellcheck="false">Thank you for your continued service to our senior citizens.</p>
+            <p {!! $edit !!}>Thank you for your continued service to our senior citizens.</p>
         </div>
 
         <div class="letter-sign">
-            <p class="mb-0" contenteditable="true" spellcheck="false">Respectfully yours,</p>
-            <p class="name mb-0" contenteditable="true" spellcheck="false">{{ $signatory->member_name ?? 'Name of OSCA Head' }}</p>
-            <p class="mb-0" contenteditable="true" spellcheck="false">{{ $signatory->position ?? 'OSCA Head' }}</p>
+            <p class="mb-0" {!! $edit !!}>Respectfully yours,</p>
+            <p class="name mb-0" {!! $edit !!}>{{ $signatory->member_name ?? 'Name of OSCA Head' }}</p>
+            <p class="mb-0" {!! $edit !!}>{{ $signatory->position ?? 'OSCA Head' }}</p>
             <p class="mb-0">Office of Senior Citizens Affairs, Bansud</p>
         </div>
     </article>
+    <script>
+        document.getElementById('printLetter').addEventListener('click', () => {
+            @isset($printedUrl)
+            fetch(@json($printedUrl), { method: 'POST', keepalive: true, credentials: 'same-origin', headers: { 'X-CSRF-TOKEN': @json(csrf_token()), Accept: 'application/json' } }).catch(() => {});
+            @endisset
+            window.print();
+        });
+    </script>
 </body>
 </html>

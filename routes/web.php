@@ -253,6 +253,12 @@ Route::middleware('senior.auth')->group(function () {
     Route::post('/senior/health-referrals/{id}/updates', [\App\Http\Controllers\HealthReferralController::class, 'seniorUpdate'])
         ->whereNumber('id')
         ->name('senior.health_referrals.update');
+    Route::get('/senior/health-referrals/{id}/letter', [\App\Http\Controllers\HealthReferralController::class, 'seniorLetter'])
+        ->whereNumber('id')
+        ->name('senior.health_referrals.letter');
+    Route::post('/senior/health-referrals/{id}/printed', [\App\Http\Controllers\HealthReferralController::class, 'seniorPrinted'])
+        ->whereNumber('id')
+        ->name('senior.health_referrals.printed');
 
     Route::get('/senior/messages', [SeniorPortalController::class, 'seniorChatIndex'])
         ->name('senior.chat.index');
@@ -1160,8 +1166,6 @@ Route::middleware('admin.role:encoder')
     Route::post('/incentives/{application}/reject', [\App\Http\Controllers\EncoderIncentiveController::class, 'reject'])
         ->whereNumber('application')
         ->name('admin.encoder.incentives.reject');
-    Route::post('/incentives/claims', [\App\Http\Controllers\EncoderIncentiveController::class, 'recordClaims'])
-        ->name('admin.encoder.incentives.claims');
     Route::get('/incentives/list', [\App\Http\Controllers\AdminIncentiveController::class, 'printList'])
         ->name('admin.encoder.incentives.list');
 
@@ -1353,6 +1357,12 @@ Route::middleware('admin.role:barangay_admin')
     Route::post('/health-referrals/{id}/updates', [\App\Http\Controllers\HealthReferralController::class, 'barangayUpdate'])
         ->whereNumber('id')
         ->name('health_referrals.update');
+    Route::get('/health-referrals/{id}/letter', [\App\Http\Controllers\HealthReferralController::class, 'barangayLetter'])
+        ->whereNumber('id')
+        ->name('health_referrals.letter');
+    Route::post('/health-referrals/{id}/printed', [\App\Http\Controllers\HealthReferralController::class, 'barangayPrinted'])
+        ->whereNumber('id')
+        ->name('health_referrals.printed');
 
     Route::get('/members', [BarangayController::class, 'members'])
         ->name('members');
@@ -1493,6 +1503,9 @@ Route::middleware('admin.role:barangay_admin')
     Route::post('/seniors/{id}/status', [BarangayController::class, 'updateRegistrationStatus'])
         ->whereNumber('id')
         ->name('seniors.status');
+    Route::post('/seniors/{id}/pension-conditions', [BarangayController::class, 'updatePensionConditions'])
+        ->whereNumber('id')
+        ->name('seniors.pension_conditions');
     Route::get('/id-notifications', [SeniorIdHandoffController::class, 'barangayNotifications'])
         ->name('id_notifications');
     Route::post('/seniors/{seniorId}/mark-id-collected', [SeniorIdHandoffController::class, 'markCollected'])

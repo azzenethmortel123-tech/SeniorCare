@@ -60,7 +60,7 @@
 
         <h2 class="report-title">ALLOWANCE RELEASE AND BENEFICIARY RECONCILIATION REPORT</h2>
         <p class="report-subtitle">
-            {{ ($release->release_type ?? '') === 'pension' ? 'SOCIAL PENSION' : ucfirst($release->release_type ?? 'Allowance') }}
+            {{ in_array($release->release_type ?? '', ['pension', 'incentive'], true) ? strtoupper(\App\Services\IncentivePayouts::typeLabel($release->release_type)) : ucfirst($release->release_type ?? 'Allowance') }}
             · {{ $release->archived ? 'ARCHIVED RELEASE' : 'RELEASE RECORD' }}
         </p>
 

@@ -11,9 +11,9 @@
             <span class="fw-bold"><i class="bi bi-safe2 text-success me-1"></i> Held at Office <small class="text-muted fw-normal">(unclaimed after the follow-up, kept until claimed)</small></span>
             <span class="badge rounded-pill {{ $heldRows->isEmpty() ? 'text-bg-light border' : 'text-bg-warning' }}">{{ $heldRows->count() }} · ₱{{ number_format($heldTotal, 2) }}</span>
         </summary>
-        <p class="small text-muted mt-2 mb-2">After you review a follow-up, whoever still did not claim keeps the pension at the OSCA Office. The Encoder records the claim when the senior comes. Scheduling another follow-up moves them back to that schedule.</p>
+        <p class="small text-muted mt-2 mb-2">After you review a follow-up, whoever still did not claim has it kept at the OSCA Office. The Encoder records the claim when the senior comes. Scheduling another follow-up moves them back to that schedule.</p>
         @if($heldRows->isEmpty())
-            <p class="text-muted small mb-0">No pension is held at the office right now.</p>
+            <p class="text-muted small mb-0">No payout is held at the office right now.</p>
         @else
             <div class="table-responsive">
                 <table class="table table-sm align-middle mb-0">

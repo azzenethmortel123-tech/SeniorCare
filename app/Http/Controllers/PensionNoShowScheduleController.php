@@ -15,7 +15,6 @@ class PensionNoShowScheduleController extends Controller
     {
         $releases = DB::table('allowance_releases')
             ->leftJoin('allowances', 'allowance_releases.id', '=', 'allowances.allowance_release_id')
-            ->where('allowance_releases.release_type', 'pension')
             ->where('allowance_releases.archived', 1)
             ->select(
                 'allowance_releases.id',
@@ -113,8 +112,8 @@ class PensionNoShowScheduleController extends Controller
                 ->where('id', $validated['allowance_release_id'])
                 ->lockForUpdate()
                 ->first();
-            abort_if(!$release || $release->release_type !== 'pension', 404);
-            abort_if((int) $release->archived !== 1, 409, 'The original pension payout must be closed before scheduling its no-show follow-up.');
+            abort_if(!$release, 404);
+            abort_if((int) $release->archived !== 1, 409, 'The original payout must be closed before scheduling its no-show follow-up.');
 
             $previousSchedule = DB::table('pension_no_show_schedules')
                 ->where('allowance_release_id', $release->id)
@@ -181,7 +180,7 @@ class PensionNoShowScheduleController extends Controller
 
             $barangayIds = $eligibleAllowances->pluck('barangay_id')->filter()->unique()->values();
             $validBarangayCount = DB::table('barangays')->whereIn('id', $barangayIds)->count();
-            $unassignedMembership = $barangayIds->count() !== $eligibleAllowances->count()
+            $unassignedMembership = $eligibleAllowances->contains(fn ($row) => empty($row->barangay_id))
                 || $validBarangayCount !== $barangayIds->count();
             abort_if(
                 $unassignedMembership,
@@ -213,7 +212,7 @@ class PensionNoShowScheduleController extends Controller
             Notification::notifyAdminsForRole(
                 'federation_president',
                 'pension_no_show_schedule',
-                'Pension no-show follow-up schedule for coordination',
+                'No-show follow-up schedule for coordination',
                 "{$release->title}: follow-up collection is scheduled for {$validated['scheduled_date']} at " .
                     ($validated['scheduled_time'] ?? 'a time to be coordinated') . " — {$validated['venue']}. Please notify the affected Barangay Presidents.",
                 route('admin.federation.pension_no_show_schedules')
@@ -284,7 +283,6 @@ class PensionNoShowScheduleController extends Controller
             $schedule = DB::table('pension_no_show_schedules')
                 ->join('allowance_releases', 'pension_no_show_schedules.allowance_release_id', '=', 'allowance_releases.id')
                 ->where('pension_no_show_schedules.id', $scheduleId)
-                ->where('allowance_releases.release_type', 'pension')
                 ->lockForUpdate()
                 ->first([
                     'pension_no_show_schedules.*',
@@ -440,7 +438,6 @@ class PensionNoShowScheduleController extends Controller
                 $schedule = DB::table('pension_no_show_schedules')
                     ->join('allowance_releases', 'pension_no_show_schedules.allowance_release_id', '=', 'allowance_releases.id')
                     ->where('pension_no_show_schedules.id', $scheduleId)
-                    ->where('allowance_releases.release_type', 'pension')
                     ->whereNotNull('federation_forwarded_at')
                     ->select('pension_no_show_schedules.*')
                     ->lockForUpdate()
@@ -462,7 +459,6 @@ class PensionNoShowScheduleController extends Controller
                     ->where('allowances.id', $allowanceId)
                     ->where('allowances.allowance_release_id', $schedule->allowance_release_id)
                     ->where('allowances.status', 'No Show')
-                    ->where('allowance_releases.release_type', 'pension')
                     ->where('members.barangay_id', $barangayId)
                     ->select('allowances.id', 'allowances.senior_id', 'allowances.amount', 'allowance_releases.title')
                     ->lockForUpdate()
@@ -499,7 +495,7 @@ class PensionNoShowScheduleController extends Controller
                     'allowance',
                     $allowance->id,
                     $allowance->title,
-                    'A late settlement was recorded for the original pension entitlement ('
+                    'A late settlement was recorded for the original entitlement ('
                         . ($claimedByRepresentative
                             ? 'claimed by representative ' . $representativeName . (filled($validated['representative_relation'] ?? null) ? ' (' . trim($validated['representative_relation']) . ')' : '') . ' with authorization proof'
                             : 'claimed by the senior in person')
@@ -514,6 +510,8 @@ class PensionNoShowScheduleController extends Controller
             }
             throw $e;
         }
+
+        \App\Services\IncentivePayouts::sync($allowanceId);
 
         return back()->with('success', 'The follow-up claim was recorded without changing the original No Show record.');
     }
@@ -530,7 +528,6 @@ class PensionNoShowScheduleController extends Controller
             $schedule = DB::table('pension_no_show_schedules')
                 ->join('allowance_releases', 'pension_no_show_schedules.allowance_release_id', '=', 'allowance_releases.id')
                 ->where('pension_no_show_schedules.id', $scheduleId)
-                ->where('allowance_releases.release_type', 'pension')
                 ->whereNotNull('federation_forwarded_at')
                 ->select('pension_no_show_schedules.*')
                 ->lockForUpdate()
@@ -630,7 +627,6 @@ class PensionNoShowScheduleController extends Controller
             $schedule = DB::table('pension_no_show_schedules')
                 ->join('allowance_releases', 'pension_no_show_schedules.allowance_release_id', '=', 'allowance_releases.id')
                 ->where('pension_no_show_schedules.id', $scheduleId)
-                ->where('allowance_releases.release_type', 'pension')
                 ->whereNotNull('federation_forwarded_at')
                 ->select('pension_no_show_schedules.*')
                 ->lockForUpdate()
@@ -804,14 +800,14 @@ class PensionNoShowScheduleController extends Controller
         Notification::notifySeniors(
             $held->pluck('senior_id')->map(fn ($id) => (int) $id)->unique()->all(),
             'pension_held_at_office',
-            'Naka-hold sa OSCA Office ang pension mo',
-            "Hindi mo pa na-claim ang pension mo ({$title}), kaya naka-hold ito sa OSCA Office. Puwede mo itong i-claim doon kahit anong araw na bukas ang office. Dalhin ang OSCA ID mo. Kung representative ang kukuha, dalhin niya ang authorization letter at ang ID niya."
+            'Naka-hold sa OSCA Office ang payout mo',
+            "Hindi mo pa na-claim ang {$title}, kaya naka-hold ito sa OSCA Office. Puwede mo itong i-claim doon kahit anong araw na bukas ang office. Dalhin ang OSCA ID mo. Kung representative ang kukuha, dalhin niya ang authorization letter at ang ID niya."
         );
         Notification::notifyAdminsForRole(
             'encoder',
             'pension_held_at_office',
-            'Pensions held at the office',
-            "{$held->count()} unclaimed pension(s) from \"{$title}\" are now held at the OSCA Office. Record the claim when the senior comes.",
+            'Payouts held at the office',
+            "{$held->count()} unclaimed payout(s) from \"{$title}\" are now held at the OSCA Office. Record the claim when the senior comes.",
             route('admin.encoder.pension_held')
         );
 
@@ -892,7 +888,6 @@ class PensionNoShowScheduleController extends Controller
     {
         $release = DB::table('allowance_releases')
             ->where('id', $releaseId)
-            ->where('release_type', 'pension')
             ->where('archived', 1)
             ->lockForUpdate()
             ->first();

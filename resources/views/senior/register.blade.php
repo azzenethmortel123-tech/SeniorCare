@@ -1300,13 +1300,6 @@ html body .alert-custom { border-radius: 16px; }
         <div class="form-step" data-step="2" data-no-id-only>
             <h3 class="section-title">Socio-Economic Status</h3>
             <div class="grid-2">
-                <div class="form-group"><label>Taunang Kita <span class="required-mark">*</span></label>
-                    <select name="annual_income" required>
-                        <option value="">-- Piliin --</option>
-                        <option value="60,000 pababa" @selected(old('annual_income') === '60,000 pababa')>₱60,000 pababa</option>
-                        <option value="60,000 pataas" @selected(old('annual_income') === '60,000 pataas')>₱60,000 pataas</option>
-                    </select>
-                </div>
                 <div class="form-group"><label>Educational Attainment <span class="required-mark">*</span></label>
                     <select name="education_level" id="education_level" required onchange="toggleEducationFields()">
                         <option value="">-- Select --</option>
@@ -1352,16 +1345,13 @@ html body .alert-custom { border-radius: 16px; }
             </div>
         </div>
 
-        <!-- ==================== STEP 5: Pension ==================== -->
+        <!-- ==================== STEP 5: IP and PhilHealth ==================== -->
         <div class="form-step" data-step="2" data-no-id-only>
-            <h3 class="section-title">Pension</h3>
+            <h3 class="section-title">IP at PhilHealth</h3>
             <p class="text-muted small mb-3">Piliin ang <strong>Oo</strong> o <strong>Hindi</strong> sa bawat tanong. <span class="required-mark">*</span></p>
             <div class="yesno-list">
                 @foreach([
-                    'receives_pension' => ['Tumatanggap ng pension?', 'Oo', 'Hindi'],
                     'ip_status' => ['Kabilang sa Indigenous Peoples (IP)?', 'Yes', 'No'],
-                    'social_pensioner' => ['Tumatanggap ng Social Pension (DSWD)?', 'Yes', 'No'],
-                    'sss_gsis_pvao' => ['May pension mula sa SSS / GSIS / PVAO?', 'Yes', 'No'],
                     'has_philhealth' => ['May PhilHealth?', 'Yes', 'No'],
                 ] as $yesNoField => [$yesNoLabel, $yesValue, $noValue])
                     <div class="yesno-row" role="radiogroup" aria-labelledby="{{ $yesNoField }}_label">
@@ -1385,17 +1375,6 @@ html body .alert-custom { border-radius: 16px; }
                                 document.querySelectorAll('input[name="has_philhealth"]').forEach((input) => input.addEventListener('change', sync));
                             })();
                         </script>
-                    @endif
-                    @if($yesNoField === 'receives_pension')
-                        <div class="yesno-sub" id="pension_source_group" style="display:none;">
-                            <span class="yesno-question">Kung Oo, mula sa: <span class="required-mark">*</span></span>
-                            <div class="yesno-options">
-                                @foreach(['Government', 'Private', 'Relatives'] as $source)
-                                    <input type="radio" class="yesno-input" name="pension_source" id="pension_source_{{ $source }}" value="{{ $source }}" @checked(old('pension_source') === $source)>
-                                    <label class="yesno-pill" for="pension_source_{{ $source }}">{{ $source }}</label>
-                                @endforeach
-                            </div>
-                        </div>
                     @endif
                 @endforeach
             </div>
@@ -1843,7 +1822,6 @@ function buildSummary() {
     html += `
     <div class="summary-section">
         <h4>Socio-Economic Status <button type="button" onclick="goToStep(2)">I-edit</button></h4>
-        <div class="summary-row"><span class="summary-label">Taunang Kita</span><span class="summary-value">${escapeHtml(getSelectText('annual_income'))}</span></div>
         <div class="summary-row"><span class="summary-label">Educational Attainment</span><span class="summary-value">${escapeHtml(getSelectText('education_level'))}</span></div>
         <div class="summary-row"><span class="summary-label">Completion</span><span class="summary-value">${escapeHtml(getSelectText('education_completed'))}</span></div>
         ${getVal('course_taken') !== '—' ? `<div class="summary-row"><span class="summary-label">Course / Highest grade or year completed</span><span class="summary-value">${escapeHtml(getVal('course_taken'))}</span></div>` : ''}
@@ -1852,15 +1830,11 @@ function buildSummary() {
         <div class="summary-row"><span class="summary-label">Skills</span><span class="summary-value">${escapeHtml(getVal('skills'))}</span></div>
     </div>`;
 
-    // Pension
+    // IP and PhilHealth
     html += `
     <div class="summary-section">
-        <h4>Pension <button type="button" onclick="goToStep(2)">I-edit</button></h4>
-        <div class="summary-row"><span class="summary-label">Tumatanggap?</span><span class="summary-value">${escapeHtml(getVal('receives_pension'))}</span></div>
-        ${getVal('receives_pension') === 'Oo' ? `<div class="summary-row"><span class="summary-label">Source</span><span class="summary-value">${escapeHtml(getVal('pension_source'))}</span></div>` : ''}
+        <h4>IP at PhilHealth <button type="button" onclick="goToStep(2)">I-edit</button></h4>
         <div class="summary-row"><span class="summary-label">IP status</span><span class="summary-value">${escapeHtml(getVal('ip_status'))}</span></div>
-        <div class="summary-row"><span class="summary-label">Social Pension</span><span class="summary-value">${escapeHtml(getVal('social_pensioner'))}</span></div>
-        <div class="summary-row"><span class="summary-label">SSS / GSIS / PVAO pension</span><span class="summary-value">${escapeHtml(getVal('sss_gsis_pvao'))}</span></div>
         <div class="summary-row"><span class="summary-label">PhilHealth</span><span class="summary-value">${escapeHtml(getVal('has_philhealth'))}${getVal('philhealth_no') && getVal('philhealth_no') !== '—' ? ' (' + escapeHtml(getVal('philhealth_no')) + ')' : ''}</span></div>
     </div>`;
 
@@ -2258,19 +2232,6 @@ document.getElementById('barangay').addEventListener('change', () => loadSitios(
 const oldSitioZoneId = @json(old('sitio_zone_id'));
 if (document.getElementById('barangay').value) loadSitios(oldSitioZoneId);
 
-function togglePensionSource() {
-    const sourceGroup = document.getElementById('pension_source_group');
-    const receivesPension = document.querySelector('input[name="receives_pension"]:checked')?.value === 'Oo';
-    sourceGroup.style.display = receivesPension ? 'flex' : 'none';
-    sourceGroup.querySelectorAll('input[name="pension_source"]').forEach(input => {
-        input.required = receivesPension;
-        input.disabled = !receivesPension;
-        if (!receivesPension) input.checked = false;
-    });
-}
-
-document.querySelectorAll('input[name="receives_pension"]').forEach(el => el.addEventListener('change', togglePensionSource));
-
 // Account uniqueness and duplicate identity checks remain server-side.
 document.getElementById('seniorRegisterForm').addEventListener('submit', function (e) {
     if (e.submitter?.name === 'otp_action') {
@@ -2460,7 +2421,6 @@ document.querySelectorAll('[name="username"], [name="email"]').forEach(input => 
 });
 toggleSpouseInput();
 toggleEducationFields();
-togglePensionSource();
 computeAge();
 toggleOscaInput();
 if (document.getElementById('has_osca_id').value === '1' && oscaIdInput.value.trim()) {
@@ -2474,8 +2434,8 @@ const errorStepByField = {
     last_name: 2, first_name: 2, birthdate: 2, age: 2, weight_kg: 2, height_in: 2,
     birthplace: 2, gender: 2, civil_status: 2, spouse_name: 2,
     barangay_id: 2, sitio_zone_id: 2, address_line: 2,
-    annual_income: 2, education_level: 2, education_completed: 2, course_taken: 2, vocational: 2,
-    receives_pension: 2, pension_source: 2,
+    education_level: 2, education_completed: 2, course_taken: 2, vocational: 2,
+    ip_status: 2, has_philhealth: 2, philhealth_no: 2,
     username: 4, email: 4, phone: 4, password: 4, password_confirmation: 4, claim_otp: 2,
     info_certified: 5, privacy_consent: 5, mobility_status: 2
 };

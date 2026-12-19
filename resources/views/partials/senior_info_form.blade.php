@@ -85,21 +85,24 @@
         <div class="col-md-3">
             <label class="form-label">IP (Indigenous Person)</label>
             <select name="ip_status" class="form-select">
-                <option value="No" {{ ($senior->ip_status ?? 'No') == 'No' ? 'selected' : '' }}>No</option>
+                <option value="" @selected(blank($senior->ip_status))>Not recorded</option>
+                <option value="No" {{ ($senior->ip_status ?? '') == 'No' ? 'selected' : '' }}>No</option>
                 <option value="Yes" {{ ($senior->ip_status ?? '') == 'Yes' ? 'selected' : '' }}>Yes</option>
             </select>
         </div>
         <div class="col-md-3">
             <label class="form-label">Social Pensioner</label>
             <select name="social_pensioner" class="form-select">
-                <option value="No" {{ ($senior->social_pensioner ?? 'No') == 'No' ? 'selected' : '' }}>No</option>
+                <option value="" @selected(blank($senior->social_pensioner))>Not recorded</option>
+                <option value="No" {{ ($senior->social_pensioner ?? '') == 'No' ? 'selected' : '' }}>No</option>
                 <option value="Yes" {{ ($senior->social_pensioner ?? '') == 'Yes' ? 'selected' : '' }}>Yes</option>
             </select>
         </div>
         <div class="col-md-3">
             <label class="form-label">SSS, GSIS, or PVAO</label>
             <select name="sss_gsis_pvao" class="form-select">
-                <option value="No" {{ ($senior->sss_gsis_pvao ?? 'No') == 'No' ? 'selected' : '' }}>No</option>
+                <option value="" @selected(blank($senior->sss_gsis_pvao))>Not recorded</option>
+                <option value="No" {{ ($senior->sss_gsis_pvao ?? '') == 'No' ? 'selected' : '' }}>No</option>
                 <option value="Yes" {{ ($senior->sss_gsis_pvao ?? '') == 'Yes' ? 'selected' : '' }}>Yes</option>
             </select>
         </div>

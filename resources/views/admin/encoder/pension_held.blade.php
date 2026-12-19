@@ -1,8 +1,8 @@
 @extends('admin.encoder.layout')
 
-@section('title', 'Pensions Held at Office')
+@section('title', 'Payouts Held at Office')
 @section('page_title', 'Allowance Releases')
-@section('page_subtitle', 'Pensions held at the OSCA Office: unclaimed after the follow-up, kept until the senior claims them')
+@section('page_subtitle', 'Payouts held at the OSCA Office: unclaimed after the follow-up, kept until the senior claims them')
 
 @section('styles')
 <style>
@@ -34,8 +34,8 @@
     <div class="alert alert-light border small d-flex gap-2">
         <i class="bi bi-info-circle-fill text-success mt-1"></i>
         <div>
-            These seniors still did not claim their pension after the follow-up schedule. The pension stays <strong>held at the OSCA Office</strong> until they claim it, on any office day.
-            When the senior (or a representative with an authorization letter) comes, check the OSCA ID, release the pension, then press <strong>Record claim</strong>.
+            These seniors still did not claim their payout after the follow-up schedule. The payout stays <strong>held at the OSCA Office</strong> until they claim it, on any office day.
+            When the senior (or a representative with an authorization letter) comes, check the OSCA ID, release the payout, then press <strong>Record claim</strong>.
             The original "No Show" record is kept.
         </div>
     </div>
@@ -105,7 +105,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="text-center text-muted py-5"><i class="bi bi-safe2 fs-1 d-block mb-2 opacity-50"></i>No pension is held at the office right now.</td></tr>
+                        <tr><td colspan="6" class="text-center text-muted py-5"><i class="bi bi-safe2 fs-1 d-block mb-2 opacity-50"></i>No payout is held at the office right now.</td></tr>
                     @endforelse
                 </tbody>
             </table>

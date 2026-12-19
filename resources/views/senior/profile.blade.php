@@ -76,8 +76,10 @@
             <div class="sc-card-head"><h2><i class="bi bi-briefcase"></i> {{ __('Socio-Economic Status') }}</h2></div>
             <dl class="sc-dl">
                 <div><dt>{{ __('Education') }}</dt><dd>{!! $show($senior->education_level ?? null) !!}</dd></div>
-                <div><dt>{{ __('Annual Income') }}</dt><dd>{!! $show($senior->annual_income ?? null) !!}</dd></div>
-                <div><dt>{{ __('Pension') }}</dt><dd>{{ __(($senior->receives_pension ?? '') === 'Oo' ? 'Yes' : 'No') }}@if(($senior->receives_pension ?? '') === 'Oo' && !empty($senior->pension_source)) <span class="text-muted">({{ $senior->pension_source }})</span>@endif</dd></div>
+                @if(!empty($senior->annual_income))<div><dt>{{ __('Annual Income') }}</dt><dd>{{ $senior->annual_income }}</dd></div>@endif
+
+                @if(!empty($senior->receives_pension))<div><dt>{{ __('Pension') }}</dt><dd>{{ __($senior->receives_pension === 'Oo' ? 'Yes' : 'No') }}@if($senior->receives_pension === 'Oo' && !empty($senior->pension_source)) <span class="text-muted">({{ $senior->pension_source }})</span>@endif</dd></div>@endif
+
                 <div><dt>{{ __('Skills') }}</dt><dd>{!! $show($senior->skills ?? null) !!}</dd></div>
             </dl>
         </section>

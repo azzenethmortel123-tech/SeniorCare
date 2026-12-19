@@ -112,6 +112,10 @@
                                         @include('partials.document_flag_badge', ['app' => $app])
                                     @endif
                                     @if($app->step_status === 'Scheduled' && \App\Services\SeniorIncentives::isIncentive($app->service_slug))
+                                        @php $payoutRelease = \App\Services\IncentivePayouts::releaseId((int) ($app->payout_batch_id ?? 0)); @endphp
+                                        @if($payoutRelease)
+                                        <a href="{{ route('barangay.allowances.payout_day', $payoutRelease) }}" class="btn btn-success btn-sm"><i class="bi bi-cash-coin"></i> Payout day</a>
+                                        @else
                                         <form method="POST" action="{{ route('barangay.applications.incentive_claimed', $app->id) }}" class="incentive-claim-form" data-confirm="Record that {{ $app->first_name }} {{ $app->last_name }} received this incentive?" data-confirm-ok="Record" data-confirm-tone="success">
                                             @csrf
                                             <select name="claimed_by" class="form-select form-select-sm" aria-label="Received by" onchange="this.form.querySelector('.incentive-rep').hidden = this.value !== 'representative'; this.form.querySelector('.incentive-rep input').required = this.value === 'representative';">
@@ -124,6 +128,7 @@
                                             </span>
                                             <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-check2-circle"></i> Record Received</button>
                                         </form>
+                                        @endif
                                     @endif
                                 </td>
                             </tr>

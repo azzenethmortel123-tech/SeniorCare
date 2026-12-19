@@ -49,6 +49,7 @@ class IncentiveBatchesTest extends SeniorIncentivesTestCase
                 $table->unsignedBigInteger('barangay_id');
                 $table->string('role')->default('barangay_admin');
                 $table->string('status')->default('Active');
+                $table->string('brgy_staff_name')->nullable();
                 $table->timestamp('archived_at')->nullable();
             });
         }
@@ -254,17 +255,20 @@ class IncentiveBatchesTest extends SeniorIncentivesTestCase
             'admin.encoder.incentives' => 'encoder', 'admin.encoder.incentives.verify' => 'encoder', 'admin.encoder.incentives.return' => 'encoder',
             'admin.encoder.incentives.reject' => 'encoder', 'barangay.incentives' => 'barangay_admin', 'barangay.incentives.remind' => 'barangay_admin',
             'admin.federation.incentives' => 'federation_president',
-            'admin.encoder.incentives.claims' => 'encoder', 'barangay.incentives.store' => 'barangay_admin', 'barangay.incentives.upload' => 'barangay_admin',
+            'barangay.allowances.payout_claim' => 'barangay_admin', 'barangay.incentives.store' => 'barangay_admin', 'barangay.incentives.upload' => 'barangay_admin',
         ] as $name => $role) {
             $this->assertContains("admin.role:{$role}", $routes->getByName($name)->gatherMiddleware(), $name);
         }
         // Verifying is no longer done on the OSCA Head's page.
         $this->assertNull($routes->getByName('admin.reports.incentives.verify'));
+        // Payouts are recorded by the Barangay, not the Encoder.
+        $this->assertNull($routes->getByName('admin.encoder.incentives.claims'));
     }
 
-    public function test_masterlist_payout_and_claims_of_a_batch(): void
+    public function test_masterlist_and_payout_given_by_the_barangay(): void
     {
         (require database_path('migrations/2026_11_02_000002_add_senior_self_service_tables.php'))->up();
+        $this->payoutTables();
         $slug = SeniorIncentives::slug('provincial', 85);
         $complete = $this->senior(87);
         $incomplete = $this->senior(88, ['first_name' => 'Berto', 'last_name' => 'Cruz']);
@@ -300,20 +304,128 @@ class IncentiveBatchesTest extends SeniorIncentivesTestCase
         $this->asHead()->post(route('admin.head.incentive_batches.payout', 1), $payout + ['go_signal' => 1])->assertSessionHas('success');
         $this->asHead()->get(route('admin.head.incentive_batches.show', 1))->assertOk()->assertSee('1st payout')->assertSee('0 of 1');
         $this->asHead()->get(route('admin.head.incentive_batches'))->assertOk()->assertSee('Payout scheduled');
-        $this->assertSame(1, DB::table('notifications')->where('type', 'incentive_ready')->where('recipient_role', 'encoder')->count());
+        $ready = DB::table('notifications')->where('type', 'incentive_ready');
+        $this->assertSame([1, 0], [(clone $ready)->where('recipient_barangay_id', 1)->count(), (clone $ready)->where('recipient_role', 'encoder')->count()]);
 
-        // Received only from the payout day on.
-        $claim = fn (array $data = []) => $this->asEncoder()->post(route('admin.encoder.incentives.claims'), $data + ['ids' => [$idOf($complete), $idOf($incomplete)], 'claimed_by' => 'senior']);
-        $claim()->assertSessionHas('error');
+        // The payout is a release the Barangay gives, with the amount of the bracket.
+        $release = DB::table('allowance_releases')->first();
+        $allowance = DB::table('allowances')->first();
+        $this->assertSame(['incentive', 1, $complete->id, 2000.0], [$release->release_type, DB::table('allowances')->count(), (int) $allowance->senior_id, (float) $allowance->amount]);
+        $claim = fn (int $barangayId = 1, array $data = ['by' => 'senior']) => $this->asBarangay($barangayId)->postJson(route('barangay.allowances.payout_claim', $allowance->id), $data);
+        $step = fn () => DB::table('service_applications')->where('id', $idOf($complete))->value('step_status');
+
+        // Received only from the payout day on, and only by its own barangay.
+        $claim()->assertStatus(422);
         $this->travel(3)->days();
-        $this->asEncoder()->get(route('admin.encoder.incentives', ['status' => 'payout']))->assertOk()->assertSee('bulkClaim');
-        $claim(['claimed_by' => 'representative', 'representative_name' => 'Maria'])->assertSessionHas('error');
-        $claim()->assertSessionHas('success');
-        $this->assertSame(['Claimed', 'Rejected'], DB::table('service_applications')->orderBy('id')->pluck('step_status')->all());
+        $claim(2)->assertNotFound();
+        $this->asBarangay(1)->get(route('barangay.allowances.payout_day', $release->id))->assertOk()->assertSee('Santos, Ana');
+        $this->asEncoder()->get(route('admin.encoder.incentives', ['status' => 'payout']))->assertOk()->assertSee('Santos, Ana')->assertDontSee('Record received');
+        $claim()->assertOk();
+        $this->assertSame('Claimed', $step());
+        $this->asBarangay(1)->postJson(route('barangay.allowances.payout_undo', $allowance->id))->assertOk();
+        $this->assertSame(['Scheduled', null], [$step(), DB::table('service_applications')->where('id', $idOf($complete))->value('claimed_at')]);
+        $claim()->assertOk();
+
         $batch = DB::table('incentive_application_batches')->find(1);
         $this->assertSame('done', IncentiveBatches::stage($batch, IncentiveBatches::progress($batch)->total));
-        foreach (['incentive_batch_submitted', 'incentive_payout_approved', 'incentive_claim_confirmed'] as $action) {
+        foreach (['incentive_batch_submitted', 'incentive_payout_approved'] as $action) {
             $this->assertSame(1, DB::table('system_activity_logs')->where('action', $action)->count(), $action);
+        }
+    }
+
+    public function test_incentive_no_show_gets_a_new_date_from_the_head_like_the_pension(): void
+    {
+        $this->payoutTables();
+        $this->asBarangay(1);
+        $seniors = [$this->senior(87), $this->senior(92, ['first_name' => 'Berto', 'last_name' => 'Cruz'])];
+        foreach ($seniors as $index => $senior) {
+            DB::table('service_applications')->insert(['senior_id' => $senior->id, 'service_slug' => SeniorIncentives::slug('provincial', [85, 90][$index]),
+                'service_name' => 'Provincial Incentive', 'step_status' => 'Endorsed', 'created_at' => now(), 'updated_at' => now()]);
+        }
+        [, $count] = SeniorIncentives::schedulePayout(['program' => 'provincial', 'title' => 'Payout', 'payout_date' => today()->addDay()->toDateString(), 'venue' => 'Gym', 'mode' => 'onsite']);
+        $this->assertSame([2, 0.0], [$count, (float) DB::table('allowance_releases')->value('equal_amount')]);
+        $steps = fn () => DB::table('service_applications')->orderBy('id')->pluck('step_status')->all();
+
+        // Nobody came: closing makes them No Show, and the application keeps waiting.
+        $this->travel(1)->days();
+        $this->asHead()->post(route('admin.head.allowances.end', 1))->assertSessionHas('success');
+        $this->assertSame(['No Show', 'No Show'], DB::table('allowances')->pluck('status')->all());
+        $this->assertSame(['Scheduled', 'Scheduled'], $steps());
+        $this->assertSame(1, \App\Services\PensionModuleCounts::forHead()['follow_up']);
+
+        $this->withoutExceptionHandling();
+        // The Head sets the next date, the Federation forwards it, the Barangay gives it.
+        $this->asHead()->post(route('admin.head.pension_no_show_schedules.create'), ['allowance_release_id' => 1, 'scheduled_date' => today()->addDays(2)->toDateString(), 'venue' => 'Barangay Hall'])->assertSessionHasNoErrors();
+        $this->withSession(['role' => 'federation_president', 'admin_id' => 7])->post(route('admin.federation.pension_no_show_schedules.notify_barangays', 1))->assertSessionHasNoErrors();
+        $this->travel(2)->days();
+        $this->asBarangay(1)->post(route('barangay.pension_no_show_schedules.claim', [1, 1]))->assertSessionHas('success');
+        $this->assertSame(['Claimed', 'Scheduled'], $steps());
+
+        // The other one is held at the office after the review, and the Encoder records that claim.
+        $this->asBarangay(1)->post(route('barangay.pension_no_show_schedules.report', 1), ['outcomes' => [1 => 'claimed', 2 => 'not_claimed']])->assertSessionHasNoErrors();
+        $this->withSession(['role' => 'federation_president', 'admin_id' => 7])->post(route('admin.federation.pension_no_show_schedules.consolidate', 1));
+        $this->asHead()->post(route('admin.head.pension_no_show_schedules.review', 1));
+        $this->assertSame(1, \App\Services\PensionHeldAtOffice::count());
+        $this->asEncoder()->post(route('admin.encoder.pension_held.claim', 2))->assertSessionHas('success');
+        $this->assertSame(['Claimed', 'Claimed'], $steps());
+        $this->assertSame(['No Show', 'No Show'], DB::table('allowances')->pluck('status')->all());
+    }
+
+    /** The tables every payout uses (pension, allowance, incentive). */
+    private function payoutTables(): void
+    {
+        Schema::create('allowance_releases', function ($table) {
+            $table->id();
+            $table->string('title');
+            $table->text('remarks')->nullable();
+            $table->date('date_released');
+            foreach (['barangay_id', 'created_by', 'beneficiary_slots', 'approved_by', 'social_pension_roster_import_id', 'federation_distributed_by'] as $column) {
+                $table->unsignedBigInteger($column)->nullable();
+            }
+            foreach (['release_type', 'program_key', 'funding_level', 'funding_agency', 'approval_status'] as $column) {
+                $table->string($column)->nullable();
+            }
+            $table->boolean('archived')->default(false);
+            $table->decimal('total_budget', 12, 2)->default(0);
+            $table->decimal('equal_amount', 12, 2)->default(0);
+            $table->timestamp('approved_at')->nullable();
+            $table->timestamp('federation_distributed_at')->nullable();
+            $table->timestamps();
+        });
+        Schema::create('allowances', function ($table) {
+            $table->id();
+            $table->unsignedBigInteger('allowance_release_id');
+            $table->unsignedBigInteger('senior_id');
+            $table->date('date_released')->nullable();
+            foreach (['assistance_type', 'representative_name', 'representative_relation', 'proof_notes', 'proof_document_path', 'marked_by_name'] as $column) {
+                $table->string($column)->nullable();
+            }
+            $table->decimal('amount', 12, 2)->default(0);
+            $table->string('status')->default('Not Yet Claimed');
+            $table->unsignedBigInteger('marked_by')->nullable();
+            $table->timestamp('claimed_at')->nullable();
+            $table->timestamps();
+        });
+        Schema::create('senior_documents', function ($table) {
+            $table->id();
+            $table->unsignedBigInteger('senior_id');
+            $table->string('doc_type');
+            $table->string('file_path');
+        });
+        Schema::create('activity_summaries', function ($table) {
+            $table->id();
+            $table->string('activity_type');
+            $table->unsignedBigInteger('activity_id');
+            $table->string('title');
+            $table->date('activity_date')->nullable();
+            $table->json('summary')->nullable();
+            $table->timestamp('ended_at')->nullable();
+            $table->unsignedBigInteger('ended_by')->nullable();
+            $table->timestamps();
+        });
+        foreach (['2026_10_16_000001_create_pension_no_show_schedules_table', '2026_10_16_000004_create_pension_no_show_workflow_tables',
+            '2026_10_26_000003_enable_repeated_pension_no_show_cycles', '2026_12_31_000001_add_representative_details_to_pension_follow_up_claims'] as $migration) {
+            (require database_path("migrations/{$migration}.php"))->up();
         }
     }
 

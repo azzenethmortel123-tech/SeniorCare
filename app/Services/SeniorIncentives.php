@@ -830,21 +830,23 @@ class SeniorIncentives
             }
         }
 
-        $scheduled->groupBy('barangay_id')->each(function ($group, $barangayId) use ($data, $when) {
+        // The Barangay gives and records it like any other payout.
+        $releaseId = IncentivePayouts::createRelease($batchId, $data, $scheduled);
+        $scheduled->groupBy('barangay_id')->each(function ($group, $barangayId) use ($data, $when, $releaseId) {
             if ($barangayId) {
                 Notification::notifyBarangayAdmins(
                     (int) $barangayId,
                     'incentive_ready',
                     self::rules($data['program'])['label'] . ' payout scheduled',
-                    "{$group->count()} senior(s) from your barangay are in the payout on {$when} ({$data['venue']}). Confirm each claim once received.",
-                    route('barangay.applications.service', ['service' => 'all', 'step' => self::SCHEDULED])
+                    "{$group->count()} senior(s) from your barangay are in the payout on {$when} ({$data['venue']}). Give the incentive and record each claim on the payout day.",
+                    $releaseId ? route('barangay.allowances', ['release_id' => $releaseId]) : route('barangay.applications.service', ['service' => 'all', 'step' => self::SCHEDULED])
                 );
             }
         });
 
         if ($scheduled->isNotEmpty()) {
-            Notification::notifyAdminsForRole('encoder', 'incentive_ready', self::rules($program)['label'] . ' payout scheduled',
-                "{$scheduled->count()} senior(s) on {$when} ({$data['venue']}). Mark each one who received it on the payout day.", route('admin.encoder.incentives', ['status' => 'payout']));
+            Notification::notifyAdminsForRole('federation_president', 'incentive_ready', self::rules($program)['label'] . ' payout scheduled',
+                "{$scheduled->count()} senior(s) on {$when} ({$data['venue']}). The barangays will give it and record each claim.", route('admin.federation.pension_releases', ['type' => 'allowance']));
         }
 
         return [$batchId, $scheduled->count()];
@@ -866,6 +868,24 @@ class SeniorIncentives
         }
 
         return (bool) $application;
+    }
+
+    /** Takes back a claim recorded by mistake on the payout day. */
+    public static function undoClaim(int $applicationId): bool
+    {
+        return (bool) self::move($applicationId, [self::CLAIMED], self::SCHEDULED, 'Claim recorded by mistake, taken back by the Barangay',
+            self::ready() ? ['claimed_at' => null, 'claimed_by' => null, 'representative_name' => null, 'representative_relation' => null] : []);
+    }
+
+    /** Seniors to be scheduled who have no barangay yet: nobody could give them the payout. */
+    public static function withoutBarangay(string $program, ?int $applicationBatchId): int
+    {
+        return self::inBatch(DB::table('service_applications'), $applicationBatchId)
+            ->join('seniors', 'seniors.id', '=', 'service_applications.senior_id')
+            ->where('service_applications.service_slug', 'like', self::rules($program)['prefix'] . '%')
+            ->where('service_applications.step_status', self::ENDORSED)
+            ->whereNull('seniors.barangay_id')
+            ->count();
     }
 
     /** Records a claim given before this system, so the senior is no longer asked to apply. */

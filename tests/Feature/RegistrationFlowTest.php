@@ -272,6 +272,45 @@ class RegistrationFlowTest extends TestCase
         $this->assertSame('Approved', $this->senior()->status);
     }
 
+    public function test_the_barangay_answers_the_social_pension_conditions_at_the_interview(): void
+    {
+        Schema::table('seniors', function (Blueprint $t) {
+            foreach (\App\Services\PensionConditions::QUESTIONS as $question) {
+                $t->boolean($question[0])->nullable();
+            }
+            $t->string('sss_gsis_pvao')->nullable();
+            $t->unsignedBigInteger('social_pension_verified_by')->nullable();
+            $t->timestamp('social_pension_verified_at')->nullable();
+        });
+        $url = '/barangay/seniors/1';
+        $answers = ['frail' => 'Yes', 'has_pension' => 'No', 'has_income' => 'No', 'has_support' => 'Yes'];
+
+        // Not asked when moving to the interview; needed for the approval.
+        $this->move('Interview')->assertSessionHas('success');
+        $this->move('Approved', 'Interview done')->assertSessionHasErrors('pension_conditions');
+        $this->assertSame('Interview', $this->senior()->status);
+        $this->withSession($this->barangay)->post("{$url}/pension-conditions", ['pension_conditions' => $answers])->assertNotFound();
+
+        $this->withSession($this->barangay)
+            ->post("{$url}/status", ['status' => 'Approved', 'remarks' => 'Interview done', 'pension_conditions' => $answers])
+            ->assertSessionHas('success');
+        $senior = $this->senior();
+        $this->assertSame('Approved', $senior->status);
+        $this->assertSame('No', $senior->sss_gsis_pvao);
+        $this->assertNotNull($senior->social_pension_verified_at);
+        $this->assertSame($answers, \App\Services\PensionConditions::answers($senior));
+        $this->assertSame(3, \App\Services\PensionConditions::met($senior));
+
+        // Their situation may change later; all four answers are needed, and only for the own barangay.
+        $this->withSession($this->barangay)->post("{$url}/pension-conditions", ['pension_conditions' => ['frail' => 'Yes']])
+            ->assertSessionHasErrors('pension_conditions.has_income');
+        $this->withSession($this->barangay)->post("{$url}/pension-conditions", ['pension_conditions' => ['has_support' => 'No'] + $answers])
+            ->assertSessionHas('success');
+        $this->assertSame(4, \App\Services\PensionConditions::met($this->senior()));
+        DB::table('seniors')->where('id', 1)->update(['barangay_id' => 99]);
+        $this->withSession($this->barangay)->post("{$url}/pension-conditions", ['pension_conditions' => $answers])->assertNotFound();
+    }
+
     public function test_result_messages_show_as_a_centered_pop_up(): void
     {
         session(['success' => 'Na-save ang record.']);

@@ -13,7 +13,7 @@
         <i class="bi bi-cash-stack"></i> Social Pension @isset($counts['pension'])<span class="fp-count">{{ $counts['pension'] }}</span>@endisset
     </a>
     <a href="{{ route('admin.federation.pension_releases', ['type' => 'allowance']) }}" class="fp-tab {{ $active === 'allowance' ? 'active' : '' }}">
-        <i class="bi bi-gift"></i> Allowance / Ayuda @isset($counts['allowance'])<span class="fp-count">{{ $counts['allowance'] }}</span>@endisset
+        <i class="bi bi-gift"></i> Allowance / Incentives @isset($counts['allowance'])<span class="fp-count">{{ $counts['allowance'] }}</span>@endisset
     </a>
     <a href="{{ route('admin.federation.pension_no_show_schedules') }}" class="fp-tab {{ $active === 'noshow' ? 'active' : '' }}">
         <i class="bi bi-calendar2-check"></i> No-Show Follow-up

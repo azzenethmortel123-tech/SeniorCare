@@ -374,7 +374,7 @@
                                 <td><span class="fw-bold text-secondary">#{{ $r->id }}</span></td>
                                 <td>
                                     <div class="fw-bold" style="color: var(--enc-primary-strong);">{{ $r->title }}</div>
-                                    <small class="text-muted">{{ config('portal_content.allowance_categories.' . (($r->release_type ?? '') === 'pension' ? 'pension' : ($r->program_key ?? '')), 'Allowance') }}</small>
+                                    <small class="text-muted">{{ \App\Services\IncentivePayouts::typeLabel($r->release_type ?? null, config('portal_content.allowance_categories.' . ($r->program_key ?? ''), 'Allowance')) }}</small>
                                     <small class="d-block text-muted">
                                         {{ config('portal_content.allowance_funding_levels.' . ($r->funding_level ?? ''), 'Not recorded') }}{{ $r->funding_agency ? ' — ' . $r->funding_agency : '' }}
                                     </small>

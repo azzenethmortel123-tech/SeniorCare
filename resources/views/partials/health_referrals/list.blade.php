@@ -21,7 +21,7 @@
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0 hr-table">
-            <thead class="table-light"><tr><th>Reference</th><th>Senior</th>@isset($barangays)<th>Barangay</th>@endisset<th>Reason</th><th>Status</th><th>Issued</th><th>Last update</th><th></th></tr></thead>
+            <thead class="table-light"><tr><th>Reference</th><th>Senior</th>@isset($barangays)<th>Barangay</th>@endisset<th>Reason</th><th>Status</th><th>Given</th><th>Letter</th><th>Last update</th><th></th></tr></thead>
             <tbody>
                 @forelse($referrals as $referral)
                     <tr>
@@ -30,12 +30,13 @@
                         @isset($barangays)<td data-label="Barangay">{{ $referral->barangay_name ?? '—' }}</td>@endisset
                         <td data-label="Reason"><span class="d-inline-block text-truncate" style="max-width: 240px" title="{{ $referral->reason }}">{{ $referral->reason }}</span>@if($referral->level === 'urgent') <span class="badge text-bg-danger">Priority</span>@endif</td>
                         <td data-label="Status"><span class="badge {{ \App\Services\HealthReferrals::badge($referral->status) }}">{{ \App\Services\HealthReferrals::label($referral->status) }}</span></td>
-                        <td data-label="Issued" class="text-nowrap">{{ $referral->issued_at ? \Carbon\Carbon::parse($referral->issued_at)->format('M d, Y') : '—' }}</td>
+                        <td data-label="Given" class="text-nowrap">{{ $referral->issued_at ? \Carbon\Carbon::parse($referral->issued_at)->format('M d, Y') : '—' }}</td>
+                        <td data-label="Letter" class="text-nowrap">@if($referral->letter_printed_at)<span class="badge text-bg-success">Printed</span> <small class="text-muted">{{ \Carbon\Carbon::parse($referral->letter_printed_at)->format('M d') }}</small>@else<span class="badge text-bg-light border">Not yet printed</span>@endif</td>
                         <td data-label="Last update" class="text-nowrap">{{ $referral->last_update_at ? \Carbon\Carbon::parse($referral->last_update_at)->diffForHumans() : '—' }}@if($referral->file_count) <span class="badge text-bg-light border" title="Files uploaded"><i class="bi bi-paperclip"></i> {{ $referral->file_count }}</span>@endif</td>
-                        <td class="text-end"><a href="{{ route($showRoute, $referral->id) }}" class="btn btn-sm btn-outline-success text-nowrap"><i class="bi bi-clock-history"></i> History</a></td>
+                        <td class="text-end text-nowrap">@isset($letterRoute)<a href="{{ route($letterRoute, $referral->id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer"></i> Letter</a> @endisset<a href="{{ route($showRoute, $referral->id) }}" class="btn btn-sm btn-outline-success text-nowrap"><i class="bi bi-clock-history"></i> History</a></td>
                     </tr>
                 @empty
-                    <tr><td colspan="8" class="text-center text-muted py-5">No health referrals yet. Referrals appear here once the OSCA Head issues a referral letter from Health Monitoring.</td></tr>
+                    <tr><td colspan="9" class="text-center text-muted py-5">No health referrals yet. Referrals appear here once the OSCA Head sends a referral from Health Monitoring.</td></tr>
                 @endforelse
             </tbody>
         </table>

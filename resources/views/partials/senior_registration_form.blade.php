@@ -193,14 +193,6 @@
             <h3 class="osca-reg-title"><span class="osca-reg-step">4</span> Socio-Economic Status</h3>
             <div class="osca-reg-body row g-3">
                 <div class="col-md-6">
-                    <label class="form-label" for="annual_income">Annual Income <span class="required-mark">*</span></label>
-                    <select name="annual_income" id="annual_income" class="form-select" required>
-                        <option value="">-- Select --</option>
-                        <option value="60,000 pababa" @selected(old('annual_income') === '60,000 pababa')>₱60,000 and below</option>
-                        <option value="60,000 pataas" @selected(old('annual_income') === '60,000 pataas')>Above ₱60,000</option>
-                    </select>
-                </div>
-                <div class="col-md-6">
                     <label class="form-label" for="education_level">Educational Attainment <span class="required-mark">*</span></label>
                     <select name="education_level" id="education_level" class="form-select" required>
                         <option value="">-- Select --</option>
@@ -245,17 +237,14 @@
             </div>
         </section>
 
-        {{-- 5. Pension --}}
+        {{-- 5. IP and PhilHealth (the Barangay asks about pension and income at the interview) --}}
         <section class="osca-reg-section">
-            <h3 class="osca-reg-title"><span class="osca-reg-step">5</span> Pension</h3>
+            <h3 class="osca-reg-title"><span class="osca-reg-step">5</span> IP and PhilHealth</h3>
             <div class="osca-reg-body pb-3">
                 <p class="text-muted small mb-2">Choose <strong>Yes</strong> or <strong>No</strong> for each question. <span class="required-mark">*</span></p>
                 <div class="osca-yesno-list">
                     @foreach([
-                        'receives_pension' => ['Receives a pension?', 'Oo', 'Hindi'],
                         'ip_status' => ['Member of Indigenous Peoples (IP)?', 'Yes', 'No'],
-                        'social_pensioner' => ['Receives Social Pension (DSWD)?', 'Yes', 'No'],
-                        'sss_gsis_pvao' => ['Has a pension from SSS / GSIS / PVAO?', 'Yes', 'No'],
                         'has_philhealth' => ['Has PhilHealth?', 'Yes', 'No'],
                     ] as $yesNoField => [$yesNoLabel, $yesValue, $noValue])
                         <div class="osca-yesno-row" role="radiogroup" aria-labelledby="{{ $formId }}_{{ $yesNoField }}_label">
@@ -280,17 +269,6 @@
                                     form.querySelectorAll('input[name="has_philhealth"]').forEach((input) => input.addEventListener('change', sync));
                                 })();
                             </script>
-                        @endif
-                        @if($yesNoField === 'receives_pension')
-                            <div class="osca-yesno-row is-sub" id="pension_source_group" hidden>
-                                <span class="osca-yesno-question">If yes, from: <span class="required-mark">*</span></span>
-                                <div class="osca-yesno-options">
-                                    @foreach(['Government', 'Private', 'Relatives'] as $source)
-                                        <input type="radio" class="osca-yesno-input" name="pension_source" id="pension_source_{{ $source }}" value="{{ $source }}" @checked(old('pension_source') === $source)>
-                                        <label class="osca-yesno-pill" for="pension_source_{{ $source }}">{{ $source }}</label>
-                                    @endforeach
-                                </div>
-                            </div>
                         @endif
                     @endforeach
                 </div>
@@ -460,15 +438,6 @@
             if (!showVocational) vocational.value = '';
         }
 
-        function togglePensionSource() {
-            const receives = form.querySelector('input[name="receives_pension"]:checked')?.value === 'Oo';
-            byId('pension_source_group').hidden = !receives;
-            form.querySelectorAll('input[name="pension_source"]').forEach((input) => {
-                input.required = receives;
-                if (!receives) input.checked = false;
-            });
-        }
-
         function checkPasswordMatch() {
             const confirm = byId('password_confirmation').value;
             byId('passwordMatchStatus').hidden = !confirm || confirm === byId('password').value;
@@ -498,7 +467,6 @@
         byId('civil_status').addEventListener('change', toggleSpouseInput);
         byId('education_level').addEventListener('change', toggleEducationFields);
         byId('education_completed').addEventListener('change', toggleEducationFields);
-        form.querySelectorAll('input[name="receives_pension"]').forEach((input) => input.addEventListener('change', togglePensionSource));
         byId('password').addEventListener('input', checkPasswordMatch);
         byId('password_confirmation').addEventListener('input', checkPasswordMatch);
         if (barangaySelect) {
@@ -575,7 +543,6 @@
         computeAge();
         toggleSpouseInput();
         toggleEducationFields();
-        togglePensionSource();
         if (byId('first_name').value && byId('last_name').value) checkDuplicate();
     })();
 </script>

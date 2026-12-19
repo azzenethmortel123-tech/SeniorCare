@@ -101,7 +101,7 @@
             @endif
         </section>
     @empty
-        <div class="content-card p-4 text-center text-muted">No pension follow-up schedules have been forwarded to your Barangay.</div>
+        <div class="content-card p-4 text-center text-muted">No follow-up schedules have been forwarded to your Barangay.</div>
     @endforelse
     <script>
         // The representative's details show only when "Claimed by representative" is ticked.

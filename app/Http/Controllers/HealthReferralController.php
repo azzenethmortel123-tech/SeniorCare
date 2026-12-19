@@ -11,9 +11,9 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * Health referral monitoring.
- *  - OSCA Head: issues the referral from Health Monitoring and watches every referral (view only).
- *  - Barangay Admin: follows up the seniors of their barangay (status, remarks, files).
- *  - Senior: sees their referral history and uploads their check-up summary or prescription.
+ *  - OSCA Head: sends the referral from Health Monitoring and watches every referral (view only).
+ *  - Barangay Admin: sees who was given one and follows them up (status, remarks, files).
+ *  - Senior: prints the letter, sees their referral history and uploads their check-up summary or prescription.
  */
 class HealthReferralController extends Controller
 {
@@ -22,7 +22,7 @@ class HealthReferralController extends Controller
 
     // ---- OSCA Head -------------------------------------------------------------------------------
 
-    /** "Issue referral" on Health Monitoring: keeps a record, then opens the printable letter. */
+    /** "Send referral" on Health Monitoring: the senior gets the letter to print, and the Barangay sees who was given one. */
     public function issue(int $senior, SeniorHealthFlags $healthFlags)
     {
         $this->ensureReady();
@@ -36,7 +36,7 @@ class HealthReferralController extends Controller
 
         app(AuditLogService::class)->log('health_referral_issued', 'senior', $senior, $item->full_name, 'Issued health referral ' . $referral->reference_no . '.');
 
-        return redirect()->route('admin.reports.health.letter', $senior);
+        return back()->with('success', "Referral {$referral->reference_no} was sent to {$item->full_name}. They can print the letter, and their barangay can see it.");
     }
 
     public function adminIndex(Request $request)
@@ -112,7 +112,52 @@ class HealthReferralController extends Controller
         return redirect()->route('barangay.health_referrals.show', $id)->with('success', 'The update was saved and the senior was notified.');
     }
 
+    /** The letter, for a senior who has no account or printer. */
+    public function barangayLetter(int $id)
+    {
+        $this->ensureReady();
+        [$barangayId] = $this->barangay();
+        $referral = HealthReferrals::query($barangayId)->where('health_referrals.id', $id)->firstOrFail();
+
+        return view('admin.head.reports.health_letter', HealthReferrals::letter($referral) + [
+            'backUrl' => route('barangay.health_referrals.index'),
+            'printedUrl' => route('barangay.health_referrals.printed', $id),
+        ]);
+    }
+
+    public function barangayPrinted(int $id)
+    {
+        $this->ensureReady();
+        [$barangayId] = $this->barangay();
+        abort_unless(DB::table('health_referrals')->where('barangay_id', $barangayId)->where('id', $id)->exists(), 404);
+        HealthReferrals::markPrinted($id, 'barangay_admin', (int) session('admin_id'), session('full_name') ?: 'Barangay Admin');
+
+        return response()->noContent();
+    }
+
     // ---- Senior ----------------------------------------------------------------------------------
+
+    /** The senior's own referral letter, ready to print. */
+    public function seniorLetter(int $id)
+    {
+        $this->ensureReady();
+        $referral = HealthReferrals::query()->where('health_referrals.senior_id', (int) session('senior_id'))->where('health_referrals.id', $id)->firstOrFail();
+
+        return view('admin.head.reports.health_letter', HealthReferrals::letter($referral) + [
+            'backUrl' => route('senior.health_profile') . '#healthReferrals',
+            'printedUrl' => route('senior.health_referrals.printed', $id),
+            'forSenior' => true,
+        ]);
+    }
+
+    public function seniorPrinted(int $id)
+    {
+        $this->ensureReady();
+        $referral = HealthReferrals::query()->where('health_referrals.senior_id', (int) session('senior_id'))->where('health_referrals.id', $id)->firstOrFail();
+        HealthReferrals::markPrinted($id, 'senior', (int) $referral->senior_id, trim($referral->first_name . ' ' . $referral->last_name));
+
+        return response()->noContent();
+    }
 
     public function seniorUpdate(Request $request, int $id)
     {

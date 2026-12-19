@@ -572,6 +572,9 @@
 
         <div class="dashboard-container">
             @include('partials.health_tabs', ['active' => 'checkups', 'checkupsUrl' => route('admin.reports.health'), 'referralsUrl' => route('admin.health_referrals.index')])
+            @foreach(['success', 'warning'] as $tone)
+                @if(session($tone))<div class="alert alert-{{ $tone }} no-print" role="status">{{ session($tone) }}</div>@endif
+            @endforeach
             @include('reports.partials.document-header', ['title' => 'Health Monitoring Report'])
 
             <section class="osca-stat-grid no-print">
@@ -697,12 +700,12 @@
                                             @if($openReferral)
                                                 <span class="d-inline-flex flex-wrap gap-1 align-items-center">
                                                     <a href="{{ route('admin.health_referrals.show', $openReferral->id) }}" class="btn btn-sm btn-outline-success text-nowrap" title="See what happened after the referral"><i class="bi bi-clock-history"></i> {{ \App\Services\HealthReferrals::label($openReferral->status) }}</a>
-                                                    <a href="{{ route('admin.reports.health.letter', $item->senior_id) }}" class="btn btn-sm btn-outline-secondary text-nowrap" title="Print the referral letter again"><i class="bi bi-printer"></i> Letter</a>
+                                                    <a href="{{ route('admin.reports.health.letter', $item->senior_id) }}" class="btn btn-sm btn-outline-secondary text-nowrap" title="See the letter that was sent"><i class="bi bi-file-earmark-text"></i> Letter</a>
                                                 </span>
                                             @elseif(\App\Services\HealthReferrals::ready())
                                                 <form method="POST" action="{{ route('admin.reports.health.referral', $item->senior_id) }}" class="d-inline">
                                                     @csrf
-                                                    <button type="submit" class="btn btn-sm btn-success text-nowrap" title="Keep a referral record, tell the senior and the Barangay, then open the letter"><i class="bi bi-send-check"></i> Issue referral</button>
+                                                    <button type="submit" class="btn btn-sm btn-success text-nowrap" title="The senior gets the letter to print, and their barangay sees it"><i class="bi bi-send-check"></i> Send referral</button>
                                                 </form>
                                             @else
                                                 <a href="{{ route('admin.reports.health.letter', $item->senior_id) }}" class="btn btn-sm btn-outline-success text-nowrap"><i class="bi bi-file-earmark-text"></i> Letter</a>

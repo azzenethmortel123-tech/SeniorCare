@@ -39,7 +39,7 @@
                 <div class="table-responsive">
                     <table class="schedule-table">
                         <thead>
-                            <tr><th>Pension release</th><th>Release date</th><th>Funding agency</th><th>No-show beneficiaries</th><th>Follow-up schedule</th><th>Outcome report</th></tr>
+                            <tr><th>Release</th><th>Release date</th><th>Funding agency</th><th>No-show beneficiaries</th><th>Follow-up schedule</th><th>Outcome report</th></tr>
                         </thead>
                         <tbody>
                             @forelse($releases as $release)
@@ -155,7 +155,7 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="6" class="text-center text-muted py-5">No pension no-show beneficiaries are waiting for a follow-up schedule.</td></tr>
+                                <tr><td colspan="6" class="text-center text-muted py-5">No no-show beneficiaries are waiting for a follow-up schedule.</td></tr>
                             @endforelse
                         </tbody>
                     </table>

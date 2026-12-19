@@ -50,7 +50,7 @@
             <div class="dh-row">
                 <span>
                     <strong>{{ $release->title }}</strong>
-                    <small>{{ $release->release_type === 'pension' ? 'Social Pension' : 'Allowance' }} · {{ number_format((int) $release->beneficiary_slots) }} senior(s)</small>
+                    <small>{{ \App\Services\IncentivePayouts::typeLabel($release->release_type, 'Allowance') }} · {{ number_format((int) $release->beneficiary_slots) }} senior(s)</small>
                 </span>
                 <span class="dh-actions">
                     <span class="dh-pill is-green">{{ \Carbon\Carbon::parse($release->date_released)->format('M d, Y') }}</span>

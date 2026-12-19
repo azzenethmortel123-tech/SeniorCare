@@ -32,7 +32,7 @@
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <div>
                         <strong>{{ $release->title }}</strong>
-                        <span class="text-muted ms-2">Release date: {{ \Illuminate\Support\Carbon::parse($release->date_released)->format('M j, Y') }}</span>
+                        <span class="text-muted ms-2">{{ \App\Services\IncentivePayouts::typeLabel($release->release_type) }} · Release date: {{ \Illuminate\Support\Carbon::parse($release->date_released)->format('M j, Y') }}</span>
                         <div class="small text-muted">
                             {{ $all->count() }} beneficiaries · ₱{{ number_format((float) $all->sum('amount'), 2) }}
                             @foreach($categories as $label => $class)

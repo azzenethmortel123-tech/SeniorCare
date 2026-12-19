@@ -95,7 +95,7 @@
                 <div>
                     <h3>{{ $entry['title'] }}</h3>
                     <span class="sc-pill {{ $tone }}"><i class="bi {{ $icon }}"></i> {{ $label }}</span>
-                    <span class="mp-meta ms-1">{{ $entry['type'] === 'pension' ? __('Social Pension') : __('Aid') }}</span>
+                    <span class="mp-meta ms-1">{{ ['pension' => __('Social Pension'), 'incentive' => __('Financial Incentive')][$entry['type']] ?? __('Aid') }}</span>
                     <div class="mp-meta mt-1">
                         @if($entry['state'] === H::CLAIMED)
                             {{ __('Claimed on') }} <strong>{{ $entry['claimed_at'] ? \Illuminate\Support\Carbon::parse($entry['claimed_at'])->format('M d, Y, g:i A') : '—' }}</strong>

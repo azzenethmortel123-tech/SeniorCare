@@ -135,6 +135,7 @@
     </div>
 </div>
 
+@php $conditionsReady = \App\Services\PensionConditions::ready(); @endphp
 <dialog class="bulk-interview-dialog" id="bulkInterviewDialog" aria-labelledby="bulkInterviewTitle">
     <form method="POST" action="{{ route('barangay.seniors.bulk_interview') }}" id="bulkInterviewForm" class="bulk-interview-box">
         @csrf
@@ -241,13 +242,18 @@
                                 <button type="button" class="btn btn-sm btn-outline-primary" data-status-action="Interview" data-url="{{ $statusUrl }}" data-name="{{ $seniorLabel }}">Interview</button>
                                 <button type="button" class="btn btn-sm btn-outline-warning" data-status-action="Returned" data-url="{{ $statusUrl }}" data-name="{{ $seniorLabel }}">Return</button>
                             @elseif($senior->status === 'Interview')
-                                <button type="button" class="btn btn-sm btn-success" data-status-action="Approved" data-url="{{ $statusUrl }}" data-name="{{ $seniorLabel }}" data-id-check="{{ \App\Services\SeniorIdentityVerification::needsReview($senior->id_ocr_status ?? null, $senior->face_match_status ?? null) ? '1' : '0' }}">Approve</button>
+                                <button type="button" class="btn btn-sm btn-success" data-status-action="Approved" data-url="{{ $statusUrl }}" data-name="{{ $seniorLabel }}" data-conditions="{{ json_encode($conditionsReady ? \App\Services\PensionConditions::answers($senior) : null) }}" data-id-check="{{ \App\Services\SeniorIdentityVerification::needsReview($senior->id_ocr_status ?? null, $senior->face_match_status ?? null) ? '1' : '0' }}">Approve</button>
                                 <button type="button" class="btn btn-sm btn-outline-danger" data-status-action="Rejected" data-url="{{ $statusUrl }}" data-name="{{ $seniorLabel }}">Reject</button>
                             @elseif($senior->status === 'Rejected' && $senior->resubmission_allowed)
                                 <button type="button" class="btn btn-sm btn-outline-primary" data-status-action="Pending" data-url="{{ $statusUrl }}" data-name="{{ $seniorLabel }}">Resubmit</button>
                             @elseif($senior->status === 'Rejected')
                                 <button type="button" class="btn btn-sm btn-outline-secondary" data-status-action="AllowResubmission" data-url="{{ route('barangay.seniors.allow_resubmission', $senior->id) }}" data-name="{{ $seniorLabel }}">Allow resubmission</button>
                             @else
+                                @if($conditionsReady && $senior->status === 'Approved')
+                                    @php $conditionsMet = \App\Services\PensionConditions::met($senior); @endphp
+                                    <button type="button" class="btn btn-sm {{ $conditionsMet === null ? 'btn-outline-warning' : 'btn-outline-secondary' }}" data-status-action="Conditions" data-url="{{ route('barangay.seniors.pension_conditions', $senior->id) }}" data-name="{{ $seniorLabel }}" data-conditions="{{ json_encode(\App\Services\PensionConditions::answers($senior)) }}"
+                                            title="DSWD Social Pension conditions: {{ $conditionsMet === null ? 'not answered yet' : "meets {$conditionsMet} of 4" }}">Pension check{{ $conditionsMet === null ? '' : " {$conditionsMet}/4" }}</button>
+                                @endif
                                 <span class="text-muted small" title="Approved records are locked. For a death or transfer, send an archive report."><i class="bi bi-lock-fill"></i> Approved</span>
                             @endif
                         </div>
@@ -272,6 +278,23 @@
         <div class="status-dialog-icon" id="statusDialogIcon"><i class="bi bi-question-lg"></i></div>
         <h2 id="statusDialogTitle">—</h2>
         <p class="text-muted small mb-3" id="statusDialogText"></p>
+        @if($conditionsReady)
+            <fieldset class="pension-conditions" id="statusDialogConditions" hidden disabled>
+                <legend>DSWD Social Pension conditions</legend>
+                <p>Ask the senior. These answers do not approve the Social Pension.</p>
+                @foreach(\App\Services\PensionConditions::QUESTIONS as $field => $question)
+                    <div class="pension-condition" role="radiogroup" aria-labelledby="condition_{{ $field }}">
+                        <span id="condition_{{ $field }}">{{ $question[1] }}</span>
+                        <span class="pension-condition-options">
+                            @foreach(['Yes', 'No'] as $answer)
+                                <label><input type="radio" name="pension_conditions[{{ $field }}]" data-field="{{ $field }}" value="{{ $answer }}" data-meets="{{ $answer === $question[2] ? 1 : 0 }}" required> {{ $answer }}</label>
+                            @endforeach
+                        </span>
+                    </div>
+                @endforeach
+                <div class="pension-conditions-met" id="statusDialogConditionsMet" aria-live="polite"></div>
+            </fieldset>
+        @endif
         <div id="statusDialogRemarksWrap">
             <label for="statusDialogRemarks" class="form-label small fw-semibold mb-1" id="statusDialogRemarksLabel">Remarks</label>
             <textarea id="statusDialogRemarks" name="remarks" class="form-control" rows="3" maxlength="1000"></textarea>
@@ -292,6 +315,16 @@
     .status-dialog-box { padding: 24px 22px 20px; border: 1px solid var(--osca-border); border-top: 5px solid var(--status-accent, var(--osca-green-mid)); border-radius: 16px; background: #fff; box-shadow: 0 24px 60px rgba(13, 36, 15, .3); text-align: center; }
     .status-dialog-box h2 { margin: 0 0 4px; color: var(--osca-green-dark); font-size: 1.12rem; font-weight: 800; }
     .status-dialog-box #statusDialogRemarksWrap { text-align: left; }
+    .status-dialog-box [hidden] { display: none !important; }
+    .pension-conditions { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--osca-border); border-radius: 12px; background: #f8faf6; text-align: left; }
+    .pension-conditions legend { float: none; width: auto; margin: 0; padding: 0 6px; color: var(--osca-green-dark); font-size: .85rem; font-weight: 800; }
+    .pension-conditions p { margin: 0 0 6px; color: #5f6f61; font-size: .76rem; }
+    .pension-condition { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--osca-border); font-size: .83rem; }
+    .pension-condition-options { display: flex; flex-shrink: 0; gap: 6px; }
+    .pension-condition-options label { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 4px 10px; border: 1px solid var(--osca-border); border-radius: 999px; background: #fff; cursor: pointer; font-weight: 600; }
+    .pension-condition-options label:has(:checked) { border-color: var(--osca-green-mid); background: #e8f3e8; }
+    .pension-condition-options input { accent-color: var(--osca-green-mid); }
+    .pension-conditions-met { padding-top: 7px; border-top: 1px solid var(--osca-border); color: var(--osca-green-dark); font-size: .8rem; font-weight: 700; }
     .status-dialog-icon { display: grid; width: 54px; height: 54px; margin: 0 auto 12px; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--status-accent, var(--os-success, #2f7d3a)) 14%, #fff); color: var(--status-accent, var(--os-success, #2f7d3a)); font-size: 1.5rem; }
 </style>
 <script>
@@ -306,15 +339,24 @@
             VerifyCard: { status: 'Approved', title: 'Verify OSCA ID card', text: '{name} registered with OSCA ID {osca}, which is not in the imported list. Open the profile, check the uploaded card (front and back) against the OSCA records, then approve. No interview is needed.', remarks: 'What did you check?', icon: 'bi-person-vcard', accent: '#2f7d3a', button: 'Verify and approve', cls: 'btn-success' },
             Rejected: { title: 'Reject registration', text: 'Rejecting {name} is final. They can only resubmit if an admin allows it.', remarks: 'Reason for rejection', icon: 'bi-x-octagon-fill', accent: '#b42318', button: 'Reject', cls: 'btn-danger' },
             Pending: { title: 'Resubmit', text: 'Move the registration of {name} back to Pending for another review.', remarks: false, icon: 'bi-arrow-repeat', accent: '#0e7490', button: 'Resubmit', cls: 'btn-success' },
+            Conditions: { title: 'Social Pension conditions', text: 'Update the answers of {name}.', remarks: false, icon: 'bi-clipboard2-check', accent: '#2f7d3a', button: 'Save answers', cls: 'btn-success' },
             AllowResubmission: { title: 'Allow resubmission', text: 'Allow {name} to apply again. They will be notified.', remarks: 'Why is it allowed?', icon: 'bi-unlock-fill', accent: '#475569', button: 'Allow', cls: 'btn-success' },
         };
+        const conditions = document.getElementById('statusDialogConditions');
+        const showMet = () => {
+            const picked = [...conditions.querySelectorAll('input:checked')];
+            document.getElementById('statusDialogConditionsMet').textContent = picked.length < 4
+                ? picked.length + ' of 4 answered'
+                : 'Meets ' + picked.filter((input) => input.dataset.meets === '1').length + ' of 4 conditions';
+        };
+        conditions?.addEventListener('change', showMet);
         document.addEventListener('click', (event) => {
             const button = event.target.closest('[data-status-action]');
             if (!button) return;
             const config = ACTIONS[button.dataset.statusAction];
             form.action = button.dataset.url;
             document.getElementById('statusDialogStatus').value = config.status || button.dataset.statusAction;
-            document.getElementById('statusDialogStatus').disabled = button.dataset.statusAction === 'AllowResubmission';
+            document.getElementById('statusDialogStatus').disabled = ['AllowResubmission', 'Conditions'].includes(button.dataset.statusAction);
             document.getElementById('statusDialogTitle').textContent = config.title;
             document.getElementById('statusDialogText').textContent = config.text.replace('{name}', button.dataset.name).replace('{osca}', button.dataset.osca || '');
             document.getElementById('statusDialogIcon').innerHTML = '<i class="bi ' + config.icon + '"></i>';
@@ -328,11 +370,19 @@
             document.getElementById('statusDialogIdCheck').hidden = !idCheck;
             document.getElementById('statusDialogIdVerified').required = idCheck;
             document.getElementById('statusDialogIdVerified').checked = false;
+            if (conditions) {
+                const ask = ['Approved', 'Conditions'].includes(button.dataset.statusAction);
+                const answers = ask ? JSON.parse(button.dataset.conditions || 'null') || {} : {};
+                conditions.hidden = conditions.disabled = !ask;
+                conditions.querySelectorAll('input').forEach((input) => { input.checked = answers[input.dataset.field] === input.value; });
+                showMet();
+            }
             const submit = document.getElementById('statusDialogSubmit');
             submit.textContent = config.button;
             submit.className = 'btn ' + config.cls;
             dialog.showModal();
-            if (config.remarks) remarks.focus();
+            dialog.scrollTop = 0;
+            if (config.remarks && (!conditions || conditions.hidden)) remarks.focus();
         });
         dialog.querySelector('[data-close-status]').addEventListener('click', () => dialog.close());
         dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });

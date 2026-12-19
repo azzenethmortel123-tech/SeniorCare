@@ -596,7 +596,7 @@ class PensionNoShowLifecycleTest extends TestCase
         $this->assertDatabaseHas('notifications', ['recipient_id' => $heldSenior, 'type' => 'pension_office_claimed']);
         $this->assertSame(0, \App\Services\PensionHeldAtOffice::count());
         $this->withSession($encoder)->get(route('admin.encoder.pension_held'))
-            ->assertOk()->assertSee('No pension is held at the office right now.')->assertSee('By representative Rosa Reyes');
+            ->assertOk()->assertSee('No payout is held at the office right now.')->assertSee('By representative Rosa Reyes');
         $this->withSession($encoder)->post(route('admin.encoder.pension_held.claim', $stillUnclaimed))->assertStatus(409);
     }
 

@@ -17,7 +17,7 @@
                     <span class="sc-pill {{ $isClosed ? '' : 'tone-gold' }}">{{ \App\Services\HealthReferrals::label($referral->status) }}</span>
                     <p>{{ $note }}.
                         @if(in_array($referral->status, ['referred', 'did_not_go'], true))
-                            Dalhin ang referral letter sa {{ $referral->referred_to ?: 'health center' }}, tapos i-upload dito ang check-up summary o reseta.
+                            I-print ang referral letter at dalhin sa {{ $referral->referred_to ?: 'health center' }}, tapos i-upload dito ang check-up summary o reseta.
                         @elseif(!$isClosed)
                             I-upload dito ang bagong check-up summary, reseta o lab result para tuloy-tuloy na masubaybayan ng Barangay at OSCA ang iyong kalusugan.
                         @endif
@@ -25,6 +25,9 @@
                 </div>
 
                 @include('partials.health_referrals.summary', ['showSenior' => false])
+                @unless($isClosed)
+                    <a href="{{ route('senior.health_referrals.letter', $referral->id) }}" class="sc-btn mt-3"><i class="bi bi-printer"></i> Tingnan at i-print ang referral letter</a>
+                @endunless
 
                 <details class="hr-senior-history mt-3" {{ $loop->first ? 'open' : '' }}>
                     <summary><i class="bi bi-clock-history"></i> History ({{ $referral->updates->count() }})</summary>

@@ -20,7 +20,7 @@ class MasterlistDataCheck
         'no_osca_id' => ['warning', 'Approved but no OSCA ID', 'Issue the OSCA ID before submitting.'],
         'no_sitio' => ['warning', 'No sitio / zone', 'Helps the barangay locate the senior.'],
         'no_sex' => ['warning', 'No sex recorded', 'Needed for the counts by sex in the reports.'],
-        'pension_unanswered' => ['warning', 'Missing IP / pension answers', 'A Yes/No question is unanswered (IP, Social Pension, SSS/GSIS/PVAO).'],
+        'pension_unanswered' => ['warning', 'Missing IP / pension answers', 'IP status is unanswered, or the Barangay has not asked about the pension yet.'],
         'bad_email' => ['warning', 'Invalid email format', 'The senior will not receive email notifications.'],
     ];
 
@@ -57,11 +57,8 @@ class MasterlistDataCheck
             if (blank($senior->gender)) {
                 $add('no_sex', $senior);
             }
-            foreach (['ip_status', 'social_pensioner', 'sss_gsis_pvao'] as $question) {
-                if ($senior->{$question} === null || $senior->{$question} === '') {
-                    $add('pension_unanswered', $senior);
-                    break;
-                }
+            if (blank($senior->ip_status) || (blank($senior->sss_gsis_pvao) && $senior->social_pension_no_other_pension === null)) {
+                $add('pension_unanswered', $senior);
             }
             if (filled($senior->email) && !filter_var($senior->email, FILTER_VALIDATE_EMAIL)) {
                 $add('bad_email', $senior);

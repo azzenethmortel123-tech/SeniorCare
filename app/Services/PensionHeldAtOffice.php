@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 use Throwable;
 
 /**
- * Pension still unclaimed after the follow-up (no-show) cycle: it stays held at the OSCA Office
+ * Any payout (pension, allowance, incentive) still unclaimed after the follow-up (no-show) cycle: it stays held at the OSCA Office
  * until the senior (or a representative) claims it, on any day. Decided by OSCA, 2026-12-17.
  *
  * A pension is "held at office" when the latest follow-up cycle of its release was reviewed by the
@@ -42,7 +42,6 @@ class PensionHeldAtOffice
             ->join('seniors', 'seniors.id', '=', 'allowances.senior_id')
             ->leftJoin('barangays', 'barangays.id', '=', 'seniors.barangay_id')
             ->whereNotNull('consolidations.reviewed_at')
-            ->where('releases.release_type', 'pension')
             ->where('allowances.status', 'No Show')
             // Only the latest cycle of the release counts: a newer cycle takes the senior back.
             ->whereRaw('schedules.id = (SELECT MAX(s2.id) FROM pension_no_show_schedules s2 WHERE s2.allowance_release_id = schedules.allowance_release_id)')

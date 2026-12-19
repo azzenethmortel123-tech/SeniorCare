@@ -11,7 +11,7 @@
         <div class="table-responsive">
             <table class="table table-striped align-middle mb-0">
                 <thead class="table-light">
-                    <tr><th>Pension release</th><th>Follow-up collection</th><th>Affected Barangays / reports</th><th>Coordination status</th><th></th></tr>
+                    <tr><th>Release</th><th>Follow-up collection</th><th>Affected Barangays / reports</th><th>Coordination status</th><th></th></tr>
                 </thead>
                 <tbody>
                     @forelse($schedules as $schedule)

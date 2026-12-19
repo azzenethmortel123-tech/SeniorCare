@@ -114,15 +114,52 @@ class HealthReferrals
 
         $name = trim($senior->first_name . ' ' . $senior->last_name);
         Notification::notifySenior((int) $senior->id, 'health_referral', 'May health referral ka',
-            'Binigyan ka ng OSCA ng referral para magpa-check-up (' . $reason . '). Pakidala ang referral letter sa health center at i-upload dito ang check-up summary o reseta.',
+            'Binigyan ka ng OSCA ng referral para magpa-check-up (' . $reason . '). Buksan ang referral letter, i-print, at dalhin sa health center. Kung wala kang printer, magpa-print sa iyong Barangay. Pagkatapos, i-upload dito ang check-up summary o reseta.',
             route('senior.health_profile', [], false) . '#healthReferrals');
         if ($senior->barangay_id) {
             Notification::notifyBarangayAdmins((int) $senior->barangay_id, 'health_referral', 'New health referral',
-                $name . ' was referred for a check-up (' . $reason . '). Please follow up and post updates.',
+                $name . ' was given a check-up referral (' . $reason . '). They can print the letter from their account; print it for them if they cannot. Please follow up.',
                 route('barangay.health_referrals.show', $id, false));
         }
 
         return DB::table('health_referrals')->find($id);
+    }
+
+    /** Timeline note when the letter is printed; also how the lists know it was. */
+    public const PRINTED = 'Printed the referral letter.';
+
+    /** Once per side (senior, Barangay). */
+    public static function markPrinted(int $referralId, string $authorType, ?int $authorId, ?string $authorName): void
+    {
+        $note = ['health_referral_id' => $referralId, 'author_type' => $authorType, 'remarks' => self::PRINTED];
+        if (!DB::table('health_referral_updates')->where($note)->exists()) {
+            DB::table('health_referral_updates')->insert($note + ['author_id' => $authorId, 'author_name' => $authorName, 'created_at' => now()]);
+        }
+    }
+
+    /** Text of the letter of one referral (a row of query()), as it was issued. */
+    public static function letter(object $referral): array
+    {
+        $values = [
+            'name' => trim($referral->first_name . ' ' . ($referral->middle_name ? $referral->middle_name . ' ' : '') . $referral->last_name),
+            'age' => $referral->birthdate ? (string) \Carbon\Carbon::parse($referral->birthdate)->age : '',
+            'barangay' => (string) $referral->barangay_name,
+            'conditions' => (string) $referral->reason,
+        ];
+        $paragraphs = preg_split('/\R\s*\R/', trim(EmailTemplates::text(EmailTemplates::HEALTH_LETTER_KEY, 'body', $values)));
+        if ($referral->level === SeniorHealthFlags::URGENT) {
+            array_splice($paragraphs, -1, 0, [EmailTemplates::text(EmailTemplates::HEALTH_LETTER_KEY, 'after', $values)]);
+        }
+
+        return [
+            'item' => (object) ['full_name' => $values['name'], 'recommendation' => ''],
+            'reference' => $referral->reference_no,
+            'letterDate' => $referral->issued_at,
+            'title' => EmailTemplates::text(EmailTemplates::HEALTH_LETTER_KEY, 'heading', $values),
+            'paragraphs' => $paragraphs,
+            'signatory' => Schema::hasTable('osca_members') ? DB::table('osca_members')->where('group_key', 'office_leader')
+                ->where('position', 'like', '%OSCA Head%')->whereNull('archived_at')->first(['member_name', 'position']) : null,
+        ];
     }
 
     /**
@@ -193,6 +230,7 @@ class HealthReferrals
             ->when($barangayId, fn ($q) => $q->where('health_referrals.barangay_id', $barangayId))
             ->select('health_referrals.*', 'seniors.first_name', 'seniors.middle_name', 'seniors.last_name', 'seniors.birthdate', 'barangays.name as barangay_name')
             ->selectSub(DB::table('health_referral_updates')->selectRaw('MAX(created_at)')->whereColumn('health_referral_id', 'health_referrals.id'), 'last_update_at')
+            ->selectSub(DB::table('health_referral_updates')->selectRaw('MIN(created_at)')->whereColumn('health_referral_id', 'health_referrals.id')->where('remarks', self::PRINTED), 'letter_printed_at')
             ->selectSub(DB::table('health_referral_files')->selectRaw('COUNT(*)')->whereColumn('health_referral_id', 'health_referrals.id'), 'file_count');
     }
 

@@ -56,13 +56,13 @@ class PensionHeldAtOfficeController extends Controller
         try {
             $held = DB::transaction(function () use ($allowanceId, $validated, $byRepresentative, $hasDetails, $proofPath) {
                 abort_if(DB::table('pension_no_show_follow_up_claims')->where('allowance_id', $allowanceId)->lockForUpdate()->exists(),
-                    409, 'This pension was already claimed.');
+                    409, 'This payout was already claimed.');
                 $held = PensionHeldAtOffice::query()
                     ->where('allowances.id', $allowanceId)
                     ->lockForUpdate()
                     ->first(['allowances.id', 'allowances.senior_id', 'allowances.amount', 'releases.title', 'schedules.id as schedule_id',
                         'seniors.barangay_id', 'seniors.first_name', 'seniors.last_name']);
-                abort_if(!$held, 404, 'This pension is not held at the office.');
+                abort_if(!$held, 404, 'This payout is not held at the office.');
 
                 $representative = $byRepresentative ? trim((string) $validated['representative_name']) : null;
                 $relation = $byRepresentative ? trim((string) ($validated['representative_relation'] ?? '')) : '';
@@ -87,7 +87,7 @@ class PensionHeldAtOfficeController extends Controller
                     'allowance',
                     $held->id,
                     $held->title,
-                    'Pension held at the OSCA Office was claimed by ' . "{$held->last_name}, {$held->first_name}"
+                    'Payout held at the OSCA Office was claimed by ' . "{$held->last_name}, {$held->first_name}"
                         . ($byRepresentative ? ' through representative ' . $representative . ($relation !== '' ? " ({$relation})" : '') : ' in person')
                         . '; the original No Show record was kept.'
                 );
@@ -101,11 +101,13 @@ class PensionHeldAtOfficeController extends Controller
             throw $e;
         }
 
+        \App\Services\IncentivePayouts::sync($allowanceId);
+
         Notification::notifySenior(
             (int) $held->senior_id,
             'pension_office_claimed',
-            'Na-claim mo na ang pension mo',
-            "Na-record na na-claim mo ang pension mo ({$held->title}) sa OSCA Office. Salamat!",
+            'Na-claim mo na ang payout mo',
+            "Na-record na na-claim mo ang {$held->title} sa OSCA Office. Salamat!",
             email: false
         );
 

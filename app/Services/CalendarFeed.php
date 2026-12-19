@@ -156,6 +156,8 @@ class CalendarFeed
         return DB::table('allowance_releases')
             ->whereBetween('date_released', [$start->toDateString(), $end->toDateString()])
             ->when(Schema::hasColumn('allowance_releases', 'approval_status'), fn ($q) => $q->where(fn ($w) => $w->whereNull('approval_status')->orWhere('approval_status', '!=', 'rejected')))
+            // Incentive payouts have their own entry with the time and place.
+            ->when(Schema::hasColumn('allowance_releases', 'release_type'), fn ($q) => $q->where(fn ($w) => $w->whereNull('release_type')->orWhere('release_type', '!=', IncentivePayouts::TYPE)))
             ->when($barangayId !== null, fn ($q) => $q->where(fn ($w) => $w->whereNull('barangay_id')->orWhere('barangay_id', $barangayId))
                 // Only payouts with seniors of this Barangay on the list.
                 ->when(Schema::hasTable('allowances'), fn ($q) => $q->whereExists(fn ($exists) => $exists->from('allowances')
@@ -173,6 +175,8 @@ class CalendarFeed
         }
 
         return DB::table('allowances')->where('senior_id', $seniorId)
+            ->when(Schema::hasColumn('allowance_releases', 'release_type'), fn ($q) => $q->whereNotExists(fn ($exists) => $exists->selectRaw('1')->from('allowance_releases')
+                ->whereColumn('allowance_releases.id', 'allowances.allowance_release_id')->where('allowance_releases.release_type', IncentivePayouts::TYPE)))
             ->whereBetween('date_released', [$start->toDateString(), $end->toDateString()])
             ->get(['date_released', 'assistance_type', 'amount', 'status'])
             ->map(fn ($row) => self::item($row->date_released, null, 'release', 'Release: ' . $row->assistance_type,

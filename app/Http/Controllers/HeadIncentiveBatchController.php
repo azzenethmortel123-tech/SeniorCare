@@ -68,6 +68,7 @@ class HeadIncentiveBatchController extends Controller
             ->orderBy('payout_date')->get()
             ->each(function ($payout) {
                 $inPayout = DB::table('service_applications')->where('payout_batch_id', $payout->id);
+                $payout->release_id = \App\Services\IncentivePayouts::releaseId((int) $payout->id);
                 $payout->total = (clone $inPayout)->count();
                 $payout->claimed = $inPayout->where('step_status', SeniorIncentives::CLAIMED)->count();
             });
@@ -121,7 +122,7 @@ class HeadIncentiveBatchController extends Controller
         return back()->with('success', "{$submitted} senior(s) are in the list. Print the masterlist and bring it to the agency.");
     }
 
-    /** Approved after the agency's go signal: sets the bulk payout and tells the seniors, barangays and Encoder. */
+    /** Approved after the agency's go signal: sets the bulk payout and tells the seniors, barangays and Federation. */
     public function payout(Request $request, int $batch)
     {
         $record = $this->batch($batch);
@@ -141,6 +142,9 @@ class HeadIncentiveBatchController extends Controller
             ->when($data['barangay_id'] ?? null, fn ($q, $barangayId) => $q->where('seniors.barangay_id', $barangayId));
         if (!$waiting->exists()) {
             return back()->withInput()->with('error', 'No submitted application of this batch is waiting for a payout there.');
+        }
+        if (empty($data['barangay_id']) && SeniorIncentives::withoutBarangay($record->program, $batch)) {
+            return back()->withInput()->with('error', 'Every senior in the payout must have a barangay first, because the barangay gives it.');
         }
         [, $count] = SeniorIncentives::schedulePayout(['program' => $record->program, 'application_batch_id' => $batch] + $data);
         $this->audit('incentive_payout_approved', $batch, "Go signal received. Payout \"{$data['title']}\" on {$data['payout_date']}: {$count} senior(s).");

@@ -390,7 +390,7 @@
                     </div>
                     <div class="col-md-3">
                         <div class="filter-label mb-1">Release Type</div>
-                        <div class="fw-bold">{{ ($release->release_type ?? '') === 'pension' ? 'Social Pension' : 'Ayuda' }}</div>
+                        <div class="fw-bold">{{ \App\Services\IncentivePayouts::typeLabel($release->release_type ?? null, 'Ayuda') }}</div>
                     </div>
                     <div class="col-md-3">
                         <div class="filter-label mb-1">Source of Funds</div>
@@ -405,7 +405,7 @@
                     </div>
                     <div class="col-md-3">
                         <div class="filter-label mb-1">Amount per senior</div>
-                        <div class="fw-bold">₱{{ number_format((float) ($release->equal_amount ?? 0), 2) }}</div>
+                        <div class="fw-bold">{{ ($release->release_type ?? '') === 'incentive' && (float) $release->equal_amount <= 0 ? 'By age bracket' : '₱' . number_format((float) ($release->equal_amount ?? 0), 2) }}</div>
                     </div>
                     @if(($release->release_type ?? '') === 'pension')
                         <div class="col-md-3">
@@ -459,6 +459,14 @@
                             && in_array($release->approval_status ?? 'approved', [null, '', 'approved'], true)
                             && \Carbon\Carbon::parse($release->date_released)->gte(today());
                     @endphp
+                    @if(!$release->archived && ($release->approval_status ?? null) === 'approved' && $release->date_released && \Carbon\Carbon::parse($release->date_released)->lte(today()))
+                        <form method="POST" action="{{ route('admin.head.allowances.end', $release->id) }}" class="col-12 pt-2 border-top mt-2"
+                              data-confirm="Close this payout? Whoever did not claim will be recorded as No Show. Then set their next date in Follow-up &amp; Review."
+                              data-confirm-title="Close payout" data-confirm-ok="Close payout" data-confirm-tone="warning">
+                            @csrf
+                            <button type="submit" class="btn btn-outline-danger btn-sm fw-semibold"><i class="bi bi-lock me-1"></i> Close payout</button>
+                        </form>
+                    @endif
                     @if($canMoveDate)
                         <div class="col-12 pt-2 border-top mt-2">
                             <details class="payout-move" @if($errors->has('date_released') || $errors->has('reason')) open @endif>

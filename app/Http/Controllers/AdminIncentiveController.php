@@ -93,6 +93,9 @@ class AdminIncentiveController extends Controller
             'notes' => 'nullable|string|max:1000',
         ]);
 
+        if (empty($data['barangay_id']) && SeniorIncentives::withoutBarangay($data['program'], null)) {
+            return back()->withInput()->with('error', 'Every senior in the payout must have a barangay first, because the barangay gives it.');
+        }
         [$batchId, $count] = SeniorIncentives::schedulePayout($data);
         $this->audit('incentive_payout_scheduled', $batchId, "Payout \"{$data['title']}\" on {$data['payout_date']}: {$count} senior(s).");
 

@@ -2658,19 +2658,18 @@ class AdminPortalController extends Controller
                 'total_beneficiaries' => $allowances->count(),
                 'claimed' => $allowances->where('status', 'Claimed')->count(),
                 'unclaimed' => $unclaimedCount,
-                'no_show' => $release->release_type === 'pension' ? $unclaimedCount : 0,
+                'no_show' => $unclaimedCount,
                 'total_amount' => (float) $allowances->sum(fn ($allowance) => (float) ($allowance->amount ?? 0)),
             ];
 
-            if ($release->release_type === 'pension') {
-                DB::table('allowances')
-                    ->where('allowance_release_id', $id)
-                    ->where('status', 'Not Yet Claimed')
-                    ->update([
-                        'status' => 'No Show',
-                        'updated_at' => now(),
-                    ]);
-            }
+            // Same for a pension, an allowance or an incentive: the Head then sets a follow-up date for them.
+            DB::table('allowances')
+                ->where('allowance_release_id', $id)
+                ->where('status', 'Not Yet Claimed')
+                ->update([
+                    'status' => 'No Show',
+                    'updated_at' => now(),
+                ]);
 
             $updated = DB::table('allowance_releases')
                 ->where('id', $id)
@@ -3231,6 +3230,7 @@ class AdminPortalController extends Controller
             DB::table('allowances')->where('allowance_release_id', $id)->where('status', 'Not Yet Claimed')
                 ->update(['date_released' => $validated['date_released'], 'updated_at' => now()]);
 
+            \App\Services\IncentivePayouts::moved(DB::table('allowance_releases')->where('id', $id)->first());
             if (Schema::hasTable('system_activity_logs')) app(\App\Services\AuditLogService::class)->log('allowance_payout_moved', 'allowance_release', $id, $release->title,
                 'Payout moved from ' . \App\Services\AllowanceReleaseNotices::date($oldDate) . ' to '
                 . \App\Services\AllowanceReleaseNotices::date($validated['date_released']) . '. Reason: ' . trim($validated['reason']));
@@ -3802,7 +3802,7 @@ class AdminPortalController extends Controller
             ->select(
                 'allowance_releases.*',
                 'barangays.name as barangay_name',
-                DB::raw("CASE WHEN allowance_releases.release_type = 'pension' THEN 'Pension' WHEN allowance_releases.release_type = 'ayuda' THEN 'Ayuda' ELSE UPPER(COALESCE(allowance_releases.release_type, 'General')) END as category")
+                DB::raw("CASE WHEN allowance_releases.release_type = 'pension' THEN 'Pension' WHEN allowance_releases.release_type = 'ayuda' THEN 'Ayuda' WHEN allowance_releases.release_type = 'incentive' THEN 'Financial Incentive' ELSE UPPER(COALESCE(allowance_releases.release_type, 'General')) END as category")
             )
             ->where('allowance_releases.archived', 1)
             ->orderByDesc('date_released')

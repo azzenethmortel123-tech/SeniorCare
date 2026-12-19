@@ -474,6 +474,8 @@ public function seniorChatReply(Request $request, $id)
             ->leftJoin('allowance_releases', 'allowance_releases.id', '=', 'allowances.allowance_release_id')
             ->where('allowances.senior_id', $senior_id)
             ->where('allowances.status', 'Claimed')
+            // Received incentives are already in the list of services below.
+            ->where(fn ($q) => $q->whereNull('allowance_releases.release_type')->orWhere('allowance_releases.release_type', '!=', \App\Services\IncentivePayouts::TYPE))
             ->orderByDesc('allowances.claimed_at')
             ->take(5)
             ->get(['allowance_releases.title as release_title', 'allowances.assistance_type', 'allowances.amount', 'allowances.claimed_at', 'allowances.date_released', 'allowances.remarks'])
@@ -894,15 +896,13 @@ public function seniorChatReply(Request $request, $id)
             'height_in'      => 'nullable|numeric|min:1|max:120',
             'skills'         => 'nullable|string|max:255',
             'language_used'  => 'nullable|string|max:255',
-            'receives_pension' => 'nullable|string',
-            'pension_source'   => 'nullable|string|max:255',
             'org_affiliated'   => 'nullable|string|max:255',
             'org_position'     => 'nullable|string|max:100',
             'new_password'     => array_merge(['nullable'], array_values(array_diff(\App\Services\SeniorPassword::rules(), ['required']))),
         ], \App\Services\SeniorPassword::messages('new_password'));
 
         $data = $request->only(array_merge(array_keys(SeniorSelfServiceController::CONTACT_FIELDS), [
-            'weight_kg', 'height_in', 'skills', 'language_used', 'receives_pension', 'pension_source', 'org_affiliated', 'org_position',
+            'weight_kg', 'height_in', 'skills', 'language_used', 'org_affiliated', 'org_position',
         ]));
         $data['password_hash'] = $request->filled('new_password') ? Hash::make($request->new_password) : null;
 
@@ -1037,8 +1037,6 @@ public function seniorChatReply(Request $request, $id)
             'height_in'        => $data['height_in'] ?? null,
             'skills'           => $data['skills'] ?? null,
             'language_used'    => $data['language_used'] ?? null,
-            'receives_pension' => $data['receives_pension'] ?? null,
-            'pension_source'   => ($data['receives_pension'] ?? null) === 'Oo' ? ($data['pension_source'] ?? null) : null,
             'org_affiliated'   => $data['org_affiliated'] ?? null,
             'org_position'     => $data['org_position'] ?? null,
             'updated_at'       => now(),

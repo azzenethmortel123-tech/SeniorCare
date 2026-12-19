@@ -56,6 +56,12 @@ class AdminTodoList
                 fn () => DB::table('social_pension_roster_imports')->where(fn ($q) => $q->where('status', 'submitted')
                     ->orWhere(fn ($own) => $own->where('created_by', session('admin_id'))->whereIn('status', ['preview', 'returned'])))->count(),
                 'admin.head.allowances.create', [], ['social_pension_roster_imports']),
+            $this->item('head_payouts_close', 'Finished payouts to close', 'The payout day is over. Close it: whoever did not claim becomes a No Show.', 'bi-cash-coin', 'gold', 'Close',
+                fn () => DB::table('allowance_releases')->where('archived', 0)->where('approval_status', 'approved')->whereDate('date_released', '<', today()->toDateString())->count(),
+                'admin.head.allowances', [], ['allowance_releases'], ['allowance_releases' => 'approval_status']),
+            $this->item('head_no_show_schedule', 'No-shows waiting for a new date', 'Set the follow-up date. The barangay gives it on that day.', 'bi-calendar-plus', 'red', 'Schedule',
+                fn () => PensionModuleCounts::forHead()['follow_up'],
+                'admin.head.pension_no_show_schedules', [], ['allowance_releases', 'pension_no_show_schedules']),
             $this->birthdaysToday('head_birthdays', 'admin.head.seniors'),
             $this->item('head_incentives_submit', 'Incentive lists to submit', 'The batch is closed and checked. Submit the masterlist to the agency.', 'bi-gift-fill', 'gold', 'Submit',
                 fn () => \App\Services\IncentiveBatches::inStage('ready'),
@@ -75,17 +81,13 @@ class AdminTodoList
         $osca = fn (string $status) => fn () => ApplicationRouting::scopeOscaOffice(DB::table('service_applications'))->where('step_status', $status)->count();
 
         return [
-            $this->item('encoder_pension_held', 'Pensions held at the office', 'Unclaimed after the follow-up. Record the claim when the senior or a representative comes.', 'bi-safe2-fill', 'gold', 'Open',
+            $this->item('encoder_pension_held', 'Payouts held at the office', 'Unclaimed after the follow-up. Record the claim when the senior or a representative comes.', 'bi-safe2-fill', 'gold', 'Open',
                 fn () => PensionHeldAtOffice::count(), 'admin.encoder.pension_held', [], ['pension_no_show_follow_up_claims', 'pension_no_show_consolidations']),
             $this->item('encoder_new_applications', 'New OSCA Office service applications', 'Check the requirements, then mark Received or reject.', 'bi-file-earmark-plus-fill', 'gold', 'Review',
                 $osca('Pending'), 'admin.encoder.service_applications.service', ['service' => 'all', 'step' => 'Pending'], ['service_applications']),
             $this->item('encoder_incentives_verify', 'Incentive applications to verify', 'Check the uploaded requirements, then verify or return.', 'bi-gift-fill', 'gold', 'Verify',
                 fn () => SeniorIncentives::toVerifyCount(),
                 'admin.encoder.incentives', [], ['service_applications'], ['service_applications' => 'service_slug']),
-            $this->item('encoder_incentives_claims', 'Incentives to record as received', 'The payout day has come. Mark each senior who received it.', 'bi-cash-coin', 'green', 'Record',
-                fn () => DB::table('service_applications')->join('incentive_payout_batches', 'incentive_payout_batches.id', '=', 'service_applications.payout_batch_id')
-                    ->where('service_applications.step_status', SeniorIncentives::SCHEDULED)->whereDate('incentive_payout_batches.payout_date', '<=', today()->toDateString())->count(),
-                'admin.encoder.incentives', ['status' => 'payout'], ['service_applications', 'incentive_payout_batches'], ['service_applications' => 'payout_batch_id']),
             $this->item('encoder_incentive_originals', 'Originals to follow up (incentives)', 'Required originals not yet handed in at the office. Mark them received on the application documents page.', 'bi-building', 'gold', 'Follow up',
                 fn () => DB::table('service_applications')->where('originals_pending', '>', 0)
                     ->whereNotIn('step_status', ['Rejected', 'Claimed'])
@@ -141,6 +143,14 @@ class AdminTodoList
             $this->item('barangay_interview', 'Interviewed, waiting for a decision', 'Approve or reject after the interview.', 'bi-chat-square-text-fill', 'teal', 'Decide',
                 fn () => DB::table('seniors')->where('barangay_id', $barangayId)->where('active', 1)->where('status', 'Interview')->count(),
                 'barangay.seniors', ['status' => 'Interview'], ['seniors']),
+            $this->item('barangay_payouts', 'Payouts to give and record', 'Pension, allowance or incentive. Record each senior or representative who received it.', 'bi-cash-coin', 'green', 'Record',
+                fn () => DB::table('allowances')->join('allowance_releases as releases', 'releases.id', '=', 'allowances.allowance_release_id')
+                    ->join('seniors', 'seniors.id', '=', 'allowances.senior_id')->where('seniors.barangay_id', $barangayId)
+                    ->where('allowances.status', 'Not Yet Claimed')->where('releases.archived', 0)->where('releases.approval_status', 'approved')
+                    ->whereDate('releases.date_released', '<=', today()->toDateString())
+                    ->where(fn ($q) => $q->whereNull('releases.social_pension_roster_import_id')->orWhereNotNull('releases.federation_distributed_at'))
+                    ->count(),
+                'barangay.allowances', [], ['allowances', 'allowance_releases'], ['allowance_releases' => 'federation_distributed_at']),
             $this->item('barangay_incentives_returned', 'Incentive requirements returned', 'Help the senior correct or add the document.', 'bi-arrow-return-left', 'red', 'Help',
                 fn () => SeniorIncentives::report(['barangay_id' => $barangayId, 'applications_only' => true])->where('bucket', 'returned')->count(),
                 'barangay.incentives', ['status' => 'returned'], ['service_applications'], ['service_applications' => 'document_request']),

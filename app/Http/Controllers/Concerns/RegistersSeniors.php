@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Schema;
  * registration is reference-based and does not create a seniors row.
  *
  * Keeping this in one place means all three entry points always agree on
- * field names/values (has_osca_id, gender, civil_status, receives_pension,
+ * field names/values (has_osca_id, gender, civil_status, ip_status,
  * etc.) instead of drifting out of sync with each other.
  */
 trait RegistersSeniors
@@ -61,8 +61,6 @@ trait RegistersSeniors
             ])],
             'spouse_name'      => 'nullable|string|max:255',
             'ip_status'        => 'required|in:Yes,No',
-            'social_pensioner' => 'required|in:Yes,No',
-            'sss_gsis_pvao'    => 'required|in:Yes,No',
             'has_philhealth'   => 'nullable|in:Yes,No',
             'philhealth_no'    => ['nullable', 'string', 'max:20', 'regex:/^\D*(\d\D*){12}$/'],
             'is_pwd'           => 'nullable|boolean',
@@ -71,14 +69,11 @@ trait RegistersSeniors
             'height_in'        => 'required|numeric|min:1|max:100',
             'sitio_zone_id'    => 'required|exists:sitio_zones,id',
             'address_line'     => 'nullable|string|max:255',
-            'annual_income'    => 'required|string',
             'education_level'  => 'required|string',
             'course_taken'     => 'nullable|string|max:255',
             'vocational'       => 'nullable|string|max:255',
             'language_used'    => 'nullable|string|max:255',
             'skills'           => 'nullable|string|max:255',
-            'receives_pension' => 'required|in:Oo,Hindi',
-            'pension_source'   => 'nullable|string|max:255',
             // Optional: most seniors have no email; the phone gets the codes and notices.
             'email'            => 'nullable|email|max:255',
             'phone'            => 'required|string|max:255',
@@ -153,9 +148,6 @@ trait RegistersSeniors
         if ($request->education_level === 'Vocational/Technical') {
             $rules['vocational'] = 'required|string|max:255';
         }
-        if ($request->receives_pension === 'Oo') {
-            $rules['pension_source'] = ['required', Rule::in(['Government', 'Private', 'Relatives'])];
-        }
 
         if ($request->has_osca_id == '1') {
             // OSCA ID: numbers only, and not already used by another record.
@@ -186,16 +178,12 @@ trait RegistersSeniors
             'course_taken.required' => 'Please enter the course/program or highest year/grade completed.',
             'vocational.required' => 'Please enter the vocational/technical course.',
             'spouse_name.required' => 'Please enter the spouse name for a married applicant.',
-            'pension_source.required' => 'Please select the pension source.',
             'address_line.required' => 'Ilagay ang iyong street, purok o house number.',
             'transferred_from.required' => 'Ilagay kung saang bayan o lungsod ka galing.',
         ] + \App\Services\RequirementDocuments::validIdMessages() + [
             'privacy_consent.accepted' => 'Kailangan ang pahintulot sa Data Privacy para maiproseso ang registration.',
             'mobility_status.required' => 'Piliin ang kalagayan sa paglalakad.',
-            'receives_pension.required' => 'Pakisagot kung tumatanggap ng pension (Oo o Hindi).',
             'ip_status.required' => 'Pakisagot kung kabilang sa Indigenous Peoples (Oo o Hindi).',
-            'social_pensioner.required' => 'Pakisagot kung tumatanggap ng Social Pension (Oo o Hindi).',
-            'sss_gsis_pvao.required' => 'Pakisagot kung may pension mula sa SSS / GSIS / PVAO (Oo o Hindi).',
             'philhealth_no.regex' => 'Ang PhilHealth number ay may 12 digits (hal. 12-345678901-2).',
         ]);
 
@@ -273,7 +261,6 @@ trait RegistersSeniors
             $senior->address_line = $request->filled('address_line') ? trim((string) $request->address_line) : null;
         }
 
-        $senior->annual_income   = $request->annual_income;
         $senior->education_level = $request->education_level;
         $senior->course_taken = $request->course_taken;
         if ($request->education_completed !== '0'
@@ -284,14 +271,8 @@ trait RegistersSeniors
         $senior->language_used   = $request->language_used;
         $senior->skills          = $request->skills;
 
-        $senior->receives_pension = $request->receives_pension;
-        $senior->pension_source   = $request->receives_pension === 'Oo'
-            ? $request->pension_source
-            : null;
-
+        // Pension and income are not asked here: the Barangay asks them at the interview (PensionConditions).
         $senior->ip_status        = $request->input('ip_status');
-        $senior->social_pensioner = $request->input('social_pensioner');
-        $senior->sss_gsis_pvao    = $request->input('sss_gsis_pvao');
         if (\App\Services\PhilHealthAdvice::ready() && $request->filled('has_philhealth')) {
             $senior->has_philhealth = $request->input('has_philhealth');
             $senior->philhealth_no = $request->input('has_philhealth') === 'Yes'
