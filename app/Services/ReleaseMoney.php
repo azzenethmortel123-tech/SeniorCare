@@ -51,6 +51,28 @@ class ReleaseMoney
             ->all();
     }
 
+    /** release id => [barangay name => ['claimed' => n, 'total' => n]], by the senior's barangay. */
+    public static function perBarangay(array $releaseIds): array
+    {
+        if ($releaseIds === []) {
+            return [];
+        }
+        $result = [];
+        DB::table('allowances')
+            ->join('seniors', 'seniors.id', '=', 'allowances.senior_id')
+            ->leftJoin('barangays', 'barangays.id', '=', 'seniors.barangay_id')
+            ->whereIn('allowances.allowance_release_id', $releaseIds)
+            ->groupBy('allowances.allowance_release_id', 'barangays.name')
+            ->orderBy('barangays.name')
+            ->get(['allowances.allowance_release_id', 'barangays.name', DB::raw('COUNT(*) as total'),
+                DB::raw("SUM(CASE WHEN allowances.status = 'Claimed' THEN 1 ELSE 0 END) as claimed")])
+            ->each(function ($row) use (&$result) {
+                $result[(int) $row->allowance_release_id][$row->name ?? 'No barangay'] = ['claimed' => (int) $row->claimed, 'total' => (int) $row->total];
+            });
+
+        return $result;
+    }
+
     public static function forRelease(int $releaseId): object
     {
         return self::forReleases([$releaseId])[$releaseId] ?? (object) [

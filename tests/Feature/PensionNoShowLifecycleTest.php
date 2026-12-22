@@ -310,6 +310,24 @@ class PensionNoShowLifecycleTest extends TestCase
         $this->assertSame([2, 1, 1, 50], [$money->count, $money->claimed, $money->waiting, $money->rate]);
     }
 
+    public function test_encoder_release_list_filters_and_shows_claims_per_barangay(): void
+    {
+        $pensionId = $this->createRelease('pension');
+        $this->createAllowance($pensionId, 1, 'Claimed');
+        $this->createAllowance($pensionId, 2, 'Not Yet Claimed');
+        $aidId = $this->createRelease('aid');
+        DB::table('allowance_releases')->where('id', $aidId)->update(['title' => 'Bigas Ayuda']);
+        $closedId = $this->createRelease('aid', true);
+        $this->createAllowance($closedId, 1, 'Claimed');
+        $encoder = fn (array $query = []) => $this->withoutMiddleware()->withSession(['role' => 'encoder', 'admin_id' => 2, 'account_source' => 'admins'])
+            ->get(route('admin.encoder.allowances', $query));
+
+        $encoder()->assertOk()->assertSee('Allowance Releases')->assertSee('1 / 2')->assertSee('Per barangay')->assertSee('Bato')
+            ->assertSee('Q1 Social Pension')->assertSee('Bigas Ayuda');
+        $encoder(['search' => 'Bigas'])->assertOk()->assertSee('Bigas Ayuda')->assertDontSee('Q1 Social Pension');
+        $encoder(['type' => 'pension'])->assertOk()->assertSee('Q1 Social Pension')->assertDontSee('Bigas Ayuda');
+    }
+
     public function test_follow_up_claim_on_archived_release_preserves_original_no_show_and_barangay_scope(): void
     {
         $releaseId = $this->createRelease('pension', true);

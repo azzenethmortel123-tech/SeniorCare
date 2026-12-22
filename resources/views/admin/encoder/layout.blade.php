@@ -26,6 +26,7 @@
                 <small class="text-muted">@yield('page_subtitle')</small>
             </div>
         </div>
+        <div id="headBellWrap">@include('partials.admin_notification_bell')</div>
     </header>
 
     <div class="dashboard-container">

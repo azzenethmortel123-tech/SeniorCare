@@ -845,40 +845,47 @@ public function applicationShow($id)
     // =========================================================
     public function allowances(Request $request)
     {
-        // The number cards open the same list filtered: with eligible seniors, with claims, or archived.
-        $claimStatus = in_array($request->input('claim_status'), ['eligible', 'claimed'], true) ? $request->input('claim_status') : null;
+        $filters = $request->validate([
+            'search' => 'nullable|string|max:255',
+            'barangay' => 'nullable|string|max:255',
+            'type' => 'nullable|in:pension,aid,incentive',
+            'stage' => 'nullable|in:upcoming,to_close',
+        ]);
+        $showArchived = $request->boolean('archived');
+        $today = today()->toDateString();
+
         $releases = DB::table('allowance_releases')
             ->leftJoin('barangays', 'allowance_releases.barangay_id', '=', 'barangays.id')
             ->select('allowance_releases.*', 'barangays.name as barangay_name')
-            ->where('allowance_releases.archived', $request->boolean('archived') ? 1 : 0)
-            ->when($claimStatus, fn ($query) => $query->whereExists(fn ($sub) => $sub->selectRaw('1')->from('allowances')
-                ->whereColumn('allowances.allowance_release_id', 'allowance_releases.id')
-                ->when($claimStatus === 'claimed', fn ($claimed) => $claimed->where('allowances.status', 'Claimed'))))
+            ->where('allowance_releases.archived', $showArchived ? 1 : 0)
+            ->when($filters['search'] ?? null, fn ($q, $search) => $q->where('allowance_releases.title', 'like', '%' . $search . '%'))
+            ->when($filters['barangay'] ?? null, fn ($q, $barangay) => $q->where('barangays.name', $barangay))
+            ->when($filters['type'] ?? null, fn ($q, $type) => $type === 'aid'
+                ? $q->where(fn ($aid) => $aid->whereNull('allowance_releases.release_type')->orWhereNotIn('allowance_releases.release_type', ['pension', \App\Services\IncentivePayouts::TYPE]))
+                : $q->where('allowance_releases.release_type', $type))
+            ->when(($filters['stage'] ?? null) === 'upcoming', fn ($q) => $q->whereDate('allowance_releases.date_released', '>', $today))
+            ->when(($filters['stage'] ?? null) === 'to_close', fn ($q) => $q->whereDate('allowance_releases.date_released', '<=', $today))
             ->orderByDesc('allowance_releases.date_released')
             ->paginate(15)
             ->withQueryString();
+        $ids = $releases->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $money = \App\Services\ReleaseMoney::forReleases($ids);
+        $perBarangay = \App\Services\ReleaseMoney::perBarangay($ids);
 
+        // Counts of the active releases only.
+        $active = DB::table('allowances')->join('allowance_releases', 'allowance_releases.id', '=', 'allowances.allowance_release_id')
+            ->where('allowance_releases.archived', 0);
         $stats = [
             'total_releases' => DB::table('allowance_releases')->where('archived', 0)->count(),
-            'total_eligible' => DB::table('allowances')
-                ->join('seniors', 'allowances.senior_id', '=', 'seniors.id')
-                ->where('seniors.status', 'Approved')
-                ->where('seniors.active', 1)
-                ->where('seniors.is_deceased', 0)
-                ->count(),
-            'total_claimed'  => DB::table('allowances')
-                ->join('seniors', 'allowances.senior_id', '=', 'seniors.id')
-                ->where('seniors.status', 'Approved')
-                ->where('seniors.active', 1)
-                ->where('seniors.is_deceased', 0)
-                ->where('allowances.status', 'Claimed')
-                ->count(),
+            'total_eligible' => (clone $active)->count(),
+            'total_claimed' => (clone $active)->where('allowances.status', 'Claimed')->count(),
+            'upcoming' => DB::table('allowance_releases')->where('archived', 0)->whereDate('date_released', '>', $today)->count(),
             'archived' => DB::table('allowance_releases')->where('archived', 1)->count(),
         ];
 
         $barangays = DB::table('barangays')->orderBy('name')->get();
 
-        return view('admin.encoder.allowances.index', compact('releases', 'stats', 'barangays'));
+        return view('admin.encoder.allowances.index', compact('releases', 'stats', 'barangays', 'money', 'perBarangay', 'showArchived'));
     }
 
 }
