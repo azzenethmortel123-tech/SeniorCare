@@ -297,7 +297,8 @@
             /* Pages with buttons in the header: the buttons go on their own row under the title. */
             html body .sa-topbar:has(.sa-topbar-actions > *) { flex-wrap: wrap !important; }
             html body .sa-topbar:has(.sa-topbar-actions > *) > .sa-topbar-right { display: contents; }
-            html body .sa-topbar:has(.sa-topbar-actions > *) [data-profile-slot] { order: 2; display: flex; gap: 8px; align-items: center; margin-left: auto; }
+            html body .sa-topbar:has(.sa-topbar-actions > *) #headBellWrap { order: 2; margin-left: auto; }
+            html body .sa-topbar:has(.sa-topbar-actions > *) [data-profile-slot] { order: 2; display: flex; gap: 8px; align-items: center; }
             html body .sa-topbar:has(.sa-topbar-actions > *) .sa-topbar-actions { order: 3; flex: 1 1 100%; width: 100%; justify-content: flex-start; }
         }
     </style>
@@ -420,9 +421,10 @@
                 <small>@yield('page_subtitle', 'System Admin Panel')</small>
             </div>
         </div>
-        {{-- Page buttons and the profile avatar, together on the right. --}}
+        {{-- Page buttons, the notification bell and the profile avatar, together on the right. --}}
         <div class="sa-topbar-right">
             <div class="sa-topbar-actions">@yield('topbar_actions')</div>
+            <div id="headBellWrap">@include('partials.admin_notification_bell')</div>
             <span data-profile-slot></span>
         </div>
     </div>

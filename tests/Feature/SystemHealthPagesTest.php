@@ -16,6 +16,7 @@ class SystemHealthPagesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->createNotificationsTable(); // the System Admin header has the notification bell
         View::share('errors', new ViewErrorBag());
         $this->log = storage_path('logs/laravel.log');
         $this->original = File::exists($this->log) ? File::get($this->log) : null;
@@ -53,7 +54,7 @@ class SystemHealthPagesTest extends TestCase
     {
         $as = fn () => $this->withoutMiddleware()->withSession(['role' => 'system_admin', 'admin_id' => 1]);
 
-        $as()->get('/admin/system/errors')->assertOk()
+        $as()->get('/admin/system/errors')->assertOk()->assertSee('data-osca-bell', false)
             ->assertSee('Registration check failed')->assertSee('×3 in a row')->assertSee('SMTP slow to answer');
         $as()->get('/admin/system/errors?level=error')->assertOk()
             ->assertSee('Registration check failed')->assertDontSee('SMTP slow to answer');

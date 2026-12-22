@@ -18,6 +18,7 @@ class SystemPrivacyPermissionsTest extends TestCase
 
         config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
         DB::purge('sqlite');
+        $this->createNotificationsTable(); // the System Admin header has the notification bell
         \Illuminate\Support\Facades\Cache::flush();
 
         Schema::create('system_settings', function ($table) {

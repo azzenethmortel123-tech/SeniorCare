@@ -18,6 +18,7 @@ class AdminDeviceSessionsTest extends TestCase
         parent::setUp();
         config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
         DB::purge('sqlite');
+        $this->createNotificationsTable(); // the System Admin header has the notification bell
 
         Schema::create('system_settings', function (Blueprint $table) {
             $table->id();

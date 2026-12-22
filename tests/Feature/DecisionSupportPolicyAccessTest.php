@@ -13,20 +13,7 @@ class DecisionSupportPolicyAccessTest extends TestCase
     {
         parent::setUp();
 
-        // The page header has the notification bell.
-        Schema::create('notifications', function ($t) {
-            $t->id();
-            $t->string('recipient_type');
-            $t->string('recipient_role')->nullable();
-            $t->unsignedBigInteger('recipient_id')->nullable();
-            $t->unsignedBigInteger('recipient_barangay_id')->nullable();
-            $t->string('type')->nullable();
-            $t->string('title')->nullable();
-            $t->text('message')->nullable();
-            $t->text('link')->nullable();
-            $t->boolean('is_read')->default(false);
-            $t->timestamp('created_at')->nullable();
-        });
+        $this->createNotificationsTable(); // the page header has the notification bell
         Schema::dropIfExists('dss_policy_approvals');
         Schema::dropIfExists('admins');
         foreach (['beneficiary_priorities', 'dss_ranking_runs', 'senior_assistances', 'seniors', 'barangays'] as $table) {

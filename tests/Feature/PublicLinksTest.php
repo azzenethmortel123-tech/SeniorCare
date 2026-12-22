@@ -16,6 +16,7 @@ class PublicLinksTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->createNotificationsTable(); // the System Admin header has the notification bell
         Cache::flush();
         Schema::create('admins', function (Blueprint $table) {
             $table->increments('id');

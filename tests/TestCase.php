@@ -17,6 +17,26 @@ abstract class TestCase extends BaseTestCase
     }
 
     /**
+     * The notifications table, for tests that open an admin page: every admin header has the notification bell.
+     */
+    protected function createNotificationsTable(): void
+    {
+        \Illuminate\Support\Facades\Schema::create('notifications', function ($t) {
+            $t->id();
+            $t->string('recipient_type');
+            $t->string('recipient_role')->nullable();
+            $t->unsignedBigInteger('recipient_id')->nullable();
+            $t->unsignedBigInteger('recipient_barangay_id')->nullable();
+            $t->string('type')->nullable();
+            $t->string('title')->nullable();
+            $t->text('message')->nullable();
+            $t->text('link')->nullable();
+            $t->boolean('is_read')->default(false);
+            $t->timestamp('created_at')->nullable();
+        });
+    }
+
+    /**
      * Services live only in the database: builds the service tables on the test connection and fills
      * them like the migrations do (classifications, the Provincial, Municipal and ECAP incentives with
      * their brackets, ID Replacement).
