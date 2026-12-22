@@ -72,7 +72,7 @@ class PayoutDayController extends Controller
         ], [
             'representative_name.required_if' => 'Type the name of the representative.',
             'representative_relation.required_if' => 'Choose who the representative is to the senior.',
-            'proof.required_if' => 'Take a photo of the authorization letter and the representative\'s ID.',
+            'proof.required_if' => 'Take a photo of the authorization letter, the senior\'s OSCA ID and the representative\'s ID.',
             'proof.mimes' => 'The proof must be a photo or a PDF scan.',
             'proof.max' => 'The file must be 8 MB or smaller.',
         ]);

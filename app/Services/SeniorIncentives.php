@@ -120,7 +120,11 @@ class SeniorIncentives
     /** Days a senior has to upload a returned requirement (never ending before the batch deadline). */
     public const CORRECTION_DAYS = 7;
 
-    /** Months after a bracket ends when an unclaimed one can still be applied for (late claim). */
+    /**
+     * Months after a bracket ends when an unclaimed one can still be applied for (late claim). For the national
+     * cash gift this follows RA 11982 (claim "within one (1) year from reaching the ages"); the provincial and
+     * municipal programs use the same period until their own rules are confirmed.
+     */
     public const LATE_GRACE_MONTHS = 12;
 
     // ---------------------------------------------------------------- program rules
@@ -907,7 +911,7 @@ class SeniorIncentives
             ]);
             if ($application) {
                 self::tellSenior($application, SocialPension::is($program) ? 'With DSWD' : self::ENDORSED, SocialPension::is($program)
-                    ? "Naipasa na ng OSCA ang pangalan mo sa {$agency}. Aabisuhan ka kapag may sagot na sila."
+                    ? "Naipasa na ng OSCA ang pangalan mo sa {$agency}. Maaaring bisitahin ka nila para sa validation interview. Aabisuhan ka kapag may sagot na sila."
                     : EmailTemplates::text('incentive_steps', 'inc_endorsed', ['agency' => $agency]));
                 $done++;
             }

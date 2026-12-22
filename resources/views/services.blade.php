@@ -334,14 +334,14 @@
 
                 <div class="row g-3 mb-4">
                     <div class="col-md-6"><div class="benefit-card"><i class="bi bi-check-circle-fill"></i><span>Free medical/dental, diagnostic & laboratory services in government facilities</span></div></div>
-                    <div class="col-md-6"><div class="benefit-card"><i class="bi bi-check-circle-fill"></i><span>20% discount on medicines</span></div></div>
+                    <div class="col-md-6"><div class="benefit-card"><i class="bi bi-check-circle-fill"></i><span>20% discount on medicines (no purchase booklet needed since DOH AO 2024-0017; bring your ID and prescription)</span></div></div>
                     <div class="col-md-6"><div class="benefit-card"><i class="bi bi-check-circle-fill"></i><span>20% discount in hotels, restaurants & recreation centers</span></div></div>
                     <div class="col-md-6"><div class="benefit-card"><i class="bi bi-check-circle-fill"></i><span>20% discount in theaters, cinemas & concert halls</span></div></div>
                     <div class="col-md-6"><div class="benefit-card"><i class="bi bi-check-circle-fill"></i><span>20% discount on medical/dental services in private facilities</span></div></div>
                     <div class="col-md-6"><div class="benefit-card"><i class="bi bi-check-circle-fill"></i><span>20% discount on domestic air, sea & land transport fares</span></div></div>
-                    <div class="col-md-6"><div class="benefit-card"><i class="bi bi-check-circle-fill"></i><span>5% discount on basic necessities & prime commodities</span></div></div>
+                    <div class="col-md-6"><div class="benefit-card"><i class="bi bi-check-circle-fill"></i><span>5% discount on basic necessities & prime commodities (up to ₱125 a week; bring your purchase booklet)</span></div></div>
                     <div class="col-md-6"><div class="benefit-card"><i class="bi bi-check-circle-fill"></i><span>12% VAT exemption on goods & services entitled to 20% discount</span></div></div>
-                    <div class="col-12"><div class="benefit-card"><i class="bi bi-check-circle-fill"></i><span>5% discount on monthly water & electricity (meter under senior’s name)</span></div></div>
+                    <div class="col-12"><div class="benefit-card"><i class="bi bi-check-circle-fill"></i><span>5% discount on monthly water & electricity (meter under the senior’s name, up to 100 kWh and 30 m³ a month)</span></div></div>
                 </div>
 
                 <div class="notice-box">
@@ -393,7 +393,7 @@
                     <i class="bi bi-flag-fill"></i> OSCA Bansud Mission
                 </h6>
                 <p class="text-secondary small mb-0" style="text-align: justify; line-height: 1.7;">
-                    Ang OSCA ay nakatuon sa pagpaplano, pagpapatupad, at pagsubaybay ng mga programa para sa kapakanan ng mga senior citizen sa Bansud. Sila ang nangangasiwa sa pagbibigay ng OSCA ID, booklets, at iba pang tulong-pinansyal at medikal upang masiguro ang produktibo at masayang pamumuhay ng ating mga nakatatanda.
+                    Ang OSCA ay nakatuon sa pagpaplano, pagpapatupad, at pagsubaybay ng mga programa para sa kapakanan ng mga senior citizen sa Bansud. Sila ang nagbibigay ng OSCA ID at purchase booklet, nag-iingat ng listahan ng mga senior, at tumutulong sa pag-apply sa mga programang pinansyal at medikal ng munisipyo, probinsya at mga ahensya gaya ng DSWD at NCSC.
                 </p>
             </div>
 

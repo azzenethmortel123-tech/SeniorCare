@@ -17,7 +17,7 @@ class AssistantGuide
         'Pending' => 'Natanggap na ang iyong request at naghihintay pang suriin ng OSCA.',
         'Verified' => 'Nasuri na ang iyong mga dokumento at tama ang mga ito.',
         'Endorsed' => 'Na-endorse na ang iyong request para sa susunod na release.',
-        'Received' => 'Tinanggap na ng Federation ang iyong request at sinusuri ang mga dokumento.',
+        'Received' => 'Tinanggap na ng opisina ang iyong request at sinusuri ang mga dokumento.',
         'Forwarded' => 'Naipasa na ang iyong request sa susunod na opisina para maaprubahan.',
         "At Mayor's Office" => 'Nasa Mayor\'s Office na ang iyong request para sa pag-apruba.',
         'Ready for Pickup' => 'Handa nang kunin! Pumunta sa opisina dala ang iyong valid ID o OSCA ID.',

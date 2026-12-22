@@ -225,7 +225,7 @@
                     </div>
 
                     <div data-roster-pane="pick" class="roster-pick mb-3" @unless($pickFirst) hidden @endunless>
-                        <p class="small text-muted mb-2">Search and tick the seniors little by little; your ticks are kept even if you leave the page. The list uses the same columns as the file and is counted and matched the same way.</p>
+                        <p class="small text-muted mb-2">Tick only the seniors who are on the official DSWD / LGU list for this payout. Search and tick them little by little; your ticks are kept even if you leave the page. The list uses the same columns as the file and is counted and matched the same way.</p>
                         <div class="roster-pick-tools">
                             <input type="search" class="form-control form-control-sm" placeholder="Search name or OSCA ID" data-pick-search aria-label="Search name or OSCA ID">
                             <select class="form-select form-select-sm" data-pick-barangay aria-label="Barangay"><option value="">All barangays</option></select>

@@ -127,7 +127,7 @@
                 <div class="mb-2">
                     <label class="form-label small fw-semibold" for="pdProof" data-pd-proof-label>Photo of the claim (optional)</label>
                     <input type="file" class="form-control" id="pdProof" accept="image/*,application/pdf" data-pd-proof>
-                    <small class="text-muted d-block" data-pd-proof-hint hidden>One photo or scan (JPG, PNG or PDF) showing the signed authorization letter and the representative's valid ID.</small>
+                    <small class="text-muted d-block" data-pd-proof-hint hidden>One photo or scan (JPG, PNG or PDF) showing the signed authorization letter, the senior's OSCA ID and the representative's valid ID.</small>
                     <img alt="Photo preview" class="pd-proof-preview" data-pd-preview hidden>
                 </div>
                 <div class="mb-1">

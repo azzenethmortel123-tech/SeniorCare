@@ -68,13 +68,14 @@
     @if($ranking->isEmpty())
         @include('partials.empty_state', ['icon' => 'bi-list-ol', 'boxed' => true, 'title' => in_array($stage, ['submitted', 'done'], true) ? 'No one is on the waiting list.' : 'Verified applicants will be ranked here.'])
     @else
+        <p class="ib-note mt-0 mb-2">This is OSCA's suggested order for endorsement, not the official list of social pensioners. The DSWD validates each endorsed senior and decides who is approved.</p>
         <details class="ib-more mb-2">
             <summary>How the ranking works</summary>
             <ul>
                 <li>Age: {{ $points['age_per_year'] }} point for each year above 60 (up to {{ $points['age_max'] }}).</li>
                 <li>Disability or serious illness: {{ $points['condition'] }} points (PWD, bedridden, or an illness such as heart disease, cancer, stroke, kidney disease or diabetes).</li>
                 <li>Waiting: {{ $points['wait_per_month'] }} point for each month since they applied (up to {{ $points['wait_max'] }}).</li>
-                <li>Same points: the older senior is first. The ranking only suggests; the OSCA Head decides.</li>
+                <li>Same points: the older senior is first. The ranking only suggests; the OSCA Head decides who is endorsed, and the DSWD decides who is approved.</li>
             </ul>
         </details>
         <table class="table align-middle mb-0 ib-table">

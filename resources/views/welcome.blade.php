@@ -8,7 +8,7 @@
         ->values();
     $landingFeatures = [
         ['01', 'Senior Registration', 'Register new members and keep personal details and OSCA IDs up to date.'],
-        ['02', 'E-Services', 'Request pensions, aid and certificates online without a long queue.'],
+        ['02', 'E-Services', 'Apply for incentives, the Social Pension and other services online, and track each request.'],
         ['03', 'Quarterly Health Records', 'Track check-ups every quarter so care is never missed.'],
         ['04', 'Assistance History', 'See every benefit received, with dates and status, in one timeline.'],
         ['05', 'Decision Support', 'Helps OSCA prioritize who needs assistance most, based on clear criteria.'],
