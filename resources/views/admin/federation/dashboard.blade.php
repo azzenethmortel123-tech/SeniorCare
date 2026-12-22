@@ -65,5 +65,6 @@
         @endif
     </section>
 
+@include('partials.dashboard_analytics', ['analytics' => \App\Services\DashboardAnalytics::build()])
 @include('partials.calendar', ['calendarFor' => 'admin'])
 @endsection

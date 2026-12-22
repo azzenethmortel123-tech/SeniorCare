@@ -82,6 +82,8 @@
                                     <a href="{{ route('barangay.incentives.apply', [$record->id, $record->program]) }}" class="btn btn-sm btn-success mt-2">Apply for the senior</a>
                                 @elseif($tab === 'returned')
                                     {{ $record->document_request }}
+                                    @php $correctionDue = \App\Services\SeniorIncentives::correctionDue($record); @endphp
+                                    @if($correctionDue)<small>Upload until {{ $correctionDue->format('M d, Y') }}</small>@endif
                                     <form method="POST" action="{{ route('barangay.incentives.upload', $record->application_id) }}" enctype="multipart/form-data" class="ib-upload">
                                         @csrf
                                         <input type="file" name="documents[]" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png,image/*" multiple required aria-label="Corrected document of {{ $record->full_name }}">

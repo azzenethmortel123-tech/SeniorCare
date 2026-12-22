@@ -55,8 +55,10 @@ class SeniorIncentivesTest extends SeniorIncentivesTestCase
         $this->assertSame([], SeniorIncentives::claimable($this->senior(74)));
         $this->assertSame([], SeniorIncentives::claimable($this->senior(77)), 'Provincial starts at 85 now.');
         $this->assertSame(['provincial' => 85, 'municipal' => 85, 'national' => 85], SeniorIncentives::claimable($this->senior(85)));
-        $this->assertSame(['provincial' => 85, 'municipal' => 85], SeniorIncentives::claimable($this->senior(86)));
-        $this->assertSame(['municipal' => 103], SeniorIncentives::claimable($this->senior(103)));
+        $this->assertSame(['provincial' => 85, 'municipal' => 85], SeniorIncentives::claimable($this->senior(88)));
+        $yearly = $this->senior(103);
+        $this->application($yearly, 'municipal', 102, 'Claimed');
+        $this->assertSame(['municipal' => 103], SeniorIncentives::claimable($yearly));
     }
 
     public function test_ecap_can_be_applied_for_six_months_before_the_birthday(): void
@@ -78,9 +80,49 @@ class SeniorIncentivesTest extends SeniorIncentivesTestCase
         $this->assertSame([], SeniorIncentives::claimable($this->senior(85, ['active' => 0])));
     }
 
+    public function test_a_missed_bracket_can_still_be_applied_for_during_the_grace_period(): void
+    {
+        // Turned 90 three days ago and never claimed 85-89: that one comes first, then the current bracket.
+        $senior = $this->senior(90);
+        $this->assertSame(85, SeniorIncentives::claimableIn('provincial', $senior));
+        $this->assertTrue(SeniorIncentives::isLate('provincial', 85, $senior));
+        $this->assertNotNull(SeniorIncentives::cardsFor($senior)['provincial']['late_until']);
+        $this->application($senior, 'provincial', 85, 'Pending');
+        $this->assertSame(90, SeniorIncentives::claimableIn('provincial', $senior));
+        $this->assertNull(SeniorIncentives::cardsFor($senior)['provincial']['late_until']);
+
+        // A rejected late claim can be sent again while the grace period lasts.
+        $rejected = $this->senior(90);
+        $this->application($rejected, 'provincial', 85, 'Rejected');
+        $this->assertSame(85, SeniorIncentives::claimableIn('provincial', $rejected));
+
+        // More than LATE_GRACE_MONTHS after the bracket ended: it is gone.
+        $tooLate = $this->senior(91);
+        $this->assertSame(90, SeniorIncentives::claimableIn('provincial', $tooLate));
+        $this->assertNull(SeniorIncentives::claimableIn('national', $this->senior(87)));
+        $this->assertSame(85, SeniorIncentives::claimableIn('national', $this->senior(85, [], 30)), 'ECAP 85 missed: 11 months left.');
+    }
+
+    public function test_dashboard_analytics_counts_incentives_of_the_year_and_of_one_barangay(): void
+    {
+        $this->application($this->senior(87), 'provincial', 85, 'Claimed');
+        $this->application($this->senior(88), 'provincial', 85, 'Pending');
+        $this->application($this->senior(89, ['barangay_id' => 2]), 'provincial', 85, 'Rejected');
+
+        $all = \App\Services\DashboardAnalytics::build(null, ['incentives', 'barangays'])['incentives'];
+        $label = SeniorIncentives::program('provincial')['label'];
+        $this->assertSame(['applied' => 3, 'given' => 1, 'rejected' => 1, 'in_process' => 1], $all[$label]);
+
+        $mine = \App\Services\DashboardAnalytics::build(1, ['incentives', 'barangays', 'ages']);
+        $this->assertSame(['applied' => 2, 'given' => 1, 'rejected' => 0, 'in_process' => 1], $mine['incentives'][$label]);
+        $this->assertArrayNotHasKey('barangays', $mine, 'A barangay sees only its own seniors.');
+        $this->assertSame(2, array_sum($mine['ages']));
+        $this->assertTrue($mine['scoped']);
+    }
+
     public function test_each_bracket_is_claimed_once_per_program_and_rejected_can_apply_again(): void
     {
-        $senior = $this->senior(86);
+        $senior = $this->senior(88);
         $this->application($senior, 'provincial', 85, 'Claimed');
         $this->assertSame(['municipal' => 85], SeniorIncentives::claimable($senior));
 
@@ -194,15 +236,18 @@ class SeniorIncentivesTest extends SeniorIncentivesTestCase
 
     public function test_report_lists_who_can_apply_ending_soon_and_each_application(): void
     {
-        $this->senior(89, ['last_name' => 'EndingSoon'], 20);
+        // Left the 85-89 bracket almost a year ago: the late-claim period ends in about 20 days.
+        $this->senior(90, ['last_name' => 'EndingSoon'], 20);
         $this->senior(85, ['last_name' => 'Available']);
-        $this->application($this->senior(90, ['last_name' => 'Pending']), 'provincial', 90, 'Pending');
+        $this->application($this->senior(92, ['last_name' => 'Pending']), 'provincial', 90, 'Pending');
         $this->senior(80, ['last_name' => 'Young']);
 
         $rows = SeniorIncentives::report(['program' => 'provincial']);
 
         $this->assertSame(['Pending', 'EndingSoon', 'Available'], $rows->pluck('last_name')->all());
         $this->assertTrue($rows->firstWhere('last_name', 'EndingSoon')->ending_soon);
+        $this->assertTrue($rows->firstWhere('last_name', 'EndingSoon')->late);
+        $this->assertSame('85-89', $rows->firstWhere('last_name', 'EndingSoon')->bracket);
         $this->assertFalse($rows->firstWhere('last_name', 'Available')->ending_soon);
         $this->assertSame(1, SeniorIncentives::report(['program' => 'provincial', 'search' => 'avail'])->count());
     }
@@ -217,7 +262,7 @@ class SeniorIncentivesTest extends SeniorIncentivesTestCase
 
     public function test_ladder_shows_where_the_senior_stands_in_each_program(): void
     {
-        $senior = $this->senior(90);
+        $senior = $this->senior(91);
         $this->application($senior, 'provincial', 85, 'Claimed');
 
         $ladders = SeniorIncentives::ladderFor($senior);

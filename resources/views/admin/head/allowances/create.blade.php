@@ -1,14 +1,11 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pensions & Allowances - SeniorCare</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+@extends('admin.head.layout')
+@section('title', 'Pensions & Allowances')
+@section('page_title', 'Pensions & Allowances')
+@section('page_subtitle', 'Masterlist & Setup: upload the LGU list and set up a release')
 
+@push('styles')
     <style>
-        :root {
+:root {
             --primary-green: var(--os-forest-2, #225026);
             --sidebar-green: var(--os-forest, #18371b);
             --hover-green: var(--os-forest-2, #295b2e);
@@ -18,145 +15,25 @@
             --card-border: var(--os-border-strong, #cbd5e1);
             --sidebar-width: 260px;
         }
-
-        /* Direct, clean Arial / Helvetica font */
-        body {
-            background-color: var(--light-bg);
-            font-family: Arial, Helvetica, sans-serif;
-            color: var(--text-dark);
-            overflow-x: hidden;
-            font-size: 0.9rem;
-        }
-
-        /* Shared Sidebar Styling */
-        .sidebar-panel {
-            background-color: var(--sidebar-green);
-            height: 100vh;
-            width: var(--sidebar-width);
-            position: fixed;
-            top: 0;
-            left: 0;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            z-index: 1040;
-            box-shadow: 2px 0 8px rgba(0,0,0,0.1);
-            overflow: hidden;
-        }
-
-        .sidebar-logo-area {
-            padding: 18px 20px;
-            border-bottom: 1px solid rgba(255,255,255,0.1);
-        }
-
-        .sidebar-brand-title {
-            font-size: 1.15rem;
-            font-weight: 700;
-            color: #fff;
-            letter-spacing: 0.5px;
-            margin: 0;
-        }
-
-        .sidebar-nav {
-            padding: 12px 10px;
-        }
-
-        .sidebar-nav .nav-link {
-            color: rgba(255,255,255,0.8);
-            font-weight: 600;
-            padding: 10px 14px;
-            border-radius: 4px;
-            margin-bottom: 4px;
-            font-size: 0.88rem;
-            text-decoration: none;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            transition: background 0.15s ease;
-        }
-
-        .sidebar-nav .nav-link:hover {
-            color: #fff;
-            background-color: var(--hover-green);
-        }
-
-        .sidebar-nav .nav-link.active {
-            background-color: #ffffff;
-            color: var(--sidebar-green) !important;
-            font-weight: 700;
-            border-radius: 4px;
-        }
-
-        .sidebar-footer {
-            padding: 14px 16px;
-            border-top: 1px solid rgba(255,255,255,0.1);
-        }
-
-        .btn-logout {
-            color: var(--os-danger-soft, #fca5a5);
-            background: rgba(239,68,68,0.1);
-            border: 1px solid rgba(239,68,68,0.3);
-            padding: 8px 12px;
-            border-radius: 4px;
-            width: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            font-weight: 600;
-            font-size: 0.85rem;
-            text-decoration: none;
-        }
-
-        .btn-logout:hover {
-            background: var(--os-danger, #ef4444);
-            color: #fff;
-        }
-
-        #headBellWrap #adminBellBtn {
-            color: var(--text-dark) !important;
-            font-size: 1.2rem !important;
-        }
-
-        /* Workspace & Header Layout */
-        .main-workspace {
-            margin-left: var(--sidebar-width);
-            min-height: 100vh;
-        }
-
-        .workspace-banner {
-            background: #fff;
-            padding: 14px 28px;
-            border-bottom: 1px solid var(--card-border);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            position: sticky;
-            top: 0;
-            z-index: 1020;
-        }
-
-        .dashboard-container { padding: 14px 20px 28px; }
-        .setup-kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-        .setup-kind { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--card-border); border-radius: 12px; background: #fff; color: inherit; text-decoration: none; transition: border-color .15s ease, box-shadow .15s ease; }
-        .setup-kind > i { display: grid; place-items: center; flex: 0 0 auto; width: 40px; height: 40px; border-radius: 10px; background: #edf5ee; color: var(--primary-green); font-size: 1.15rem; }
-        .setup-kind strong { display: block; font-size: 1rem; color: var(--text-dark); }
-        .setup-kind small { display: block; margin-top: 2px; color: var(--text-muted); line-height: 1.35; }
-        .setup-kind:hover { border-color: var(--primary-green); color: inherit; }
-        .setup-kind.is-on { border: 2px solid var(--primary-green); background: #f3f8f2; box-shadow: 0 4px 14px rgba(34, 80, 38, .12); }
-        .setup-kind.is-on > i { background: var(--primary-green); color: #fff; }
-        @media (max-width: 575.98px) { .setup-kinds { grid-template-columns: 1fr; } }
-
-        /* Filter Section Styling */
-        .filter-container {
+.setup-kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.setup-kind { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--card-border); border-radius: 12px; background: #fff; color: inherit; text-decoration: none; transition: border-color .15s ease, box-shadow .15s ease; }
+.setup-kind > i { display: grid; place-items: center; flex: 0 0 auto; width: 40px; height: 40px; border-radius: 10px; background: #edf5ee; color: var(--primary-green); font-size: 1.15rem; }
+.setup-kind strong { display: block; font-size: 1rem; color: var(--text-dark); }
+.setup-kind small { display: block; margin-top: 2px; color: var(--text-muted); line-height: 1.35; }
+.setup-kind:hover { border-color: var(--primary-green); color: inherit; }
+.setup-kind.is-on { border: 2px solid var(--primary-green); background: #f3f8f2; box-shadow: 0 4px 14px rgba(34, 80, 38, .12); }
+.setup-kind.is-on > i { background: var(--primary-green); color: #fff; }
+@media (max-width: 575.98px) {
+.setup-kinds { grid-template-columns: 1fr; }
+}
+.filter-container {
             background: #fff;
             border: 1px solid var(--card-border);
             border-radius: 4px;
             padding: 16px;
             margin-bottom: 16px;
         }
-
-        .filter-label {
+.filter-label {
             font-weight: 700;
             font-size: .78rem;
             text-transform: uppercase;
@@ -164,22 +41,18 @@
             color: var(--text-muted);
             margin-bottom: 4px;
         }
-
-        /* Table Card & Structure */
-        .table-card, .content-card {
+.table-card, .content-card {
             background: #fff;
             border: 1px solid var(--card-border);
             border-radius: 4px;
             padding: 16px;
         }
-
-        .custom-table {
+.custom-table {
             font-size: 0.85rem;
             border-collapse: collapse;
             width: 100%;
         }
-
-        .custom-table th {
+.custom-table th {
             background-color: var(--os-ivory-2, #f8fafc);
             color: var(--os-text-soft, #334155);
             font-size: 0.75rem;
@@ -189,18 +62,15 @@
             border: 1px solid var(--os-beige, #e2e8f0);
             white-space: nowrap;
         }
-
-        .custom-table td {
+.custom-table td {
             padding: 8px 10px;
             vertical-align: middle;
             border: 1px solid var(--os-beige, #e2e8f0);
             color: var(--os-text, #1e293b);
         }
-
-        .custom-table tbody tr:nth-child(even) { background-color: var(--os-ivory-2, #fafafa); }
-        .custom-table tbody tr:hover { background-color: var(--os-ivory, #f1f5f9); }
-
-        .badge-id {
+.custom-table tbody tr:nth-child(even) { background-color: var(--os-ivory-2, #fafafa); }
+.custom-table tbody tr:hover { background-color: var(--os-ivory, #f1f5f9); }
+.badge-id {
             background-color: var(--os-beige, #e2e8f0);
             color: var(--primary-green);
             font-family: monospace;
@@ -210,15 +80,13 @@
             border-radius: 3px;
             display: inline-block;
         }
-
-        .action-btn {
+.action-btn {
             font-size: 0.78rem;
             padding: 4px 8px;
             font-weight: 600;
             border-radius: 3px;
         }
-
-        .summary-badge {
+.summary-badge {
             display: inline-block;
             padding: 3px 8px;
             border: 1px solid var(--os-border-strong, #cbd5e1);
@@ -228,8 +96,7 @@
             font-weight: 600;
             font-size: 0.78rem;
         }
-
-        .metric-card {
+.metric-card {
             background: #fff;
             border: 1px solid var(--card-border);
             border-radius: 4px;
@@ -239,8 +106,7 @@
             justify-content: space-between;
             height: 100%;
         }
-
-        .metric-label {
+.metric-label {
             font-size: .78rem;
             font-weight: 700;
             color: var(--text-muted);
@@ -248,16 +114,14 @@
             letter-spacing: 0.5px;
             margin-bottom: 4px;
         }
-
-        .metric-card h2 {
+.metric-card h2 {
             font-size: 1.6rem;
             font-weight: 700;
             margin: 0;
             color: var(--text-dark);
             line-height: 1;
         }
-
-        .metric-icon {
+.metric-icon {
             width: 42px; height: 42px;
             border-radius: 4px;
             display: flex;
@@ -268,33 +132,30 @@
             color: var(--os-text-soft, #334155);
             flex-shrink: 0;
         }
-
-        /* Buttons consistent with dashboard */
-        .btn-primary, .btn-success {
+.btn-primary, .btn-success {
             border-radius: 4px;
             font-weight: 600;
             font-size: 0.85rem;
         }
-        .btn-outline-secondary, .btn-outline-primary {
+.btn-outline-secondary, .btn-outline-primary {
             border-radius: 4px;
             font-size: 0.85rem;
             font-weight: 600;
         }
-
-        .form-control, .form-select {
+.form-control, .form-select {
             border-radius: 4px;
             font-size: 0.875rem;
             border-color: var(--os-border-strong, #cbd5e1);
         }
-        .content-card { padding: 12px; }
-        .release-form-grid {
+.content-card { padding: 12px; }
+.release-form-grid {
             display: grid;
             grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 10px;
         }
-        .release-field { min-width: 0; }
-        .release-field--full { grid-column: 1 / -1; }
-        .release-field > .form-label {
+.release-field { min-width: 0; }
+.release-field--full { grid-column: 1 / -1; }
+.release-field > .form-label {
             display: flex;
             align-items: flex-end;
             height: 2.3rem;
@@ -303,38 +164,37 @@
             font-size: 0.82rem;
             font-weight: 600;
         }
-        .release-field .form-control,
+.release-field .form-control,
         .release-field .form-select { height: 38px; padding-top: 6px; padding-bottom: 6px; }
-        .release-field textarea.form-control { height: auto; min-height: 64px; }
-        .release-field .field-help {
+.release-field textarea.form-control { height: auto; min-height: 64px; }
+.release-field .field-help {
             display: block;
             min-height: 1.15rem;
             margin-top: 3px;
             font-size: .78rem;
             line-height: 1.15;
         }
-        .pension-field-grid {
+.pension-field-grid {
             display: grid;
             grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 10px;
         }
-        .allowance-form-grid .alert { padding: 9px 12px; }
-        .allowance-form-grid .table-card { border-radius: 4px; }
-        .allowance-form-grid .custom-table { min-width: 900px; }
-        .allowance-form-grid .custom-table th,
+.allowance-form-grid .alert { padding: 9px 12px; }
+.allowance-form-grid .table-card { border-radius: 4px; }
+.allowance-form-grid .custom-table { min-width: 900px; }
+.allowance-form-grid .custom-table th,
         .allowance-form-grid .custom-table td { padding: 6px 8px; }
-        #activePensionRoster { padding: 12px !important; margin-bottom: 12px !important; }
-        #activePensionRoster .small.text-muted { line-height: 1.3; }
-        .content-card > .d-flex.mb-2 { margin-bottom: 8px !important; }
-        .form-control:focus, .form-select:focus {
+#activePensionRoster { padding: 12px !important; margin-bottom: 12px !important; }
+#activePensionRoster .small.text-muted { line-height: 1.3; }
+.content-card > .d-flex.mb-2 { margin-bottom: 8px !important; }
+.form-control:focus, .form-select:focus {
             border-color: var(--primary-green);
             box-shadow: 0 0 0 0.2rem rgba(34, 80, 38, 0.15);
         }
-
-        .nav-tabs {
+.nav-tabs {
             border-bottom: 2px solid var(--card-border);
         }
-        .nav-tabs .nav-link {
+.nav-tabs .nav-link {
             border: none;
             border-radius: 0;
             color: var(--text-muted);
@@ -342,38 +202,29 @@
             font-size: 0.9rem;
             padding: 10px 16px;
         }
-        .nav-tabs .nav-link.active {
+.nav-tabs .nav-link.active {
             color: var(--primary-green) !important;
             border-bottom: 3px solid var(--primary-green);
             background: transparent;
             font-weight: 700;
         }
-
-        .alert {
+.alert {
             border-radius: 4px;
             font-size: 0.875rem;
         }
-
-        .badge {
+.badge {
             border-radius: 3px;
             font-weight: 600;
         }
+@media (max-width: 991px) {
+.release-form-grid, .pension-field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 575px) {
+.release-form-grid, .pension-field-grid { grid-template-columns: 1fr; }
+.release-field--full { grid-column: auto; }
+.content-card { padding: 10px; }
+}
 
-        @media (max-width: 991px) {
-            .sidebar-panel { margin-left: calc(-1 * var(--sidebar-width)); }
-            .sidebar-panel.show { margin-left: 0; }
-            .main-workspace { margin-left: 0; }
-            .dashboard-container { padding: 15px; }
-            .workspace-banner { padding: 12px 15px; }
-            .release-form-grid, .pension-field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        }
-        @media (max-width: 575px) {
-            .release-form-grid, .pension-field-grid { grid-template-columns: 1fr; }
-            .release-field--full { grid-column: auto; }
-            .content-card { padding: 10px; }
-        }
-    </style>
-    <style>
         .roster-modes { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid #d9e2d6; border-radius: 10px; background: #f4f7f2; }
         .roster-modes button { border: 0; border-radius: 7px; padding: 6px 12px; background: transparent; color: var(--os-forest-2, #225026); font-size: .85rem; font-weight: 600; }
         .roster-modes button.is-on { background: var(--os-forest-2, #225026); color: #fff; }
@@ -385,38 +236,10 @@
         .roster-pick-table tr { cursor: pointer; }
         @media (max-width: 767px) { .roster-pick-tools { grid-template-columns: 1fr; } }
     </style>
-</head>
-<body>
+@endpush
 
-<div class="container-fluid p-0">
-    <!-- Sidebar -->
-    @include('admin.head.partials.sidebar')
+@section('content')
 
-    <!-- Main Workspace -->
-    <main class="main-workspace">
-        <header class="workspace-banner">
-            <div class="d-flex align-items-center gap-3">
-                <button class="btn btn-light d-lg-none border" id="sidebarToggle">
-                    <i class="bi bi-list fs-4"></i>
-                </button>
-                <div>
-                    <h4 class="fw-bold mb-0" style="font-size: 1.35rem;">Pensions &amp; Allowances</h4>
-                    <small class="text-secondary fw-semibold">Masterlist &amp; Setup: upload the LGU list and set up a release</small>
-                </div>
-            </div>
-
-            <div class="d-flex align-items-center gap-3">
-                <div class="text-end d-none d-sm-block">
-                    <span class="d-block fw-bold text-dark" style="font-size: 0.9rem;">Head Administrator</span>
-                    <small class="text-success fw-semibold"><i class="bi bi-circle-fill me-1" style="font-size: .78rem;"></i> Online</small>
-                </div>
-                <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center shadow-sm" style="width: 44px; height: 44px;">
-                    <i class="bi bi-person-fill fs-4"></i>
-                </div>
-            </div>
-        </header>
-
-        <div class="dashboard-container">
             @include('admin.head.partials.pension_tabs', ['active' => 'setup'])
             @if($errors->any())
                 <div class="alert alert-danger">
@@ -460,6 +283,14 @@
                         </div>
                     </div>
 
+                    @php $newPensioners = count(\App\Services\SocialPension::notOnRoster()); @endphp
+                    @if($newPensioners)
+                        <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2 py-2">
+                            <i class="bi bi-person-plus-fill"></i>
+                            <span class="flex-grow-1"><strong>{{ $newPensioners }} senior(s) approved by the DSWD</strong> in Financial Incentives are not on the active roster yet. Include them in the next roster so they are not left out of the payout.</span>
+                            <button type="button" class="btn btn-sm btn-warning" data-pick-new-open>Tick them in the system</button>
+                        </div>
+                    @endif
                     {{-- Two ways to make the list: a file, or ticking seniors in the system. Both give the same columns and checks. --}}
                     @php $pickFirst = $errors->has('senior_ids'); @endphp
                     <div class="roster-modes mb-3" role="tablist" aria-label="How to make the list">
@@ -494,6 +325,7 @@
                             <button type="button" class="btn btn-link btn-sm p-0" data-pick-all>Tick all shown</button>
                             <button type="button" class="btn btn-link btn-sm p-0" data-pick-none>Untick all shown</button>
                             <button type="button" class="btn btn-link btn-sm p-0 text-danger" data-pick-clear>Clear all ticks</button>
+                            <button type="button" class="btn btn-link btn-sm p-0" data-pick-pensioners>Tick all DSWD-approved pensioners</button>
                         </div>
                         <div class="table-responsive roster-pick-table">
                             <table class="table table-sm table-hover align-middle mb-0">
@@ -889,17 +721,11 @@
                 </form>
                 </div>
             </div>
-        </div>
-    </main>
-</div>
+@endsection
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+@push('scripts')
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
-    const sidebarToggle = document.getElementById('sidebarToggle');
-    const sidebarPanel = document.getElementById('sidebarPanel');
-    if (sidebarToggle) {
-        sidebarToggle.addEventListener('click', () => sidebarPanel.classList.toggle('show'));
-    }
 
     const fundingLevel = document.getElementById('fundingLevel');
     const fundingAgency = document.getElementById('fundingAgency');
@@ -966,7 +792,7 @@
     const modes = document.querySelectorAll('[data-roster-mode]');
     const pick = document.querySelector('[data-roster-pane="pick"]');
     if (!pick) return;
-    let loaded = false;
+    let loading = null;
     modes.forEach((btn) => btn.addEventListener('click', () => {
         modes.forEach((b) => { const on = b === btn; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
         document.querySelectorAll('[data-roster-pane]').forEach((pane) => { pane.hidden = pane.dataset.rosterPane !== btn.dataset.rosterMode; });
@@ -1006,16 +832,20 @@
             && (!q || s._key.includes(q)));
         rowsEl.innerHTML = shown.length ? shown.slice(0, limit).map((s) => `<tr data-id="${s.id}" class="${ticked.has(s.id) ? 'is-ticked' : ''}">
             <td><input type="checkbox" class="form-check-input" ${ticked.has(s.id) ? 'checked' : ''} aria-label="Tick ${esc(s.last)}, ${esc(s.first)}"></td>
-            <td>${esc(s.osca) || '<span class="text-muted">—</span>'}</td><td>${esc(s.first)}</td><td>${esc(s.middle)}</td><td>${esc(s.last)}</td><td>${esc(s.birthdate)}</td><td class="text-muted">${esc(s.barangay)}</td></tr>`).join('')
+            <td>${esc(s.osca) || '<span class="text-muted">—</span>'}</td><td>${esc(s.first)}</td><td>${esc(s.middle)}</td><td>${esc(s.last)}</td><td>${esc(s.birthdate)}</td><td class="text-muted">${esc(s.barangay)}${s.new ? ' <span class="badge text-bg-warning">New pensioner</span>' : (s.pensioner ? ' <span class="badge text-bg-success">Pensioner</span>' : '')}</td></tr>`).join('')
             : `<tr><td colspan="7" class="text-center text-muted py-3">${seniors.length ? 'No senior matches.' : 'No approved, active seniors found.'}</td></tr>`;
         $('[data-pick-shown]').textContent = shown.length > limit ? `Showing ${limit} of ${shown.length}` : `${shown.length} shown`;
         more.hidden = shown.length <= limit;
         counts();
     }
 
-    async function load() {
-        if (loaded) return;
-        loaded = true;
+    // One request; a second call waits for the same one.
+    function load() {
+        loading ??= fetchList();
+        return loading;
+    }
+
+    async function fetchList() {
         try {
             const res = await fetch(listUrl, { headers: { Accept: 'application/json' } });
             if (!res.ok) throw new Error();
@@ -1027,7 +857,7 @@
             [...new Set(seniors.map((s) => s.barangay).filter(Boolean))].sort().forEach((name) => brgy.add(new Option(name, name)));
             render();
         } catch (e) {
-            loaded = false;
+            loading = null;
             rowsEl.innerHTML = '<tr><td colspan="7" class="text-center text-danger py-3">Could not load the seniors. Check the connection and open this tab again.</td></tr>';
         }
     }
@@ -1050,6 +880,12 @@
     $('[data-pick-all]').addEventListener('click', () => { shown.forEach((s) => ticked.add(s.id)); save(); render(); });
     $('[data-pick-none]').addEventListener('click', () => { shown.forEach((s) => ticked.delete(s.id)); save(); render(); });
     $('[data-pick-clear]').addEventListener('click', () => { ticked.clear(); save(); render(); });
+    $('[data-pick-pensioners]').addEventListener('click', async () => { await load(); seniors.filter((s) => s.pensioner).forEach((s) => ticked.add(s.id)); only.checked = true; save(); render(); });
+    document.querySelector('[data-pick-new-open]')?.addEventListener('click', () => {
+        document.querySelector('[data-roster-mode="pick"]')?.click();
+        $('[data-pick-pensioners]').click();
+        pick.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
 
     // The same columns as the roster file, so it can be kept or edited in Excel and uploaded later.
     $('[data-pick-csv]').addEventListener('click', () => {
@@ -1072,5 +908,4 @@
     counts();
 })();
 </script>
-</body>
-</html>
+@endpush

@@ -333,6 +333,7 @@
 
         <div class="dashboard-container">
             @include('admin.encoder.partials.dashboard_overview', ['enc' => \App\Services\EncoderDashboardData::build(session('admin_id'))])
+            @include('partials.dashboard_analytics', ['analytics' => \App\Services\DashboardAnalytics::build(null, ['health', 'barangays', 'ages', 'incentives', 'claims'])])
             @include('partials.calendar', ['calendarFor' => 'admin'])
         </div>
     </main>

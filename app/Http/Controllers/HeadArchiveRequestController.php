@@ -56,6 +56,10 @@ class HeadArchiveRequestController extends Controller
             }
 
             $senior->save();
+            if ($archiveRequest->request_type !== 'restore') {
+                // No incentive for a senior who died or moved away: stop the ones still in process.
+                \App\Services\SeniorIncentives::stopForArchivedSenior((int) $senior->id, $reason === 'Deceased' ? 'deceased' : 'transferred');
+            }
 
             SeniorStatusLog::create([
                 'senior_id' => $senior->id,

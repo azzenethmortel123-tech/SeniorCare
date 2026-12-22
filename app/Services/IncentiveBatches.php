@@ -23,7 +23,8 @@ class IncentiveBatches
         'open' => 'Accepting applications',
         'checking' => 'Encoder is checking',
         'ready' => 'Ready to submit',
-        'submitted' => 'Waiting for the go signal',
+        'submitted' => 'Waiting for the agency',
+        'approved' => 'Approved by the agency',
         'payout' => 'Payout scheduled',
         'done' => 'Completed',
         'empty' => 'No qualified application',
@@ -147,6 +148,9 @@ class IncentiveBatches
                 $senior->milestone = $milestone;
                 $senior->bracket = SeniorIncentives::bracketLabel($batch->program, $milestone);
                 $senior->amount_label = SeniorIncentives::amountLabel($batch->program, $milestone);
+                $senior->late = SeniorIncentives::isLate($batch->program, $milestone, $senior);
+                // ECAP: can apply months before the birthday (set in the service setup).
+                $senior->early = $milestone > SeniorIncentives::ageOf($senior);
 
                 return $senior;
             })->filter()->values();
@@ -227,13 +231,117 @@ class IncentiveBatches
         if (!self::isOpen($batch)) {
             return false;
         }
-        DB::table('incentive_application_batches')->where('id', $batch->id)->update(['deadline' => $deadline, 'updated_at' => now()]);
+        DB::table('incentive_application_batches')->where('id', $batch->id)->update(['deadline' => $deadline, 'updated_at' => now()]
+            + (Schema::hasColumn('incentive_application_batches', 'deadline_reminded_at') ? ['deadline_reminded_at' => null] : []));
         self::flush();
         $label = SeniorIncentives::program($batch->program)['label'];
         Notification::notifySeniors(self::notYetApplied($batch)->pluck('id'), 'status_update', "Bagong deadline: {$label}",
             'Hanggang ' . Carbon::parse($deadline)->format('M d, Y') . ' na ang pagpasa ng requirements.', route('senior.incentives'));
 
         return true;
+    }
+
+    /** Words of each applicant status in the live table, in the order of the flow. */
+    public const APPLICANT_STATES = [
+        'to_verify' => 'To verify', 'returned' => 'Returned', 'verified' => 'Verified', 'submitted' => 'Submitted',
+        'approved' => 'Approved', 'scheduled' => 'Scheduled', 'received' => 'Received', 'rejected' => 'Rejected',
+    ];
+
+    /**
+     * Every application in a batch, for the live table of the OSCA Head: plain arrays (also sent as JSON),
+     * newest first. late: a bracket that already ended; early: ECAP applied for before the birthday.
+     */
+    public static function applicants(object $batch): Collection
+    {
+        $pension = SocialPension::is($batch->program);
+
+        return DB::table('service_applications')
+            ->join('seniors', 'seniors.id', '=', 'service_applications.senior_id')
+            ->leftJoin('barangays', 'barangays.id', '=', 'seniors.barangay_id')
+            ->where('service_applications.application_batch_id', $batch->id)
+            ->orderByDesc('service_applications.applied_at')->orderByDesc('service_applications.id')
+            ->get(array_merge([
+                'service_applications.id', 'service_applications.service_slug', 'service_applications.step_status', 'service_applications.applied_at',
+                'service_applications.reject_reason', 'seniors.first_name', 'seniors.last_name', 'seniors.birthdate', 'seniors.age', 'barangays.name as barangay_name',
+            ], SeniorIncentives::tracksAgency() ? ['service_applications.agency_approved_at'] : [],
+                SeniorIncentives::canReturn() ? ['service_applications.document_request', 'service_applications.document_request_fulfilled_at'] : []))
+            ->map(function ($row) use ($batch, $pension) {
+                $milestone = SeniorIncentives::milestoneOf($row->service_slug);
+                $age = SeniorIncentives::ageOf($row);
+                $state = match ($row->step_status) {
+                    SeniorIncentives::PENDING => filled($row->document_request ?? null) && empty($row->document_request_fulfilled_at) ? 'returned' : 'to_verify',
+                    SeniorIncentives::VERIFIED => 'verified',
+                    SeniorIncentives::ENDORSED => !empty($row->agency_approved_at) ? 'approved' : 'submitted',
+                    SeniorIncentives::SCHEDULED => 'scheduled',
+                    SeniorIncentives::CLAIMED => $pension ? 'approved' : 'received',
+                    SeniorIncentives::REJECTED => 'rejected',
+                    default => 'to_verify',
+                };
+
+                return [
+                    'id' => (int) $row->id,
+                    'name' => trim("{$row->last_name}, {$row->first_name}"),
+                    'barangay' => $row->barangay_name ?? 'No barangay',
+                    'age' => $age,
+                    'bracket' => SeniorIncentives::bracketLabel($batch->program, $milestone),
+                    'amount' => SeniorIncentives::amount($batch->program, $milestone),
+                    'applied_at' => $row->applied_at ? Carbon::parse($row->applied_at)->toIso8601String() : null,
+                    'applied_label' => $row->applied_at ? Carbon::parse($row->applied_at)->format('M d, Y g:i A') : '—',
+                    'state' => $state,
+                    'state_label' => self::APPLICANT_STATES[$state],
+                    'note' => $state === 'returned' ? (string) $row->document_request : ($state === 'rejected' ? (string) $row->reject_reason : ''),
+                    'late' => !$pension && SeniorIncentives::isLate($batch->program, $milestone, $row),
+                    'early' => !$pension && $milestone > $age,
+                ];
+            })->values();
+    }
+
+    /** Days before the deadline of a batch when the seniors who have not applied get a reminder. */
+    public const REMIND_DAYS_BEFORE = 3;
+
+    /**
+     * Daily: for every open batch whose deadline is near, reminds the seniors who have not applied
+     * (in the app and by email) and their barangay, once per batch. Returns the number of seniors reminded.
+     */
+    public static function remindDeadlines(): int
+    {
+        if (!self::ready() || !Schema::hasColumn('incentive_application_batches', 'deadline_reminded_at')) {
+            return 0;
+        }
+        $batches = DB::table('incentive_application_batches')
+            ->whereNull('closed_at')->whereNull('deadline_reminded_at')
+            ->whereDate('deadline', '>=', today()->toDateString())
+            ->whereDate('deadline', '<=', today()->addDays(self::REMIND_DAYS_BEFORE)->toDateString())
+            ->get();
+        $reminded = 0;
+        foreach ($batches as $batch) {
+            // Marked first so a second run on the same day cannot send it twice.
+            $marked = DB::table('incentive_application_batches')->where('id', $batch->id)->whereNull('deadline_reminded_at')
+                ->update(['deadline_reminded_at' => now()]);
+            if (!$marked) {
+                continue;
+            }
+            $seniors = self::notYetApplied($batch);
+            if ($seniors->isEmpty()) {
+                continue;
+            }
+            $label = SeniorIncentives::program($batch->program)['label'];
+            $deadline = Carbon::parse($batch->deadline);
+            $days = (int) today()->diffInDays($deadline);
+            $when = $days === 0 ? 'ngayong araw na' : ($days === 1 ? 'bukas na' : "sa loob ng {$days} araw");
+            Notification::notifySeniors($seniors->pluck('id'), 'status_update', "Paalala: {$label}",
+                "Hindi ka pa nakakapag-apply. Matatapos ang pasahan {$when} ({$deadline->format('M d, Y')}). Magpasa na ng requirements o lumapit sa inyong Barangay.",
+                route('senior.incentives'), email: true);
+            $seniors->groupBy('barangay_id')->each(function ($group, $barangayId) use ($label, $deadline) {
+                if ($barangayId) {
+                    Notification::notifyBarangayAdmins((int) $barangayId, 'incentive_list_ready', "{$label}: deadline is near",
+                        "{$group->count()} senior(s) from your barangay have not applied yet. Applications close on {$deadline->format('M d, Y')}.", route('barangay.incentives'));
+                }
+            });
+            $reminded += $seniors->count();
+        }
+
+        return $reminded;
     }
 
     /** Counts of one batch, overall and per barangay (or of one barangay only). */
@@ -245,6 +353,7 @@ class IncentiveBatches
             ->where('service_applications.application_batch_id', $batch->id)
             ->when($barangayId, fn ($q) => $q->where('seniors.barangay_id', $barangayId))
             ->get(array_merge(['service_applications.step_status', 'barangays.name as barangay_name'],
+                SeniorIncentives::tracksAgency() ? ['service_applications.agency_approved_at'] : [],
                 SeniorIncentives::canReturn() ? ['service_applications.document_request', 'service_applications.document_request_fulfilled_at'] : []))
             ->each(function ($row) {
                 // Waiting for the senior's correction.
@@ -263,6 +372,8 @@ class IncentiveBatches
             // "Verified" split by how far they are.
             'ready' => $rows->where('step_status', SeniorIncentives::VERIFIED)->count(),
             'endorsed' => $rows->where('step_status', SeniorIncentives::ENDORSED)->count(),
+            // Submitted and approved by the agency, not yet in a payout.
+            'approved' => $rows->where('step_status', SeniorIncentives::ENDORSED)->filter(fn ($row) => !empty($row->agency_approved_at))->count(),
             'scheduled' => $rows->where('step_status', SeniorIncentives::SCHEDULED)->count(),
             'claimed' => $rows->where('step_status', SeniorIncentives::CLAIMED)->count(),
             'waiting' => $left->count(),
@@ -279,6 +390,37 @@ class IncentiveBatches
         ];
     }
 
+    /**
+     * How much money a batch needs, per bracket: what is in the masterlist (to ask the agency for), what the
+     * agency approved, what was already given, and what the applications still being checked would add.
+     * $masterlist: SeniorIncentives::listRows(['application_batch_id' => ...]). Social Pension amounts are a month.
+     */
+    public static function budget(object $batch, Collection $masterlist): object
+    {
+        $approved = fn ($row) => in_array($row->step_status, [SeniorIncentives::SCHEDULED, SeniorIncentives::CLAIMED], true)
+            || ($row->step_status === SeniorIncentives::ENDORSED && (!empty($row->agency_approved_at) || SocialPension::is($batch->program)));
+        $checking = DB::table('service_applications')->where('application_batch_id', $batch->id)
+            ->where('step_status', SeniorIncentives::PENDING)->pluck('service_slug');
+
+        $rows = $masterlist->groupBy('bracket')->map(fn ($group, $bracket) => (object) [
+            'bracket' => $bracket,
+            'amount' => (int) $group->first()->amount,
+            'seniors' => $group->count(),
+            'total' => (int) $group->sum('amount'),
+        ])->sortBy('amount')->values();
+        $checkingTotal = $checking->sum(fn ($slug) => SeniorIncentives::amount($batch->program, SeniorIncentives::milestoneOf($slug)));
+
+        return (object) [
+            'rows' => $rows,
+            'listed' => (int) $masterlist->sum('amount'),
+            'approved' => (int) $masterlist->filter($approved)->sum('amount'),
+            'given' => (int) $masterlist->where('step_status', SeniorIncentives::CLAIMED)->sum('amount'),
+            'checking' => (int) $checkingTotal,
+            'checking_count' => $checking->count(),
+            'per' => SocialPension::is($batch->program) ? ' a month' : '',
+        ];
+    }
+
     /** Key of STAGES, from the batch and its total counts (progress()->total). */
     public static function stage(object $batch, object $total): string
     {
@@ -289,7 +431,9 @@ class IncentiveBatches
             SocialPension::is($batch->program) && $total->endorsed > 0 => 'submitted',
             SocialPension::is($batch->program) && $total->claimed > 0 => 'done',
             $total->ready > 0 => 'ready',
-            $total->endorsed > 0 => 'submitted',
+            // Before the agency answered (or on hosts without the column): waiting for the agency.
+            $total->endorsed > $total->approved || ($total->endorsed > 0 && !SeniorIncentives::tracksAgency()) => 'submitted',
+            $total->endorsed > 0 => 'approved',
             $total->scheduled > 0 => 'payout',
             $total->claimed > 0 => 'done',
             $total->returned > 0 => 'checking',

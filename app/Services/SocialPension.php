@@ -64,6 +64,24 @@ class SocialPension
         };
     }
 
+    /**
+     * Seniors the DSWD approved (social pensioner "Yes", from the Financial Incentives batch) who are not on
+     * the active pension roster yet, so they would miss the next payout: ids.
+     */
+    public static function notOnRoster(): array
+    {
+        if (!Schema::hasColumn('seniors', 'social_pensioner')) {
+            return [];
+        }
+        $onRoster = self::onRoster();
+
+        return DB::table('seniors')->where('status', 'Approved')->where('active', 1)
+            ->where(fn ($q) => $q->whereNull('is_deceased')->orWhere('is_deceased', 0))
+            ->where('social_pensioner', 'Yes')
+            ->pluck('id')->map(fn ($id) => (int) $id)
+            ->reject(fn ($id) => isset($onRoster[$id]))->values()->all();
+    }
+
     /** Seniors on the current pension roster: id => true. */
     private static function onRoster(): array
     {

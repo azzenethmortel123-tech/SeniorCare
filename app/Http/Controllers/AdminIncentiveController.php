@@ -97,8 +97,12 @@ class AdminIncentiveController extends Controller
         if (empty($data['barangay_id']) && SeniorIncentives::withoutBarangay($data['program'], null)) {
             return back()->withInput()->with('error', 'Every senior in the payout must have a barangay first, because the barangay gives it.');
         }
-        [$batchId, $count] = SeniorIncentives::schedulePayout($data);
-        $this->audit('incentive_payout_scheduled', $batchId, "Payout \"{$data['title']}\" on {$data['payout_date']}: {$count} senior(s).");
+        [$batchId, $count, $stopped, $held] = SeniorIncentives::schedulePayout($data);
+        if (!$batchId) {
+            return back()->withInput()->with('error', 'No one can be scheduled: ' . ($stopped ? "{$stopped} senior(s) are deceased or no longer in Bansud and were removed. " : '')
+                . ($held ? "{$held} senior(s) were reported by the barangay and are waiting for the Encoder." : 'no endorsed application matched it.'));
+        }
+        $this->audit('incentive_payout_scheduled', $batchId, "Payout \"{$data['title']}\" on {$data['payout_date']}: {$count} senior(s); {$stopped} stopped, {$held} held.");
 
         return redirect()
             ->route('admin.reports.incentives', ['program' => $data['program'], 'status' => 'scheduled'])

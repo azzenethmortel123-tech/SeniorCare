@@ -276,27 +276,38 @@ class PensionNoShowLifecycleTest extends TestCase
         $this->assertSame('No Show', DB::table('allowances')->where('id', $allowanceId)->value('status'));
     }
 
-    public function test_allowance_summary_cards_filter_release_list_and_have_no_icons(): void
+    public function test_release_list_filters_by_type_and_counts_only_active_releases(): void
     {
-        $claimedReleaseId = $this->createRelease();
-        $claimedAllowanceId = $this->createAllowance($claimedReleaseId, 1, 'Claimed');
-        $unclaimedReleaseId = $this->createRelease();
-        $this->createAllowance($unclaimedReleaseId, 2, 'Not Yet Claimed');
+        $pensionId = $this->createRelease('pension');
+        $this->createAllowance($pensionId, 1, 'Claimed');
+        $this->createAllowance($pensionId, 2, 'Not Yet Claimed');
+        $aidId = $this->createRelease('aid');
+        $this->createAllowance($aidId, 2, 'Not Yet Claimed');
+        // A closed release is not counted with the active ones.
+        $closedId = $this->createRelease('aid', true);
+        $this->createAllowance($closedId, 1, 'Claimed');
 
         $this->withSession($this->headSession())
-            ->get(route('admin.head.allowances', ['claim_status' => 'claimed']))
+            ->get(route('admin.head.allowances', ['type' => 'pension']))
             ->assertOk()
             ->assertSee('Pensions &amp; Allowances', false)
             ->assertSee('2. Releases &amp; Claims', false)
-            ->assertSee('Active Releases')
-            ->assertSee('Eligible Beneficiaries')
-            ->assertSee('Archived Releases')
+            ->assertSee('Active releases')
+            ->assertSee('1 / 3')
+            ->assertSee('Payout day passed')
             ->assertSee('Create Pension / Allowance')
-            ->assertSee(route('admin.head.allowances.view', $claimedReleaseId), false)
-            ->assertDontSee(route('admin.head.allowances.view', $unclaimedReleaseId), false)
-            ->assertDontSee('stat-mini-icon');
+            ->assertSee(route('admin.head.allowances.view', $pensionId), false)
+            ->assertDontSee(route('admin.head.allowances.view', $aidId), false)
+            ->assertDontSee(route('admin.head.allowances.view', $closedId), false);
 
-        $this->assertNotSame(0, $claimedAllowanceId);
+        $this->withSession($this->headSession())
+            ->get(route('admin.head.allowances', ['type' => 'aid']))
+            ->assertOk()
+            ->assertSee(route('admin.head.allowances.view', $aidId), false)
+            ->assertDontSee(route('admin.head.allowances.view', $pensionId), false);
+
+        $money = \App\Services\ReleaseMoney::forRelease($pensionId);
+        $this->assertSame([2, 1, 1, 50], [$money->count, $money->claimed, $money->waiting, $money->rate]);
     }
 
     public function test_follow_up_claim_on_archived_release_preserves_original_no_show_and_barangay_scope(): void

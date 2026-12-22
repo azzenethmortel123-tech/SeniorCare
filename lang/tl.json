@@ -780,6 +780,8 @@
     "You will receive": "Matatanggap mo",
     "years old": "taong gulang",
     "Open until :date": "Bukas hanggang :date",
+    "Upload it until :date. After that, you will need to apply again at the next opening.": "I-upload ito hanggang :date. Pagkalampas nito, kailangan mong mag-apply ulit sa susunod na pagbubukas.",
+    "You passed this bracket without claiming it. You can still apply until :date.": "Lumampas ka na sa bracket na ito nang hindi pa nakaka-claim. Puwede ka pang mag-apply hanggang :date.",
     "Not yet for your age": "Hindi pa para sa edad mo",
     "Already applied": "Nakapag-apply na",
     "Nothing left to claim": "Wala nang matatanggap dito",

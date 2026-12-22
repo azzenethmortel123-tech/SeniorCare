@@ -3,7 +3,8 @@
      and what is still missing. Needs $app (from SeniorPortalController::seniorApplications). --}}
 @php
     $p = $app->progress;
-    $needsDocument = filled($app->document_request ?? null) && empty($app->document_request_fulfilled_at ?? null) && !in_array($app->step_status, ['Claimed', 'Rejected'], true);
+    $needsDocument = \App\Services\ServiceApplicationSubmission::isWaitingForFiles($app);
+    $correctionDue = $needsDocument ? \App\Services\SeniorIncentives::correctionDue($app) : null;
 @endphp
 <article class="sc-card sc-app" id="application-{{ $app->id }}">
     <div class="sc-app-head">
@@ -32,6 +33,7 @@
             <div class="flex-grow-1">
                 <strong class="d-block">{{ \App\Services\ApplicationRouting::isOscaOffice($app->service_slug ?? null) || \App\Services\SeniorIncentives::isIncentive($app->service_slug ?? null) ? __('The OSCA Office needs another document') : __('Federation needs another document') }}</strong>
                 <p class="mb-2">{{ $app->document_request }}</p>
+                @if($correctionDue)<p class="fw-semibold mb-2"><i class="bi bi-clock" aria-hidden="true"></i> {{ __('Upload it until :date. After that, you will need to apply again at the next opening.', ['date' => $correctionDue->format('M d, Y')]) }}</p>@endif
                 <form method="POST" action="{{ route('senior.applications.upload_document', $app->id) }}" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-center sc-inline">
                     @csrf
                     <label class="visually-hidden" for="docUpload{{ $app->id }}">{{ __('Choose file') }}</label>

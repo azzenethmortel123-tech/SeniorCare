@@ -1,6 +1,10 @@
 <style>
     .ib-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
     .ib-head h2, .ib-panel h2 { margin: 0; color: #225026; font-size: 1.1rem; font-weight: 700; }
+    .ib-budget { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 10px 0 12px; }
+    .ib-budget > div { padding: 10px 12px; border: 1px solid var(--os-beige, #e2e8f0); border-radius: 10px; background: #fbfaf5; }
+    .ib-budget span, .ib-budget small { display: block; color: #64748b; font-size: .82rem; }
+    .ib-budget strong { display: block; color: #225026; font-size: 1.15rem; }
     .ib-card, .ib-panel { margin-bottom: 12px; padding: 16px 18px; border: 1px solid var(--os-beige, #e2e8f0); border-radius: 14px; background: #fff; }
     .ib-card { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
     .ib-card-main { flex: 1 1 260px; min-width: 0; }
@@ -17,6 +21,9 @@
     .ib-state.is-pending { background: #fff3cd; color: #664d03; }
     .ib-state.is-returned, .ib-state.is-rejected { background: #fde8e6; color: #912018; }
     .ib-state.is-verified, .ib-state.is-endorsed, .ib-state.is-scheduled, .ib-state.is-claimed { background: #dcefdd; color: #1b5e20; }
+    .ib-state.is-to_verify { background: #fff3cd; color: #664d03; }
+    .ib-state.is-submitted { background: #e0ecfb; color: #1f4f8a; }
+    .ib-state.is-approved, .ib-state.is-received { background: #225026; color: #fff; }
     .ib-panel h2 { margin-bottom: 10px; }
     .ib-filter { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
     .ib-filter .form-control, .ib-filter .form-select { flex: 1 1 170px; width: auto; max-width: 280px; }

@@ -127,7 +127,9 @@ class ServiceApplicationSubmission
     public static function isWaitingForFiles(object $application): bool
     {
         return filled($application->document_request ?? null) && empty($application->document_request_fulfilled_at)
-            && !in_array($application->step_status, ['Rejected', 'Claimed'], true);
+            && !in_array($application->step_status, ['Rejected', 'Claimed'], true)
+            // A returned incentive can be corrected only until its correction date.
+            && !SeniorIncentives::correctionClosed($application);
     }
 
     /** Adds the files the office asked for and tells who checks the application. */

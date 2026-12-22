@@ -876,7 +876,7 @@ class PresidentRoleWorkflowTest extends TestCase
         // The picker offers approved, active, living seniors only, in the roster columns.
         $offered = $head()->getJson(route('admin.head.pension_roster.pick_list'))->assertOk()->json('seniors');
         $this->assertSame(['Able', 'Brown', 'Cruz', 'Zulu'], array_column($offered, 'last'));
-        $this->assertSame(['id', 'osca', 'first', 'middle', 'last', 'birthdate', 'barangay'], array_keys($offered[0]));
+        $this->assertSame(['id', 'osca', 'first', 'middle', 'last', 'birthdate', 'barangay', 'pensioner', 'new'], array_keys($offered[0]));
 
         // Ticked little by little: Ana and Ben (Alcantara), Mia (Bago). Cuta has no one.
         $head()->post(route('admin.head.pension_roster.pick'), ['senior_ids' => '2,1,3'])->assertRedirect()->assertSessionHas('success');

@@ -306,7 +306,7 @@
                 </a>
                 <a href="{{ route('admin.reports.incentives', array_filter(['program' => $program, 'status' => 'ending_soon'])) }}" class="osca-stat tone-red">
                     <span class="osca-stat-icon"><i class="bi bi-hourglass-bottom"></i></span>
-                    <span><span class="osca-stat-value d-block">{{ $counts['ending_soon'] ?? 0 }}</span><span class="osca-stat-label d-block">Ending soon, not applied</span><span class="osca-stat-hint">Lost after the bracket ends</span></span>
+                    <span><span class="osca-stat-value d-block">{{ $counts['ending_soon'] ?? 0 }}</span><span class="osca-stat-label d-block">Ending soon, not applied</span><span class="osca-stat-hint">Lost after the late-claim period</span></span>
                 </a>
                 <a href="{{ route('admin.reports.incentives', array_filter(['program' => $program, 'status' => 'scheduled'])) }}" class="osca-stat tone-green">
                     <span class="osca-stat-icon"><i class="bi bi-calendar-check"></i></span>
@@ -419,6 +419,8 @@
                                             <span class="incentive-state is-{{ $record->bucket }}" @if($record->reject_reason) title="{{ $record->reject_reason }}" @endif>{{ $record->bucket === 'returned' ? 'Returned' : ($record->step_label ?? ($record->bucket === 'upcoming' ? 'Can apply early' : 'Not yet applied')) }}</span>
                                             @if($record->bucket === 'returned')
                                                 <span class="incentive-sub" style="white-space: normal;">{{ $record->document_request }}</span>
+                                            @elseif($record->bucket === 'available' && $record->late)
+                                                <span class="incentive-soon"><i class="bi bi-hourglass-split"></i> Late claim · until {{ $record->deadline->format('M d, Y') }}</span>
                                             @elseif($record->ending_soon)
                                                 <span class="incentive-soon"><i class="bi bi-exclamation-triangle-fill"></i> Ends {{ $record->deadline->format('M d, Y') }}</span>
                                             @elseif($record->bucket === 'scheduled' && !empty($record->payout_date))

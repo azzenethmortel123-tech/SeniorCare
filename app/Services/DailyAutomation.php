@@ -54,6 +54,8 @@ class DailyAutomation
             'broadcast_reminders' => fn () => $this->broadcastReminders->sendDue() . ' broadcast reminder(s)',
             'monthly_report' => fn () => $this->monthlyReportReady(),
             'incentive_list' => fn () => $this->monthlyIncentiveList(),
+            'incentive_deadline' => fn () => IncentiveBatches::remindDeadlines() . ' senior(s) reminded of an incentive deadline',
+            'incentive_corrections' => fn () => SeniorIncentives::closeLateCorrections() . ' uncorrected incentive application(s) closed',
             'id_expiry' => fn () => $this->idExpiryReminders(),
             'validation_reminder' => fn () => \App\Services\SeniorValidation::ready() ? \App\Services\SeniorValidation::remindDue() : 'not set up',
             'access_log' => fn () => \App\Services\DocumentAccessLog::prune() . ' old document access record(s) removed',

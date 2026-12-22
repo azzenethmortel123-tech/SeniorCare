@@ -19,7 +19,8 @@ use Illuminate\Support\Facades\Schema;
  *
  * Claims are service applications (slug {program}_incentive_{first age of the bracket}) handled by OSCA:
  * Pending > Verified > Endorsed (masterlist of the batch to the agency) > Scheduled (payout) > Claimed.
- * Only the bracket the senior is in now can be applied for. A missed bracket does not carry over.
+ * The bracket the senior is in now can be applied for. A bracket that ended without a claim (for example
+ * because no batch opened in time) can still be applied for during LATE_GRACE_MONTHS after it ended.
  */
 class SeniorIncentives
 {
@@ -115,6 +116,12 @@ class SeniorIncentives
 
     /** Days before a bracket ends when an unclaimed one is listed as "ending soon". */
     public const ENDING_SOON_DAYS = 60;
+
+    /** Days a senior has to upload a returned requirement (never ending before the batch deadline). */
+    public const CORRECTION_DAYS = 7;
+
+    /** Months after a bracket ends when an unclaimed one can still be applied for (late claim). */
+    public const LATE_GRACE_MONTHS = 12;
 
     // ---------------------------------------------------------------- program rules
 
@@ -306,6 +313,44 @@ class SeniorIncentives
             ->exists();
     }
 
+    /** Age on a given day, from the birthdate. */
+    private static function ageOn(string $birthdate, Carbon $day): int
+    {
+        $birth = Carbon::parse($birthdate);
+
+        return $day->year - $birth->year - ($day->format('md') < $birth->format('md') ? 1 : 0);
+    }
+
+    /**
+     * The bracket this senior left within the last LATE_GRACE_MONTHS, or null. It can still be applied for
+     * until the grace period ends (see lateUntil()).
+     */
+    public static function lateBracketFor(string $program, ?object $senior): ?int
+    {
+        if (SocialPension::is($program) || empty($senior->birthdate)) {
+            return null;
+        }
+        $past = self::bracketFor($program, self::ageOn($senior->birthdate, today()->subMonths(self::LATE_GRACE_MONTHS)));
+        if (!$past || $past === self::bracketFor($program, self::ageOf($senior))) {
+            return null;
+        }
+
+        return self::lateUntil($program, $past, $senior->birthdate)->gte(today()) ? $past : null;
+    }
+
+    /** Last day a bracket can be applied for: the day it ends plus the grace period. */
+    public static function lateUntil(string $program, int $milestone, string $birthdate): Carbon
+    {
+        return Carbon::parse($birthdate)->addYears(self::bracketEnd($program, $milestone))->addMonths(self::LATE_GRACE_MONTHS)->subDay();
+    }
+
+    /** True when this milestone is a late claim for the senior (the bracket has already ended). */
+    public static function isLate(string $program, int $milestone, ?object $senior): bool
+    {
+        return !empty($senior->birthdate) && !SocialPension::is($program)
+            && Carbon::parse($senior->birthdate)->addYears(self::bracketEnd($program, $milestone))->lte(today());
+    }
+
     /** The milestone this senior can apply for now in one program, or null. */
     public static function claimableIn(string $program, ?object $senior): ?int
     {
@@ -320,6 +365,11 @@ class SeniorIncentives
         $current = self::bracketFor($program, $age);
         if (SocialPension::is($program)) {
             return $current && SocialPension::standing($senior) === 'qualified' && !self::taken($senior->id, self::slug($program, $current)) ? $current : null;
+        }
+        // A bracket that ended without a claim comes first: its grace period runs out sooner.
+        $late = self::lateBracketFor($program, $senior);
+        if ($late && !self::taken($senior->id, self::slug($program, $late))) {
+            return $late;
         }
         if ($current && !self::taken($senior->id, self::slug($program, $current))) {
             return $current;
@@ -411,6 +461,9 @@ class SeniorIncentives
                     $milestones[] = self::milestoneOf($slug);
                 }
             }
+            if (!empty($claimable[$key])) {
+                $milestones[] = $claimable[$key]; // a late yearly age
+            }
             $milestones = array_unique($milestones);
             sort($milestones);
 
@@ -463,6 +516,8 @@ class SeniorIncentives
                 'bracket' => $milestone ? self::bracketLabel($key, $milestone) : null,
                 'amount' => $milestone ? self::amountLabel($key, $milestone) : null,
                 'deadline' => $open ? (IncentiveBatches::openFor($key)->deadline ?? null) : null,
+                // A bracket that already ended: the last day it can still be applied for.
+                'late_until' => !empty($claimable[$key]) && self::isLate($key, $claimable[$key], $senior) ? self::lateUntil($key, $claimable[$key], $senior->birthdate) : null,
                 'ladder' => $ladders[$key] ?? [],
             ];
         }
@@ -522,7 +577,8 @@ class SeniorIncentives
             ->get(array_merge($seniorColumns, [
                 'service_applications.id as application_id', 'service_applications.service_slug', 'service_applications.step_status',
                 'service_applications.reject_reason', 'service_applications.requirement_file_path', 'service_applications.requirement_file_name',
-            ], self::canReturn() ? ['service_applications.document_request', 'service_applications.document_request_fulfilled_at'] : [],
+            ], self::canReturn() ? ['service_applications.document_request', 'service_applications.document_requested_at', 'service_applications.document_request_fulfilled_at'] : [],
+                IncentiveBatches::ready() ? ['service_applications.application_batch_id'] : [],
                 Schema::hasColumn('service_applications', 'originals_pending') ? ['service_applications.originals_pending'] : [], $hasPayout ? [
                 'service_applications.claimed_by', 'service_applications.representative_name', 'service_applications.endorsement_period', 'service_applications.payout_batch_id',
                 'batches.title as batch_title', 'batches.payout_date', 'batches.payout_time', 'batches.venue',
@@ -576,8 +632,9 @@ class SeniorIncentives
                 $row->amount_label = self::amountLabel($program, $milestone);
                 $row->files = self::filesOf($row->requirement_file_path ?? null, $row->requirement_file_name ?? null);
                 $row->step_label = (SocialPension::is($program) ? SocialPension::stepLabel($row->step_status) : null) ?? $row->step_status;
-                // The day the senior leaves this bracket: after it, an unclaimed one is lost.
-                $row->deadline = !empty($row->birthdate) && !SocialPension::is($program) ? Carbon::parse($row->birthdate)->addYears(self::bracketEnd($program, $milestone))->subDay() : null;
+                // Last day to apply: the day the senior leaves this bracket plus the grace period for a late claim.
+                $row->deadline = !empty($row->birthdate) && !SocialPension::is($program) ? self::lateUntil($program, $milestone, $row->birthdate) : null;
+                $row->late = self::isLate($program, $milestone, $row);
                 $row->bucket = match (true) {
                     $row->step_status === null => $milestone > $age ? 'upcoming' : 'available',
                     $row->step_status === self::CLAIMED => 'claimed',
@@ -738,8 +795,55 @@ class SeniorIncentives
     }
 
     /**
-     * Sends a pending application back: the senior uploads the missing or corrected file on it, also after
-     * the batch deadline, since it was submitted on time.
+     * Last day to upload a returned requirement: CORRECTION_DAYS after it was returned, or the batch
+     * deadline when that is later. Null when the application is not a returned incentive.
+     */
+    public static function correctionDue(object $application): ?Carbon
+    {
+        if (!self::isIncentive($application->service_slug ?? null) || empty($application->document_requested_at)) {
+            return null;
+        }
+        $due = Carbon::parse($application->document_requested_at)->startOfDay()->addDays(self::CORRECTION_DAYS);
+        $deadline = !empty($application->application_batch_id) && IncentiveBatches::ready()
+            ? DB::table('incentive_application_batches')->where('id', $application->application_batch_id)->value('deadline')
+            : null;
+
+        return $deadline && Carbon::parse($deadline)->gt($due) ? Carbon::parse($deadline)->startOfDay() : $due;
+    }
+
+    /** True when the time to upload a returned requirement has passed. */
+    public static function correctionClosed(object $application): bool
+    {
+        $due = self::correctionDue($application);
+
+        return $due !== null && $due->lt(today());
+    }
+
+    /**
+     * Daily: rejects returned applications whose correction time has passed, so the masterlist is not held
+     * up and the senior knows to apply again at the next opening. Returns how many.
+     */
+    public static function closeLateCorrections(): int
+    {
+        if (!self::canReturn()) {
+            return 0;
+        }
+
+        return DB::table('service_applications')
+            ->where('step_status', self::PENDING)
+            ->where(fn ($q) => self::onlyIncentives($q))
+            ->whereNotNull('document_request')->whereNull('document_request_fulfilled_at')->whereNotNull('document_requested_at')
+            ->get(['id', 'service_slug', 'document_requested_at', ...(Schema::hasColumn('service_applications', 'application_batch_id') ? ['application_batch_id'] : [])])
+            ->filter(fn ($application) => self::correctionClosed($application))
+            ->filter(fn ($application) => self::reject((int) $application->id,
+                'Hindi naipasa ang inayos na requirements hanggang ' . self::correctionDue($application)->format('M d, Y') . '. Puwede kang mag-apply ulit sa susunod na pagbubukas.',
+                [self::PENDING]))
+            ->count();
+    }
+
+    /**
+     * Sends a pending application back: the senior uploads the missing or corrected file on it within
+     * CORRECTION_DAYS, also after the batch deadline, since it was submitted on time.
      */
     public static function returnToSenior(int $applicationId, string $reason): bool
     {
@@ -753,22 +857,23 @@ class SeniorIncentives
             'document_request_fulfilled_at' => null,
             'updated_at' => now(),
         ]);
+        $due = self::correctionDue((object) (['document_requested_at' => now()] + (array) $application))->format('M d, Y');
         Notification::notifySenior((int) $application->senior_id, 'document_requested', "Ibinalik ang requirements: {$application->service_name}",
-            "Kailangang ayusin o idagdag: {$reason}. I-upload ito sa Financial Incentives.", route('senior.incentives') . '#application-' . $applicationId);
+            "Kailangang ayusin o idagdag: {$reason}. I-upload ito sa Financial Incentives hanggang {$due}.", route('senior.incentives') . '#application-' . $applicationId);
         $senior = DB::table('seniors')->where('id', $application->senior_id)->first(['first_name', 'last_name', 'barangay_id']);
         if ($senior?->barangay_id) {
             Notification::notifyBarangayAdmins((int) $senior->barangay_id, 'document_requested', 'Incentive requirements returned',
-                "{$senior->last_name}, {$senior->first_name} ({$application->service_name}): {$reason}", route('barangay.incentives', ['status' => 'returned']));
+                "{$senior->last_name}, {$senior->first_name} ({$application->service_name}): {$reason}. Upload until {$due}.", route('barangay.incentives', ['status' => 'returned']));
         }
 
         return true;
     }
 
     /** $from: the steps it may be rejected at (the Encoder before verifying, the OSCA Head after). */
-    public static function reject(int $applicationId, string $reason, array $from = [self::PENDING, self::VERIFIED, self::ENDORSED]): bool
+    public static function reject(int $applicationId, string $reason, array $from = [self::PENDING, self::VERIFIED, self::ENDORSED], bool $notify = true): bool
     {
         $application = self::move($applicationId, $from, self::REJECTED, 'Dahilan: ' . $reason, ['reject_reason' => $reason]);
-        if ($application) {
+        if ($application && $notify) {
             self::tellSenior($application, self::REJECTED, EmailTemplates::text('incentive_steps', 'inc_rejected', ['reason' => $reason]));
         }
 
@@ -833,13 +938,109 @@ class SeniorIncentives
         return (bool) $application;
     }
 
+    /** True once service_applications.agency_approved_at exists (the agency's answer per senior). */
+    public static function tracksAgency(): bool
+    {
+        return Schema::hasColumn('service_applications', 'agency_approved_at');
+    }
+
+    /**
+     * The agency's answer on a submitted masterlist (age incentives): the ticked applications are approved and
+     * can be put in a payout; the others are rejected with the agency's reason. Returns [approved, not approved].
+     */
+    public static function recordAgencyAnswer(object $batch, array $approvedIds, string $reason): array
+    {
+        $agency = self::rules($batch->program)['agency'];
+        $waiting = DB::table('service_applications')->where('application_batch_id', $batch->id)
+            ->where('step_status', self::ENDORSED)->whereNull('agency_approved_at')->pluck('id');
+        $approved = 0;
+        $notApproved = 0;
+        foreach ($waiting as $id) {
+            if (in_array((int) $id, $approvedIds, true)) {
+                $application = self::move((int) $id, [self::ENDORSED], self::ENDORSED, "Approved by the {$agency}", ['agency_approved_at' => now()]);
+                if ($application) {
+                    self::tellSenior($application, 'Approved', "Inaprubahan ng {$agency} ang iyong incentive. Aabisuhan ka ng petsa at lugar ng payout.");
+                    $approved++;
+                }
+            } else {
+                $notApproved += (int) self::reject((int) $id, "Hindi inaprubahan ng {$agency}: {$reason}", [self::ENDORSED]);
+            }
+        }
+
+        return [$approved, $notApproved];
+    }
+
+    /**
+     * The senior was archived (deceased, moved to another municipality): every incentive still in process is
+     * stopped, and an unclaimed payout entry is taken off the barangay's list. Returns how many were stopped.
+     */
+    public static function stopForArchivedSenior(int $seniorId, string $problem): int
+    {
+        if (!Schema::hasTable('service_applications')) {
+            return 0;
+        }
+        $reason = IncentiveSeniorCheck::REASONS[$problem] ?? IncentiveSeniorCheck::REASONS['archived'];
+        $open = DB::table('service_applications')->where('senior_id', $seniorId)
+            ->whereIn('step_status', [self::PENDING, self::VERIFIED, self::ENDORSED, self::SCHEDULED])
+            ->where(fn ($q) => self::onlyIncentives($q))
+            ->get(['id', 'step_status', 'payout_batch_id']);
+        $stopped = 0;
+        foreach ($open as $application) {
+            if (!self::reject((int) $application->id, $reason, [$application->step_status], $problem !== 'deceased')) {
+                continue;
+            }
+            $stopped++;
+            $releaseId = $application->payout_batch_id ? IncentivePayouts::releaseId((int) $application->payout_batch_id) : null;
+            if ($releaseId) {
+                DB::table('allowances')->where('allowance_release_id', $releaseId)->where('senior_id', $seniorId)->where('status', 'Not Yet Claimed')->delete();
+                $left = DB::table('allowances')->where('allowance_release_id', $releaseId);
+                DB::table('allowance_releases')->where('id', $releaseId)->update([
+                    'total_budget' => (clone $left)->sum('amount'),
+                    'beneficiary_slots' => $left->count(),
+                    'updated_at' => now(),
+                ]);
+            }
+        }
+
+        return $stopped;
+    }
+
     /**
      * Creates a payout batch and schedules the endorsed applications of the application batch in it
-     * (only one barangay when given; without application_batch_id, those sent before there were batches). Returns [batch id, how many were scheduled].
+     * (only one barangay when given; without application_batch_id, those sent before there were batches).
+     * Returns [batch id or null, how many were scheduled, how many were stopped (deceased, moved, archived),
+     * how many were held (reported by the barangay, not yet confirmed)].
      */
     public static function schedulePayout(array $data): array
     {
         $program = $data['program'];
+        $batchOf = $data['application_batch_id'] ?? null;
+        $rows = self::inBatch(DB::table('service_applications'), $batchOf)
+            ->join('seniors', 'seniors.id', '=', 'service_applications.senior_id')
+            ->where('service_applications.service_slug', 'like', self::rules($program)['prefix'] . '%')
+            ->where('service_applications.step_status', self::ENDORSED)
+            // A batch is paid only for the seniors the agency approved.
+            ->when($batchOf && self::tracksAgency(), fn ($q) => $q->whereNotNull('service_applications.agency_approved_at'))
+            ->when($data['barangay_id'] ?? null, fn ($q, $barangayId) => $q->where('seniors.barangay_id', $barangayId))
+            ->get(['service_applications.id', 'service_applications.senior_id']);
+
+        // Deceased, moved away or archived: no payout. Reported but not yet confirmed: wait for the Encoder.
+        $problems = IncentiveSeniorCheck::problems($rows->pluck('senior_id'));
+        $stopped = 0;
+        $held = 0;
+        foreach ($rows as $row) {
+            $problem = $problems[$row->senior_id] ?? null;
+            if (IncentiveSeniorCheck::isFinal($problem)) {
+                $stopped += (int) self::reject((int) $row->id, IncentiveSeniorCheck::REASONS[$problem], [self::ENDORSED], $problem !== 'deceased');
+            } elseif ($problem) {
+                $held++;
+            }
+        }
+        $ids = $rows->reject(fn ($row) => isset($problems[$row->senior_id]))->pluck('id');
+        if ($ids->isEmpty()) {
+            return [null, 0, $stopped, $held];
+        }
+
         $batchId = DB::table('incentive_payout_batches')->insertGetId([
             'program' => $program,
             'title' => $data['title'],
@@ -853,13 +1054,6 @@ class SeniorIncentives
             'created_at' => now(),
             'updated_at' => now(),
         ]);
-
-        $ids = self::inBatch(DB::table('service_applications'), $data['application_batch_id'] ?? null)
-            ->join('seniors', 'seniors.id', '=', 'service_applications.senior_id')
-            ->where('service_applications.service_slug', 'like', self::rules($program)['prefix'] . '%')
-            ->where('service_applications.step_status', self::ENDORSED)
-            ->when($data['barangay_id'] ?? null, fn ($q, $barangayId) => $q->where('seniors.barangay_id', $barangayId))
-            ->pluck('service_applications.id');
 
         $when = Carbon::parse($data['payout_date'])->format('F d, Y') . (!empty($data['payout_time']) ? ', ' . $data['payout_time'] : '');
         $how = match ($data['mode']) {
@@ -895,7 +1089,7 @@ class SeniorIncentives
                 "{$scheduled->count()} senior(s) on {$when} ({$data['venue']}). The barangays will give it and record each claim.", route('admin.federation.pension_releases', ['type' => 'allowance']));
         }
 
-        return [$batchId, $scheduled->count()];
+        return [$batchId, $scheduled->count(), $stopped, $held];
     }
 
     /** Records that the incentive was received, by the senior or a representative. A barangay can only do its own seniors. */
@@ -930,6 +1124,7 @@ class SeniorIncentives
             ->join('seniors', 'seniors.id', '=', 'service_applications.senior_id')
             ->where('service_applications.service_slug', 'like', self::rules($program)['prefix'] . '%')
             ->where('service_applications.step_status', self::ENDORSED)
+            ->when($applicationBatchId && self::tracksAgency(), fn ($q) => $q->whereNotNull('service_applications.agency_approved_at'))
             ->whereNull('seniors.barangay_id')
             ->count();
     }
@@ -982,7 +1177,8 @@ class SeniorIncentives
             ->orderBy('seniors.last_name')
             ->orderBy('seniors.first_name')
             ->get([
-                'service_applications.id', 'service_applications.service_slug', 'service_applications.step_status',
+                'service_applications.id', 'service_applications.senior_id', 'service_applications.service_slug', 'service_applications.step_status',
+                ...(self::tracksAgency() ? ['service_applications.agency_approved_at'] : []),
                 'service_applications.claimed_by', 'service_applications.representative_name',
                 'seniors.first_name', 'seniors.middle_name', 'seniors.last_name', 'seniors.birthdate', 'seniors.age',
                 'seniors.osca_id_no', 'seniors.gender', 'barangays.name as barangay_name',

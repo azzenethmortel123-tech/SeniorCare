@@ -1,11 +1,11 @@
 {{-- Dashboard "Analytics" cards. Needs $analytics from App\Services\DashboardAnalytics::build(). --}}
 @php
     $an = $analytics;
-    $hu = $an['health'];
+    $hu = $an['health'] ?? ['answered' => 0, 'total' => 0];
     $huPct = $hu['total'] > 0 ? (int) round($hu['answered'] / $hu['total'] * 100) : 0;
-    $brgyMax = max([1, ...array_values($an['barangays'])]);
-    $ageMax = max([1, ...array_values($an['ages'])]);
-    $evMax = max([1, ...array_values($an['events'])]);
+    $brgyMax = max([1, ...array_values($an['barangays'] ?? [])]);
+    $ageMax = max([1, ...array_values($an['ages'] ?? [])]);
+    $evMax = max([1, ...array_values($an['events'] ?? [])]);
     $monthLetters = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
 @endphp
 <style>
@@ -32,6 +32,11 @@
     .an-vbar i { display: block; width: 100%; max-width: 46px; min-height: 3px; border-radius: 6px 6px 2px 2px; background: var(--os-amber, #c9a24a); transition: height .4s ease; }
     .an-vbar span { margin-top: 5px; white-space: nowrap; }
     .an-vbars.is-months i { max-width: 22px; background: var(--os-forest, #1d4a36); }
+    .an-stack { display: flex; height: 12px; border-radius: 999px; background: #ece6d6; overflow: hidden; }
+    .an-stack i { display: block; height: 100%; }
+    .an-inc { display: grid; gap: 12px; }
+    .an-inc-row > div:first-child { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; font-size: .88rem; }
+    .an-inc-row b { font-variant-numeric: tabular-nums; }
     .an-empty { margin: 0; color: var(--os-text-2, #6b7570); font-size: .88rem; }
     @media (max-width: 1199.98px) { .an-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 767.98px) { .an-grid { grid-template-columns: minmax(0, 1fr); } .an-donut { width: 108px; height: 108px; } }
@@ -39,6 +44,7 @@
 
 <h2 class="an-title">Analytics</h2>
 <div class="an-grid">
+    @isset($an['health'])
     <section class="an-card">
         <h3>Quarterly health update</h3>
         <p>Approved seniors who answered for Q{{ $an['quarter'] }} {{ $an['year'] }}</p>
@@ -51,7 +57,9 @@
             </ul>
         </div>
     </section>
+    @endisset
 
+    @isset($an['barangays'])
     <section class="an-card">
         <h3>Seniors per barangay</h3>
         <p>Approved and active seniors</p>
@@ -65,7 +73,9 @@
             <p class="an-empty">No approved seniors yet.</p>
         @endif
     </section>
+    @endisset
 
+    @isset($an['ages'])
     <section class="an-card">
         <h3>Seniors per age group</h3>
         <p>Approved and active seniors</p>
@@ -75,7 +85,38 @@
             @endforeach
         </div>
     </section>
+    @endisset
 
+    @isset($an['incentives'])
+    <section class="an-card">
+        <h3>Financial incentives, {{ $an['year'] }}</h3>
+        <p>Applications this year{{ $an['scoped'] ? ' from your barangay' : '' }}</p>
+        @if($an['incentives'])
+            <div class="an-inc">
+                @foreach($an['incentives'] as $label => $row)
+                    @php $base = max(1, $row['applied']); @endphp
+                    <div class="an-inc-row">
+                        <div><span>{{ $label }}</span><b>{{ number_format($row['applied']) }}</b></div>
+                        <div class="an-stack" role="img" aria-label="{{ $row['given'] }} given, {{ $row['in_process'] }} in process, {{ $row['rejected'] }} rejected">
+                            <i style="width: {{ $row['given'] / $base * 100 }}%; background: var(--os-forest, #1d4a36)"></i>
+                            <i style="width: {{ $row['in_process'] / $base * 100 }}%; background: var(--os-amber, #c9a24a)"></i>
+                            <i style="width: {{ $row['rejected'] / $base * 100 }}%; background: #c2675b"></i>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+            <ul class="an-legend mt-2 d-flex flex-wrap gap-3">
+                <li><i style="background:var(--os-forest, #1d4a36)"></i>Given</li>
+                <li><i style="background:var(--os-amber, #c9a24a)"></i>In process</li>
+                <li><i style="background:#c2675b"></i>Rejected</li>
+            </ul>
+        @else
+            <p class="an-empty">No incentive is set up yet.</p>
+        @endif
+    </section>
+    @endisset
+
+    @isset($an['events'])
     <section class="an-card">
         <h3>Events per month, {{ $an['year'] }}</h3>
         <p>All events, without rejected ones</p>
@@ -85,9 +126,11 @@
             @endforeach
         </div>
     </section>
+    @endisset
 
+    @isset($an['claims'])
     <section class="an-card">
-        <h3>Pension claim rate per barangay</h3>
+        <h3>Pension claim rate per {{ $an['scoped'] ? 'month' : 'barangay' }}</h3>
         <p>Pensions and allowances released in {{ $an['year'] }}, claimed</p>
         @if($an['claims'])
             <div class="an-hbars">
@@ -100,4 +143,5 @@
             <p class="an-empty">No pension or allowance released this year yet.</p>
         @endif
     </section>
+    @endisset
 </div>

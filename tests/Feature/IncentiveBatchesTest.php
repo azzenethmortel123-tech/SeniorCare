@@ -128,12 +128,39 @@ class IncentiveBatchesTest extends SeniorIncentivesTestCase
         $this->assertSame([], SeniorIncentives::openClaimable($senior));
     }
 
+    public function test_seniors_who_have_not_applied_are_reminded_once_before_the_deadline(): void
+    {
+        (require database_path('migrations/2027_01_09_000001_add_deadline_reminded_at_to_incentive_application_batches.php'))->up();
+        $waiting = $this->senior(87);
+        $applied = $this->senior(86);
+        $this->openBatch(['deadline' => today()->addDays(5)->toDateString()]);
+        $this->apply($applied, SeniorIncentives::slug('provincial', 85))->assertOk();
+        $before = DB::table('notifications')->count();
+
+        $this->assertSame(0, IncentiveBatches::remindDeadlines(), 'Too early: 5 days left.');
+        $this->travel(2)->days();
+        $this->assertSame(1, IncentiveBatches::remindDeadlines());
+        $reminders = DB::table('notifications')->where('id', '>', $before)->where('recipient_type', 'senior')->get();
+        $this->assertSame([$waiting->id], $reminders->pluck('recipient_id')->map(fn ($id) => (int) $id)->all());
+        $this->assertStringContainsString('3 araw', $reminders->first()->message);
+        $this->assertSame(0, IncentiveBatches::remindDeadlines(), 'Only once per batch.');
+
+        // A new deadline gets its own reminder.
+        $this->asHead()->post(route('admin.head.incentive_batches.deadline', 1), ['deadline' => today()->addDays(10)->toDateString()])->assertSessionHas('success');
+        $this->assertNull(DB::table('incentive_application_batches')->value('deadline_reminded_at'));
+        $this->travel(9)->days();
+        IncentiveBatches::flush();
+        $this->assertSame(1, IncentiveBatches::remindDeadlines());
+        $this->assertStringContainsString('bukas na', DB::table('notifications')->where('recipient_type', 'senior')->orderByDesc('id')->value('message'));
+    }
+
     public function test_yearly_bracket_covers_every_age_from_101(): void
     {
         $this->openBatch(['program' => 'municipal', 'brackets' => [101]]);
 
-        $this->assertSame(['municipal' => 103], SeniorIncentives::openClaimable($this->senior(103)));
-        $this->assertSame([], SeniorIncentives::openClaimable($this->senior(86)));
+        // Age 102 was not claimed: it comes first as a late claim.
+        $this->assertSame(['municipal' => 102], SeniorIncentives::openClaimable($this->senior(103)));
+        $this->assertSame([], SeniorIncentives::openClaimable($this->senior(88)));
     }
 
     public function test_financial_incentives_page_has_the_amount_and_services_page_no_longer_lists_them(): void
@@ -159,13 +186,16 @@ class IncentiveBatchesTest extends SeniorIncentivesTestCase
         $this->apply($senior, SeniorIncentives::slug('provincial', 85));
         $id = DB::table('service_applications')->value('id');
 
+        // Returned 2 days before the deadline: 7 days to correct it, past the deadline.
+        $this->travel(8)->days();
         $this->asEncoder()->post(route('admin.encoder.incentives.return', $id), ['reason' => 'Malabo ang Birth Certificate'])->assertSessionHas('success');
         $this->assertSame('returned', SeniorIncentives::report()->firstWhere('application_id', $id)->bucket);
-        $this->assertSame(1, DB::table('notifications')->where('type', 'document_requested')->where('recipient_id', $senior->id)->count());
+        $due = today()->addDays(7)->format('M d, Y');
+        $this->assertStringContainsString($due, DB::table('notifications')->where('type', 'document_requested')->where('recipient_id', $senior->id)->value('message'));
 
-        $this->travel(11)->days();
+        $this->travel(3)->days();
         IncentiveBatches::flush();
-        $this->withoutMiddleware()->withSession(['senior_id' => $senior->id])->get(route('senior.incentives'))->assertOk()->assertSee('Malabo ang Birth Certificate');
+        $this->withoutMiddleware()->withSession(['senior_id' => $senior->id])->get(route('senior.incentives'))->assertOk()->assertSee('Malabo ang Birth Certificate')->assertSee($due);
         $this->withoutMiddleware()->withSession(['senior_id' => $senior->id])->post(route('senior.applications.upload_document', $id), [
             'documents' => [UploadedFile::fake()->create('birth-clear.pdf', 10, 'application/pdf')],
         ])->assertSessionHas('success');
@@ -176,6 +206,77 @@ class IncentiveBatchesTest extends SeniorIncentivesTestCase
 
         $this->assertTrue(SeniorIncentives::verify($id));
         $this->asEncoder()->post(route('admin.encoder.incentives.return', $id), ['reason' => 'x'])->assertSessionHas('error');
+    }
+
+    public function test_returned_application_not_corrected_in_time_is_closed(): void
+    {
+        (require database_path('migrations/2026_11_02_000002_add_senior_self_service_tables.php'))->up();
+        $senior = $this->senior(87);
+        $this->openBatch(['deadline' => today()->addDays(3)->toDateString()]);
+        $this->apply($senior, SeniorIncentives::slug('provincial', 85));
+        $id = DB::table('service_applications')->value('id');
+        $this->asEncoder()->post(route('admin.encoder.incentives.return', $id), ['reason' => 'Walang barangay certificate'])->assertSessionHas('success');
+
+        // Still on the last day (7 days after it was returned).
+        $this->travel(7)->days();
+        $this->assertSame(0, SeniorIncentives::closeLateCorrections());
+
+        $this->travel(1)->days();
+        $upload = fn () => $this->withoutMiddleware()->withSession(['senior_id' => $senior->id])->post(route('senior.applications.upload_document', $id), [
+            'documents' => [UploadedFile::fake()->create('cert.pdf', 10, 'application/pdf')],
+        ]);
+        $upload()->assertSessionHas('error');
+        $this->assertSame(1, SeniorIncentives::closeLateCorrections());
+        $this->assertSame(SeniorIncentives::REJECTED, DB::table('service_applications')->where('id', $id)->value('step_status'));
+        $this->assertStringContainsString('susunod na pagbubukas', DB::table('service_applications')->where('id', $id)->value('reject_reason'));
+        $this->assertSame(0, SeniorIncentives::closeLateCorrections());
+    }
+
+    public function test_batch_page_shows_the_budget_per_bracket(): void
+    {
+        $this->openBatch(['brackets' => [85, 90]]);
+        foreach ([$this->senior(86), $this->senior(87), $this->senior(92), $this->senior(88)] as $senior) {
+            $this->apply($senior, SeniorIncentives::slug('provincial', SeniorIncentives::claimableIn('provincial', $senior)));
+        }
+        $ids = DB::table('service_applications')->orderBy('id')->pluck('id');
+        foreach ($ids->take(3) as $id) {
+            SeniorIncentives::verify((int) $id);
+        }
+
+        $batch = DB::table('incentive_application_batches')->first();
+        $budget = IncentiveBatches::budget($batch, SeniorIncentives::listRows(['application_batch_id' => $batch->id]));
+        $amount85 = SeniorIncentives::amount('provincial', 85);
+        $amount90 = SeniorIncentives::amount('provincial', 90);
+        $this->assertSame(2 * $amount85 + $amount90, $budget->listed);
+        $this->assertSame([2, 1], $budget->rows->pluck('seniors')->all());
+        $this->assertSame([1, $amount85], [$budget->checking_count, $budget->checking]);
+        $this->assertSame([0, 0], [$budget->approved, $budget->given]);
+
+        $this->asHead()->get(route('admin.head.incentive_batches.show', 1))->assertOk()
+            ->assertSee('Budget')->assertSee(number_format(2 * $amount85 + $amount90, 2));
+    }
+
+    public function test_live_applicants_table_lists_every_application_with_its_status(): void
+    {
+        (require database_path('migrations/2026_11_02_000002_add_senior_self_service_tables.php'))->up();
+        $first = $this->senior(87, ['last_name' => 'Una']);
+        $second = $this->senior(86, ['last_name' => 'Ikalawa', 'barangay_id' => 2]);
+        $this->openBatch();
+        $this->apply($first, SeniorIncentives::slug('provincial', 85));
+        $this->travel(1)->hours();
+        $this->apply($second, SeniorIncentives::slug('provincial', 85));
+        $ids = DB::table('service_applications')->orderBy('id')->pluck('id');
+        SeniorIncentives::verify((int) $ids[0]);
+        SeniorIncentives::returnToSenior((int) $ids[1], 'Malabo ang ID');
+
+        $json = $this->asHead()->getJson(route('admin.head.incentive_batches.applicants', 1))->assertOk()->json('rows');
+        $this->assertSame(['Ikalawa, Ana', 'Una, Ana'], array_column($json, 'name'), 'Newest first.');
+        $this->assertSame(['returned', 'verified'], array_column($json, 'state'));
+        $this->assertSame('Malabo ang ID', $json[0]['note']);
+        $this->assertSame(['Manihala', 'Poblacion'], array_column($json, 'barangay'));
+
+        $this->asHead()->get(route('admin.head.incentive_batches'))->assertOk()->assertSee('Applicants')->assertSee('Live')->assertSee('Oldest senior first');
+        $this->asHead()->get(route('admin.head.incentive_batches.show', 1))->assertOk()->assertSee('Ikalawa, Ana');
     }
 
     public function test_progress_counts_by_barangay_and_the_pages_open(): void
@@ -254,7 +355,7 @@ class IncentiveBatchesTest extends SeniorIncentivesTestCase
         foreach ([
             'admin.encoder.incentives' => 'encoder', 'admin.encoder.incentives.verify' => 'encoder', 'admin.encoder.incentives.return' => 'encoder',
             'admin.encoder.incentives.reject' => 'encoder', 'barangay.incentives' => 'barangay_admin', 'barangay.incentives.remind' => 'barangay_admin',
-            'admin.federation.incentives' => 'federation_president',
+            'admin.federation.incentives' => 'federation_president', 'admin.head.incentive_batches.applicants' => 'head_admin',
             'barangay.allowances.payout_claim' => 'barangay_admin', 'barangay.incentives.store' => 'barangay_admin', 'barangay.incentives.upload' => 'barangay_admin',
         ] as $name => $role) {
             $this->assertContains("admin.role:{$role}", $routes->getByName($name)->gatherMiddleware(), $name);
@@ -331,6 +432,69 @@ class IncentiveBatchesTest extends SeniorIncentivesTestCase
         foreach (['incentive_batch_submitted', 'incentive_payout_approved'] as $action) {
             $this->assertSame(1, DB::table('system_activity_logs')->where('action', $action)->count(), $action);
         }
+    }
+
+    public function test_agency_answer_then_payout_without_deceased_or_moved_seniors(): void
+    {
+        (require database_path('migrations/2026_11_02_000002_add_senior_self_service_tables.php'))->up();
+        (require database_path('migrations/2027_01_08_000001_add_agency_approval_to_service_applications.php'))->up();
+        $this->payoutTables();
+        Schema::create('osca_members', function ($table) {
+            $table->id();
+            foreach (['group_key', 'position', 'member_name'] as $column) {
+                $table->string($column)->nullable();
+            }
+            $table->timestamp('archived_at')->nullable();
+        });
+        $slug = SeniorIncentives::slug('provincial', 85);
+        $names = ['Santos' => 'Ana', 'Cruz' => 'Berto', 'Reyes' => 'Carlo', 'Lopez' => 'Dina'];
+        $seniors = collect($names)->map(fn ($first, $last) => $this->senior(87, ['first_name' => $first, 'last_name' => $last]));
+        $this->openBatch();
+        $seniors->each(fn ($senior) => $this->apply($senior, $slug));
+        $idOf = fn (string $last) => (int) DB::table('service_applications')->where('senior_id', $seniors[$last]->id)->value('id');
+        $step = fn (string $last) => DB::table('service_applications')->where('id', $idOf($last))->value('step_status');
+        foreach (array_keys($names) as $last) {
+            $this->asEncoder()->post(route('admin.encoder.incentives.verify', $idOf($last)));
+        }
+        $this->asHead()->post(route('admin.head.incentive_batches.close', 1));
+        $this->asHead()->post(route('admin.head.incentive_batches.submit', 1))->assertSessionHas('success');
+        $batch = fn () => DB::table('incentive_application_batches')->find(1);
+        $stage = fn () => IncentiveBatches::stage($batch(), IncentiveBatches::progress($batch())->total);
+        $this->assertSame('submitted', $stage());
+
+        $payout = ['title' => '1st payout', 'payout_date' => today()->addDays(3)->toDateString(), 'venue' => 'Municipal Gym', 'mode' => 'onsite', 'go_signal' => 1];
+        // No payout before the agency answered.
+        $this->asHead()->post(route('admin.head.incentive_batches.payout', 1), $payout)->assertSessionHas('error');
+
+        // Cruz died after the list was sent; the barangay reported Lopez but the Encoder has not confirmed yet.
+        DB::table('seniors')->where('id', $seniors['Cruz']->id)->update(['is_deceased' => 1, 'active' => 0]);
+        foreach (['2026_09_24_000002_create_senior_archive_requests_table', '2026_10_15_000001_add_request_type_to_senior_archive_requests'] as $migration) {
+            (require database_path("migrations/{$migration}.php"))->up();
+        }
+        DB::table('senior_archive_requests')->insert(['senior_id' => $seniors['Lopez']->id, 'barangay_id' => 1, 'reason' => 'Transferred', 'status' => 'Pending', 'created_at' => now(), 'updated_at' => now()]);
+        $this->asHead()->get(route('admin.head.incentive_batches.show', 1))->assertOk()->assertSee('Answer of the')->assertSee('Deceased')->assertSee('Reported by the barangay');
+
+        // Reyes was not approved: a reason is needed.
+        $answer = ['answer_confirmed' => 1, 'approved' => [$idOf('Santos'), $idOf('Cruz'), $idOf('Lopez')]];
+        $this->asHead()->post(route('admin.head.incentive_batches.agency', 1), $answer)->assertSessionHasErrors('reason');
+        $this->asHead()->post(route('admin.head.incentive_batches.agency', 1), $answer + ['reason' => 'Already received from the province'])->assertSessionHas('success');
+        $this->assertSame('Rejected', $step('Reyes'));
+        $this->assertStringContainsString('Already received from the province', DB::table('service_applications')->find($idOf('Reyes'))->reject_reason);
+        $this->assertSame('approved', $stage());
+        $this->assertSame(1, IncentiveBatches::inStage('approved'));
+
+        // Only Santos is paid: Cruz is removed (deceased), Lopez waits for the Encoder.
+        $this->asHead()->post(route('admin.head.incentive_batches.payout', 1), $payout)->assertSessionHas('success');
+        $this->assertSame(['Scheduled', 'Rejected', 'Endorsed'], [$step('Santos'), $step('Cruz'), $step('Lopez')]);
+        $this->assertSame([$seniors['Santos']->id], DB::table('allowances')->pluck('senior_id')->map(fn ($id) => (int) $id)->all());
+        $deceasedNotices = DB::table('notifications')->where('recipient_senior_id', $seniors['Cruz']->id)->where('title', 'like', '%Update sa Aplikasyon%')->where('message', 'like', '%Pumanaw%')->count();
+        $this->assertSame(0, $deceasedNotices);
+
+        // Once archived as moved away, Lopez is stopped too; and a senior archived after being scheduled leaves the payout list.
+        $this->assertSame(1, SeniorIncentives::stopForArchivedSenior($seniors['Lopez']->id, 'transferred'));
+        $this->assertSame('Rejected', $step('Lopez'));
+        $this->assertSame(1, SeniorIncentives::stopForArchivedSenior($seniors['Santos']->id, 'deceased'));
+        $this->assertSame(['Rejected', 0, 0.0], [$step('Santos'), DB::table('allowances')->count(), (float) DB::table('allowance_releases')->value('total_budget')]);
     }
 
     public function test_incentive_no_show_gets_a_new_date_from_the_head_like_the_pension(): void

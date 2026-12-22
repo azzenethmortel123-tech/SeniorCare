@@ -2389,106 +2389,45 @@ class AdminPortalController extends Controller
         $filters = $request->validate([
             'search' => 'nullable|string|max:255',
             'barangay' => 'nullable|string|max:255',
-            'claim_status' => 'nullable|in:eligible,claimed',
+            'type' => 'nullable|in:pension,aid,incentive',
+            'stage' => 'nullable|in:upcoming,to_close',
         ]);
         $showArchived = $request->boolean('archived');
+        $today = today()->toDateString();
 
         $query = DB::table('allowance_releases')
-            ->leftJoin(
-                'barangays',
-                'allowance_releases.barangay_id',
-                '=',
-                'barangays.id'
-            )
-            ->select(
-                'allowance_releases.*',
-                'barangays.name as barangay_name'
-            )
-            ->where(
-                'allowance_releases.archived',
-                $showArchived ? 1 : 0
-            );
+            ->leftJoin('barangays', 'allowance_releases.barangay_id', '=', 'barangays.id')
+            ->select('allowance_releases.*', 'barangays.name as barangay_name')
+            ->where('allowance_releases.archived', $showArchived ? 1 : 0)
+            ->when($filters['search'] ?? null, fn ($q, $search) => $q->where('allowance_releases.title', 'like', '%' . $search . '%'))
+            ->when($filters['barangay'] ?? null, fn ($q, $barangay) => $q->where('barangays.name', $barangay))
+            // Ayuda: every release that is not a Social Pension or an incentive payout.
+            ->when($filters['type'] ?? null, fn ($q, $type) => $type === 'aid'
+                ? $q->where(fn ($aid) => $aid->whereNull('allowance_releases.release_type')->orWhereNotIn('allowance_releases.release_type', ['pension', \App\Services\IncentivePayouts::TYPE]))
+                : $q->where('allowance_releases.release_type', $type))
+            ->when(($filters['stage'] ?? null) === 'upcoming', fn ($q) => $q->whereDate('allowance_releases.date_released', '>', $today))
+            // Payout day has passed: close it so the no-shows go to the follow-up.
+            ->when(($filters['stage'] ?? null) === 'to_close', fn ($q) => $q->whereDate('allowance_releases.date_released', '<=', $today)
+                ->where('allowance_releases.approval_status', 'approved'));
 
-        if (!empty($filters['search'])) {
-            $query->where(
-                'allowance_releases.title',
-                'like',
-                '%' . $filters['search'] . '%'
-            );
-        }
+        $releases = $query->orderByDesc('allowance_releases.date_released')->paginate(15)->withQueryString();
+        $money = \App\Services\ReleaseMoney::forReleases($releases->pluck('id')->map(fn ($id) => (int) $id)->all());
 
-        if (!empty($filters['barangay'])) {
-            $query->where(
-                'barangays.name',
-                $filters['barangay']
-            );
-        }
+        $barangays = DB::table('barangays')->orderBy('name')->get();
 
-        if (($filters['claim_status'] ?? null) === 'eligible') {
-            $query->whereExists(function ($subquery) {
-                $subquery->selectRaw('1')
-                    ->from('allowances')
-                    ->whereColumn('allowances.allowance_release_id', 'allowance_releases.id');
-            });
-        } elseif (($filters['claim_status'] ?? null) === 'claimed') {
-            $query->whereExists(function ($subquery) {
-                $subquery->selectRaw('1')
-                    ->from('allowances')
-                    ->whereColumn('allowances.allowance_release_id', 'allowance_releases.id')
-                    ->where('allowances.status', 'Claimed');
-            });
-        }
-
-        $releases = $query
-            ->orderByDesc(
-                'allowance_releases.date_released'
-            )
-            ->paginate(15)
-            ->withQueryString();
-
-        $counts = DB::table('allowances')
-            ->select(
-                'allowance_release_id',
-                DB::raw('COUNT(*) as eligible_count'),
-                DB::raw(
-                    "SUM(CASE WHEN status = 'Claimed' THEN 1 ELSE 0 END) as claimed_count"
-                )
-            )
-            ->groupBy('allowance_release_id')
-            ->get()
-            ->keyBy('allowance_release_id');
-
-        $barangays = DB::table('barangays')
-            ->orderBy('name')
-            ->get();
-
+        // Counts of the active releases only (archived ones have their own count).
+        $active = DB::table('allowances')->join('allowance_releases', 'allowance_releases.id', '=', 'allowances.allowance_release_id')
+            ->where('allowance_releases.archived', 0);
         $stats = [
-            'total_releases' => DB::table('allowance_releases')
-                ->where('archived', 0)
-                ->count(),
-
-            'total_eligible' => DB::table('allowances')
-                ->count(),
-
-            'total_claimed' => DB::table('allowances')
-                ->where('status', 'Claimed')
-                ->count(),
-
-            'archived' => DB::table('allowance_releases')
-                ->where('archived', 1)
-                ->count(),
+            'total_releases' => DB::table('allowance_releases')->where('archived', 0)->count(),
+            'total_eligible' => (clone $active)->count(),
+            'total_claimed' => (clone $active)->where('allowances.status', 'Claimed')->count(),
+            'to_close' => DB::table('allowance_releases')->where('archived', 0)->where('approval_status', 'approved')
+                ->whereDate('date_released', '<=', $today)->count(),
+            'archived' => DB::table('allowance_releases')->where('archived', 1)->count(),
         ];
 
-        return view(
-            'admin.head.allowances.index',
-            compact(
-                'releases',
-                'counts',
-                'barangays',
-                'stats',
-                'showArchived'
-            )
-        );
+        return view('admin.head.allowances.index', compact('releases', 'money', 'barangays', 'stats', 'showArchived'));
     }
 
     public function viewAllowanceRelease(

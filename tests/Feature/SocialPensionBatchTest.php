@@ -164,7 +164,10 @@ class SocialPensionBatchTest extends SeniorIncentivesTestCase
         $batch = DB::table('incentive_application_batches')->first();
         $this->assertSame('done', IncentiveBatches::stage($batch, IncentiveBatches::progress($batch)->total));
         $this->assertSame([0, 0], [(int) SeniorIncentives::outcomes()->claimed_amount, SeniorIncentives::outcomes()->claimed]);
-        $this->asHead()->get(route('admin.head.incentive_batches.show', 1))->assertOk()->assertSee('Approved by the DSWD (1)');
+        $this->asHead()->get(route('admin.head.incentive_batches.show', 1))->assertOk()->assertSee('Approved by the DSWD (1)')
+            ->assertSee('not on the pension roster yet')->assertSee(route('admin.head.allowances.create', ['kind' => 'pension']), false);
+        // Not on a pension roster yet: the Head is reminded to add them to the next one.
+        $this->assertSame([(int) $seniors[0]->id], \App\Services\SocialPension::notOnRoster());
         $this->withoutMiddleware()->withSession(['senior_id' => $seniors[1]->id, 'portal_locale' => 'en'])->get(route('senior.incentives'))->assertOk()->assertSee('Waiting list');
 
         // The waiting list joins the next batch with the date they first applied.

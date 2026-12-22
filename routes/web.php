@@ -1075,6 +1075,9 @@ Route::middleware('admin.role:head_admin')->group(function () {
     Route::get('/head_admin/incentives/batches/{batch}', [\App\Http\Controllers\HeadIncentiveBatchController::class, 'show'])
         ->whereNumber('batch')
         ->name('admin.head.incentive_batches.show');
+    Route::get('/head_admin/incentives/batches/{batch}/applicants', [\App\Http\Controllers\HeadIncentiveBatchController::class, 'applicants'])
+        ->whereNumber('batch')
+        ->name('admin.head.incentive_batches.applicants');
     Route::post('/head_admin/incentives/batches/{batch}/deadline', [\App\Http\Controllers\HeadIncentiveBatchController::class, 'deadline'])
         ->whereNumber('batch')
         ->name('admin.head.incentive_batches.deadline');
@@ -1084,6 +1087,9 @@ Route::middleware('admin.role:head_admin')->group(function () {
     Route::post('/head_admin/incentives/batches/{batch}/submit', [\App\Http\Controllers\HeadIncentiveBatchController::class, 'submit'])
         ->whereNumber('batch')
         ->name('admin.head.incentive_batches.submit');
+    Route::post('/head_admin/incentives/batches/{batch}/agency', [\App\Http\Controllers\HeadIncentiveBatchController::class, 'agencyAnswer'])
+        ->whereNumber('batch')
+        ->name('admin.head.incentive_batches.agency');
     Route::post('/head_admin/incentives/batches/{batch}/payout', [\App\Http\Controllers\HeadIncentiveBatchController::class, 'payout'])
         ->whereNumber('batch')
         ->name('admin.head.incentive_batches.payout');

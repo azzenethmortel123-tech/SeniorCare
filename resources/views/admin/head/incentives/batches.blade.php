@@ -29,6 +29,7 @@
                 </dl>
                 <a href="{{ route('admin.head.incentive_batches.show', $batch->id) }}" class="btn btn-outline-success">View</a>
             </section>
+            @include('admin.head.incentives._applicants_live', ['applicants' => $batch->applicants, 'live' => true])
         @empty
             <div class="ib-empty">No open batch. Seniors can see their bracket and amount, but cannot apply yet.</div>
         @endforelse

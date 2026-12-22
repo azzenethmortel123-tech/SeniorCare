@@ -47,6 +47,8 @@ class PensionRosterController extends Controller
     /** The seniors the Head can tick for a list (approved, active, living), in the roster columns. */
     public function pickList(SocialPensionRosterService $roster)
     {
+        $newOnes = array_flip(\App\Services\SocialPension::notOnRoster());
+
         return response()->json(['seniors' => $roster->pickableSeniors()->map(fn ($senior) => [
             'id' => (int) $senior->id,
             'osca' => (string) ($senior->osca_id_no ?? ''),
@@ -55,6 +57,9 @@ class PensionRosterController extends Controller
             'last' => (string) $senior->last_name,
             'birthdate' => $senior->birthdate ? \Illuminate\Support\Carbon::parse($senior->birthdate)->toDateString() : '',
             'barangay' => (string) ($senior->barangay_name ?? ''),
+            // Approved by the DSWD; "new" ones are not on the active roster yet.
+            'pensioner' => ($senior->social_pensioner ?? null) === 'Yes',
+            'new' => isset($newOnes[(int) $senior->id]),
         ])->values()]);
     }
 

@@ -250,7 +250,7 @@ class DailyAutomationTest extends TestCase
             \Illuminate\Support\Facades\File::deleteDirectory($dir);
         }
 
-        $this->assertSame(['secure_uploads', 'backup', 'files_backup', 'broadcast_reminders', 'monthly_report', 'incentive_list', 'id_expiry', 'validation_reminder', 'access_log'], array_keys($results));
+        $this->assertSame(['secure_uploads', 'backup', 'files_backup', 'broadcast_reminders', 'monthly_report', 'incentive_list', 'incentive_deadline', 'incentive_corrections', 'id_expiry', 'validation_reminder', 'access_log'], array_keys($results));
         $this->assertNotNull(SystemSettingsService::get('automation_last_run_at'));
     }
 }

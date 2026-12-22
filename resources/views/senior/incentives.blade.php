@@ -73,6 +73,9 @@
                         <div><dt>{{ $isPension ? __('Amount') : __('You will receive') }}</dt><dd>{{ str_replace('a month', __('a month'), $card['amount']) }}</dd></div>
                     </dl>
                 @endif
+                @if(!empty($card['late_until']) && in_array($card['state'], ['open', 'waiting'], true))
+                    <p class="fw-semibold mb-2 text-danger"><i class="bi bi-hourglass-split" aria-hidden="true"></i> {{ __('You passed this bracket without claiming it. You can still apply until :date.', ['date' => \Carbon\Carbon::parse($card['late_until'])->format('M d, Y')]) }}</p>
+                @endif
                 @if($card['state'] === 'open' && isset($catalog[$card['slug']]))
                     @if($card['deadline'])<p class="fw-semibold mb-2"><i class="bi bi-clock" aria-hidden="true"></i> {{ __('Open until :date', ['date' => \Carbon\Carbon::parse($card['deadline'])->format('M d, Y')]) }}</p>@endif
                     <button type="button" class="sc-btn fi-apply" data-sc-open="serviceDetails-{{ $card['slug'] }}"><i class="bi bi-send" aria-hidden="true"></i> {{ __('Apply') }}</button>

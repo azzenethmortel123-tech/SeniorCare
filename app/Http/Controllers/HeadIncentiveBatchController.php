@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\AuditLogService;
 use App\Services\IncentiveBatches;
+use App\Services\IncentiveSeniorCheck;
 use App\Services\SeniorIncentives;
 use App\Services\SocialPension;
 use Illuminate\Http\Request;
@@ -20,6 +21,7 @@ class HeadIncentiveBatchController extends Controller
         [$open, $closed] = $all->partition(fn ($batch) => IncentiveBatches::isOpen($batch));
         $withCounts = function ($batch) {
             $batch->counts = IncentiveBatches::progress($batch)->total;
+            $batch->applicants = IncentiveBatches::isOpen($batch) ? IncentiveBatches::applicants($batch) : collect();
             $batch->stage = IncentiveBatches::stage($batch, $batch->counts);
 
             return $batch;
@@ -80,6 +82,8 @@ class HeadIncentiveBatchController extends Controller
         $stage = IncentiveBatches::stage($record, $progress->total);
         $ranking = $isPension ? SocialPension::ranking($batch) : collect();
 
+        $masterlist = SeniorIncentives::listRows(['application_batch_id' => $batch]);
+
         return view('admin.head.incentives.batch', [
             'batch' => $record,
             'isPension' => $isPension,
@@ -90,10 +94,20 @@ class HeadIncentiveBatchController extends Controller
             'isOpen' => IncentiveBatches::isOpen($record),
             'progress' => $progress,
             'stage' => $stage,
-            'masterlist' => SeniorIncentives::listRows(['application_batch_id' => $batch]),
+            'masterlist' => $masterlist,
+            'budget' => IncentiveBatches::budget($record, $masterlist),
+            'applicants' => IncentiveBatches::applicants($record),
+            // Deceased, moved away, archived or reported: shown before the agency answer and the payout.
+            'problems' => IncentiveSeniorCheck::problems($masterlist->whereIn('step_status', [SeniorIncentives::VERIFIED, SeniorIncentives::ENDORSED])->pluck('senior_id')),
             'payouts' => $payouts,
             'barangays' => DB::table('barangays')->orderBy('name')->get(['id', 'name']),
         ]);
+    }
+
+    /** The live applicants table reads this every 30 seconds. */
+    public function applicants(int $batch)
+    {
+        return response()->json(['rows' => IncentiveBatches::applicants($this->batch($batch)), 'updated' => now()->format('g:i:s A')]);
     }
 
     public function deadline(Request $request, int $batch)
@@ -191,7 +205,37 @@ class HeadIncentiveBatchController extends Controller
         return back()->with('success', ($approved ? "{$approved} senior(s) are now social pensioners. Include them in the next pension roster." : 'No one was approved this time.') . ($back ? " {$back} went back to the waiting list." : ''));
     }
 
-    /** Approved after the agency's go signal: sets the bulk payout and tells the seniors, barangays and Federation. */
+    /** The agency's answer on the submitted masterlist (age incentives): who was approved, and why the others were not. */
+    public function agencyAnswer(Request $request, int $batch)
+    {
+        $record = $this->batch($batch);
+        abort_if(SocialPension::is($record->program) || !SeniorIncentives::tracksAgency(), 404);
+        $data = $request->validate([
+            'answer_confirmed' => 'accepted',
+            'approved' => 'nullable|array',
+            'approved.*' => 'integer',
+            'reason' => 'nullable|string|max:300',
+        ], ['answer_confirmed.accepted' => 'Confirm that this is the official answer of the agency.']);
+        $approvedIds = array_map('intval', $data['approved'] ?? []);
+        $waiting = DB::table('service_applications')->where('application_batch_id', $batch)
+            ->where('step_status', SeniorIncentives::ENDORSED)->whereNull('agency_approved_at')->pluck('id')->map(fn ($id) => (int) $id);
+        if ($waiting->isEmpty()) {
+            return back()->with('error', 'No submitted application of this batch is waiting for the agency.');
+        }
+        $reason = trim((string) ($data['reason'] ?? ''));
+        if ($waiting->diff($approvedIds)->isNotEmpty() && $reason === '') {
+            return back()->withInput()->withErrors(['reason' => 'Some seniors were not ticked. Enter the reason the agency gave.']);
+        }
+
+        [$approved, $notApproved] = SeniorIncentives::recordAgencyAnswer($record, $approvedIds, $reason);
+        $this->audit('incentive_agency_answer', $batch, "Agency answer for \"{$record->title}\": {$approved} approved, {$notApproved} not approved"
+            . ($notApproved ? " ({$reason})." : '.'));
+
+        return back()->with('success', "{$approved} senior(s) approved." . ($notApproved ? " {$notApproved} not approved were notified with the reason." : '')
+            . ($approved ? ' You can now set the payout.' : ''));
+    }
+
+    /** After the agency approved: sets the bulk payout and tells the seniors, barangays and Federation. */
     public function payout(Request $request, int $batch)
     {
         $record = $this->batch($batch);
@@ -205,21 +249,28 @@ class HeadIncentiveBatchController extends Controller
             'mode' => ['required', Rule::in(array_keys(SeniorIncentives::PAYOUT_MODES))],
             'barangay_id' => 'nullable|integer|exists:barangays,id',
             'notes' => 'nullable|string|max:1000',
-        ], ['go_signal.accepted' => 'Confirm that the agency gave the go signal.']);
+        ], ['go_signal.accepted' => 'Confirm that you give the go signal for this payout.']);
 
         $waiting = DB::table('service_applications')->join('seniors', 'seniors.id', '=', 'service_applications.senior_id')
             ->where('application_batch_id', $batch)->where('step_status', SeniorIncentives::ENDORSED)
+            ->when(SeniorIncentives::tracksAgency(), fn ($q) => $q->whereNotNull('agency_approved_at'))
             ->when($data['barangay_id'] ?? null, fn ($q, $barangayId) => $q->where('seniors.barangay_id', $barangayId));
         if (!$waiting->exists()) {
-            return back()->withInput()->with('error', 'No submitted application of this batch is waiting for a payout there.');
+            return back()->withInput()->with('error', 'No senior approved by the agency is waiting for a payout there.');
         }
         if (empty($data['barangay_id']) && SeniorIncentives::withoutBarangay($record->program, $batch)) {
             return back()->withInput()->with('error', 'Every senior in the payout must have a barangay first, because the barangay gives it.');
         }
-        [, $count] = SeniorIncentives::schedulePayout(['program' => $record->program, 'application_batch_id' => $batch] + $data);
-        $this->audit('incentive_payout_approved', $batch, "Go signal received. Payout \"{$data['title']}\" on {$data['payout_date']}: {$count} senior(s).");
+        [, $count, $stopped, $held] = SeniorIncentives::schedulePayout(['program' => $record->program, 'application_batch_id' => $batch] + $data);
+        $this->audit('incentive_payout_approved', $batch, "Go signal given by the OSCA Head. Payout \"{$data['title']}\" on {$data['payout_date']}: {$count} senior(s)"
+            . ($stopped ? ", {$stopped} removed (deceased or no longer in Bansud)" : '') . ($held ? ", {$held} held (reported by the barangay)" : '') . '.');
+        $notes = ($stopped ? " {$stopped} senior(s) were removed because they are deceased or no longer in Bansud." : '')
+            . ($held ? " {$held} senior(s) were not included: the barangay reported them and the Encoder has not confirmed it yet." : '');
+        if (!$count) {
+            return back()->withInput()->with('error', 'No one was scheduled.' . $notes);
+        }
 
-        return back()->with('success', "Approved. {$count} senior(s) were scheduled and notified.");
+        return back()->with('success', "{$count} senior(s) were scheduled and notified." . $notes);
     }
 
     private function batch(int $id): object

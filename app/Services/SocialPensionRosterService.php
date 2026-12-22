@@ -59,7 +59,8 @@ class SocialPensionRosterService
             ->leftJoin('barangays', 'seniors.barangay_id', '=', 'barangays.id')
             ->where('seniors.status', 'Approved')->where('seniors.active', 1)->where('seniors.is_deceased', 0)
             ->orderBy('seniors.last_name')->orderBy('seniors.first_name')
-            ->get(['seniors.id', 'seniors.osca_id_no', 'seniors.first_name', 'seniors.middle_name', 'seniors.last_name', 'seniors.birthdate', 'barangays.name as barangay_name']);
+            ->get(['seniors.id', 'seniors.osca_id_no', 'seniors.first_name', 'seniors.middle_name', 'seniors.last_name', 'seniors.birthdate', 'barangays.name as barangay_name',
+                ...(\Illuminate\Support\Facades\Schema::hasColumn('seniors', 'social_pensioner') ? ['seniors.social_pensioner'] : [])]);
     }
 
     private function previewRows(array $headers, array $sourceRows, string $fileName, ?int $actorId): int
