@@ -51,7 +51,7 @@
                 </table>
             </div>
         @else
-            <p class="dh-empty mb-0">You have not encoded any record yet.</p>
+            @include('partials.empty_state', ['icon' => 'bi-pencil-square', 'compact' => true, 'title' => 'You have not encoded any record yet.'])
         @endif
     </section>
 
@@ -68,7 +68,7 @@
                     <div class="mt-2"><a href="{{ route('admin.encoder.senior_management.show', $item->id) }}" class="dh-link">Fix now →</a></div>
                 </div>
             @empty
-                <p class="dh-empty mb-0">Nothing to correct. All good!</p>
+                @include('partials.empty_state', ['icon' => 'bi-check2-circle', 'compact' => true, 'title' => 'Nothing to correct. All good!'])
             @endforelse
         </section>
 

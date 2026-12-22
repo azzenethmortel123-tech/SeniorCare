@@ -70,7 +70,7 @@
                 @endforeach
             </div>
         @else
-            <p class="an-empty">No approved seniors yet.</p>
+            @include('partials.empty_state', ['icon' => 'bi-people', 'compact' => true, 'title' => 'No approved seniors yet.'])
         @endif
     </section>
     @endisset
@@ -111,7 +111,7 @@
                 <li><i style="background:#c2675b"></i>Rejected</li>
             </ul>
         @else
-            <p class="an-empty">No incentive is set up yet.</p>
+            @include('partials.empty_state', ['icon' => 'bi-gift', 'compact' => true, 'title' => 'No incentive is set up yet.'])
         @endif
     </section>
     @endisset
@@ -140,7 +140,7 @@
                 @endforeach
             </div>
         @else
-            <p class="an-empty">No pension or allowance released this year yet.</p>
+            @include('partials.empty_state', ['icon' => 'bi-cash-coin', 'compact' => true, 'title' => 'No pension or allowance released this year yet.'])
         @endif
     </section>
     @endisset

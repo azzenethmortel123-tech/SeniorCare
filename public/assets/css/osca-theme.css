@@ -1125,6 +1125,16 @@ html body .row > :nth-child(4n+4) > [class="metric-card"] { --summary-card-accen
     gap: 10px;
     margin-bottom: 14px;
 }
+/* Pages with stat-banner cards and no grid of their own: cards side by side, two per row on phones. */
+:where(.stat-banner-grid) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 14px;
+    margin-bottom: 14px;
+}
+@media screen and (max-width: 575.98px) {
+    :where(.stat-banner-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+}
 
 .osca-stat {
     --summary-card-accent: var(--osca-green);
@@ -1231,6 +1241,20 @@ a.osca-stat:hover {
 /* Empty state inside a panel */
 .osca-empty { padding: 26px 16px; color: var(--osca-muted); font-weight: 600; text-align: center; }
 .osca-empty small { display: block; margin-top: 4px; font-weight: 400; }
+
+/* One empty state for every admin page (partials/empty_state): icon, short title, text, optional button. */
+html body .osca-empty-box { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 26px 16px; color: var(--osca-muted); text-align: center; }
+html body .osca-empty-box.is-boxed { border: 1px dashed var(--osca-border); border-radius: var(--osca-radius); background: #fff; }
+html body .osca-empty-box-icon { display: grid; flex: 0 0 auto; width: 52px; height: 52px; margin-bottom: 6px; place-items: center; border-radius: 50%; background: var(--osca-green-soft); color: var(--osca-green); font-size: 1.35rem; }
+html body .osca-empty-box-icon i { color: inherit; font-size: inherit; }
+html body .osca-empty-box-title { display: block; color: var(--osca-text); font-size: .95rem; font-weight: 700; }
+html body .osca-empty-box-text { max-width: 62ch; margin: 0; font-size: .86rem; line-height: 1.45; }
+html body .osca-empty-box .btn { margin-top: 10px; }
+html body .osca-empty-box.is-compact { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--osca-green-tint); text-align: left; }
+html body .osca-empty-box.is-compact .osca-empty-box-icon { width: 32px; height: 32px; margin: 0; font-size: .95rem; background: #fff; }
+html body .osca-empty-box.is-compact .osca-empty-box-title { font-size: .88rem; font-weight: 600; }
+html body .osca-empty-box.is-compact .osca-empty-box-text { font-size: .82rem; }
+html body .osca-empty-box[hidden] { display: none; }
 
 /* Numbered "how it works" steps */
 .osca-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; counter-reset: osca-step; }
@@ -1584,14 +1608,14 @@ html body td[colspan].text-center > i.bi.fs-1,
 html body td[colspan].text-center > i.bi.fs-3,
 .osca-empty-icon {
     display: grid !important;
-    width: 74px;
-    height: 74px;
-    margin: 0 auto 12px !important;
+    width: 52px;
+    height: 52px;
+    margin: 0 auto 10px !important;
     place-items: center;
     border-radius: 50%;
     background: var(--osca-green-soft);
     color: var(--osca-green) !important;
-    font-size: 1.9rem !important;
+    font-size: 1.35rem !important;
     opacity: 1 !important;
 }
 

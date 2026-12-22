@@ -1,6 +1,6 @@
 {{-- Progress of a batch per barangay. Needs $progress (IncentiveBatches::progress) and $isOpen. --}}
 @if($progress->barangays->isEmpty())
-    <div class="ib-empty">No eligible senior or application in this batch.</div>
+    @include('partials.empty_state', ['icon' => 'bi-people', 'boxed' => true, 'title' => 'No eligible senior or application in this batch.'])
 @else
     <table class="table align-middle mb-0 ib-table">
         <thead><tr><th>Barangay</th>@if($isOpen)<th>Progress</th>@endif<th>Applied</th><th>To verify</th><th>Returned</th><th>Verified</th><th>Rejected</th>@if($isOpen)<th>Not yet applied</th>@endif</tr></thead>

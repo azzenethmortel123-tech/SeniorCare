@@ -31,7 +31,7 @@
             </section>
             @include('admin.head.incentives._applicants_live', ['applicants' => $batch->applicants, 'live' => true])
         @empty
-            <div class="ib-empty">No open batch. Seniors can see their bracket and amount, but cannot apply yet.</div>
+            @include('partials.empty_state', ['icon' => 'bi-gift', 'boxed' => true, 'title' => 'No open batch', 'text' => 'Seniors can see their bracket and amount, but cannot apply yet.'])
         @endforelse
 
         @if($closed->isNotEmpty())

@@ -7,7 +7,7 @@
     @include('admin.head.incentives._styles')
 
     @if(!$batch)
-        <div class="ib-empty">No incentive batch yet. You will be notified when the OSCA Head opens one.</div>
+        @include('partials.empty_state', ['icon' => 'bi-gift', 'boxed' => true, 'title' => 'No incentive batch yet', 'text' => 'You will be notified when the OSCA Head opens one.'])
     @else
         <section class="ib-card">
             <div class="ib-card-main">

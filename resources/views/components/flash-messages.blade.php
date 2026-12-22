@@ -3,6 +3,8 @@
         width: min(100%, 720px);
         margin: 0 auto 22px;
     }
+    /* No message (or all closed): no empty space above the page. */
+    .osca-flash-stack:not(:has(.osca-flash)) { display: none; }
 
     .osca-flash {
         display: flex;

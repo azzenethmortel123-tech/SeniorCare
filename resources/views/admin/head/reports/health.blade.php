@@ -650,7 +650,7 @@
                 </form>
 
                 @if($flagged->isEmpty())
-                    <div class="health-empty"><i class="bi bi-check-circle me-1"></i> No flagged seniors for these filters.</div>
+                    @include('partials.empty_state', ['icon' => 'bi-check-circle', 'title' => 'No flagged seniors for these filters.'])
                 @else
                     <div class="table-responsive">
                         <table class="table custom-table align-middle mb-0 health-stack">
@@ -740,7 +740,7 @@
                 </form>
 
                 @if($updates->isEmpty())
-                    <div class="health-empty">No health updates recorded yet.</div>
+                    @include('partials.empty_state', ['icon' => 'bi-heart-pulse', 'title' => 'No health updates recorded yet.'])
                 @else
                     <div class="table-responsive">
                         <table class="table custom-table align-middle mb-0 health-stack">

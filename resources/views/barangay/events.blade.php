@@ -63,7 +63,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="event-empty"><i class="bi bi-calendar-x"></i><strong>No events found</strong><span>No events scheduled right now.</span></td></tr>
+                    <tr><td colspan="6">@include('partials.empty_state', ['icon' => 'bi-calendar-x', 'title' => 'No events found', 'text' => 'No events scheduled right now.'])</td></tr>
                 @endforelse
             </tbody>
         </table>

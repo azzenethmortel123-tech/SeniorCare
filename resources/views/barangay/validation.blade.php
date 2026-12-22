@@ -65,10 +65,8 @@
     @endif
 
     @if(!$round)
-        <section class="content-card p-4 text-center">
-            <i class="bi bi-clipboard2-check fs-1 text-success"></i>
-            <h6 class="fw-bold mt-2 mb-1">No validation round is open</h6>
-            <p class="text-muted mb-0">The OSCA Head starts one each year. You will get a notification when it opens.</p>
+        <section class="content-card">
+            @include('partials.empty_state', ['icon' => 'bi-clipboard2-check', 'title' => 'No validation round is open', 'text' => 'The OSCA Head starts one each year. You will get a notification when it opens.'])
         </section>
     @else
         @php

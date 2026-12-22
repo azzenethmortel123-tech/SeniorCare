@@ -50,7 +50,7 @@
         </form>
 
         @if($records->isEmpty())
-            <div class="ib-empty">{{ ['pending' => 'No application to verify.', 'returned' => 'No application is waiting for a correction.', 'verified' => 'No verified application waiting for a payout.', 'payout' => 'No one is scheduled for a payout.', 'claimed' => 'No incentive recorded as received yet.', 'all' => 'No incentive application yet.'][$tab] }}</div>
+            @include('partials.empty_state', ['icon' => 'bi-gift', 'boxed' => true, 'title' => ['pending' => 'No application to verify.', 'returned' => 'No application is waiting for a correction.', 'verified' => 'No verified application waiting for a payout.', 'payout' => 'No one is scheduled for a payout.', 'claimed' => 'No incentive recorded as received yet.', 'all' => 'No incentive application yet.'][$tab]])
         @else
             <table class="table align-middle mb-0 ib-table">
                 <thead><tr><th>Senior</th><th>Incentive</th><th>Requirements sent</th><th>Status</th><th>Action</th></tr></thead>

@@ -131,7 +131,7 @@
             @if($masterlist->isNotEmpty())<a href="{{ route('admin.reports.incentives.list', ['application_batch' => $batch->id]) }}" target="_blank" class="btn btn-sm btn-outline-success">Print masterlist</a>@endif
         </div>
         @if($masterlist->isEmpty())
-            <div class="ib-empty">Complete and verified applications will be listed here.</div>
+            @include('partials.empty_state', ['icon' => 'bi-list-check', 'boxed' => true, 'title' => 'Complete and verified applications will be listed here.'])
         @else
             <table class="table align-middle mb-0 ib-table">
                 <thead><tr><th>Senior</th><th>Barangay</th><th>Bracket</th><th>Amount</th><th>Status</th></tr></thead>

@@ -379,7 +379,7 @@
                 </form>
 
                 @if($records->isEmpty())
-                    <div class="incentive-empty"><i class="bi bi-gift fs-3 d-block mb-1"></i>No incentive records found.</div>
+                    @include('partials.empty_state', ['icon' => 'bi-gift', 'title' => 'No incentive records found.'])
                 @else
                     <div class="table-responsive">
                         <table class="table custom-table incentive-stack align-middle mb-0">

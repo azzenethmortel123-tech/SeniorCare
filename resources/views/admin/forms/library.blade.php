@@ -58,9 +58,8 @@
         @endforeach
     </div>
 @empty
-    <div class="fl-empty">
-        <i class="bi bi-folder2-open" style="font-size:2rem"></i>
-        <p class="mb-0">{{ $search !== '' ? 'No form matches "' . $search . '".' : 'No forms yet. The System Admin uploads forms, and the forms of the services appear here.' }}</p>
-    </div>
+    @include('partials.empty_state', ['icon' => 'bi-folder2-open', 'boxed' => true,
+        'title' => $search !== '' ? 'No form matches "' . $search . '".' : 'No forms yet',
+        'text' => $search !== '' ? null : 'The System Admin uploads forms, and the forms of the services appear here.'])
 @endforelse
 @endsection

@@ -217,7 +217,7 @@
         }
     </style>
     @stack('styles')
-    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261218f">
+    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261222a">
 </head>
 <body class="{{ request('embed') ? 'chat-embed' : '' }}">
 <button class="sidebar-toggle-btn d-lg-none" id="sidebarToggle" type="button" aria-label="Toggle menu" aria-controls="sidebarPanel" aria-expanded="false" style="position: fixed; top: 12px; left: 14px; z-index: 1501; width: 42px; height: 42px; border: 1px solid var(--os-border-strong, #cbd5e1); border-radius: 8px; background: #fff; color: var(--enc-primary); box-shadow: 0 4px 12px rgba(15,23,42,.12); display: none; align-items: center; justify-content: center;">
@@ -241,13 +241,7 @@
             <div id="brgyBellWrap">
                 @include('partials.admin_notification_bell')
             </div>
-            <div class="text-end d-none d-sm-block">
-                <span class="d-block fw-bold text-dark" style="font-size: .85rem;">{{ session('brgy_staff_name') ?: session('admin', 'Barangay Administrator') }}</span>
-                <small class="text-secondary"><i class="bi bi-circle-fill text-success me-1" style="font-size: .78rem;"></i> Online</small>
-            </div>
-            <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center shadow-sm" style="width: 44px; height: 44px;">
-                <i class="bi bi-person-fill fs-4"></i>
-            </div>
+            {{-- The round initials (or photo) button with the profile box is added here, like on the other portals. --}}
         </div>
     </header>
     <div class="page-wrap">

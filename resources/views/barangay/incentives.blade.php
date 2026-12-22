@@ -33,7 +33,7 @@
             @endif
         </section>
     @empty
-        <div class="ib-empty mb-3">No incentive is open for application now. You will be notified when the OSCA Head opens one.</div>
+        @include('partials.empty_state', ['icon' => 'bi-gift', 'boxed' => true, 'class' => 'mb-3', 'title' => 'No incentive is open for application now', 'text' => 'You will be notified when the OSCA Head opens one.'])
     @endforelse
 
     @if($notAsked)
@@ -62,7 +62,7 @@
             <button type="submit" class="btn btn-success">Search</button>
         </form>
         @if($records->isEmpty())
-            <div class="ib-empty">{{ ['waiting' => 'No senior of your barangay is waiting to apply.', 'returned' => 'No application was returned.', 'applied' => 'No senior of your barangay has applied yet.'][$tab] }}</div>
+            @include('partials.empty_state', ['icon' => 'bi-people', 'boxed' => true, 'title' => ['waiting' => 'No senior of your barangay is waiting to apply.', 'returned' => 'No application was returned.', 'applied' => 'No senior of your barangay has applied yet.'][$tab]])
         @else
             <table class="table align-middle mb-0 ib-table">
                 <thead><tr><th>Senior</th><th>Contact</th><th>Incentive</th><th>Amount</th><th>{{ $lastColumn }}</th></tr></thead>

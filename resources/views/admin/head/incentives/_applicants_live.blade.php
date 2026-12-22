@@ -44,7 +44,7 @@
             </tbody>
         </table>
     </div>
-    <div class="ib-empty" data-live-empty @if($applicants->isNotEmpty()) hidden @endif>{{ $applicants->isEmpty() ? 'No one has applied yet.' : 'No applicant matches the filter.' }}</div>
+    @include('partials.empty_state', ['icon' => 'bi-person-lines-fill', 'boxed' => true, 'text' => $applicants->isEmpty() ? 'No one has applied yet.' : 'No applicant matches the filter.', 'attrs' => 'data-live-empty' . ($applicants->isNotEmpty() ? ' hidden' : '')])
     <script type="application/json" data-live-data>@json($applicants)</script>
 </section>
 
@@ -112,7 +112,7 @@
                     </tr>`).join('');
                     $('[data-live-count]').textContent = rows.length;
                     empty.hidden = list.length > 0;
-                    empty.textContent = rows.length ? 'No applicant matches the filter.' : 'No one has applied yet.';
+                    (empty.querySelector('[data-empty-text]') || empty).textContent = rows.length ? 'No applicant matches the filter.' : 'No one has applied yet.';
                 };
 
                 box.querySelectorAll('[data-live-search], [data-live-state], [data-live-barangay], [data-live-bracket], [data-live-sort]')

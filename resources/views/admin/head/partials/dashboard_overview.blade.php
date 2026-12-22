@@ -37,7 +37,7 @@
                 <span class="dh-pill is-green">{{ \Carbon\Carbon::parse($event->date)->format('M d, Y') }}</span>
             </div>
         @empty
-            <p class="dh-empty mb-0">No upcoming events.</p>
+            @include('partials.empty_state', ['icon' => 'bi-calendar-event', 'compact' => true, 'title' => 'No upcoming events.'])
         @endforelse
     </section>
 
@@ -58,7 +58,7 @@
                 </span>
             </div>
         @empty
-            <p class="dh-empty mb-0">No upcoming pension releases.</p>
+            @include('partials.empty_state', ['icon' => 'bi-cash-coin', 'compact' => true, 'title' => 'No upcoming pension releases.'])
         @endforelse
     </section>
 </div>
@@ -101,7 +101,7 @@
                 </table>
             </div>
         @else
-            <p class="dh-empty mb-0">No registrations are waiting for a decision.</p>
+            @include('partials.empty_state', ['icon' => 'bi-hourglass-split', 'compact' => true, 'title' => 'No registrations are waiting for a decision.'])
         @endif
     </section>
 
@@ -137,7 +137,7 @@
                 </span>
             </div>
         @empty
-            <p class="dh-empty mb-0">No open assistance requests.</p>
+            @include('partials.empty_state', ['icon' => 'bi-life-preserver', 'compact' => true, 'title' => 'No open assistance requests.'])
         @endforelse
     </section>
 
@@ -152,7 +152,7 @@
                 <div class="dh-bar-track"><i style="width: {{ $barangay->percent }}%"></i></div>
             </div>
         @empty
-            <p class="dh-empty mb-0">No approved seniors yet.</p>
+            @include('partials.empty_state', ['icon' => 'bi-people', 'compact' => true, 'title' => 'No approved seniors yet.'])
         @endforelse
         <a href="{{ route('admin.reports.health') }}" class="dh-link">Open Health Monitoring →</a>
     </section>
@@ -183,7 +183,7 @@
                 </table>
             </div>
         @else
-            <p class="dh-empty mb-0">No registration decisions recorded yet.</p>
+            @include('partials.empty_state', ['icon' => 'bi-clipboard-check', 'compact' => true, 'title' => 'No registration decisions recorded yet.'])
         @endif
     </section>
 </div>

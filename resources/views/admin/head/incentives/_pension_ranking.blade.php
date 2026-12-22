@@ -66,7 +66,7 @@
         @if($choosing && $ranking->isNotEmpty())<strong id="pickCount" aria-live="polite"></strong>@endif
     </div>
     @if($ranking->isEmpty())
-        <div class="ib-empty">{{ in_array($stage, ['submitted', 'done'], true) ? 'No one is on the waiting list.' : 'Verified applicants will be ranked here.' }}</div>
+        @include('partials.empty_state', ['icon' => 'bi-list-ol', 'boxed' => true, 'title' => in_array($stage, ['submitted', 'done'], true) ? 'No one is on the waiting list.' : 'Verified applicants will be ranked here.'])
     @else
         <details class="ib-more mb-2">
             <summary>How the ranking works</summary>

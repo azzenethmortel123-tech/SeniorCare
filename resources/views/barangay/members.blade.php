@@ -7,7 +7,8 @@
 @push('styles')
 <style>
     .members-page { margin-top: -4px; }
-    .members-page .stat-banner-grid { margin-bottom: 12px; }
+    .members-page .stat-banner-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 12px; }
+    @media (max-width: 767.98px) { .members-page .stat-banner-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .members-page .content-card > .p-3 { padding: 12px 14px !important; }
     .members-page .member-empty-message { min-height: 96px; padding: 14px; }
     .members-page .member-empty-message i { font-size: 1.5rem; }
@@ -58,7 +59,7 @@
                         <td>{{ $member->sitio_name ?? '—' }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="2"><div class="member-empty-message"><i class="bi bi-people"></i><strong>No members found</strong><span>No registered senior members in this barangay.</span></div></td></tr>
+                    <tr><td colspan="2">@include('partials.empty_state', ['icon' => 'bi-people', 'title' => 'No members found', 'text' => 'No registered senior members in this barangay.'])</td></tr>
                 @endforelse
             </tbody>
         </table>

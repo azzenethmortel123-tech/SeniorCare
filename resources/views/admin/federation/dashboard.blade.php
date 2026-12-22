@@ -56,7 +56,7 @@
                 </table>
             </div>
         @else
-            <p class="dh-empty mb-0">No registration decisions recorded yet.</p>
+            @include('partials.empty_state', ['icon' => 'bi-clipboard-check', 'compact' => true, 'title' => 'No registration decisions recorded yet.'])
         @endif
     </section>
 

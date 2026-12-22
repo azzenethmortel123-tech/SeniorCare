@@ -62,7 +62,7 @@
             </div>
         </div>
     @empty
-        <p class="dh-empty mb-0">No illnesses recorded for {{ strtolower($trends['label']) === 'all records' ? 'any senior yet' : $trends['label'] }}.</p>
+        @include('partials.empty_state', ['icon' => 'bi-heart-pulse', 'compact' => true, 'title' => 'No illnesses recorded for ' . (strtolower($trends['label']) === 'all records' ? 'any senior yet' : $trends['label']) . '.'])
     @endforelse
 
     @if(!empty($trends['rows']))
