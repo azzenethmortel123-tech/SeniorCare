@@ -9,7 +9,7 @@
 <section class="dh-card osca-trends" id="illness-trends" data-illness-trends>
     <div class="dh-card-head osca-trends-head">
         <div>
-            <h2>Illness trends</h2>
+            <h2>Illness Trends</h2>
             <p class="osca-trends-sub">{{ $trends['label'] }} · {{ number_format($trends['seniors']) }} {{ \Illuminate\Support\Str::plural('senior', $trends['seniors']) }} with a recorded illness</p>
         </div>
         <form method="GET" action="{{ url()->current() }}#illness-trends" class="osca-trends-form" data-trends-form>

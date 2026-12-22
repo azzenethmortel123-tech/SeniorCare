@@ -550,7 +550,7 @@
                         <input type="number" name="security_lockout_hours" class="form-control" min="1" max="168" value="{{ old('security_lockout_hours', $security['lockout_hours']) }}" required>
                     </div>
                     <div class="col-12">
-                        <h3 class="h6 fw-bold mb-1 mt-2"><i class="bi bi-hourglass-split me-1"></i> Login form lock</h3>
+                        <h3 class="h6 fw-bold mb-1 mt-2"><i class="bi bi-hourglass-split me-1"></i> Login Form Lock</h3>
                         <p class="small text-muted mb-0">After wrong credentials, the username, password and login button of that device cannot be used until the time is up. A countdown is shown on the login page. Set the duration to 0 to turn it off.</p>
                     </div>
                     <div class="col-md-6">

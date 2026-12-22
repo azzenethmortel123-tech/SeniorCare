@@ -199,7 +199,7 @@
         @isset($documentGroups)
             {{-- Pick which of the senior's documents to arrange; only those are loaded. --}}
             <section class="card doc-picker">
-                <h2><i class="bi bi-ui-checks"></i> Documents to edit</h2>
+                <h2><i class="bi bi-ui-checks"></i> Documents to Edit</h2>
                 @if(empty($documentGroups))
                     <p class="hint mb-0">No documents in this senior's record yet.</p>
                 @else
@@ -283,7 +283,7 @@
         @endif
         @if(!empty($officeOriginals))
             <section class="card">
-                <h2><i class="bi bi-building"></i> Originals handed in at the office</h2>
+                <h2><i class="bi bi-building"></i> Originals Handed In at the Office</h2>
                 <p class="hint mb-2">Required originals are not uploaded. Tick each one when the senior hands it in; the rest stay on the follow-up list.</p>
                 @if(session('success'))<p class="hint mb-2" style="color:var(--os-success, #1f6b35)"><strong>{{ session('success') }}</strong></p>@endif
                 <form method="POST" action="{{ route('admin.applications.originals', $application->id) }}">
@@ -309,7 +309,7 @@
         @endphp
         @if($copyOriginals)
             <section class="card">
-                <h2><i class="bi bi-briefcase"></i> Originals to see in person</h2>
+                <h2><i class="bi bi-briefcase"></i> Originals to See in Person</h2>
                 <p class="hint mb-2">Uploads are copies. Check these when the senior comes in.</p>
                 @foreach($copyOriginals as $original)
                     <label class="check"><input type="checkbox"> <span>{{ $original }}</span></label>
@@ -323,7 +323,7 @@
             </section>
         @endif
         <section class="card">
-            <h2>How to use</h2>
+            <h2>How to Use</h2>
             <ul class="hint">
                 <li>Drag a document to move it. Resize it by dragging a corner, with Ctrl + scroll, or by pinching on a phone.</li>
                 <li>To copy a picture onto the same page, click it and press Ctrl+C then Ctrl+V (or its <i class="bi bi-copy"></i> button). For another page, click that page before Ctrl+V; "Blank page" adds an empty one. A screenshot can be pasted too.</li>

@@ -145,7 +145,7 @@
                     <div class="summary-card"><p class="summary-value">{{ $summary['incomplete'] }}</p><p class="summary-label">Incomplete / needs review</p></div>
                 </section>
                 <section class="report-card">
-                    <h2 class="h5 fw-bold">Priority distribution by barangay</h2>
+                    <h2 class="h5 fw-bold">Priority Distribution by Barangay</h2>
                     <div class="table-responsive">
                         <table class="table table-sm table-bordered align-middle mb-0">
                             <thead><tr><th>Barangay</th><th>Assessed</th><th>High</th><th>Medium</th><th>Low</th></tr></thead>
@@ -160,7 +160,7 @@
                     </div>
                 </section>
                 <section class="report-card">
-                    <h2 class="h5 fw-bold">Recorded assistance needs</h2>
+                    <h2 class="h5 fw-bold">Recorded Assistance Needs</h2>
                     <div class="table-responsive">
                         <table class="table table-sm table-bordered align-middle mb-0">
                             <thead><tr><th>Assistance type</th><th>Seniors with a recorded need</th></tr></thead>

@@ -1242,6 +1242,10 @@ a.osca-stat:hover {
 .osca-empty { padding: 26px 16px; color: var(--osca-muted); font-weight: 600; text-align: center; }
 .osca-empty small { display: block; margin-top: 4px; font-weight: 400; }
 
+/* "Learn more" under a short note: the extra details open on click. */
+html body :is(.alert, .text-muted) details > summary { display: inline; color: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+html body :is(.alert, .text-muted) details[open] > summary { margin-right: 6px; }
+
 /* One empty state for every admin page (partials/empty_state): icon, short title, text, optional button. */
 html body .osca-empty-box { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 26px 16px; color: var(--osca-muted); text-align: center; }
 html body .osca-empty-box.is-boxed { border: 1px dashed var(--osca-border); border-radius: var(--osca-radius); background: #fff; }

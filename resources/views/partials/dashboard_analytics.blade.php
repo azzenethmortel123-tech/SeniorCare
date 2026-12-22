@@ -46,7 +46,7 @@
 <div class="an-grid">
     @isset($an['health'])
     <section class="an-card">
-        <h3>Quarterly health update</h3>
+        <h3>Quarterly Health Update</h3>
         <p>Approved seniors who answered for Q{{ $an['quarter'] }} {{ $an['year'] }}</p>
         <div class="an-donut-wrap">
             <div class="an-donut" style="--p: {{ $huPct }}" role="img" aria-label="{{ $huPct }}% answered"><b>{{ $huPct }}%</b></div>
@@ -61,7 +61,7 @@
 
     @isset($an['barangays'])
     <section class="an-card">
-        <h3>Seniors per barangay</h3>
+        <h3>Seniors per Barangay</h3>
         <p>Approved and active seniors</p>
         @if($an['barangays'])
             <div class="an-hbars">
@@ -77,7 +77,7 @@
 
     @isset($an['ages'])
     <section class="an-card">
-        <h3>Seniors per age group</h3>
+        <h3>Seniors per Age Group</h3>
         <p>Approved and active seniors</p>
         <div class="an-vbars">
             @foreach($an['ages'] as $group => $count)
@@ -89,7 +89,7 @@
 
     @isset($an['incentives'])
     <section class="an-card">
-        <h3>Financial incentives, {{ $an['year'] }}</h3>
+        <h3>Financial Incentives, {{ $an['year'] }}</h3>
         <p>Applications this year{{ $an['scoped'] ? ' from your barangay' : '' }}</p>
         @if($an['incentives'])
             <div class="an-inc">
@@ -118,7 +118,7 @@
 
     @isset($an['events'])
     <section class="an-card">
-        <h3>Events per month, {{ $an['year'] }}</h3>
+        <h3>Events per Month, {{ $an['year'] }}</h3>
         <p>All events, without rejected ones</p>
         <div class="an-vbars is-months">
             @foreach($an['events'] as $month => $count)
@@ -130,7 +130,7 @@
 
     @isset($an['claims'])
     <section class="an-card">
-        <h3>Pension claim rate per {{ $an['scoped'] ? 'month' : 'barangay' }}</h3>
+        <h3>Pension Claim Rate per {{ $an['scoped'] ? 'month' : 'barangay' }}</h3>
         <p>Pensions and allowances released in {{ $an['year'] }}, claimed</p>
         @if($an['claims'])
             <div class="an-hbars">

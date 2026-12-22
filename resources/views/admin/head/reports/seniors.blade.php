@@ -51,53 +51,9 @@
             overflow: hidden;
         }
 
-        .sidebar-logo-area {
-            padding: 18px 20px;
-            border-bottom: 1px solid rgba(255,255,255,0.1);
-        }
-
-        .sidebar-brand-title {
-            font-size: 1.15rem;
-            font-weight: 700;
-            color: #fff;
-            letter-spacing: 0.5px;
-            margin: 0;
-        }
-
-        .sidebar-nav {
-            padding: 12px 10px;
-        }
-
-        .sidebar-nav .nav-link {
-            color: rgba(255,255,255,0.8);
-            font-weight: 600;
-            padding: 10px 14px;
-            border-radius: 4px;
-            margin-bottom: 4px;
-            font-size: 0.88rem;
-            text-decoration: none;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            transition: background 0.15s ease;
-        }
-
-        .sidebar-nav .nav-link:hover {
-            color: #fff;
-            background-color: var(--hover-green);
-        }
-
-        .sidebar-nav .nav-link.active {
-            background-color: #ffffff;
-            color: var(--sidebar-green) !important;
-            font-weight: 700;
-            border-radius: 4px;
-        }
-
-        .sidebar-footer {
-            padding: 14px 16px;
-            border-top: 1px solid rgba(255,255,255,0.1);
-        }
+</style>
+<link rel="stylesheet" href="{{ asset('assets/css/pages/shared-8.css') }}?v=1">
+<style>
 
         .btn-logout {
             color: #fca5a5;
@@ -120,48 +76,9 @@
             color: #fff;
         }
 
-        #headBellWrap #adminBellBtn {
-            color: var(--text-dark) !important;
-            font-size: 1.2rem !important;
-        }
-
-        /* Workspace & Header Layout */
-        .main-workspace {
-            margin-left: var(--sidebar-width);
-            min-height: 100vh;
-        }
-
-        .workspace-banner {
-            background: #fff;
-            padding: 14px 28px;
-            border-bottom: 1px solid var(--card-border);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            position: sticky;
-            top: 0;
-            z-index: 1020;
-        }
-
-        .dashboard-container { padding: 20px 28px; }
-
-        /* Filter Section Styling */
-        .filter-container {
-            background: #fff;
-            border: 1px solid var(--card-border);
-            border-radius: 4px;
-            padding: 16px;
-            margin-bottom: 16px;
-        }
-
-        .filter-label {
-            font-weight: 700;
-            font-size: .78rem;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            color: var(--text-muted);
-            margin-bottom: 4px;
-        }
+</style>
+<link rel="stylesheet" href="{{ asset('assets/css/pages/shared-6.css') }}?v=1">
+<style>
 
         /* Table Card & Structure */
         .table-card, .content-card {
@@ -559,7 +476,7 @@
                         </select>
                     </div>
                     <div class="col-md-3">
-                        <button type="submit" class="btn btn-success w-100 fw-bold" style="background-color: var(--primary-green); border: none;">
+                        <button type="submit" class="btn btn-success w-100 fw-bold">
                             <i class="bi bi-funnel-fill me-1"></i> Filter
                         </button>
                     </div>

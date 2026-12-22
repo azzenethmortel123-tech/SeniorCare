@@ -28,7 +28,7 @@
 <div class="dh-grid is-even">
     <section class="dh-card">
         <div class="dh-card-head">
-            <h2>Incoming events</h2>
+            <h2>Incoming Events</h2>
             <a href="{{ route('admin.head.events') }}" class="dh-link">View all →</a>
         </div>
         @forelse($head['events'] as $event)
@@ -43,7 +43,7 @@
 
     <section class="dh-card">
         <div class="dh-card-head">
-            <h2>Incoming pension releases</h2>
+            <h2>Incoming Pension Releases</h2>
             <a href="{{ route('admin.head.allowances') }}" class="dh-link">View all →</a>
         </div>
         @forelse($head['releases'] as $release)
@@ -80,7 +80,7 @@
 <div class="dh-grid">
     <section class="dh-card">
         <div class="dh-card-head">
-            <h2>Pending registrations</h2>
+            <h2>Pending Registrations</h2>
             <a href="{{ route('admin.head.seniors', ['status' => 'Pending']) }}" class="dh-link">View all →</a>
         </div>
         @if($head['pending']->isNotEmpty())
@@ -107,7 +107,7 @@
 
     <section class="dh-dark">
         <span class="dh-kicker">Decision support</span>
-        <h2>Priority for assistance</h2>
+        <h2>Priority for Assistance</h2>
         <p>Ranked by age, health status, income source and living arrangement.</p>
         @forelse($head['priority'] as $index => $person)
             <div class="dh-rank">
@@ -125,7 +125,7 @@
 <div class="dh-grid is-even">
     <section class="dh-card">
         <div class="dh-card-head">
-            <h2>Assistance requests</h2>
+            <h2>Assistance Requests</h2>
             <a href="{{ route('admin.head.services') }}" class="dh-link">View all →</a>
         </div>
         @forelse($head['requests'] as $request)
@@ -143,7 +143,7 @@
 
     <section class="dh-card">
         <div class="dh-card-head">
-            <h2>Quarterly health check</h2>
+            <h2>Quarterly Health Check</h2>
             <p>Q{{ $head['quarter'] }}, {{ $head['year'] }} · completion by barangay</p>
         </div>
         @forelse($head['health'] as $barangay)

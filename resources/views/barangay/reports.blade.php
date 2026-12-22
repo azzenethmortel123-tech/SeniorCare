@@ -209,7 +209,7 @@
             </select>
         </div>
         <div class="col-md-3 d-flex gap-2">
-            <button type="submit" class="btn btn-sm" style="background:linear-gradient(135deg,var(--os-forest-2, #225026),var(--os-forest, #17381a)); color:#fff;">
+            <button type="submit" class="btn btn-sm btn-success">
                 <i class="bi bi-funnel-fill me-1"></i> Filter
             </button>
             <a href="{{ route('barangay.reports') }}#archived" class="btn btn-sm btn-outline-secondary">Reset</a>

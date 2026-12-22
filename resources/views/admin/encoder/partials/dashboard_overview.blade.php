@@ -24,7 +24,7 @@
 <div class="dh-grid">
     <section class="dh-card">
         <div class="dh-card-head">
-            <h2>My recent encodings</h2>
+            <h2>My Recent Encodings</h2>
             <a href="{{ route('admin.encoder.senior_management.search.records') }}" class="dh-link">View all →</a>
         </div>
         @if($enc['recent']->isNotEmpty())
@@ -58,7 +58,7 @@
     <div>
         <section class="dh-card mb-4">
             <div class="dh-card-head">
-                <h2>Needs correction</h2>
+                <h2>Needs Correction</h2>
                 <p>Returned records and possible duplicates.</p>
             </div>
             @forelse($enc['corrections'] as $item)

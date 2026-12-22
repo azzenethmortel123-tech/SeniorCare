@@ -42,7 +42,7 @@
 
             @if(!$round)
                 <section class="val-card">
-                    <div class="val-card-head"><h6><i class="bi bi-play-circle me-1"></i> Start a validation round</h6></div>
+                    <div class="val-card-head"><h6><i class="bi bi-play-circle me-1"></i> Start a Validation Round</h6></div>
                     <form class="val-body row g-3 align-items-end" method="POST" action="{{ route('admin.head.validation.start') }}"
                           data-confirm="Every Barangay with seniors will be notified and asked to check each senior." data-confirm-title="Start the validation round?" data-confirm-ok="Start" data-confirm-tone="success">
                         @csrf
@@ -100,7 +100,7 @@
                 </section>
 
                 <section class="val-card">
-                    <div class="val-card-head"><h6>Progress per barangay</h6></div>
+                    <div class="val-card-head"><h6>Progress per Barangay</h6></div>
                     <div class="table-responsive">
                         <table class="val-table">
                             <thead><tr><th>Barangay</th><th class="bar-cell">Checked</th><th class="num">Living</th><th class="num">Deceased</th><th class="num">Moved out</th><th class="num">Not found</th><th class="num">Left</th></tr></thead>
@@ -149,7 +149,7 @@
 
             @if($pastRounds->isNotEmpty())
                 <section class="val-card">
-                    <div class="val-card-head"><h6>Past rounds</h6></div>
+                    <div class="val-card-head"><h6>Past Rounds</h6></div>
                     <div class="table-responsive">
                         <table class="val-table">
                             <thead><tr><th>Round</th><th>Closed</th><th class="num">Living</th><th class="num">Deceased</th><th class="num">Moved out</th><th class="num">Not found</th></tr></thead>

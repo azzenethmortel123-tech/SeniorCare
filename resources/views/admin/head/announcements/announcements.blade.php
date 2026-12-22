@@ -45,53 +45,9 @@
             transition: margin-left 0.25s ease-in-out;
         }
 
-        .sidebar-logo-area {
-            padding: 18px 20px;
-            border-bottom: 1px solid rgba(255,255,255,0.1);
-        }
-
-        .sidebar-brand-title {
-            font-size: 1.15rem;
-            font-weight: 700;
-            color: #fff;
-            letter-spacing: 0.5px;
-            margin: 0;
-        }
-
-        .sidebar-nav {
-            padding: 12px 10px;
-        }
-
-        .sidebar-nav .nav-link {
-            color: rgba(255,255,255,0.8);
-            font-weight: 600;
-            padding: 10px 14px;
-            border-radius: 4px;
-            margin-bottom: 4px;
-            font-size: 0.88rem;
-            text-decoration: none;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            transition: background 0.15s ease;
-        }
-
-        .sidebar-nav .nav-link:hover {
-            color: #fff;
-            background-color: var(--hover-green);
-        }
-
-        .sidebar-nav .nav-link.active {
-            background-color: #ffffff;
-            color: var(--sidebar-green) !important;
-            font-weight: 700;
-            border-radius: 4px;
-        }
-
-        .sidebar-footer {
-            padding: 14px 16px;
-            border-top: 1px solid rgba(255,255,255,0.1);
-        }
+</style>
+<link rel="stylesheet" href="{{ asset('assets/css/pages/shared-8.css') }}?v=1">
+<style>
 
         .btn-logout {
             color: var(--os-danger-soft, #fca5a5);

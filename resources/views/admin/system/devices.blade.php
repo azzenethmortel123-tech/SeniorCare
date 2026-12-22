@@ -10,7 +10,7 @@
         <div class="osca-panel-title">
             <span class="osca-panel-icon"><i class="bi bi-laptop"></i></span>
             <div>
-                <h2>Devices signed in to your account</h2>
+                <h2>Devices Signed In to Your Account</h2>
                 <p>Remembered devices can stay signed in for up to {{ \App\Services\AdminDeviceSessions::REMEMBER_DAYS }} days.</p>
             </div>
         </div>
@@ -70,7 +70,7 @@
         <div class="osca-panel-title">
             <span class="osca-panel-icon"><i class="bi bi-people"></i></span>
             <div>
-                <h2>Other admin accounts</h2>
+                <h2>Other Admin Accounts</h2>
                 <p>OSCA office and Barangay accounts signed in on a phone or computer right now.</p>
             </div>
         </div>

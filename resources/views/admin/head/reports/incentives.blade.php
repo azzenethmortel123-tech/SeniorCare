@@ -477,7 +477,7 @@
 <dialog class="incentive-dialog" id="rejectDialog" aria-labelledby="rejectDialogTitle">
     <form method="POST">
         @csrf
-        <h2 id="rejectDialogTitle">Reject application</h2>
+        <h2 id="rejectDialogTitle">Reject Application</h2>
         <p class="small text-muted" data-dialog-name></p>
         <label class="form-label small fw-bold" for="rejectReason">Reason (the senior will see this)</label>
         <textarea id="rejectReason" name="reason" class="form-control" rows="3" maxlength="255" required placeholder="e.g. The birth certificate is not readable. Upload a clearer copy."></textarea>
@@ -492,7 +492,7 @@
     <form method="POST" action="{{ route('admin.reports.incentives.schedule') }}">
         @csrf
         <input type="hidden" name="program" data-dialog-program>
-        <h2 id="scheduleDialogTitle">Schedule payout</h2>
+        <h2 id="scheduleDialogTitle">Schedule Payout</h2>
         <p class="small text-muted">All endorsed applications of this program are added, or only one barangay's. The seniors and their barangay are notified.</p>
         <label class="form-label small fw-bold" for="batchTitle">Title</label>
         <input type="text" id="batchTitle" name="title" class="form-control mb-2" maxlength="150" required data-dialog-title>

@@ -178,13 +178,13 @@
     @include('admin.head.incentives._applicants_live', ['live' => $isOpen])
 
     <section class="ib-panel">
-        <h2>By barangay</h2>
+        <h2>By Barangay</h2>
         @include('admin.head.incentives._barangay_table')
     </section>
 
     @if($progress->waiting->isNotEmpty())
         <section class="ib-panel">
-            <h2>Eligible, not yet applied</h2>
+            <h2>Eligible, Not Yet Applied</h2>
             <table class="table align-middle mb-0 ib-table">
                 <thead><tr><th>Senior</th><th>Barangay</th><th>Bracket</th><th>Amount</th></tr></thead>
                 <tbody>
@@ -200,7 +200,7 @@
         <dialog class="ib-dialog" id="deadlineDialog" aria-labelledby="deadlineTitle">
             <form method="POST" action="{{ route('admin.head.incentive_batches.deadline', $batch->id) }}">
                 @csrf
-                <h2 id="deadlineTitle">Change deadline</h2>
+                <h2 id="deadlineTitle">Change Deadline</h2>
                 <label class="form-label" for="newDeadline">New deadline</label>
                 <input type="date" id="newDeadline" name="deadline" class="form-control" min="{{ today()->toDateString() }}" value="{{ substr($batch->deadline, 0, 10) }}" required>
                 <div class="ib-foot">
@@ -239,7 +239,7 @@
         <dialog class="ib-dialog" id="payoutDialog" aria-labelledby="payoutTitle">
             <form method="POST" action="{{ route('admin.head.incentive_batches.payout', $batch->id) }}">
                 @csrf
-                <h2 id="payoutTitle">Schedule payout</h2>
+                <h2 id="payoutTitle">Schedule Payout</h2>
                 <p>{{ $approvedRows->count() - $blocked->count() }} approved senior(s) will be scheduled and notified. Total to give: <strong>₱{{ number_format($approvedRows->sum('amount') - $blocked->sum('amount'), 2) }}</strong>.</p>
                 @if($blocked->isNotEmpty())
                     <div class="alert alert-warning py-2">

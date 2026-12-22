@@ -120,7 +120,7 @@ class AdminDeviceSessionsTest extends TestCase
         $restoredResponse = $this->withCookie(AdminDeviceSessions::COOKIE_NAME, $cookie->getValue())
             ->get(route('admin.system.devices'))
             ->assertOk()
-            ->assertSee('Devices signed in to your account')
+            ->assertSee('Devices Signed In to Your Account')
             ->assertSee('This device');
         $this->assertSame('system_admin', session('role'));
         $this->assertSame(1, (int) session('admin_id'));
@@ -171,7 +171,7 @@ class AdminDeviceSessionsTest extends TestCase
         $session = ['admin_id' => 1, 'account_source' => 'admins', 'role' => 'system_admin', 'full_name' => 'System Admin'];
 
         $this->withSession($session)->get(route('admin.system.devices'))
-            ->assertOk()->assertSee('Other admin accounts')->assertSee('Other Admin')->assertSee('Chrome on Android')->assertSee('Barangay Admin');
+            ->assertOk()->assertSee('Other Admin Accounts')->assertSee('Other Admin')->assertSee('Chrome on Android')->assertSee('Barangay Admin');
 
         $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class)->withSession($session)
             ->post(route('admin.system.devices.revoke', $barangay))->assertSessionHas('success');

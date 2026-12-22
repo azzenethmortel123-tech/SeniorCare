@@ -112,7 +112,7 @@
                         <div class="col-lg-2 col-md-4"><label class="filter-label">Barangay</label><select name="barangay_id" class="form-select form-select-sm"><option value="">All barangays</option>@foreach($barangays as $barangay)<option value="{{ $barangay->id }}" @selected((string) request('barangay_id') === (string) $barangay->id)>{{ $barangay->name }}</option>@endforeach</select></div>
                         <div class="col-lg-2 col-md-4"><label class="filter-label">Assessment status</label><select name="assessment_status" class="form-select form-select-sm"><option value="all" @selected($assessmentStatus === 'all')>All records</option><option value="assessed" @selected($assessmentStatus === 'assessed')>Complete</option><option value="incomplete" @selected($assessmentStatus === 'incomplete')>Incomplete</option><option value="outdated" @selected($assessmentStatus === 'outdated')>Outdated</option><option value="not_assessed" @selected($assessmentStatus === 'not_assessed')>Not assessed</option></select></div>
                         <div class="col-lg-3 col-md-5"><label class="filter-label">Search</label><input name="search" value="{{ request('search') }}" class="form-control form-control-sm" placeholder="Name or OSCA ID"></div>
-                        <div class="col-lg-1 col-md-3"><button class="btn btn-success btn-sm w-100" style="background:var(--green);border-color:var(--green)" aria-label="Apply filters" title="Apply filters"><i class="bi bi-funnel" aria-hidden="true"></i></button></div>
+                        <div class="col-lg-1 col-md-3"><button class="btn btn-success btn-sm w-100" aria-label="Apply filters" title="Apply filters"><i class="bi bi-funnel" aria-hidden="true"></i></button></div>
                     </div>
                 </form>
             </div>
@@ -134,15 +134,15 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <div class="priority-modal" id="priorityModal" role="dialog" aria-modal="true" aria-labelledby="priorityModalTitle">
         <section class="priority-dialog">
-            <header class="priority-dialog-header"><div><h5 id="priorityModalTitle">Beneficiary details</h5><small>Priority scoring snapshot</small></div><button type="button" class="priority-dialog-close" id="priorityModalClose" aria-label="Close"><i class="bi bi-x-lg"></i></button></header>
+            <header class="priority-dialog-header"><div><h5 id="priorityModalTitle">Beneficiary Details</h5><small>Priority scoring snapshot</small></div><button type="button" class="priority-dialog-close" id="priorityModalClose" aria-label="Close"><i class="bi bi-x-lg"></i></button></header>
             <div class="priority-dialog-body">
                 <div class="detail-grid"><div class="detail-item"><span class="detail-label">Score</span><span class="detail-value score" id="modalScore"></span></div><div class="detail-item"><span class="detail-label">Priority band</span><span class="detail-value" id="modalBand"></span></div><div class="detail-item"><span class="detail-label">Eligibility</span><span class="detail-value" id="modalEligibility"></span></div><div class="detail-item"><span class="detail-label">Senior status</span><span class="detail-value" id="modalStatus"></span></div><div class="detail-item"><span class="detail-label">OSCA ID</span><span class="detail-value" id="modalOscaid"></span></div><div class="detail-item"><span class="detail-label">Barangay</span><span class="detail-value" id="modalBarangay"></span></div><div class="detail-item"><span class="detail-label">Age</span><span class="detail-value" id="modalAge"></span></div></div>
                 <h6>Calculated</h6><p id="modalCalculated" class="mb-3"></p>
-                <h6>Recommendation explanation</h6><p id="modalExplanation" class="mb-3"></p>
-                <h6>Scoring reasons</h6><ul id="modalReasons"></ul>
-                <div id="modalEligibilityWrap"><h6>Eligibility notes</h6><ul id="modalEligibilityReasons"></ul></div>
-                <div id="modalMissingWrap"><h6>Missing data</h6><ul id="modalMissing"></ul></div>
-                <div id="modalQualityWrap"><h6>Data quality / verification</h6><ul id="modalQuality"></ul></div>
+                <h6>Recommendation Explanation</h6><p id="modalExplanation" class="mb-3"></p>
+                <h6>Scoring Reasons</h6><ul id="modalReasons"></ul>
+                <div id="modalEligibilityWrap"><h6>Eligibility Notes</h6><ul id="modalEligibilityReasons"></ul></div>
+                <div id="modalMissingWrap"><h6>Missing Data</h6><ul id="modalMissing"></ul></div>
+                <div id="modalQualityWrap"><h6>Data Quality / Verification</h6><ul id="modalQuality"></ul></div>
             </div>
         </section>
     </div>

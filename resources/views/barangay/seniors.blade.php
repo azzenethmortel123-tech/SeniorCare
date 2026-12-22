@@ -35,7 +35,7 @@
     <a href="{{ route('barangay.seniors.archive_requests') }}" class="btn btn-outline-primary btn-sm">
         <i class="bi bi-inbox me-1"></i> Archive Requests
     </a>
-    <a href="{{ route('barangay.seniors.register') }}" class="btn btn-sm" style="background:linear-gradient(135deg,var(--os-forest-2, #225026),var(--os-forest, #17381a)); color:#fff;">
+    <a href="{{ route('barangay.seniors.register') }}" class="btn btn-sm btn-success">
         <i class="bi bi-person-plus-fill me-1"></i> Register Senior
     </a>
 @endsection

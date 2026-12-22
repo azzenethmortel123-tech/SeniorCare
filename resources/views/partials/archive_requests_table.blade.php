@@ -87,7 +87,7 @@
     <dialog class="archive-reject-dialog" id="archiveRejectDialog" aria-labelledby="archiveRejectTitle">
         <form method="POST" class="archive-reject-box" id="archiveRejectForm">
             @csrf
-            <h2 id="archiveRejectTitle"><i class="bi bi-x-octagon-fill"></i> Reject report</h2>
+            <h2 id="archiveRejectTitle"><i class="bi bi-x-octagon-fill"></i> Reject Report</h2>
             <p class="small text-muted mb-2" id="archiveRejectText"></p>
             <label for="archiveRejectNotes" class="form-label small fw-semibold mb-1">Reason (visible to the Barangay)</label>
             <textarea id="archiveRejectNotes" name="review_notes" class="form-control" rows="3" maxlength="255" required></textarea>

@@ -160,7 +160,7 @@
                         @csrf
                         <input type="hidden" name="senior_id" id="vlReportSenior">
                         <div class="modal-header">
-                            <h5 class="modal-title fw-bold" id="vlReportTitle">Other result</h5>
+                            <h5 class="modal-title fw-bold" id="vlReportTitle">Other Result</h5>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
                         <div class="modal-body d-grid gap-3">

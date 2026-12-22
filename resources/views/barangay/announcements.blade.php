@@ -27,7 +27,7 @@
 <div class="content-card announcement-panel">
     <div class="announcement-panel-head">
         <div>
-            <h6><i class="bi bi-megaphone-fill"></i> Latest announcements</h6>
+            <h6><i class="bi bi-megaphone-fill"></i> Latest Announcements</h6>
             <p>View-only updates published by the OSCA office.</p>
         </div>
         <form method="GET" action="{{ route('barangay.announcements') }}" class="announcement-search">

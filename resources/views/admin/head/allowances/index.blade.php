@@ -198,46 +198,9 @@
             color: var(--os-text-soft, #334155);
             flex-shrink: 0;
         }
-.btn-primary, .btn-success {
-            border-radius: 4px;
-            font-weight: 600;
-            font-size: 0.85rem;
-        }
-.btn-outline-secondary, .btn-outline-primary {
-            border-radius: 4px;
-            font-size: 0.85rem;
-            font-weight: 600;
-        }
-.form-control, .form-select {
-            border-radius: 4px;
-            font-size: 0.875rem;
-            border-color: var(--os-border-strong, #cbd5e1);
-        }
-.form-control:focus, .form-select:focus {
-            border-color: var(--primary-green);
-            box-shadow: 0 0 0 0.2rem rgba(34, 80, 38, 0.15);
-        }
-.nav-tabs {
-            border-bottom: 2px solid var(--card-border);
-        }
-.nav-tabs .nav-link {
-            border: none;
-            border-radius: 0;
-            color: var(--text-muted);
-            font-weight: 600;
-            font-size: 0.9rem;
-            padding: 10px 16px;
-        }
-.nav-tabs .nav-link.active {
-            color: var(--primary-green) !important;
-            border-bottom: 3px solid var(--primary-green);
-            background: transparent;
-            font-weight: 700;
-        }
-.alert {
-            border-radius: 4px;
-            font-size: 0.875rem;
-        }
+</style>
+<link rel="stylesheet" href="{{ asset('assets/css/pages/shared-5.css') }}?v=1">
+<style>
 .badge {
             border-radius: 2px;
             font-weight: 600;

@@ -1,43 +1,40 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Senior Account Verification - OSCA SeniorCare</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+{{-- Used by the OSCA Head and the Encoder: each sees it in their own layout. --}}
+@extends(session('role') === 'head_admin' ? 'admin.head.layout' : 'admin.encoder.layout')
+
+@section('title', 'Senior Account Verification')
+@section('page_title', 'Senior Account Verification')
+@section('page_subtitle', 'Account requests of seniors who already have an OSCA ID')
+
+@if(session('role') === 'encoder')
+    @section('page_actions')
+        <a href="{{ route('admin.encoder.senior_management.bulk.import') }}" class="btn btn-sm btn-outline-success">Reference imports</a>
+    @endsection
+@endif
+
+{{-- The Head layout stacks page styles; the Encoder layout yields them. --}}
+@push('styles')
     <style>
-        body{background:var(--os-ivory, #f4f6f9);color:var(--os-text, #0f172a);font-family:Arial,Helvetica,sans-serif;font-size:.92rem}
-        .main-workspace{margin-left:260px;min-height:100vh}.workspace-banner{background:#fff;padding:16px 28px;border-bottom:1px solid var(--os-border-strong, #cbd5e1)}
-        .dashboard-container{padding:22px 28px}.claim-card{background:#fff;border:1px solid var(--os-border-strong, #cbd5e1);border-radius:6px;padding:18px;margin-bottom:14px}
+        .claim-card{background:#fff;border:1px solid var(--os-border-strong, #cbd5e1);border-radius:6px;padding:18px;margin-bottom:14px}
         .private-data{background:var(--os-ivory-2, #f8fafc);border:1px solid var(--os-beige, #e2e8f0);border-radius:4px;padding:12px}.status-pill{font-size:.75rem;text-transform:uppercase;font-weight:700}
         .filter-panel{background:#fff;border:1px solid #dbe3eb;border-radius:8px;padding:16px;margin-bottom:16px}
         .claims-table td{vertical-align:middle}.claims-table .applicant-name{min-width:180px}.claims-table .review-cell{min-width:130px}
         .claim-details{max-width:560px}.claim-details summary{cursor:pointer;color:#176b3a;font-weight:600}
-        @if(session('role') !== 'head_admin')
-            @media(max-width:991px){.main-workspace{margin-left:0}.dashboard-container{padding:15px}.workspace-banner{padding:12px 15px}}
-            @include('admin.encoder.partials.sidebar-styles')
-        @endif
     </style>
-</head>
-<body>
-@if(session('role') === 'head_admin')
-    @include('admin.head.partials.sidebar')
-@else
-    @include('admin.encoder.partials.sidebar')
-@endif
-<main class="main-workspace">
-    <header class="workspace-banner d-flex justify-content-between align-items-center">
-        <div class="d-flex align-items-center gap-3"><button class="btn btn-light d-lg-none border" id="sidebarToggle" type="button"><i class="bi bi-list fs-4"></i></button><div><h1 class="h5 fw-bold mb-0">Senior Account Verification</h1><small class="text-muted">Restricted OSCA review queue</small></div></div>
-        <div class="d-flex align-items-center gap-2">
-            @if(session('role') === 'encoder')
-                <a href="{{ route('admin.encoder.senior_management.bulk.import') }}" class="btn btn-sm btn-outline-success">Reference imports</a>
-            @endif
-            <div id="headBellWrap">@include('partials.admin_notification_bell')</div>
-        </div>
-    </header>
-    <div class="dashboard-container">
+@endpush
+@section('styles')
+    <style>
+        .claim-card{background:#fff;border:1px solid var(--os-border-strong, #cbd5e1);border-radius:6px;padding:18px;margin-bottom:14px}
+        .private-data{background:var(--os-ivory-2, #f8fafc);border:1px solid var(--os-beige, #e2e8f0);border-radius:4px;padding:12px}.status-pill{font-size:.75rem;text-transform:uppercase;font-weight:700}
+        .filter-panel{background:#fff;border:1px solid #dbe3eb;border-radius:8px;padding:16px;margin-bottom:16px}
+        .claims-table td{vertical-align:middle}.claims-table .applicant-name{min-width:180px}.claims-table .review-cell{min-width:130px}
+        .claim-details{max-width:560px}.claim-details summary{cursor:pointer;color:#176b3a;font-weight:600}
+    </style>
+@endsection
+
+@section('content')
         @if(session('status'))<div class="alert alert-success">{{ session('status') }}</div>@endif
-        <div class="alert alert-warning"><strong>View only.</strong> The Barangay of each senior checks and decides these requests; it is notified when one comes in. Identity details are encrypted at rest. Approved, rejected and reviewed requests can be seen with the Status filter.</div>
+        <div class="alert alert-warning"><strong>View only.</strong> The Barangay of each senior decides these requests.
+            <details class="mt-1 small"><summary>Learn more</summary>The Barangay is notified when a request comes in. Identity details are encrypted at rest. Approved, rejected and reviewed requests can be seen with the Status filter.</details></div>
         <form method="GET" action="{{ route('admin.senior_account_claims.index') }}" class="filter-panel">
             <div class="row g-2 align-items-end">
                 <div class="col-lg-5">
@@ -112,7 +109,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="6" class="text-center text-muted py-5">No matching account verification requests.</td></tr>
+                            <tr><td colspan="6" class="text-center text-muted py-5"><span class="osca-empty-icon"><i class="bi bi-person-check"></i></span>No matching account verification requests.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -122,8 +119,4 @@
             <small class="text-muted">Showing {{ $claims->firstItem() ?? 0 }}–{{ $claims->lastItem() ?? 0 }} of {{ $claims->total() }} requests</small>
             {{ $claims->links() }}
         </div>
-    </div>
-</main>
-<script>const toggle=document.getElementById('sidebarToggle'), sidebar=document.getElementById('sidebarPanel'); if(toggle&&sidebar)toggle.addEventListener('click',()=>sidebar.classList.toggle('show'));</script>
-</body>
-</html>
+@endsection

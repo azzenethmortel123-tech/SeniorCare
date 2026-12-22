@@ -131,9 +131,9 @@ class SystemAdminMonitoringTest extends TestCase
 
         $this->withSession($session)->get('/admin/system/health')
             ->assertOk()
-            ->assertSee('System at a glance')
-            ->assertSee('Database updates')
-            ->assertSee('Recent errors')
+            ->assertSee('System at a Glance')
+            ->assertSee('Database Updates')
+            ->assertSee('Recent Errors')
             ->assertSee('Error log');
 
         $this->withSession($session)->get('/admin/system/errors')->assertOk()->assertSee('All entries');

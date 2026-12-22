@@ -15,43 +15,9 @@
 
 @section('styles')
 <style>
-        :root {
-            --primary-green: var(--os-success, #3f6212);
-            --hover-green: var(--os-success, #4d7c0f);
-            --accent-lime: var(--os-amber, #a3e635);
-            --light-bg: var(--os-ivory, #f4f6f9);
-            --text-dark: var(--os-text, #0f172a);
-            --text-muted: var(--os-text-2, #64748b);
-            --card-border: var(--os-border-strong, #cbd5e1);
-            --sidebar-width: 260px;
-        }
-
-        body {
-            background-color: var(--light-bg);
-            font-family: Arial, Helvetica, sans-serif;
-            color: var(--text-dark);
-            overflow-x: hidden;
-            font-size: 0.9rem;
-        }
-
-        .main-workspace {
-            margin-left: var(--sidebar-width);
-            min-height: 100vh;
-        }
-
-        .workspace-banner {
-            background: #fff;
-            padding: 14px 28px;
-            border-bottom: 1px solid var(--card-border);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            position: sticky;
-            top: 0;
-            z-index: 1020;
-        }
-
-        .dashboard-container { padding: 20px 28px; }
+</style>
+<link rel="stylesheet" href="{{ asset('assets/css/pages/shared-7.css') }}?v=1">
+<style>
 
         .table-card, .content-card, .filter-container {
             background: #fff;

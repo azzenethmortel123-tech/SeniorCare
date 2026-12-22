@@ -248,7 +248,7 @@
                             <input type="text" name="brgy_staff_name" value="{{ request('brgy_staff_name') }}" class="form-control bg-light" placeholder="Search staff name">
                         </div>
                         <div class="col-md-2">
-                            <button type="submit" class="btn btn-success w-100 fw-bold shadow-sm" style="background-color: var(--primary-green); border: none;">
+                            <button type="submit" class="btn btn-success w-100 fw-bold shadow-sm">
                                 <i class="bi bi-funnel-fill me-1"></i> Filter
                             </button>
                         </div>

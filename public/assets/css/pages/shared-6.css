@@ -1,0 +1,38 @@
+/* Shared page styles, moved here from: admin/head/announcements/edit.blade.php, admin/head/events/create.blade.php, admin/head/events/edit.blade.php, admin/head/events/index.blade.php, admin/head/events/participants.blade.php, admin/head/reports/seniors.blade.php, admin/head/services/index.blade.php. */
+#headBellWrap #adminBellBtn {
+color: var(--text-dark) !important;
+font-size: 1.2rem !important;
+}
+/* Workspace & Header Layout */
+.main-workspace {
+margin-left: var(--sidebar-width);
+min-height: 100vh;
+}
+.workspace-banner {
+background: #fff;
+padding: 14px 28px;
+border-bottom: 1px solid var(--card-border);
+display: flex;
+justify-content: space-between;
+align-items: center;
+position: sticky;
+top: 0;
+z-index: 1020;
+}
+.dashboard-container { padding: 20px 28px; }
+/* Filter Section Styling */
+.filter-container {
+background: #fff;
+border: 1px solid var(--card-border);
+border-radius: 4px;
+padding: 16px;
+margin-bottom: 16px;
+}
+.filter-label {
+font-weight: 700;
+font-size: .78rem;
+text-transform: uppercase;
+letter-spacing: 0.5px;
+color: var(--text-muted);
+margin-bottom: 4px;
+}

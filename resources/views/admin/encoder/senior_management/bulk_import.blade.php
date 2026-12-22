@@ -69,7 +69,7 @@
                     <div class="d-flex align-items-start gap-3">
                         <i class="bi bi-magic fs-4 text-success"></i>
                         <div>
-                            <h6>Prepare your import file</h6>
+                            <h6>Prepare Your Import File</h6>
                             <p>Download the header-only CSV, keep the column names unchanged, and add records from the official OSCA masterlist. Do not add passwords or account credentials.</p>
                         </div>
                     </div>
@@ -146,7 +146,7 @@
             </div>
             <section class="content-card p-4 mt-4">
                 <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h2 class="h6 fw-bold mb-0">Recent authorized import log</h2>
+                    <h2 class="h6 fw-bold mb-0">Recent Authorized Import Log</h2>
                     @if(config('osca_features.manual_account_verification'))
                         <a href="{{ route('admin.senior_account_claims.index') }}" class="btn btn-sm btn-outline-warning">Account verification queue</a>
                     @endif

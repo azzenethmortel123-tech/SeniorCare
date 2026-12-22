@@ -1,12 +1,17 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Senior Details - OSCA</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+{{-- Opened inside the Masterlist side panel (?preview=1): profile only, no sidebar or page header. --}}
+@extends(request()->boolean('preview') ? 'admin.head.preview_layout' : 'admin.head.layout')
 
+@section('title', 'Senior Details')
+@section('page_title', 'Senior Citizen Profile')
+@section('page_subtitle', 'Review the senior record and activity history')
+
+@section('page_actions')
+    <a href="{{ route('admin.head.seniors') }}" class="btn btn-sm btn-outline-secondary fw-semibold">
+        <i class="bi bi-arrow-left"></i> Back to List
+    </a>
+@endsection
+
+@push('styles')
     <style>
         :root {
             --primary-green: var(--os-forest-2, #225026);
@@ -22,11 +27,6 @@
             --info-soft: var(--os-info-soft, #eff6ff);
         }
 
-        /* Leave room for the fixed sidebar on desktop (phones: the sidebar slides over instead). */
-        .main-workspace { margin-left: 260px; min-height: 100vh; }
-        @media (max-width: 991.98px) { .main-workspace { margin-left: 0; } }
-        .workspace-banner { display: flex; justify-content: space-between; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 1020; padding: 14px 28px; }
-        @media (max-width: 575.98px) { .workspace-banner { padding: 12px 15px; } }
 
         body {
             background: var(--light-bg);
@@ -392,61 +392,10 @@
             .identity-name { font-size: 1rem; }
         }
     </style>
-    {{-- Opened inside the Masterlist side panel (?preview=1): profile only, no sidebar or page header. --}}
-    @php $isPreview = request()->boolean('preview'); @endphp
-    @if($isPreview)
-        {{-- The sidebar normally loads the shared admin styles; the preview needs them without the sidebar. --}}
-        <link rel="stylesheet" href="{{ asset('assets/css/mobile-responsive.css') }}?v=20261216c">
-        @if(session('role') === 'head_admin')
-            <link rel="stylesheet" href="{{ asset('assets/css/head-admin-ui.css') }}?v=20261216c">
-        @endif
-        <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261222a">
-        <style>
-            html body .main-workspace { margin-left: 0 !important; }
-            .dashboard-container { padding-top: 12px !important; }
-            [data-preview-hide] { display: none !important; }
-        </style>
-    @endif
-</head>
-<body class="{{ $isPreview ? 'is-preview' : '' }}">
+@endpush
 
-<div class="container-fluid p-0">
-    @unless($isPreview)
-    @include('admin.head.partials.sidebar')
-    @endunless
-    <main class="main-workspace">
-        @unless($isPreview)
-        <header class="workspace-banner">
-            <div class="d-flex align-items-center gap-2">
-                <button class="btn btn-light d-lg-none border" id="sidebarToggle" type="button" aria-label="Open navigation">
-                    <i class="bi bi-list"></i>
-                </button>
-                <div>
-                    <h1>Senior Citizen Profile</h1>
-                    <p>Review the senior record and activity history.</p>
-                </div>
-            </div>
-            <div id="headBellWrap">@include('partials.admin_notification_bell')</div>
-        </header>
-        @endunless
-        <div class="dashboard-container">
+@section('content')
 <div class="profile-shell">
-    <a href="{{ route('admin.head.seniors') }}" class="btn btn-sm btn-outline-secondary mb-3 fw-semibold" data-preview-hide>
-        <i class="bi bi-arrow-left"></i> Back to List
-    </a>
-    @include('partials.senior_profile', ['frame' => $isPreview])
+    @include('partials.senior_profile', ['frame' => request()->boolean('preview')])
 </div>
-        </div>
-    </main>
-</div>
-<script>
-    const sidebarToggle = document.getElementById('sidebarToggle');
-    if (sidebarToggle) sidebarToggle.addEventListener('click', function () {
-        const sidebar = document.getElementById('sidebarPanel');
-        const backdrop = document.getElementById('sidebarMobileBackdrop');
-        if (sidebar) sidebar.classList.toggle('show');
-        if (backdrop) backdrop.classList.toggle('show');
-    });
-</script>
-</body>
-</html>
+@endsection

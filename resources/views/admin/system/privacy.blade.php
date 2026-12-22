@@ -13,7 +13,7 @@
         <div class="osca-panel-title">
             <span class="osca-panel-icon"><i class="bi bi-incognito"></i></span>
             <div>
-                <h2>Remove personal data upon request</h2>
+                <h2>Remove Personal Data Upon Request</h2>
                 <p>Under the Data Privacy Act of 2012 (RA 10173), a senior may ask OSCA to remove their personal data.</p>
             </div>
         </div>
@@ -72,7 +72,7 @@
         <div class="osca-panel-title">
             <span class="osca-panel-icon"><i class="bi bi-journal-text"></i></span>
             <div>
-                <h2>Removal log</h2>
+                <h2>Removal Log</h2>
                 <p>Every removal, who did it and why. The removed data itself is not kept here.</p>
             </div>
         </div>

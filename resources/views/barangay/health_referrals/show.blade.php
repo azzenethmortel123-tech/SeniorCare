@@ -17,7 +17,7 @@
         </div>
         <div class="col-lg-5">
             <div class="card border-0 shadow-sm position-sticky" style="top: 16px">
-                <div class="card-header bg-white py-3"><h2 class="h6 fw-bold mb-0"><i class="bi bi-plus-circle"></i> Add an update</h2></div>
+                <div class="card-header bg-white py-3"><h2 class="h6 fw-bold mb-0"><i class="bi bi-plus-circle"></i> Add an Update</h2></div>
                 <form method="POST" action="{{ route('barangay.health_referrals.update', $referral->id) }}" enctype="multipart/form-data" class="card-body d-grid gap-3">
                     @csrf
                     <div>

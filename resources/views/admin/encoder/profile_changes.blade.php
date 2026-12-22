@@ -73,7 +73,7 @@
 <dialog class="pc-dialog" id="rejectChangeDialog" aria-labelledby="rejectChangeTitle">
     <form method="POST" class="pc-box" id="rejectChangeForm">
         @csrf
-        <h2 id="rejectChangeTitle" class="h5 fw-bold text-danger"><i class="bi bi-x-octagon-fill"></i> Reject change request</h2>
+        <h2 id="rejectChangeTitle" class="h5 fw-bold text-danger"><i class="bi bi-x-octagon-fill"></i> Reject Change Request</h2>
         <label for="rejectChangeNotes" class="form-label small fw-semibold">Reason (sent to the senior)</label>
         <textarea id="rejectChangeNotes" name="review_notes" class="form-control" rows="3" maxlength="500" required></textarea>
         <div class="d-flex justify-content-end gap-2 mt-3">

@@ -12,7 +12,7 @@
         <div class="alert alert-warning">Run the latest migration first. Until then, seniors can apply at any time.</div>
     @else
         <div class="ib-head">
-            <h2>Open now</h2>
+            <h2>Open Now</h2>
             @if($programs)<button type="button" class="btn btn-success" data-open-dialog="openBatchDialog"><i class="bi bi-plus-lg"></i> Open a batch</button>@endif
         </div>
         @forelse($open as $batch)
@@ -58,7 +58,7 @@
         <dialog class="ib-dialog" id="openBatchDialog" aria-labelledby="openBatchTitle">
             <form method="POST" action="{{ route('admin.head.incentive_batches.store') }}">
                 @csrf
-                <h2 id="openBatchTitle">Open a batch</h2>
+                <h2 id="openBatchTitle">Open a Batch</h2>
                 <label class="form-label" for="ibProgram">Incentive</label>
                 <select id="ibProgram" name="program" class="form-select" required>
                     @foreach($programs as $key => $rules)

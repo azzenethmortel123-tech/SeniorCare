@@ -7,12 +7,12 @@
 @section('content')
     <div class="sa-card mb-3">
         <div class="p-3">
-            <p class="small text-muted mb-3">
+            <div class="small text-muted mb-3">
                 Recorded each time an officer opens an ID, certificate, application file or proof of a senior.
-                Face photos shown in lists are not recorded, and the same officer opening the same file again within
+                <details class="mt-1"><summary>Learn more</summary>Face photos shown in lists are not recorded, and the same officer opening the same file again within
                 {{ \App\Services\DocumentAccessLog::REPEAT_MINUTES }} minutes counts once. Records are kept for
-                {{ \App\Services\DocumentAccessLog::KEEP_YEARS }} years.
-            </p>
+                {{ \App\Services\DocumentAccessLog::KEEP_YEARS }} years.</details>
+            </div>
             <form method="GET" class="row g-2 align-items-end">
                 <div class="col-12 col-md">
                     <label class="small fw-bold text-muted d-block mb-1" for="daQ">Senior or officer</label>

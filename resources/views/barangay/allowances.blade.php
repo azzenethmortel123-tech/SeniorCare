@@ -44,7 +44,7 @@
 
 <div class="content-card">
     <div class="p-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <div><h6 class="fw-bold mb-1"><i class="bi bi-cash-stack text-success me-2"></i>Payouts to give</h6><small class="text-muted">Pension, allowance and incentive payouts for {{ $barangayName }} or all barangays</small></div>
+        <div><h6 class="fw-bold mb-1"><i class="bi bi-cash-stack text-success me-2"></i>Payouts to Give</h6><small class="text-muted">Pension, allowance and incentive payouts for {{ $barangayName }} or all barangays</small></div>
         <form method="GET" class="d-flex gap-2">
             <input type="search" name="q" value="{{ request('q') }}" class="form-control form-control-sm" placeholder="Search release title">
             <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-search"></i></button>

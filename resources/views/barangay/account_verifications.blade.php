@@ -36,8 +36,8 @@
         === preg_replace('/[^a-z0-9]/', '', \Illuminate\Support\Str::ascii(\Illuminate\Support\Str::lower((string) $right)));
 @endphp
 <div class="alert alert-info">
-    These seniors already have an OSCA ID. The system could not open their account on its own (no matching record, or the record has no email).
-    Check the request against the record and the senior's ID, then link it. The OSCA Head and Encoder can see this list but only {{ $barangayName }} decides.
+    Check each request against the record and the senior's ID, then link it. Only {{ $barangayName }} decides.
+    <details class="mt-1 small"><summary>Learn more</summary>These seniors already have an OSCA ID, but the system could not open their account on its own (no matching record, or the record has no email). The OSCA Head and Encoder can see this list.</details>
 </div>
 
 @forelse($claims as $claim)
@@ -115,7 +115,7 @@
 
 @if($history->isNotEmpty())
     <div class="content-card mt-4">
-        <div class="p-3 border-bottom"><h2 class="h6 fw-bold mb-0">Decided in the last 60 days</h2></div>
+        <div class="p-3 border-bottom"><h2 class="h6 fw-bold mb-0">Decided in the Last 60 Days</h2></div>
         <div class="table-responsive">
             <table class="table custom-table align-middle mb-0">
                 <thead><tr><th>Senior</th><th>OSCA ID</th><th>Decision</th><th>Date</th></tr></thead>

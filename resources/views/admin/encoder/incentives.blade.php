@@ -97,7 +97,7 @@
     <dialog class="ib-dialog" id="returnDialog" aria-labelledby="returnTitle">
         <form method="POST">
             @csrf
-            <h2 id="returnTitle">Return for correction</h2>
+            <h2 id="returnTitle">Return for Correction</h2>
             <p class="text-muted mb-0" data-dialog-name></p>
             <label class="form-label" for="returnReason">What to correct or add (the senior will see this)</label>
             <textarea id="returnReason" name="reason" class="form-control" rows="3" maxlength="500" required placeholder="e.g. Malabo ang Birth Certificate, mag-upload ng mas malinaw"></textarea>
@@ -110,7 +110,7 @@
     <dialog class="ib-dialog" id="rejectDialog" aria-labelledby="rejectTitle">
         <form method="POST">
             @csrf
-            <h2 id="rejectTitle">Reject application</h2>
+            <h2 id="rejectTitle">Reject Application</h2>
             <p class="text-muted mb-0" data-dialog-name></p>
             <label class="form-label" for="rejectReason">Reason (the senior will see this)</label>
             <textarea id="rejectReason" name="reason" class="form-control" rows="3" maxlength="255" required></textarea>

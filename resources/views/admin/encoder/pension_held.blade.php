@@ -116,7 +116,7 @@
     </section>
 
     <section class="held-card">
-        <h2 class="mb-3"><i class="bi bi-clock-history text-success me-2"></i>Recently claimed at the office</h2>
+        <h2 class="mb-3"><i class="bi bi-clock-history text-success me-2"></i>Recently Claimed at the Office</h2>
         @if($recentClaims->isEmpty())
             <p class="text-muted small mb-0">No claims recorded at the office yet.</p>
         @else
@@ -138,7 +138,7 @@
             <form class="modal-content" method="POST" action="" enctype="multipart/form-data" id="heldClaimForm">
                 @csrf
                 <div class="modal-header">
-                    <h5 class="modal-title fw-bold" id="heldClaimTitle">Record claim</h5>
+                    <h5 class="modal-title fw-bold" id="heldClaimTitle">Record Claim</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">

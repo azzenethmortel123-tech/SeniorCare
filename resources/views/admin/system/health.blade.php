@@ -93,7 +93,7 @@
         <div class="osca-panel-head">
             <div class="osca-panel-title">
                 <span class="osca-panel-icon"><i class="bi bi-list-task"></i></span>
-                <div><h2>Needs attention</h2><p>{{ count($attention) }} {{ count($attention) === 1 ? 'item' : 'items' }}</p></div>
+                <div><h2>Needs Attention</h2><p>{{ count($attention) }} {{ count($attention) === 1 ? 'item' : 'items' }}</p></div>
             </div>
         </div>
         <div class="osca-panel-body">
@@ -118,7 +118,7 @@
     <div class="osca-panel-head">
         <div class="osca-panel-title">
             <span class="osca-panel-icon"><i class="bi bi-speedometer2"></i></span>
-            <div><h2>System at a glance</h2><p>{{ $okCount }} of {{ $total }} OK · click a tile to open it</p></div>
+            <div><h2>System at a Glance</h2><p>{{ $okCount }} of {{ $total }} OK · click a tile to open it</p></div>
         </div>
     </div>
     <div class="osca-panel-body">
@@ -153,7 +153,7 @@
             <div class="osca-panel-head">
                 <div class="osca-panel-title">
                     <span class="osca-panel-icon"><i class="bi bi-list-check"></i></span>
-                    <div><h2>Database updates</h2><p>{{ $overview['updates']['applied'] }} of {{ $overview['updates']['total'] }} migrations ran</p></div>
+                    <div><h2>Database Updates</h2><p>{{ $overview['updates']['applied'] }} of {{ $overview['updates']['total'] }} migrations ran</p></div>
                 </div>
             </div>
             <div class="osca-panel-body">
@@ -215,7 +215,7 @@
     <div class="osca-panel-head">
         <div class="osca-panel-title">
             <span class="osca-panel-icon"><i class="bi bi-bug-fill"></i></span>
-            <div><h2>Recent errors</h2><p>{{ number_format($logErrors['count_24h']) }} in the last 24 hours</p></div>
+            <div><h2>Recent Errors</h2><p>{{ number_format($logErrors['count_24h']) }} in the last 24 hours</p></div>
         </div>
         <a href="{{ route('admin.system.errors') }}" class="hl-btn">Open Error Log <i class="bi bi-arrow-right"></i></a>
     </div>

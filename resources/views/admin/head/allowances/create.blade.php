@@ -41,97 +41,9 @@
             color: var(--text-muted);
             margin-bottom: 4px;
         }
-.table-card, .content-card {
-            background: #fff;
-            border: 1px solid var(--card-border);
-            border-radius: 4px;
-            padding: 16px;
-        }
-.custom-table {
-            font-size: 0.85rem;
-            border-collapse: collapse;
-            width: 100%;
-        }
-.custom-table th {
-            background-color: var(--os-ivory-2, #f8fafc);
-            color: var(--os-text-soft, #334155);
-            font-size: 0.75rem;
-            text-transform: uppercase;
-            font-weight: 700;
-            padding: 10px;
-            border: 1px solid var(--os-beige, #e2e8f0);
-            white-space: nowrap;
-        }
-.custom-table td {
-            padding: 8px 10px;
-            vertical-align: middle;
-            border: 1px solid var(--os-beige, #e2e8f0);
-            color: var(--os-text, #1e293b);
-        }
-.custom-table tbody tr:nth-child(even) { background-color: var(--os-ivory-2, #fafafa); }
-.custom-table tbody tr:hover { background-color: var(--os-ivory, #f1f5f9); }
-.badge-id {
-            background-color: var(--os-beige, #e2e8f0);
-            color: var(--primary-green);
-            font-family: monospace;
-            font-weight: 700;
-            font-size: 0.8rem;
-            padding: 2px 6px;
-            border-radius: 3px;
-            display: inline-block;
-        }
-.action-btn {
-            font-size: 0.78rem;
-            padding: 4px 8px;
-            font-weight: 600;
-            border-radius: 3px;
-        }
-.summary-badge {
-            display: inline-block;
-            padding: 3px 8px;
-            border: 1px solid var(--os-border-strong, #cbd5e1);
-            background: var(--os-ivory-2, #f8fafc);
-            color: var(--os-text-soft, #334155);
-            border-radius: 3px;
-            font-weight: 600;
-            font-size: 0.78rem;
-        }
-.metric-card {
-            background: #fff;
-            border: 1px solid var(--card-border);
-            border-radius: 4px;
-            padding: 16px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            height: 100%;
-        }
-.metric-label {
-            font-size: .78rem;
-            font-weight: 700;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 4px;
-        }
-.metric-card h2 {
-            font-size: 1.6rem;
-            font-weight: 700;
-            margin: 0;
-            color: var(--text-dark);
-            line-height: 1;
-        }
-.metric-icon {
-            width: 42px; height: 42px;
-            border-radius: 4px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.25rem;
-            background: var(--os-ivory, #f1f5f9);
-            color: var(--os-text-soft, #334155);
-            flex-shrink: 0;
-        }
+</style>
+<link rel="stylesheet" href="{{ asset('assets/css/pages/shared-3.css') }}?v=1">
+<style>
 .btn-primary, .btn-success {
             border-radius: 4px;
             font-weight: 600;
@@ -713,7 +625,7 @@
                             <a href="{{ route('admin.head.allowances') }}" class="btn btn-light border fw-semibold px-4">
                                 Cancel
                             </a>
-                            <button type="submit" class="btn btn-success fw-bold px-4" style="background-color: var(--primary-green); border: none;">
+                            <button type="submit" class="btn btn-success fw-bold px-4">
                                 <i class="bi bi-save-fill me-1"></i> Create Release
                             </button>
                         </div>

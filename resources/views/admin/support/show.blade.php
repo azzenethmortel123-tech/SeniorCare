@@ -74,7 +74,7 @@
 
         @if($applications->isNotEmpty())
             <section class="hd-card">
-                <h2>Applications of the senior</h2>
+                <h2>Applications of the Senior</h2>
                 <p class="small text-muted">For service concerns: the status and history, to explain why it is not done yet.</p>
                 <div class="table-responsive">
                     <table class="table table-sm align-middle mb-0">

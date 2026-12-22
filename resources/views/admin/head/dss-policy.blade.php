@@ -73,7 +73,7 @@ Policy &amp; Criteria: review and approve the effective ruleset by aid program
                     <hr>
                     <div class="row g-3">
                         <div class="col-lg-7">
-                            <h3 class="h6 fw-bold">Scoring criteria</h3>
+                            <h3 class="h6 fw-bold">Scoring Criteria</h3>
                             <ul class="list-group list-group-flush">
                                 @foreach([
                                     'low_income' => 'Low reported annual income',
@@ -94,7 +94,7 @@ Policy &amp; Criteria: review and approve the effective ruleset by aid program
                             <small class="text-muted d-block mt-2"><strong>Assistance matching terms:</strong> {{ $effectiveRules['assistance_terms'] ? implode(', ', $effectiveRules['assistance_terms']) : 'None (general program)' }}.</small>
                         </div>
                         <div class="col-lg-5">
-                            <h3 class="h6 fw-bold">Configure and approve a new version</h3>
+                            <h3 class="h6 fw-bold">Configure and Approve a New Version</h3>
                             <form method="POST" action="{{ route('admin.head.dss_policy.approve') }}">
                                 @csrf
                                 <input type="hidden" name="program_key" value="{{ $programKey }}">
@@ -149,7 +149,7 @@ Policy &amp; Criteria: review and approve the effective ruleset by aid program
                 </section>
             @endforeach
             <section class="policy-card">
-                <h2>Recent policy approval history</h2>
+                <h2>Recent Policy Approval History</h2>
                 <div class="table-responsive">
                     <table class="table table-sm align-middle mb-0">
                         <thead><tr><th>Program</th><th>Ruleset</th><th>Approver</th><th>Approval reference</th><th>Approval basis</th><th>Approved at</th></tr></thead>

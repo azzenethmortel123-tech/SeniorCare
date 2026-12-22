@@ -103,7 +103,7 @@
             @csrf
             <input type="hidden" name="_modal" value="addClassModal">
             <div class="modal-header">
-                <h5 class="modal-title fw-bold" id="addClassTitle"><i class="bi bi-plus-square me-2"></i>Add classification</h5>
+                <h5 class="modal-title fw-bold" id="addClassTitle"><i class="bi bi-plus-square me-2"></i>Add Classification</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
@@ -293,7 +293,7 @@
             <input type="hidden" name="_edit_id" value="">
             <input type="hidden" name="_back" value="">
             <div class="modal-header">
-                <h5 class="modal-title fw-bold" id="serviceModalTitle"><i class="bi bi-plus-square me-2"></i><span data-svc-heading>Add service</span></h5>
+                <h5 class="modal-title fw-bold" id="serviceModalTitle"><i class="bi bi-plus-square me-2"></i><span data-svc-heading>Add Service</span></h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">

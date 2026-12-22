@@ -10,7 +10,7 @@
         <div class="osca-panel-title">
             <span class="osca-panel-icon"><i class="bi bi-toggles"></i></span>
             <div>
-                <h2>Role permissions</h2>
+                <h2>Role Permissions</h2>
                 <p>Everything is on unless you turn it off. The Head (OSCA) and the System Admin are never limited here.</p>
             </div>
         </div>

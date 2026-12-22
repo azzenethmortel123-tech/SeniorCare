@@ -69,7 +69,7 @@ class SeniorDocumentPairTest extends TestCase
 
         // Nothing is loaded until documents are picked; a card's front and back are one choice.
         $this->withoutMiddleware()->withSession($session)->get(route('admin.seniors.documents', 1))->assertOk()
-            ->assertSee('Documents to edit')->assertSee('Choose the documents to edit')
+            ->assertSee('Documents to Edit')->assertSee('Choose the documents to edit')
             ->assertSee('value="2-3"', false)->assertSee('Front &amp; back', false)
             ->assertDontSee('"key":"d2"', false);
 

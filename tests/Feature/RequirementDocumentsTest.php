@@ -663,7 +663,7 @@ class RequirementDocumentsTest extends TestCase
         $this->withoutMiddleware()->withSession(['senior_id' => $senior->id])->get(route('senior.services'))->assertOk();
         $head = fn () => $this->withoutMiddleware()->withSession(['role' => 'head_admin', 'admin_id' => 1]);
         $head()->get(route('admin.applications.documents', $application->id))
-            ->assertOk()->assertSee('Originals handed in at the office')->assertSee('To follow up');
+            ->assertOk()->assertSee('Originals Handed In at the Office')->assertSee('To follow up');
 
         $head()->post(route('admin.applications.originals', $application->id), ['received' => [$requirements[2]]])
             ->assertRedirect()->assertSessionHas('success', 'All originals have been received.');

@@ -34,7 +34,7 @@
         </section>
 
         <section class="ib-panel">
-            <h2>By barangay</h2>
+            <h2>By Barangay</h2>
             @include('admin.head.incentives._barangay_table')
             <p class="ib-note">View only. The barangay helps its seniors apply and the Encoder checks the requirements.</p>
         </section>
