@@ -1,13 +1,13 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Senior Profile - Encoder | OSCA SeniorCare</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+@extends('admin.encoder.layout')
 
-    <style>
+@section('title', 'Senior Citizen Profile')
+
+@section('page_title', 'Senior Citizen Profile')
+
+@section('page_subtitle', 'Senior record, documents and history')
+
+@section('styles')
+<style>
         :root {
             --primary-green: var(--os-success, #3f6212);
             --hover-green: var(--os-success, #4d7c0f);
@@ -213,42 +213,11 @@
             .workspace-banner { padding: 12px 15px; }
             .info-grid { grid-template-columns: 1fr; }
         }
-
-        @include('admin.encoder.partials.sidebar-styles')
     </style>
-</head>
-<body>
+@endsection
 
-<div class="container-fluid p-0">
-    @include('admin.encoder.partials.sidebar')
-
-    <main class="main-workspace">
-        <header class="workspace-banner">
-            <div class="d-flex align-items-center gap-3">
-                <button class="btn btn-light d-lg-none border" id="sidebarToggle">
-                    <i class="bi bi-list fs-4"></i>
-                </button>
-                <div>
-                    <h5 class="fw-bold mb-0">Senior Citizen Profile</h5>
-                    <small class="text-secondary">Encoder Portal | OSCA SeniorCare</small>
-                </div>
-            </div>
-            <div class="d-flex align-items-center gap-3">
-                <div class="text-end d-none d-sm-block">
-                    <span class="d-block fw-bold text-dark" style="font-size: 0.85rem;">Encoder</span>
-                    <small class="text-secondary">
-                        <i class="bi bi-circle-fill text-success me-1" style="font-size: .78rem;"></i> Online
-                    </small>
-                </div>
-                <div class="bg-secondary text-white rounded-1 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                    <i class="bi bi-person-fill fs-5"></i>
-                </div>
-            </div>
-        </header>
-
-        <div class="dashboard-container">
-
-            <a href="{{ url('/admin/encoder/senior_management/search-records') }}" class="btn btn-sm btn-outline-secondary mb-3 fw-semibold">
+@section('content')
+<a href="{{ url('/admin/encoder/senior_management/search-records') }}" class="btn btn-sm btn-outline-secondary mb-3 fw-semibold">
                 <i class="bi bi-arrow-left me-1"></i> Back to Masterlist
             </a>
 
@@ -302,12 +271,9 @@
                 </form>
                 </div>
             </div>
-        </div>
-    </main>
+@endsection
 
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+@section('scripts')
 <script>
     document.querySelectorAll('.document-category').forEach(function (category) {
         category.addEventListener('change', function () {
@@ -330,5 +296,4 @@
         if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
 </script>
-</body>
-</html>
+@endsection

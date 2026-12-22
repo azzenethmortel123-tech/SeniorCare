@@ -1,12 +1,17 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>View Announcement - OSCA</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+@extends('admin.head.layout')
 
-    <style>
+@section('title', 'View Announcement')
+
+@section('page_title', 'View Announcement')
+
+@section('page_subtitle', 'Review the announcement details.')
+
+@section('body_class')
+{{ request('embed') ? 'embed' : '' }}
+@endsection
+
+@push('styles')
+<style>
         :root {
             --primary-green: var(--os-forest-2, #225026);
             --sidebar-green: var(--os-forest, #18371b);
@@ -324,25 +329,10 @@
             .container { max-width: none !important; padding: 0 !important; }
         @endif
     </style>
-</head>
-<body class="{{ request('embed') ? 'embed' : '' }}">
-<div class="container-fluid p-0">
-    @include('admin.head.partials.sidebar')
-    <main class="main-workspace">
-        <header class="workspace-banner">
-            <div class="d-flex align-items-center gap-2">
-                <button class="btn btn-light d-lg-none border" id="sidebarToggle" type="button" aria-label="Open navigation">
-                    <i class="bi bi-list"></i>
-                </button>
-                <div>
-                    <h1>View Announcement</h1>
-                    <p>Review the announcement details.</p>
-                </div>
-            </div>
-            <div id="headBellWrap">@include('partials.admin_notification_bell')</div>
-        </header>
-        <div class="dashboard-container">
-    <div class="content-card">
+@endpush
+
+@section('content')
+<div class="content-card">
         <div class="card-body p-0">
             <div>
                 <div class="row g-3">
@@ -381,9 +371,10 @@
             </div>
         </div>
         </div>
-        </div>
-    </main>
-</div>
+@endsection
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
     const sidebarToggle = document.getElementById('sidebarToggle');
     if (sidebarToggle) sidebarToggle.addEventListener('click', function () {
@@ -393,5 +384,4 @@
         if (backdrop) backdrop.classList.toggle('show');
     });
 </script>
-</body>
-</html>
+@endpush

@@ -1,13 +1,20 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Barangay Report - SeniorCare</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+@extends('admin.head.layout')
 
-    <style>
+@section('title', 'Barangay Report')
+
+@section('page_title', 'Barangay Report')
+
+@section('page_subtitle', 'Senior counts and activity per barangay')
+
+@section('page_actions')
+<div class="d-flex gap-2 no-print">
+                <button onclick="window.print()" class="btn btn-outline-secondary fw-bold"><i class="bi bi-printer me-1"></i> Print</button>
+                <a href="{{ route('admin.head.reports') }}" class="btn btn-outline-success fw-bold"><i class="bi bi-arrow-left me-1"></i> Back</a>
+            </div>
+@endsection
+
+@push('styles')
+<style>
         :root {
             --primary-green: #225026;
             --sidebar-green: #18371b;
@@ -521,29 +528,11 @@
         }
 
     </style>
-    <style>@include('admin.head.reports._formal-overrides')</style>
-</head>
-<body>
-<div class="container-fluid p-0">
-    @include('admin.head.partials.sidebar')
+<style>@include('admin.head.reports._formal-overrides')</style>
+@endpush
 
-    <main class="main-workspace">
-        <header class="workspace-banner">
-            <div class="d-flex align-items-center gap-3">
-                <button class="btn btn-light d-lg-none border no-print" id="sidebarToggle"><i class="bi bi-list fs-4"></i></button>
-                <div>
-                    <h4 class="fw-bold mb-0" style="font-size: 1.35rem;">Barangay Report</h4>
-                    <small class="text-secondary fw-semibold">Office of Senior Citizens Affairs | Bansud, Oriental Mindoro</small>
-                </div>
-            </div>
-            <div class="d-flex gap-2 no-print">
-                <button onclick="window.print()" class="btn btn-outline-secondary fw-bold"><i class="bi bi-printer me-1"></i> Print</button>
-                <a href="{{ route('admin.head.reports') }}" class="btn btn-outline-success fw-bold"><i class="bi bi-arrow-left me-1"></i> Back</a>
-            </div>
-        </header>
-
-        <div class="dashboard-container">
-            @include('reports.partials.document-header', ['title' => 'Senior Citizens by Barangay'])
+@section('content')
+@include('reports.partials.document-header', ['title' => 'Senior Citizens by Barangay'])
             <div class="content-card">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h6 class="fw-bold m-0">Seniors per Barangay</h6>
@@ -580,14 +569,14 @@
                     </table>
                 </div>
             </div>
-        </div>
-    </main>
-</div>
+@endsection
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
     const sidebarToggle = document.getElementById('sidebarToggle');
     const sidebarPanel = document.getElementById('sidebarPanel');
     if (sidebarToggle) sidebarToggle.addEventListener('click', () => sidebarPanel.classList.toggle('show'));
 </script>
 @include('reports.partials.report-kit')
-</body>
-</html>
+@endpush

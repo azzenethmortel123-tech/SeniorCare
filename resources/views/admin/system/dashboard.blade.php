@@ -147,7 +147,7 @@
     <div class="osca-panel-head">
         <div class="osca-panel-title">
             <span class="osca-panel-icon"><i class="bi bi-lightning-charge-fill"></i></span>
-            <div><h2>Mabilisang Gawain</h2></div>
+            <div><h2>Quick actions</h2></div>
         </div>
     </div>
     <div class="osca-panel-body d-flex flex-wrap gap-2">

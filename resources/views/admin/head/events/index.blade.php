@@ -1,13 +1,15 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Events Management - SeniorCare</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+@extends('admin.head.layout')
 
-    <style>
+@section('title', 'Events Management')
+
+@section('page_title', 'Events Management')
+
+@section('page_subtitle', 'Plan events and track attendance')
+
+@section('body_class', 'events-page')
+
+@push('styles')
+<style>
         :root {
             --primary-green: var(--os-forest-2, #225026);
             --sidebar-green: var(--os-forest, #18371b);
@@ -368,45 +370,11 @@
             .workspace-banner { padding: 12px 15px; }
         }
     </style>
-    @include('partials.dash_styles')
-</head>
-<body class="events-page">
-<div class="container-fluid p-0">
-    @include('admin.head.partials.sidebar')
-    <main class="main-workspace">
-        <header class="workspace-banner">
-            <div class="d-flex align-items-center gap-3">
-                <button class="btn btn-light d-lg-none border" id="sidebarToggle" type="button">
-                    <i class="bi bi-list fs-4"></i>
-                </button>
-                <div>
-                    <h4 class="fw-bold mb-0" style="font-size: 1.35rem;">Events Management</h4>
-                    <small class="text-secondary fw-semibold">Office of Senior Citizens Affairs | Bansud, Oriental Mindoro</small>
-                </div>
-            </div>
-            <div class="d-flex align-items-center gap-3">
-                <div id="headBellWrap">
-                    @include('partials.admin_notification_bell')
-                </div>
-                <div class="text-end d-none d-sm-block">
-                    <span class="d-block fw-bold text-dark" style="font-size: 0.9rem;">Head Administrator</span>
-                    <small class="text-success fw-semibold">
-                        <i class="bi bi-circle-fill me-1" style="font-size: .78rem;"></i> Online
-                    </small>
-                </div>
-                <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center shadow-sm"
-                     style="width: 44px; height: 44px;">
-                    <i class="bi bi-person-fill fs-4"></i>
-                </div>
-            </div>
-        </header>
-        <div class="dashboard-container">
-            @if(session('success'))
-                <div class="alert alert-success alert-dismissible fade show shadow-sm border-0 mb-3">
-                    <i class="bi bi-check-circle me-1"></i> {{ session('success') }}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                </div>
-            @endif
+@include('partials.dash_styles')
+@endpush
+
+@section('content')
+
             @if($errors->any())
                 <div class="alert alert-danger py-2 mb-3">{{ $errors->first() }}</div>
             @endif
@@ -615,9 +583,10 @@
                 @endif
                 </div>
             </div>
-        </div>
-    </main>
-</div>
+@endsection
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <div class="modal fade preview-modal" id="eventPreviewModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-xl">
         <div class="modal-content">
@@ -629,7 +598,7 @@
         </div>
     </div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
 <script>
     // Delegated, so it still works after the list is refreshed while searching.
     document.addEventListener('click', (event) => {
@@ -664,5 +633,4 @@
         });
     }
 </script>
-</body>
-</html>
+@endpush

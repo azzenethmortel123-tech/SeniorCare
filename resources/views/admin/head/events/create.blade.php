@@ -1,13 +1,13 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Create Event - SeniorCare</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+@extends('admin.head.layout')
 
-    <style>
+@section('title', 'Create New Event')
+
+@section('page_title', 'Create New Event')
+
+@section('page_subtitle', 'Set the date, venue and who can attend')
+
+@push('styles')
+<style>
         :root {
             --primary-green: var(--os-forest-2, #225026);
             --sidebar-green: var(--os-forest, #18371b);
@@ -318,35 +318,10 @@
             .workspace-banner { padding: 12px 15px; }
         }
     </style>
-</head>
-<body>
-<div class="container-fluid p-0">
-    <!-- Sidebar -->
-    @include('admin.head.partials.sidebar')
-    <!-- Main Workspace -->
-    <main class="main-workspace">
-        <header class="workspace-banner">
-            <div class="d-flex align-items-center gap-3">
-                <button class="btn btn-light d-lg-none border" id="sidebarToggle">
-                    <i class="bi bi-list fs-4"></i>
-                </button>
-                <div>
-                    <h4 class="fw-bold mb-0" style="font-size: 1.35rem;">Create New Event</h4>
-                    <small class="text-secondary fw-semibold">Office of Senior Citizens Affairs | Bansud, Oriental Mindoro</small>
-                </div>
-            </div>
-            <div class="d-flex align-items-center gap-3">
-                <div class="text-end d-none d-sm-block">
-                    <span class="d-block fw-bold text-dark" style="font-size: 0.9rem;">Head Administrator</span>
-                    <small class="text-success fw-semibold"><i class="bi bi-circle-fill me-1" style="font-size: .78rem;"></i> Online</small>
-                </div>
-                <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center shadow-sm" style="width: 44px; height: 44px;">
-                    <i class="bi bi-person-fill fs-4"></i>
-                </div>
-            </div>
-        </header>
-        <div class="dashboard-container">
-            <div class="content-card">
+@endpush
+
+@section('content')
+<div class="content-card">
                 <div class="d-flex align-items-center gap-2 mb-4">
                     <i class="bi bi-calendar-plus-fill text-success fs-4"></i>
                     <h5 class="fw-bold mb-0">Event Details</h5>
@@ -437,10 +412,10 @@
                     </div>
                 </form>
             </div>
-        </div>
-    </main>
-</div>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+@endsection
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
     const sidebarToggle = document.getElementById('sidebarToggle');
     const sidebarPanel = document.getElementById('sidebarPanel');
@@ -454,5 +429,4 @@
         document.querySelectorAll('.brgy-check').forEach(cb => cb.checked = false);
     });
 </script>
-</body>
-</html>
+@endpush

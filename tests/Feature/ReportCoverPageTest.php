@@ -15,6 +15,20 @@ class ReportCoverPageTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // The page header has the notification bell.
+        Schema::create('notifications', function ($t) {
+            $t->id();
+            $t->string('recipient_type');
+            $t->string('recipient_role')->nullable();
+            $t->unsignedBigInteger('recipient_id')->nullable();
+            $t->unsignedBigInteger('recipient_barangay_id')->nullable();
+            $t->string('type')->nullable();
+            $t->string('title')->nullable();
+            $t->text('message')->nullable();
+            $t->text('link')->nullable();
+            $t->boolean('is_read')->default(false);
+            $t->timestamp('created_at')->nullable();
+        });
         View::share('errors', new ViewErrorBag());
         foreach (['system_settings', 'barangays', 'seniors', 'events', 'allowances', 'allowance_releases', 'service_applications'] as $table) {
             Schema::dropIfExists($table);

@@ -1,13 +1,20 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quarterly Health Report - SeniorCare</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+@extends('admin.head.layout')
 
-    <style>
+@section('title', 'Health Monitoring')
+
+@section('page_title', 'Health Monitoring')
+
+@section('page_subtitle', 'Health records and flagged seniors')
+
+@section('page_actions')
+<div class="d-flex gap-2 no-print">
+                <button onclick="window.print()" class="btn btn-sm btn-outline-secondary fw-bold"><i class="bi bi-printer me-1"></i> Print</button>
+                <a href="{{ route('admin.head.reports') }}" class="btn btn-sm btn-outline-success fw-bold"><i class="bi bi-arrow-left me-1"></i> Back</a>
+            </div>
+@endsection
+
+@push('styles')
+<style>
         :root {
             --primary-green: #225026;
             --sidebar-green: #18371b;
@@ -521,8 +528,8 @@
         }
 
     </style>
-    <style>@include('admin.head.reports._formal-overrides')</style>
-    <style>
+<style>@include('admin.head.reports._formal-overrides')</style>
+<style>
         .health-card { margin-bottom: 18px; }
         .health-card-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
         .health-card-head h2 { margin: 0; color: var(--primary-green); font-size: 1.02rem; font-weight: 700; }
@@ -550,28 +557,10 @@
             .health-stack td.health-letter-cell::before { display: none; }
         }
     </style>
-</head>
-<body>
-<div class="container-fluid p-0">
-    @include('admin.head.partials.sidebar')
+@endpush
 
-    <main class="main-workspace">
-        <header class="workspace-banner">
-            <div class="d-flex align-items-center gap-3">
-                <button class="btn btn-light d-lg-none border no-print" id="sidebarToggle"><i class="bi bi-list fs-4"></i></button>
-                <div>
-                    <h4 class="fw-bold mb-0" style="font-size: 1.35rem;">Health Monitoring</h4>
-                    <small class="text-secondary fw-semibold">Office of Senior Citizens Affairs | Bansud, Oriental Mindoro</small>
-                </div>
-            </div>
-            <div class="d-flex gap-2 no-print">
-                <button onclick="window.print()" class="btn btn-sm btn-outline-secondary fw-bold"><i class="bi bi-printer me-1"></i> Print</button>
-                <a href="{{ route('admin.head.reports') }}" class="btn btn-sm btn-outline-success fw-bold"><i class="bi bi-arrow-left me-1"></i> Back</a>
-            </div>
-        </header>
-
-        <div class="dashboard-container">
-            @include('partials.health_tabs', ['active' => 'checkups', 'checkupsUrl' => route('admin.reports.health'), 'referralsUrl' => route('admin.health_referrals.index')])
+@section('content')
+@include('partials.health_tabs', ['active' => 'checkups', 'checkupsUrl' => route('admin.reports.health'), 'referralsUrl' => route('admin.health_referrals.index')])
             @foreach(['success', 'warning'] as $tone)
                 @if(session($tone))<div class="alert alert-{{ $tone }} no-print" role="status">{{ session($tone) }}</div>@endif
             @endforeach
@@ -793,14 +782,14 @@
                     </div>
                 @endif
             </section>
-        </div>
-    </main>
-</div>
+@endsection
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
     const sidebarToggle = document.getElementById('sidebarToggle');
     const sidebarPanel = document.getElementById('sidebarPanel');
     if (sidebarToggle) sidebarToggle.addEventListener('click', () => sidebarPanel.classList.toggle('show'));
 </script>
 @include('reports.partials.report-kit')
-</body>
-</html>
+@endpush

@@ -1,12 +1,17 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Archived Records - SeniorCare</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
-    <style>
+@extends('admin.head.layout')
+
+@section('title', 'Archives')
+
+@section('page_title', 'Archives')
+
+@section('page_subtitle', 'Archived Records: historical announcements, events, and allowance releases')
+
+@section('page_actions')
+<span class="text-muted small d-none d-sm-inline">Read-only archive</span>
+@endsection
+
+@push('styles')
+<style>
         :root {
             --primary-green: var(--os-forest-2, #225026);
             --sidebar-green: var(--os-forest, #18371b);
@@ -32,20 +37,10 @@
         .btn-logout:hover { background:var(--os-danger, #ef4444); color:#fff; }
         @media (max-width:991px) { .main-workspace { margin-left:0; } .dashboard-container { padding:15px; } .workspace-banner { padding:12px 15px; } }
     </style>
-</head>
-<body>
-<div class="container-fluid p-0">
-    @include('admin.head.partials.sidebar')
-    <main class="main-workspace">
-        <header class="workspace-banner">
-            <div class="d-flex align-items-center gap-2">
-                <button class="btn btn-sm btn-light d-lg-none border" id="sidebarToggle" type="button"><i class="bi bi-list fs-5"></i></button>
-                <div><h5 class="fw-bold mb-0">Archives</h5><small class="text-secondary">Archived Records: historical announcements, events, and allowance releases</small></div>
-            </div>
-            <div class="d-flex align-items-center gap-3"><div id="headBellWrap">@include('partials.admin_notification_bell')</div><span class="text-muted small d-none d-sm-inline">Read-only archive</span></div>
-        </header>
-        <div class="dashboard-container">
-            @include('partials.archive_tabs', ['active' => 'records'])
+@endpush
+
+@section('content')
+@include('partials.archive_tabs', ['active' => 'records'])
             @php
                 $archiveRecords = collect()
                     ->concat($archivedAnnouncements->map(fn ($item) => [
@@ -91,13 +86,13 @@
                     ['key' => 'Allowance Release', 'label' => 'Allowance Releases', 'count' => $archivedAllowances->count(), 'icon' => 'bi-cash-stack', 'tone' => 'green'],
                 ],
             ])
-        </div>
-    </main>
-</div>
+@endsection
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
     const sidebarToggle = document.getElementById('sidebarToggle');
     const sidebarPanel = document.getElementById('sidebarPanel');
     if (sidebarToggle && sidebarPanel) sidebarToggle.addEventListener('click', () => sidebarPanel.classList.toggle('show'));
 </script>
-</body>
-</html>
+@endpush

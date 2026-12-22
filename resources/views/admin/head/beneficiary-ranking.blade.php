@@ -1,12 +1,13 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Beneficiary Ranking - SeniorCare</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
-    <style>
+@extends('admin.head.layout')
+
+@section('title', 'Decision Support (DSS)')
+
+@section('page_title', 'Decision Support (DSS)')
+
+@section('page_subtitle', 'DSS Assessment: advisory priority by program; eligibility must be verified separately')
+
+@push('styles')
+<style>
         :root { --green: var(--os-forest, #18371b); --green-soft: var(--os-forest-soft, #edf7ee); --bg: var(--os-ivory, #f4f6f9); --border: var(--os-border-strong, #cbd5e1); --muted: var(--os-text-2, #64748b); }
         body { margin: 0; background: var(--bg); color: var(--os-text, #0f172a); font-family: Arial, Helvetica, sans-serif; font-size: .9rem; }
         .sidebar-panel { background: var(--green); min-height: 100vh; width: 260px; position: fixed; inset: 0 auto 0 0; z-index: 1040; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 2px 0 8px rgba(0,0,0,.1); }
@@ -48,19 +49,10 @@
         @media (max-width: 991px) { .sidebar-panel { margin-left: -260px; } .main-workspace { margin-left: 0; } .dashboard-container { padding: 15px; } .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media (max-width: 575px) { .workspace-banner { padding: 12px 15px; } .summary-grid { gap: 8px; } .summary-card { padding: 10px; } }
     </style>
-</head>
-<body>
-    @include('admin.head.partials.sidebar')
-    <main class="main-workspace">
-        <header class="workspace-banner d-flex justify-content-between align-items-center gap-3">
-            <div class="d-flex align-items-center gap-2"><button class="btn btn-sm btn-light d-lg-none border" id="sidebarToggle" type="button" aria-label="Toggle menu"><i class="bi bi-list fs-5"></i></button><div><h5 class="fw-bold mb-0">Decision Support (DSS)</h5><small class="text-secondary">DSS Assessment: advisory priority by program; eligibility must be verified separately</small></div></div>
-            <div class="d-flex align-items-center gap-2">
-                <div class="text-end d-none d-sm-block"><span class="d-block fw-bold" style="font-size:.85rem">Head Administrator</span><small class="text-secondary"><i class="bi bi-circle-fill text-success me-1" style="font-size:.45rem"></i> Online</small></div>
-            </div>
-        </header>
-        <div class="dashboard-container">
-            @include('admin.head.partials.dss_tabs', ['active' => 'assessment'])
-            @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
+@endpush
+
+@section('content')
+@include('admin.head.partials.dss_tabs', ['active' => 'assessment'])
             @if($policyStatus === 'review_required')
                 <div class="alert alert-warning">
                     <strong>No approved active ruleset is available for {{ $programs[$programKey]['label'] }}.</strong>
@@ -136,9 +128,11 @@
                 </tbody></table></div>
                 @if($ranking->hasPages())<div class="p-3 border-top">{{ $ranking->links() }}</div>@endif
             </div>
-        </div>
-    </main>
-    <div class="priority-modal" id="priorityModal" role="dialog" aria-modal="true" aria-labelledby="priorityModalTitle">
+@endsection
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<div class="priority-modal" id="priorityModal" role="dialog" aria-modal="true" aria-labelledby="priorityModalTitle">
         <section class="priority-dialog">
             <header class="priority-dialog-header"><div><h5 id="priorityModalTitle">Beneficiary details</h5><small>Priority scoring snapshot</small></div><button type="button" class="priority-dialog-close" id="priorityModalClose" aria-label="Close"><i class="bi bi-x-lg"></i></button></header>
             <div class="priority-dialog-body">
@@ -152,11 +146,8 @@
             </div>
         </section>
     </div>
-</body>
+
 <script>
-    document.getElementById('sidebarToggle')?.addEventListener('click', () => {
-        document.getElementById('sidebarPanel')?.classList.toggle('show');
-    });
 
     const priorityModal = document.getElementById('priorityModal');
     const closePriorityModal = () => priorityModal?.classList.remove('is-open');
@@ -193,4 +184,4 @@
     priorityModal?.addEventListener('click', (event) => { if (event.target === priorityModal) closePriorityModal(); });
     document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closePriorityModal(); });
 </script>
-</html>
+@endpush

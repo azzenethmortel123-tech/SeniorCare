@@ -1,13 +1,17 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>System Reports - SeniorCare</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+@extends('admin.head.layout')
 
-    <style>
+@section('title')
+System Reports & Analytics
+@endsection
+
+@section('page_title')
+System Reports & Analytics
+@endsection
+
+@section('page_subtitle', 'Pick a report to view, print or export')
+
+@push('styles')
+<style>
         :root {
             --primary-green: #225026;
             --sidebar-green: #18371b;
@@ -521,41 +525,11 @@
         }
 
     </style>
-    <style>@include('admin.head.reports._formal-overrides')</style>
-</head>
-<body>
+<style>@include('admin.head.reports._formal-overrides')</style>
+@endpush
 
-<div class="container-fluid p-0">
-    <!-- Sidebar -->
-    @include('admin.head.partials.sidebar')
-
-    <!-- Main Workspace -->
-    <main class="main-workspace">
-        <header class="workspace-banner">
-            <div class="d-flex align-items-center gap-3">
-                <button class="btn btn-light d-lg-none border" id="sidebarToggle">
-                    <i class="bi bi-list fs-4"></i>
-                </button>
-                <div>
-                    <h4 class="fw-bold mb-0" style="font-size: 1.35rem;">System Reports & Analytics</h4>
-                    <small class="text-secondary fw-semibold">Office of Senior Citizens Affairs | Bansud, Oriental Mindoro</small>
-                </div>
-            </div>
-
-            <div class="d-flex align-items-center gap-3">
-                <div class="text-end d-none d-sm-block">
-                    <span class="d-block fw-bold text-dark" style="font-size: 0.9rem;">Head Administrator</span>
-                    <small class="text-secondary"><i class="bi bi-circle-fill text-success me-1" style="font-size: .78rem;"></i> Online</small>
-                </div>
-                <div class="bg-secondary text-white rounded-1 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                    <i class="bi bi-person-fill fs-5"></i>
-                </div>
-            </div>
-        </header>
-
-        <div class="dashboard-container">
-
-            <!-- Summary Metrics -->
+@section('content')
+<!-- Summary Metrics -->
             @include('reports.partials.document-header', ['title' => 'OSCA Reports Summary'])
             <div class="row g-3 mb-4">
                 <div class="col-xl-3 col-md-6">
@@ -659,21 +633,9 @@
 
 
             @include('reports.partials.viewer', ['viewerReports' => \App\Services\ReportCatalog::head(), 'viewerReleases' => \App\Services\ReportCatalog::releases()])
-        </div>
-    </main>
-</div>
+@endsection
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-<script>
-    const sidebarToggle = document.getElementById('sidebarToggle');
-    const sidebarPanel = document.getElementById('sidebarPanel');
-
-    if (sidebarToggle) {
-        sidebarToggle.addEventListener('click', () => {
-            sidebarPanel.classList.toggle('show');
-        });
-    }
-</script>
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 @include('reports.partials.report-kit')
-</body>
-</html>
+@endpush

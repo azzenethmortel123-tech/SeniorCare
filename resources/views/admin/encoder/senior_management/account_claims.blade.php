@@ -27,10 +27,13 @@
 @endif
 <main class="main-workspace">
     <header class="workspace-banner d-flex justify-content-between align-items-center">
-        <div class="d-flex align-items-center gap-3"><button class="btn btn-light d-lg-none border" id="sidebarToggle" type="button"><i class="bi bi-list fs-4"></i></button><div><h1 class="h5 fw-bold mb-0">Senior account verification</h1><small class="text-muted">Restricted OSCA review queue</small></div></div>
-        @if(session('role') === 'encoder')
-            <a href="{{ route('admin.encoder.senior_management.bulk.import') }}" class="btn btn-sm btn-outline-success">Reference imports</a>
-        @endif
+        <div class="d-flex align-items-center gap-3"><button class="btn btn-light d-lg-none border" id="sidebarToggle" type="button"><i class="bi bi-list fs-4"></i></button><div><h1 class="h5 fw-bold mb-0">Senior Account Verification</h1><small class="text-muted">Restricted OSCA review queue</small></div></div>
+        <div class="d-flex align-items-center gap-2">
+            @if(session('role') === 'encoder')
+                <a href="{{ route('admin.encoder.senior_management.bulk.import') }}" class="btn btn-sm btn-outline-success">Reference imports</a>
+            @endif
+            <div id="headBellWrap">@include('partials.admin_notification_bell')</div>
+        </div>
     </header>
     <div class="dashboard-container">
         @if(session('status'))<div class="alert alert-success">{{ session('status') }}</div>@endif

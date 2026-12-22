@@ -1,13 +1,13 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>View Event - OSCA</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+@extends('admin.head.layout')
 
-    <style>
+@section('title', 'View Event Details')
+
+@section('page_title', 'View Event Details')
+
+@section('page_subtitle', 'Details, venue and attendance of the event')
+
+@push('styles')
+<style>
         :root {
             --primary-green: var(--os-forest-2, #225026);
             --sidebar-green: var(--os-forest, #18371b);
@@ -322,7 +322,7 @@
             body { background: #fff; }
             .sidebar-panel, .workspace-banner { display: none !important; }
             .main-workspace { margin-left: 0; min-height: 0; }
-            .workspace-container { padding: 0 !important; }
+            .workspace-container, html body main.main-workspace > .dashboard-container { padding: 0 !important; }
             .form-card { display: none !important; }
             .event-preview { display: block !important; }
             .float-chat-btn, .float-chat-window { display: none !important; }
@@ -348,28 +348,10 @@
         .event-preview-coverage { display: flex; flex-wrap: wrap; gap: 5px; }
         @media (max-width: 600px) { .event-preview-grid { grid-template-columns: 1fr; } .event-preview-meta { border-right: 0; border-bottom: 1px solid var(--card-border); } }
     </style>
-</head>
-<body>
-<div class="container-fluid p-0">
-    <!-- Elegant Left Sidebar Panel -->
-    @include('admin.head.partials.sidebar')
-    <!-- Main Content Workspace Panel -->
-    <div class="main-workspace">
-        <div class="workspace-banner">
-            <div class="d-flex align-items-center gap-3">
-                <button class="btn btn-light d-lg-none border" id="sidebarToggle">
-                    <i class="bi bi-list fs-4"></i>
-                </button>
-                <div>
-                    <h3><i class="bi bi-eye text-success me-2"></i>View Event Details</h3>
-                    <small class="text-secondary fw-semibold">Office of the Senior Citizens Affair | Bansud, Oriental Mindoro</small>
-                </div>
-            </div>
-            <div class="d-flex align-items-center gap-2 text-secondary fw-bold" style="font-size: 0.9rem;">
-                <i class="bi bi-person-circle fs-5 text-success"></i> Head Administrator
-            </div>
-        </div>
-        <div class="workspace-container">
+@endpush
+
+@section('content')
+<div class="workspace-container">
             @if(request('embed'))
                 @php
                     $previewAudiences = array_filter(array_map('trim', explode(',', $event->target_audience ?? '')));
@@ -509,8 +491,10 @@
                 </div>
             </div>
         </div>
-    </div>
-</div>
+@endsection
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
     const sidebarToggle = document.getElementById('sidebarToggle');
     const sidebarPanel = document.getElementById('sidebarPanel');
@@ -523,5 +507,4 @@
         document.querySelectorAll('.brgy-check').forEach(cb => cb.checked = false);
     });
 </script>
-</body>
-</html>
+@endpush

@@ -1,12 +1,13 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bulk Import - Encoder | OSCA SeniorCare</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
-    <style>
+@extends('admin.encoder.layout')
+
+@section('title', 'Bulk Import')
+
+@section('page_title', 'Bulk Import')
+
+@section('page_subtitle', 'Upload many senior records at once from the template')
+
+@section('styles')
+<style>
         :root { --primary-green:var(--os-success, #3f6212); --hover-green:var(--os-success, #4d7c0f); --light-bg:var(--os-ivory, #f4f6f9); --text-dark:var(--os-text, #0f172a); --card-border:var(--os-border-strong, #cbd5e1); --sidebar-width:260px; }
         body { background:var(--light-bg); color:var(--text-dark); font-family:Arial,Helvetica,sans-serif; font-size:.9rem; }
         .main-workspace { margin-left:var(--sidebar-width); min-height:100vh; }
@@ -26,26 +27,11 @@
         .sample-table td { padding:9px; color:var(--os-text-soft, #475569); }
         .download-card { border:1px solid #d9e2d1; border-radius:8px; padding:14px; background:#fff; }
         @media (max-width:991px) { .main-workspace{margin-left:0;} .dashboard-container{padding:15px;} .workspace-banner{padding:12px 15px;} }
-        @include('admin.encoder.partials.sidebar-styles')
     </style>
-</head>
-<body>
-<div class="container-fluid p-0">
-    @include('admin.encoder.partials.sidebar')
-    <main class="main-workspace">
-        <header class="workspace-banner">
-            <div class="d-flex align-items-center gap-3">
-                <button class="btn btn-light d-lg-none border" id="sidebarToggle"><i class="bi bi-list fs-4"></i></button>
-                <div>
-                    <h5 class="fw-bold mb-0">Bulk Import</h5>
-                    <small class="text-secondary">Encoder Portal | Senior Management</small>
-                </div>
-            </div>
-            <div class="bg-secondary text-white rounded-1 d-flex align-items-center justify-content-center" style="width:36px;height:36px;"><i class="bi bi-person-fill fs-5"></i></div>
-        </header>
+@endsection
 
-        <div class="dashboard-container">
-            @if(session('status'))
+@section('content')
+@if(session('status'))
                 <div class="alert alert-success"><i class="bi bi-check-circle-fill me-2"></i>{{ session('status') }}</div>
             @endif
             @if(session('import_summary'))
@@ -177,14 +163,12 @@
                 </table></div>
                 <div class="mt-3">{{ $logs->links() }}</div>
             </section>
-        </div>
-    </main>
-</div>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+@endsection
+
+@section('scripts')
 <script>
     const sidebarToggle = document.getElementById('sidebarToggle');
     const sidebarPanel = document.getElementById('sidebarPanel');
     if (sidebarToggle && sidebarPanel) sidebarToggle.addEventListener('click', () => sidebarPanel.classList.toggle('show'));
 </script>
-</body>
-</html>
+@endsection

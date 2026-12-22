@@ -1,11 +1,13 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Appoint Barangay Admin - OSCA</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
-    <style>
+@extends('admin.head.layout')
+
+@section('title', 'Appoint Barangay Admin')
+
+@section('page_title', 'Appoint Barangay Admin')
+
+@section('page_subtitle', 'Assign an administrator to the selected barangay.')
+
+@push('styles')
+<style>
         body { background: var(--os-ivory, #f4f6f5); font-family: Arial, Helvetica, sans-serif; }
         .appointment-card { max-width: 680px; }
         .appointment-card { padding: 16px; }
@@ -14,27 +16,10 @@
         .appointment-card .mb-3 { margin-bottom: 11px !important; }
         .appointment-card .alert { padding: 9px 11px; font-size: .8rem; }
     </style>
-</head>
-<body>
-<div class="container-fluid p-0">
-    @include('admin.head.partials.sidebar')
+@endpush
 
-    <main class="main-workspace">
-        <header class="workspace-banner">
-            <div class="d-flex align-items-center gap-2">
-                <button class="btn btn-light d-lg-none border" id="sidebarToggle" type="button" aria-label="Open navigation">
-                    <i class="bi bi-list"></i>
-                </button>
-                <div>
-                    <h1>Appoint Barangay Admin</h1>
-                    <p>Assign an administrator to the selected barangay.</p>
-                </div>
-            </div>
-            <div id="headBellWrap">@include('partials.admin_notification_bell')</div>
-        </header>
-
-        <div class="dashboard-container">
-            <div class="content-card appointment-card">
+@section('content')
+<div class="content-card appointment-card">
                 <p class="text-muted mb-3">Barangay: <strong>{{ $barangay->name ?? 'N/A' }}</strong></p>
 
                 @if($currentAdmin)
@@ -86,10 +71,10 @@
                 <a href="{{ route('admin.head.barangay_admin') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Back</a>
             </form>
         </div>
-        </div>
-    </main>
-</div>
+@endsection
 
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
     const sidebarToggle = document.getElementById('sidebarToggle');
     if (sidebarToggle) sidebarToggle.addEventListener('click', function () {
@@ -99,5 +84,4 @@
         if (backdrop) backdrop.classList.toggle('show');
     });
 </script>
-</body>
-</html>
+@endpush

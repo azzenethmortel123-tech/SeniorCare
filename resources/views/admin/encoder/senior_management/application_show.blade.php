@@ -1,13 +1,19 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Application Review - Encoder | OSCA SeniorCare</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+@extends('admin.encoder.layout')
 
-    <style>
+@section('title', 'Application Review')
+
+@section('page_title', 'Application Review')
+
+@section('page_subtitle', 'Check the details and documents, then decide')
+
+@section('page_actions')
+<a href="{{ route('admin.encoder.senior_management.update.status') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i> Back to Applications
+            </a>
+@endsection
+
+@section('styles')
+<style>
         :root {
             --primary-green: var(--os-success, #3f6212);
             --hover-green: var(--os-success, #4d7c0f);
@@ -271,39 +277,13 @@
             .stage-step:not(:last-child)::after { display: none; }
             .sheet-row { grid-template-columns: 1fr 1fr; }
         }
-
-        @include('admin.encoder.partials.sidebar-styles')
     </style>
-</head>
-<body>
+@endsection
 
-<div class="container-fluid p-0">
-    @include('admin.encoder.partials.sidebar')
-
-    <main class="main-workspace">
-        <header class="workspace-banner">
-            <div class="d-flex align-items-center gap-3">
-                <button class="btn btn-light d-lg-none border" id="sidebarToggle"><i class="bi bi-list fs-4"></i></button>
-                <div>
-                    <h5 class="fw-bold mb-0">Application Review</h5>
-                    <small class="text-secondary">Encoder Portal | OSCA SeniorCare</small>
-                </div>
-            </div>
-            <a href="{{ route('admin.encoder.senior_management.update.status') }}" class="btn btn-outline-secondary btn-sm">
-                <i class="bi bi-arrow-left me-1"></i> Back to Applications
-            </a>
-        </header>
-
-        <div class="dashboard-container">
-
-            @if (session('status'))
+@section('content')
+@if (session('status'))
                 <div class="alert alert-success d-flex align-items-center mb-3">
                     <i class="bi bi-check-circle-fill me-2"></i>{{ session('status') }}
-                </div>
-            @endif
-            @if (session('error'))
-                <div class="alert alert-warning d-flex align-items-center mb-3">
-                    <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ session('error') }}
                 </div>
             @endif
 
@@ -595,16 +575,12 @@
                 </div>
             @endif
             @endif
+@endsection
 
-        </div>
-    </main>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+@section('scripts')
 <script>
     const sidebarToggle = document.getElementById('sidebarToggle');
     const sidebarPanel = document.getElementById('sidebarPanel');
     if (sidebarToggle) sidebarToggle.addEventListener('click', () => sidebarPanel.classList.toggle('show'));
 </script>
-</body>
-</html>
+@endsection

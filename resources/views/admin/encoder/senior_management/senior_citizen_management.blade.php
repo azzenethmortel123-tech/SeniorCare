@@ -1,15 +1,13 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Senior Citizen Management - OSCA SeniorCare</title>
+@extends('admin.encoder.layout')
 
-    <!-- Bootstrap 5 CSS & Icons -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+@section('title', 'Senior Citizen Management')
 
-    <style>
+@section('page_title', 'Senior Citizen Management')
+
+@section('page_subtitle', 'Choose an action to register and manage senior records')
+
+@section('styles')
+<style>
         :root {
             --primary-green: var(--os-success, #3f6212);
             --hover-green: var(--os-success, #4d7c0f);
@@ -305,86 +303,31 @@
             .dashboard-container { padding: 15px; }
             .workspace-banner { padding: 12px 15px; }
         }
-
-        @include('admin.encoder.partials.sidebar-styles')
     </style>
+@endsection
 
-    
-    
-</head>
-<body>
-
-<div class="dashboard-wrapper">
-    <!-- Encoder Sidebar -->
-    @include('admin.encoder.partials.sidebar')
-
-    <!-- Main Content Area -->
-    <main class="main-content">
-        <!-- Top Header Bar -->
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <div>
-                <h3 class="fw-bold mb-1">Senior Citizen Management</h3>
-                <p class="text-muted mb-0">Choose an action below to register and manage senior records:</p>
-            </div>
-            <span class="badge bg-success px-3 py-2 fs-6 rounded-pill">
-                <i class="bi bi-shield-check me-1"></i> Encoder Access
-            </span>
-        </div>
-
-        <!-- Action Cards Grid -->
-        <div class="row g-3 mx-0">
-            <div class="col-md-6 col-lg-4">
-                <a href="{{ route('admin.encoder.senior_management.register') }}" class="management-card">
-                    <div class="icon-box">
-                        <i class="bi bi-person-plus-fill"></i>
-                    </div>
-                    <div>
-                        <h6 class="fw-bold mb-1">Register New Senior</h6>
-                        <small class="text-muted d-block">Register a new senior citizen profile</small>
-                    </div>
-                </a>
-            </div>
-
-            <div class="col-md-6 col-lg-4">
-                <a href="{{ route('admin.encoder.senior_management.upload.documents') }}" class="management-card">
-                    <div class="icon-box">
-                        <i class="bi bi-cloud-arrow-up-fill"></i>
-                    </div>
-                    <div>
-                        <h6 class="fw-bold mb-1">Upload Required Documents</h6>
-                        <small class="text-muted d-block">Upload required documents/IDs</small>
-                    </div>
-                </a>
-            </div>
-
-            <div class="col-md-6 col-lg-4">
-                <a href="{{ route('admin.encoder.senior_management.encode.info') }}" class="management-card">
-                    <div class="icon-box">
-                        <i class="bi bi-pencil-fill"></i>
-                    </div>
-                    <div>
-                        <h6 class="fw-bold mb-1">Edit Pending Records</h6>
-                        <small class="text-muted d-block">Fix data that is not yet approved</small>
-                    </div>
-                </a>
-            </div>
-
-            <div class="col-md-6 col-lg-4">
-                <a href="{{ route('admin.encoder.senior_management.search.records') }}" class="management-card">
-                    <div class="icon-box">
-                        <i class="bi bi-search"></i>
-                    </div>
-                    <div>
-                        <h6 class="fw-bold mb-1">Seniors Masterlist</h6>
-                        <small class="text-muted d-block">View and search all registered seniors</small>
-                    </div>
-                </a>
-            </div>
-        </div>
-    </main>
+@section('content')
+@include('partials.dash_styles')
+<div class="dh-action-grid">
+    <a href="{{ route('admin.encoder.senior_management.register') }}" class="dh-action">
+        <span class="dh-action-icon"><i class="bi bi-person-plus-fill"></i></span>
+        <strong>Register New Senior</strong>
+        <small>Register a new senior citizen profile</small>
+    </a>
+    <a href="{{ route('admin.encoder.senior_management.upload.documents') }}" class="dh-action">
+        <span class="dh-action-icon"><i class="bi bi-cloud-arrow-up-fill"></i></span>
+        <strong>Upload Required Documents</strong>
+        <small>Upload required documents/IDs</small>
+    </a>
+    <a href="{{ route('admin.encoder.senior_management.encode.info') }}" class="dh-action">
+        <span class="dh-action-icon"><i class="bi bi-pencil-fill"></i></span>
+        <strong>Edit Pending Records</strong>
+        <small>Fix data that is not yet approved</small>
+    </a>
+    <a href="{{ route('admin.encoder.senior_management.search.records') }}" class="dh-action">
+        <span class="dh-action-icon"><i class="bi bi-search"></i></span>
+        <strong>Seniors Masterlist</strong>
+        <small>View and search all registered seniors</small>
+    </a>
 </div>
-
-<!-- Bootstrap JS Bundle -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+@endsection

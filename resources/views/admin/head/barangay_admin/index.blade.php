@@ -1,15 +1,13 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Barangay Admins - SeniorCare</title>
-    <!-- Bootstrap 5 CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Bootstrap Icons -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+@extends('admin.head.layout')
 
-    <style>
+@section('title', 'Barangay Admins')
+
+@section('page_title', $showArchived ? 'Archived Barangay Admins' : 'Barangay Admin Accounts')
+
+@section('page_subtitle', 'Accounts of barangay administrators')
+
+@push('styles')
+<style>
         :root {
             --primary-green: var(--os-forest-2, #225026);
             --sidebar-green: var(--os-forest, #18371b);
@@ -19,7 +17,7 @@
             --text-dark: var(--os-text, #0f172a);
             --text-muted: var(--os-text-2, #64748b);
             --card-border: var(--os-beige, #e2e8f0);
-            --sidebar-width: 280px;
+            --sidebar-width: 260px;
         }
 
         body {
@@ -216,46 +214,14 @@
             }
         }
     </style>
-</head>
-<body>
+@endpush
 
-<div class="container-fluid p-0">
-    <!-- Sidebar -->
-    @include('admin.head.partials.sidebar')
-
-    <!-- Main Workspace -->
-    <main class="main-workspace">
-        <!-- Top Banner -->
-        <header class="workspace-banner">
-            <div class="d-flex align-items-center gap-3">
-                <button class="btn btn-light d-lg-none border" id="sidebarToggle">
-                    <i class="bi bi-list fs-4"></i>
-                </button>
-                <div>
-                    <h4 class="fw-bold mb-0" style="font-size: 1.35rem;">{{ $showArchived ? 'Archived Barangay Admins' : 'Barangay Admin Accounts' }}</h4>
-                    <small class="text-secondary fw-semibold">Office of Senior Citizens Affairs | Bansud, Oriental Mindoro</small>
-                </div>
-            </div>
-
-            <div class="d-flex align-items-center gap-3">
-                <div class="text-end d-none d-sm-block">
-                    <span class="d-block fw-bold text-dark" style="font-size: 0.9rem;">Head Administrator</span>
-                    <small class="text-success fw-semibold"><i class="bi bi-circle-fill me-1" style="font-size: .78rem;"></i> Online</small>
-                </div>
-                <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center shadow-sm" style="width: 44px; height: 44px;">
-                    <i class="bi bi-person-fill fs-4"></i>
-                </div>
-            </div>
-        </header>
+@section('content')
+<!-- Top Banner -->
+        
 
         <!-- Content -->
         <div class="dashboard-container">
-            @if(session('success'))
-                <div class="alert alert-success">{{ session('success') }}</div>
-            @endif
-            @if(session('error'))
-                <div class="alert alert-danger">{{ session('error') }}</div>
-            @endif
             <div class="d-flex justify-content-end mb-3">
                 @if($showArchived)
                     <a href="{{ route('admin.head.barangay_admin') }}" class="btn btn-outline-success">
@@ -358,20 +324,9 @@
             </div>
 
         </div>
-    </main>
-</div>
+@endsection
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-<script>
-    // Sidebar Toggle for Mobile
-    const sidebarToggle = document.getElementById('sidebarToggle');
-    const sidebarPanel = document.getElementById('sidebarPanel');
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
-    if (sidebarToggle) {
-        sidebarToggle.addEventListener('click', () => {
-            sidebarPanel.classList.toggle('show');
-        });
-    }
-</script>
-</body>
-</html>
+@endpush

@@ -1,13 +1,13 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Announcements - SeniorCare</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+@extends('admin.head.layout')
 
-    <style>
+@section('title', 'Announcements')
+
+@section('page_title', 'Announcements')
+
+@section('page_subtitle', 'Review, publish, and track announcements for seniors and officers.')
+
+@push('styles')
+<style>
         :root {
             --primary-green: var(--os-forest-2, #225026);
             --sidebar-green: var(--os-forest, #18371b);
@@ -386,39 +386,14 @@
             .announcement-filters .announcement-search { width: 190px; }
         }
     </style>
-</head>
-<body>
+@endpush
 
-<div class="container-fluid p-0">
-    <!-- External Sidebar Callout -->
-    @include('admin.head.partials.sidebar')
-
-    <!-- Main Workspace -->
-    <main class="main-workspace">
-        <!-- Sticky Workspace Banner -->
-        <header class="workspace-banner">
-            <div class="d-flex align-items-center gap-2">
-                <button class="btn btn-light d-lg-none border" id="sidebarToggle" aria-label="Toggle Sidebar">
-                    <i class="bi bi-list fs-5"></i>
-                </button>
-                <div>
-                    <h1>Announcements</h1>
-                    <p>Review, publish, and track announcements for seniors and officers.</p>
-                </div>
-            </div>
-
-            <div id="headBellWrap">
-                @include('partials.admin_notification_bell')
-            </div>
-        </header>
+@section('content')
+<!-- Sticky Workspace Banner -->
+        
 
         <div class="dashboard-container">
 
-            @if (session('success'))
-                <div class="alert alert-success py-2 px-3 small mb-3" role="alert">
-                    <i class="bi bi-check-circle-fill me-1"></i>{{ session('success') }}
-                </div>
-            @endif
             @if($errors->any())
                 <div class="alert alert-danger py-2 px-3 small mb-3" role="alert">{{ $errors->first() }}</div>
             @endif
@@ -465,7 +440,7 @@
                         <span class="osca-stat-icon"><i class="bi bi-calendar-event-fill"></i></span>
                         <span>
                             <span class="osca-stat-value d-block">{{ number_format($stats['upcoming'] ?? 0) }}</span>
-                            <span class="osca-stat-label d-block">Paparating</span>
+                            <span class="osca-stat-label d-block">Upcoming</span>
                         </span>
                     </a>
                     <a href="{{ route('admin.head.announcements', ['archived' => 1]) }}" class="osca-stat tone-slate">
@@ -670,9 +645,10 @@
             </section>
 
         </div>
-    </main>
-</div>
+@endsection
 
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <div class="modal fade preview-modal" id="announcementPreviewModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-xl">
         <div class="modal-content">
@@ -703,7 +679,7 @@
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
 <script>
     @if($errors->hasAny(['title', 'category', 'purpose', 'place', 'date', 'time', 'audience']))
         bootstrap.Modal.getOrCreateInstance(document.getElementById('postAnnouncementModal')).show();
@@ -739,5 +715,4 @@
         }
     });
 </script>
-</body>
-</html>
+@endpush

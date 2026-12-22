@@ -459,7 +459,7 @@
 <div class="card summary-panel summary-panel--actions mt-4">
     <div class="card-header align-items-center">
         <span class="panel-icon" aria-hidden="true"><i class="bi bi-lightning-charge-fill"></i></span>
-        <h2 class="mb-0">Mabilisang Gawain</h2>
+        <h2 class="mb-0">Quick actions</h2>
     </div>
     <div class="card-body d-flex flex-wrap gap-2 p-3 p-md-4">
         @switch(session('role'))

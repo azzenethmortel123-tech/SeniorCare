@@ -1,13 +1,21 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Monthly Report - SeniorCare</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+@extends('admin.head.layout')
 
-    <style>
+@section('title', 'Monthly Report')
+
+@section('page_title', 'Monthly Report')
+
+@section('page_subtitle', 'Summary of the month\'s activity')
+
+@section('page_actions')
+<div class="d-flex gap-2 no-print">
+                <button type="button" class="btn btn-outline-success fw-bold" data-cover-open><i class="bi bi-file-earmark-text me-1"></i> Preview / edit cover</button>
+                <button onclick="window.print()" class="btn btn-outline-secondary fw-bold"><i class="bi bi-printer me-1"></i> Print</button>
+                <a href="{{ route('admin.head.reports') }}" class="btn btn-outline-success fw-bold"><i class="bi bi-arrow-left me-1"></i> Back</a>
+            </div>
+@endsection
+
+@push('styles')
+<style>
         :root {
             --primary-green: #225026;
             --sidebar-green: #18371b;
@@ -521,30 +529,11 @@
         }
 
     </style>
-    <style>@include('admin.head.reports._formal-overrides')</style>
-</head>
-<body>
-<div class="container-fluid p-0">
-    @include('admin.head.partials.sidebar')
+<style>@include('admin.head.reports._formal-overrides')</style>
+@endpush
 
-    <main class="main-workspace">
-        <header class="workspace-banner">
-            <div class="d-flex align-items-center gap-3">
-                <button class="btn btn-light d-lg-none border no-print" id="sidebarToggle"><i class="bi bi-list fs-4"></i></button>
-                <div>
-                    <h4 class="fw-bold mb-0" style="font-size: 1.35rem;">Monthly Report</h4>
-                    <small class="text-secondary fw-semibold">Office of Senior Citizens Affairs | Bansud, Oriental Mindoro</small>
-                </div>
-            </div>
-            <div class="d-flex gap-2 no-print">
-                <button type="button" class="btn btn-outline-success fw-bold" data-cover-open><i class="bi bi-file-earmark-text me-1"></i> Preview / edit cover</button>
-                <button onclick="window.print()" class="btn btn-outline-secondary fw-bold"><i class="bi bi-printer me-1"></i> Print</button>
-                <a href="{{ route('admin.head.reports') }}" class="btn btn-outline-success fw-bold"><i class="bi bi-arrow-left me-1"></i> Back</a>
-            </div>
-        </header>
-
-        <div class="dashboard-container">
-            @include('reports.partials.document-header', ['title' => 'Monthly OSCA Report', 'period' => ($period ?? $month)])
+@section('content')
+@include('reports.partials.document-header', ['title' => 'Monthly OSCA Report', 'period' => ($period ?? $month)])
             <div class="content-card no-print mb-4">
                 <form method="GET" class="row g-3 align-items-end">
                     <div class="col-md-4">
@@ -680,9 +669,10 @@
                 .monthly-heading { margin: 0 0 10px; padding: 0 4px; color: #17381a; font-weight: 800; }
                 @media print { .monthly-section { margin-bottom: 8mm; overflow: visible !important; break-inside: auto; } .monthly-heading { padding: 0; font-size: 11pt; } }
             </style>
-        </div>
-    </main>
-</div>
+@endsection
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
     const sidebarToggle = document.getElementById('sidebarToggle');
     const sidebarPanel = document.getElementById('sidebarPanel');
@@ -704,5 +694,4 @@
         html body .monthly-section table.custom-table td::after { display: none !important; content: none !important; }
     }
 </style>
-</body>
-</html>
+@endpush

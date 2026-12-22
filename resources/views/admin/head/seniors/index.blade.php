@@ -1,13 +1,13 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Seniors Management - SeniorCare</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+@extends('admin.head.layout')
 
-    <style>
+@section('title', 'Seniors Record Directory')
+
+@section('page_title', 'Seniors Record Directory')
+
+@section('page_subtitle', 'Search, view and manage senior records')
+
+@push('styles')
+<style>
         :root {
             --primary-green: var(--os-forest-2, #225026);
             --sidebar-green: var(--os-forest, #18371b);
@@ -546,46 +546,10 @@
             }
         }
     </style>
-</head>
-<body>
+@endpush
 
-<div class="container-fluid p-0">
-    {{-- Shared Head Admin Sidebar --}}
-    @include('admin.head.partials.sidebar')
+@section('content')
 
-    <main class="main-workspace">
-        <header class="workspace-banner">
-            <div class="d-flex align-items-center gap-2">
-                <button class="btn btn-sm btn-light d-lg-none border" id="sidebarToggle" type="button">
-                    <i class="bi bi-list fs-5"></i>
-                </button>
-                <div>
-                    <h5 class="fw-bold mb-0">Seniors Record Directory</h5>
-                    <small class="text-secondary">Office of Senior Citizens Affairs | Bansud, Oriental Mindoro</small>
-                </div>
-            </div>
-            <div class="d-flex align-items-center gap-3">
-                <div id="headBellWrap">
-                    @include('partials.admin_notification_bell')
-                </div>
-                <div class="text-end d-none d-sm-block">
-                    <span class="d-block fw-bold text-dark" style="font-size: 0.85rem;">Head Administrator</span>
-                    <small class="text-secondary"><i class="bi bi-circle-fill text-success me-1" style="font-size: .78rem;"></i> Online</small>
-                </div>
-                <div class="bg-secondary text-white rounded-1 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                    <i class="bi bi-person-fill fs-5"></i>
-                </div>
-            </div>
-        </header>
-
-        <div class="dashboard-container">
-
-            @if(session('success'))
-                <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm mb-3" role="alert">
-                    <i class="bi bi-check-circle me-1"></i> {{ session('success') }}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                </div>
-            @endif
 
             @php
                 $bannerBase = request()->except(['page', 'status']);
@@ -616,7 +580,7 @@
                     <h6>
                         <i class="bi bi-people-fill text-success me-1"></i> Senior Citizens List
                     </h6>
-                    <span class="text-muted small">Kabuuan: <strong>{{ $seniors->total() }}</strong> record(s)</span>
+                    <span class="text-muted small">Total: <strong>{{ $seniors->total() }}</strong> record(s)</span>
                 </div>
 
                 <div class="masterlist-toolbar">
@@ -874,14 +838,13 @@
                 @endif
                 </div>
             </div>
+@endsection
 
-        </div>
-    </main>
-</div>
-
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 @include('partials.senior_view_modal')
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
 <script>
     // Sidebar toggle para sa mobile screen
     const sidebarToggle = document.getElementById('sidebarToggle');
@@ -919,5 +882,4 @@
         });
     });
 </script>
-</body>
-</html>
+@endpush

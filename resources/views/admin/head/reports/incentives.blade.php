@@ -1,12 +1,29 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Financial Incentives - SeniorCare</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
-    <style>
+@php
+        $programs = \App\Services\SeniorIncentives::programs();
+        $buckets = [
+            'pending' => 'To verify (Encoder)', 'returned' => 'Returned, waiting for the senior', 'verified' => 'Verified', 'endorsed' => 'Endorsed', 'scheduled' => 'Scheduled',
+            'available' => 'Eligible, not yet applied', 'ending_soon' => 'Ending soon, not applied', 'upcoming' => 'Can apply early (ECAP)',
+            'claimed' => 'Claimed', 'rejected' => 'Rejected',
+        ];
+        $tabLink = fn ($key) => route('admin.reports.incentives', array_filter(['program' => $key, 'status' => request('status'), 'barangay' => request('barangay'), 'search' => request('search')]));
+    @endphp
+
+@extends('admin.head.layout')
+
+@section('title', 'Financial Incentives')
+
+@section('page_title', $program ? $programs[$program]['label'] : 'Financial Incentives')
+
+@section('page_subtitle', $program ? $programs[$program]['agency'] . ($program === 'social_pension' ? ' monthly pension' : ' cash incentive') : 'Age incentives and the DSWD Social Pension')
+
+@section('page_actions')
+<div class="d-flex gap-2 no-print">
+                <button onclick="window.print()" class="btn btn-sm btn-outline-secondary fw-bold"><i class="bi bi-printer me-1"></i> Print</button>
+            </div>
+@endsection
+
+@push('styles')
+<style>
         :root {
             --primary-green: #225026;
             --sidebar-green: #18371b;
@@ -204,8 +221,8 @@
             .workspace-banner { padding: 12px 15px; }
         }
     </style>
-    <style>@include('admin.head.reports._formal-overrides')</style>
-    <style>
+<style>@include('admin.head.reports._formal-overrides')</style>
+<style>
         .incentive-card-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
         .incentive-card-head h2 { margin: 0; color: var(--primary-green); font-size: 1.02rem; font-weight: 700; }
         .incentive-card-head p { margin: 2px 0 0; color: var(--text-muted); font-size: .82rem; }
@@ -251,42 +268,12 @@
             .incentive-stack td.incentive-action .btn, .incentive-stack td.incentive-action form { flex: 1 1 auto; justify-content: center; }
         }
     </style>
-</head>
-<body>
-<div class="container-fluid p-0">
-    @include('admin.head.partials.sidebar')
+@endpush
 
-    @php
-        $programs = \App\Services\SeniorIncentives::programs();
-        $buckets = [
-            'pending' => 'To verify (Encoder)', 'returned' => 'Returned, waiting for the senior', 'verified' => 'Verified', 'endorsed' => 'Endorsed', 'scheduled' => 'Scheduled',
-            'available' => 'Eligible, not yet applied', 'ending_soon' => 'Ending soon, not applied', 'upcoming' => 'Can apply early (ECAP)',
-            'claimed' => 'Claimed', 'rejected' => 'Rejected',
-        ];
-        $tabLink = fn ($key) => route('admin.reports.incentives', array_filter(['program' => $key, 'status' => request('status'), 'barangay' => request('barangay'), 'search' => request('search')]));
-    @endphp
-
-    <main class="main-workspace">
-        <header class="workspace-banner">
-            <div class="d-flex align-items-center gap-3">
-                <button class="btn btn-light d-lg-none border no-print" id="sidebarToggle"><i class="bi bi-list fs-4"></i></button>
-                <div>
-                    {{-- One of the services under Service Applications: its applicants, with the verify / endorse / payout steps. --}}
-                    <h4 class="fw-bold mb-0" style="font-size: 1.35rem;">{{ $program ? $programs[$program]['label'] : 'Financial Incentives' }}</h4>
-                    <small class="text-secondary fw-semibold">{{ $program ? $programs[$program]['agency'] . ($program === 'social_pension' ? ' monthly pension' : ' cash incentive') : 'Age incentives and the DSWD Social Pension' }}</small>
-                </div>
-            </div>
-            <div class="d-flex gap-2 no-print">
-                <button onclick="window.print()" class="btn btn-sm btn-outline-secondary fw-bold"><i class="bi bi-printer me-1"></i> Print</button>
-            </div>
-        </header>
-
-        <div class="dashboard-container">
-            @include('reports.partials.document-header', ['title' => 'Senior Incentive Report'])
+@section('content')
+@include('reports.partials.document-header', ['title' => 'Senior Incentive Report'])
             @include('admin.head.partials.incentive_tabs', ['active' => 'applications'])
 
-            @if(session('success'))<div class="alert alert-success no-print">{{ session('success') }}</div>@endif
-            @if(session('error'))<div class="alert alert-danger no-print">{{ session('error') }}</div>@endif
             @if($errors->any())<div class="alert alert-danger no-print">{{ $errors->first() }}</div>@endif
             @unless($ready)
                 <div class="alert alert-warning no-print"><i class="bi bi-database-exclamation me-1"></i> The payout tables are not in the database yet. Run the incentive payout SQL in phpMyAdmin to endorse and schedule payouts.</div>
@@ -483,10 +470,10 @@
                     @endforeach
                 </section>
             @endif
-        </div>
-    </main>
-</div>
+@endsection
 
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <dialog class="incentive-dialog" id="rejectDialog" aria-labelledby="rejectDialogTitle">
     <form method="POST">
         @csrf
@@ -569,5 +556,4 @@
     document.querySelectorAll('.incentive-dialog').forEach((dialog) => dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); }));
 </script>
 @include('reports.partials.report-kit')
-</body>
-</html>
+@endpush

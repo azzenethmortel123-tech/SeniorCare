@@ -1,12 +1,13 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Announcements | Encoder</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <style>
+@extends('admin.encoder.layout')
+
+@section('title', 'Announcements')
+
+@section('page_title', 'Announcements')
+
+@section('page_subtitle', 'Create and track notices for seniors and officers.')
+
+@section('styles')
+<style>
         :root {
             --enc-primary: var(--os-forest-2, #1B4A35);
             --enc-primary-strong: var(--os-forest-2, #1B4A35);
@@ -210,45 +211,11 @@
             .workspace-banner { padding: 12px 16px; }
             .dashboard-container { padding: 16px; }
         }
-
-        @include('admin.encoder.partials.sidebar-styles')
     </style>
-</head>
-<body class="encoder-module">
-@include('admin.encoder.partials.sidebar')
-<main class="main-workspace">
-    <header class="workspace-banner">
-        <div class="d-flex align-items-center gap-3">
-            <button class="btn btn-light d-lg-none border" id="sidebarToggle" type="button"><i class="bi bi-list fs-4"></i></button>
-            <div>
-                <h4 class="fw-bold mb-0">Announcements</h4>
-                <small class="text-muted">Create and track notices for seniors and officers.</small>
-            </div>
-        </div>
+@endsection
 
-        <div class="d-flex align-items-center gap-3">
-            <div id="headBellWrap">
-                @include('partials.admin_notification_bell')
-            </div>
-            <div class="text-end d-none d-sm-block">
-                <span class="d-block fw-bold text-dark" style="font-size: 0.9rem;">Encoder</span>
-                <small class="text-success fw-semibold">
-                    <i class="bi bi-circle-fill me-1" style="font-size: .78rem;"></i> Online
-                </small>
-            </div>
-            <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center shadow-sm" style="width:44px; height:44px;">
-                <i class="bi bi-person-fill fs-4"></i>
-            </div>
-        </div>
-    </header>
+@section('content')
 
-    <div class="dashboard-container">
-        @if(session('success'))
-            <div class="alert alert-success alert-dismissible fade show mb-3">
-                <i class="bi bi-check-circle me-1"></i> {{ session('success') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
-        @endif
 
         @if($errors->any())
             <div class="alert alert-danger alert-dismissible fade show mb-3">
@@ -297,7 +264,7 @@
                 <span class="osca-stat-icon"><i class="bi bi-calendar-event-fill"></i></span>
                 <span>
                     <span class="osca-stat-value d-block">{{ number_format($stats['upcoming'] ?? 0) }}</span>
-                    <span class="osca-stat-label d-block">Paparating</span>
+                    <span class="osca-stat-label d-block">Upcoming</span>
                 </span>
             </a>
             <a href="{{ route('admin.encoder.archived') }}" class="osca-stat tone-slate">
@@ -357,7 +324,7 @@
                     <select id="annPeriod" name="period" class="form-select">
                         <option value="">All dates</option>
                         <option value="today" @selected($currentPeriod === 'today')>Today</option>
-                        <option value="upcoming" @selected($currentPeriod === 'upcoming')>Paparating</option>
+                        <option value="upcoming" @selected($currentPeriod === 'upcoming')>Upcoming</option>
                         <option value="past" @selected($currentPeriod === 'past')>Nakaraan</option>
                     </select>
                 </div>
@@ -528,8 +495,9 @@
                 });
             });
         </script>
-    </div>
-</main>
+@endsection
+
+@section('scripts')
 <div class="modal fade" id="createAnnouncementModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
@@ -543,14 +511,12 @@
         </div>
     </div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
 <script>
-    document.getElementById('sidebarToggle')?.addEventListener('click', () => document.getElementById('sidebarPanel')?.classList.toggle('show'));
     @if($errors->any())
         const announceModal = new bootstrap.Modal(document.getElementById('createAnnouncementModal'));
         announceModal.show();
     @endif
 </script>
 @include('partials.confirm-modal')
-</body>
-</html>
+@endsection

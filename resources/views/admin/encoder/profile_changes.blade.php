@@ -1,12 +1,13 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Contact Detail Changes | Encoder</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <style>
+@extends('admin.encoder.layout')
+
+@section('title', 'Contact Detail Changes')
+
+@section('page_title', 'Contact Detail Changes')
+
+@section('page_subtitle', 'Seniors asked to update their email, phone, barangay or sitio. Approve to update the record.')
+
+@section('styles')
+<style>
         body { margin: 0; }
         .main-workspace { margin-left: 260px; min-height: 100vh; }
         .workspace-banner { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 26px; top: 0; z-index: 1020; }
@@ -16,25 +17,11 @@
         .pc-dialog::backdrop { background: rgba(13, 36, 15, .55); backdrop-filter: blur(2px); }
         .pc-box { padding: 22px; border: 1px solid var(--osca-border); border-top: 5px solid var(--osca-status-rejected); border-radius: 16px; background: #fff; box-shadow: 0 24px 60px rgba(13, 36, 15, .3); }
         @media (max-width: 991.98px) { .main-workspace { margin-left: 0; } }
-        @include('admin.encoder.partials.sidebar-styles')
     </style>
-</head>
-<body class="encoder-module">
-@include('admin.encoder.partials.sidebar')
-<main class="main-workspace">
-    <header class="workspace-banner">
-        <div class="d-flex align-items-center gap-3">
-            <button class="btn btn-light d-lg-none border" id="sidebarToggle" type="button" aria-label="Open navigation"><i class="bi bi-list fs-4"></i></button>
-            <div>
-                <h4 class="fw-bold mb-0">Contact Detail Changes</h4>
-                <small class="text-muted">Seniors asked to update their email, phone, barangay or sitio. Approve to update the record.</small>
-            </div>
-        </div>
-    </header>
+@endsection
 
-    <div class="dashboard-container">
-        @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
-        @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
+@section('content')
+
 
         <section class="osca-panel">
             <nav class="osca-chips" aria-label="Filter by status">
@@ -80,9 +67,9 @@
             </div>
             @if($requests->hasPages())<div class="p-3">{{ $requests->links() }}</div>@endif
         </section>
-    </div>
-</main>
+@endsection
 
+@section('scripts')
 <dialog class="pc-dialog" id="rejectChangeDialog" aria-labelledby="rejectChangeTitle">
     <form method="POST" class="pc-box" id="rejectChangeForm">
         @csrf
@@ -107,5 +94,4 @@
         dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
     })();
 </script>
-</body>
-</html>
+@endsection

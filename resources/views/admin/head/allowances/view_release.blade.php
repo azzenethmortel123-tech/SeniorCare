@@ -1,7 +1,7 @@
 @extends('admin.head.layout')
 @section('title', 'View Release')
 @section('page_title', $release->title)
-@section('page_subtitle', 'Office of Senior Citizens Affairs | Bansud, Oriental Mindoro')
+@section('page_subtitle', 'Release details, claims and money per barangay')
 
 @push('styles')
     <style>
@@ -209,7 +209,7 @@
             <div class="table-card mb-3">
                 <div class="row g-3 align-items-center">
                     <div class="col-md-3">
-                        <div class="filter-label mb-1">Saklaw (Barangay)</div>
+                        <div class="filter-label mb-1">Barangay scope</div>
                         <div class="fw-bold"><i class="bi bi-geo-alt-fill text-warning me-1"></i>{{ $release->barangay_name ?? 'All barangays' }}</div>
                     </div>
                     <div class="col-md-3">
@@ -228,7 +228,7 @@
                         </div>
                     </div>
                     <div class="col-md-3">
-                        <div class="filter-label mb-1">Kabuuang Budget</div>
+                        <div class="filter-label mb-1">Total budget</div>
                         <div class="fw-bold">₱{{ number_format((float) ($release->total_budget ?? 0), 2) }}</div>
                     </div>
                     <div class="col-md-3">
@@ -237,7 +237,7 @@
                     </div>
                     @if(($release->release_type ?? '') === 'pension')
                         <div class="col-md-3">
-                            <div class="filter-label mb-1">Buwanang stipend / covered months</div>
+                            <div class="filter-label mb-1">Monthly stipend / months covered</div>
                             <div class="fw-bold">
                                 ₱{{ number_format((float) ($release->social_pension_monthly_amount ?? 0), 2) }}
                                 × {{ $release->social_pension_coverage_months ?? '—' }} months

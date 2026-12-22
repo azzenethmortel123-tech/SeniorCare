@@ -8,7 +8,7 @@
 <div class="row g-3 mb-3">
     @foreach([
         ['label' => 'Recent Events', 'value' => $stats['total'] ?? 0, 'icon' => 'bi-calendar-event-fill', 'color' => '#1B4A35', 'show' => null],
-        ['label' => 'Paparating', 'value' => $stats['upcoming'] ?? 0, 'icon' => 'bi-hourglass-split', 'color' => '#1B4A35', 'show' => 'upcoming'],
+        ['label' => 'Upcoming', 'value' => $stats['upcoming'] ?? 0, 'icon' => 'bi-hourglass-split', 'color' => '#1B4A35', 'show' => 'upcoming'],
         ['label' => 'Today', 'value' => $stats['today'] ?? 0, 'icon' => 'bi-calendar-day-fill', 'color' => '#B7791F', 'show' => 'today'],
         ['label' => 'Archived', 'value' => $stats['archived'] ?? 0, 'icon' => 'bi-archive-fill', 'color' => '#64748b', 'show' => 'archived'],
     ] as $stat)

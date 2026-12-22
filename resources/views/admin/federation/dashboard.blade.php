@@ -5,12 +5,6 @@
 
 @section('content')
 @include('partials.dash_styles')
-    <div class="dh-hello">
-        <span class="dh-kicker">Magandang araw</span>
-        <h1>Barangay Coordination Overview</h1>
-        <p class="text-muted mb-0 mt-2">Coordinate information, review reports from Barangays, and relay approved changes to OSCA Head.</p>
-    </div>
-
     <div class="dh-stats">
         <div class="dh-stat is-dark"><span>Barangays</span><strong>{{ number_format($summary['barangays']) }}</strong><small>Under the Federation</small></div>
         <a href="{{ route('admin.federation.archive_reports') }}" class="dh-stat"><span>Reports to Review</span><strong>{{ number_format($summary['incoming_reports']) }}</strong><small>From Barangays</small></a>
@@ -20,21 +14,21 @@
 
 @include('partials.admin_todo')
 
-    <div class="dh-action-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr))">
+    <div class="dh-action-grid">
         <a href="{{ route('admin.federation.service_applications.index') }}" class="dh-action is-dark">
             <span class="dh-action-icon"><i class="bi bi-file-earmark-text"></i></span>
             <strong>Review Senior Applications</strong>
-            <small>Accept or reject service applications, track processing stages, and notify seniors of status updates.</small>
+            <small>Accept or reject applications and track their status.</small>
         </a>
         <a href="{{ route('admin.federation.archive_reports') }}" class="dh-action">
             <span class="dh-action-icon"><i class="bi bi-inbox"></i></span>
             <strong>Barangay Reports</strong>
-            <small>Review death and transfer reports, then forward them to OSCA Head. Federation does not directly change senior records.</small>
+            <small>Review death and transfer reports, then forward to OSCA Head.</small>
         </a>
         <a href="{{ route('admin.federation.broadcasts') }}" class="dh-action">
             <span class="dh-action-icon"><i class="bi bi-broadcast"></i></span>
-            <strong>Share Information with Barangays</strong>
-            <small>Send an announcement notification to Barangay Admins and review past Federation broadcasts.</small>
+            <strong>Share with Barangays</strong>
+            <small>Send announcements to Barangay Admins.</small>
         </a>
     </div>
 

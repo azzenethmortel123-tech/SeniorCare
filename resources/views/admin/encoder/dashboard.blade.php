@@ -1,13 +1,13 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Encoder Dashboard - OSCA SeniorCare</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+@extends('admin.encoder.layout')
 
-    <style>
+@section('title', 'Dashboard')
+
+@section('page_title', 'Dashboard')
+
+@section('page_subtitle', 'Your encoding work and records at a glance')
+
+@section('styles')
+<style>
         :root {
             --enc-primary: var(--os-forest-2, #1B4A35);
             --enc-primary-strong: var(--os-forest-2, #1B4A35);
@@ -294,52 +294,17 @@
             .dashboard-container { padding: 15px; }
             .workspace-banner { padding: 12px 15px; }
         }
-
-        @include('admin.encoder.partials.sidebar-styles')
         .dh-title { margin: 2px 0 0; color: var(--os-forest, #183324); font-family: 'Atkinson Hyperlegible', Arial, sans-serif; font-size: 1.9rem; font-weight: 600; line-height: 1; }
     </style>
-</head>
-<body>
+@endsection
 
-<div class="container-fluid p-0">
-    @include('admin.encoder.partials.sidebar')
-
-    <main class="main-workspace">
-        <header class="workspace-banner">
-            <div class="d-flex align-items-center gap-3">
-                <button class="btn btn-light d-lg-none border" id="sidebarToggle">
-                    <i class="bi bi-list fs-4"></i>
-                </button>
-                <div>
-                    <span class="dh-kicker">Magandang araw</span>
-                    <h1 class="dh-title mb-0">Dashboard</h1>
-                </div>
-            </div>
-
-            <div class="d-flex align-items-center gap-3">
-                <div class="text-end d-none d-sm-block">
-                    <span class="d-block fw-bold text-dark" style="font-size: 0.85rem;">
-                        {{ session('full_name') ?: 'Data Encoder' }}
-                    </span>
-                    <small class="text-secondary">
-                        <i class="bi bi-circle-fill text-success me-1" style="font-size: .78rem;"></i> Online
-                    </small>
-                </div>
-                <div class="bg-secondary text-white rounded-1 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                    <i class="bi bi-person-fill fs-5"></i>
-                </div>
-            </div>
-        </header>
-
-        <div class="dashboard-container">
-            @include('admin.encoder.partials.dashboard_overview', ['enc' => \App\Services\EncoderDashboardData::build(session('admin_id'))])
+@section('content')
+@include('admin.encoder.partials.dashboard_overview', ['enc' => \App\Services\EncoderDashboardData::build(session('admin_id'))])
             @include('partials.dashboard_analytics', ['analytics' => \App\Services\DashboardAnalytics::build(null, ['health', 'barangays', 'ages', 'incentives', 'claims'])])
             @include('partials.calendar', ['calendarFor' => 'admin'])
-        </div>
-    </main>
-</div>
+@endsection
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+@section('scripts')
 <script>
     const sidebarToggle = document.getElementById('sidebarToggle');
     const sidebarPanel = document.getElementById('sidebarPanel');
@@ -347,5 +312,4 @@
         sidebarToggle.addEventListener('click', () => sidebarPanel.classList.toggle('show'));
     }
 </script>
-</body>
-</html>
+@endsection

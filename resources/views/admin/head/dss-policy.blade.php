@@ -1,12 +1,15 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>DSS Policy Review - SeniorCare</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
-    <style>
+@extends('admin.head.layout')
+
+@section('title', 'Decision Support (DSS)')
+
+@section('page_title', 'Decision Support (DSS)')
+
+@section('page_subtitle')
+Policy &amp; Criteria: review and approve the effective ruleset by aid program
+@endsection
+
+@push('styles')
+<style>
         :root { --green: var(--os-forest, #18371b); --green-soft: var(--os-forest-soft, #edf7ee); --border: var(--os-border-strong, #cbd5e1); --muted: var(--os-text-2, #64748b); --width: 260px; }
         body { margin: 0; background: var(--os-ivory, #f4f6f9); color: var(--os-text, #0f172a); font: .9rem Arial, Helvetica, sans-serif; }
         .sidebar-panel { background: var(--green); min-height: 100vh; width: var(--width); position: fixed; inset: 0 auto 0 0; display: flex; flex-direction: column; justify-content: space-between; z-index: 1040; overflow-y: auto; box-shadow: 2px 0 8px rgba(0,0,0,.1); }
@@ -28,19 +31,10 @@
         .list-group-item { background: transparent; }
         @media (max-width: 991px) { .sidebar-panel { margin-left: calc(-1 * var(--width)); transition: margin-left .2s ease; } .sidebar-panel.show { margin-left: 0; } .main-workspace { margin-left: 0; } .workspace-banner { padding: 12px 16px; } .dashboard-container { padding: 16px; } }
     </style>
-</head>
-<body>
-    @include('admin.head.partials.sidebar')
-    <main class="main-workspace">
-        <header class="workspace-banner d-flex justify-content-between align-items-center gap-3">
-            <div class="d-flex align-items-center gap-3">
-                <button class="btn btn-light d-lg-none border" id="sidebarToggle" type="button" aria-label="Toggle menu"><i class="bi bi-list fs-4"></i></button>
-                <div><h4 class="fw-bold mb-0">Decision Support (DSS)</h4><small class="text-secondary">Policy &amp; Criteria: review and approve the effective ruleset by aid program</small></div>
-            </div>
-        </header>
-        <div class="dashboard-container">
-            @include('admin.head.partials.dss_tabs', ['active' => 'policy'])
-            @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
+@endpush
+
+@section('content')
+@include('admin.head.partials.dss_tabs', ['active' => 'policy'])
             @if($errors->any())
                 <div class="alert alert-danger"><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
             @endif
@@ -176,10 +170,9 @@
                     </table>
                 </div>
             </section>
-        </div>
-    </main>
-    <script>
-        document.getElementById('sidebarToggle')?.addEventListener('click', () => document.getElementById('sidebarPanel')?.classList.toggle('show'));
-    </script>
-</body>
-</html>
+@endsection
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+@endpush

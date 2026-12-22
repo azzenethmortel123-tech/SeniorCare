@@ -1,13 +1,26 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Event Participants - SeniorCare</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+@extends('admin.head.layout')
 
-    <style>
+@section('title', 'Event Participants')
+
+@section('page_title', 'Event Participants')
+
+@section('page_subtitle')
+{{ $event->title ?? 'N/A' }}
+                        @if(!empty($event->date))
+                            — {{ \Carbon\Carbon::parse($event->date)->format('M d, Y') }}
+                        @endif
+@endsection
+
+@section('page_actions')
+<div class="d-flex align-items-center gap-3">
+                <a href="{{ route('admin.head.events') }}" class="btn btn-sm btn-outline-secondary fw-semibold">
+                    <i class="bi bi-arrow-left me-1"></i> Back to Events
+                </a>
+            </div>
+@endsection
+
+@push('styles')
+<style>
         :root {
             --primary-green: var(--os-forest-2, #225026);
             --sidebar-green: var(--os-forest, #18371b);
@@ -318,34 +331,10 @@
             .workspace-banner { padding: 12px 15px; }
         }
     </style>
-</head>
-<body>
-<div class="container-fluid p-0">
-    @include('admin.head.partials.sidebar')
+@endpush
 
-    <main class="main-workspace">
-        <header class="workspace-banner">
-            <div class="d-flex align-items-center gap-3">
-                <button class="btn btn-light d-lg-none border" id="sidebarToggle" type="button"><i class="bi bi-list fs-4"></i></button>
-                <div>
-                    <h4 class="fw-bold mb-0" style="font-size: 1.35rem;">Event Participants</h4>
-                    <small class="text-secondary fw-semibold">
-                        {{ $event->title ?? 'N/A' }}
-                        @if(!empty($event->date))
-                            — {{ \Carbon\Carbon::parse($event->date)->format('M d, Y') }}
-                        @endif
-                    </small>
-                </div>
-            </div>
-            <div class="d-flex align-items-center gap-3">
-                <a href="{{ route('admin.head.events') }}" class="btn btn-sm btn-outline-secondary fw-semibold">
-                    <i class="bi bi-arrow-left me-1"></i> Back to Events
-                </a>
-            </div>
-        </header>
-
-        <div class="dashboard-container">
-            <div class="table-card">
+@section('content')
+<div class="table-card">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h6 class="fw-bold m-0">
                         <i class="bi bi-people-fill text-success me-2"></i> Participant List
@@ -391,14 +380,13 @@
                     </table>
                 </div>
             </div>
-        </div>
-    </main>
-</div>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+@endsection
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
     const t = document.getElementById('sidebarToggle');
     const p = document.getElementById('sidebarPanel');
     if (t) t.addEventListener('click', () => p.classList.toggle('show'));
 </script>
-</body>
-</html>
+@endpush

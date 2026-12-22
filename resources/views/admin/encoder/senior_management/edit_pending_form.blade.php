@@ -1,13 +1,13 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edit Pending Senior - OSCA SeniorCare</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+@extends('admin.encoder.layout')
 
-    <style>
+@section('title', 'Edit Senior Information')
+
+@section('page_title', 'Edit Senior Information')
+
+@section('page_subtitle', 'Correct the details of a pending record')
+
+@section('styles')
+<style>
         :root {
             --primary-green: var(--os-success, #3f6212);
             --hover-green: var(--os-success, #4d7c0f);
@@ -303,43 +303,11 @@
             .dashboard-container { padding: 15px; }
             .workspace-banner { padding: 12px 15px; }
         }
-
-        @include('admin.encoder.partials.sidebar-styles')
     </style>
+@endsection
 
-</head>
-<body>
-
-<div class="container-fluid p-0">
-    @include('admin.encoder.partials.sidebar')
-
-    <main class="main-workspace">
-        <header class="workspace-banner">
-            <div class="d-flex align-items-center gap-3">
-                <button class="btn btn-light d-lg-none border" id="sidebarToggle">
-                    <i class="bi bi-list fs-4"></i>
-                </button>
-                <div>
-                    <h5 class="fw-bold mb-0">Edit Senior Information</h5>
-                    <small class="text-secondary">Encoder Portal | OSCA SeniorCare</small>
-                </div>
-            </div>
-            <div class="d-flex align-items-center gap-3">
-                <div class="text-end d-none d-sm-block">
-                    <span class="d-block fw-bold text-dark" style="font-size: 0.85rem;">Encoder</span>
-                    <small class="text-secondary">
-                        <i class="bi bi-circle-fill text-success me-1" style="font-size: .78rem;"></i> Online
-                    </small>
-                </div>
-                <div class="bg-secondary text-white rounded-1 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                    <i class="bi bi-person-fill fs-5"></i>
-                </div>
-            </div>
-        </header>
-
-        <div class="dashboard-container">
-
-            @if (session('status'))
+@section('content')
+@if (session('status'))
                 <div class="alert alert-success d-flex align-items-center mb-3" role="alert">
                     <i class="bi bi-check-circle-fill me-2"></i>{{ session('status') }}
                 </div>
@@ -359,16 +327,12 @@
                 'barangays' => $barangays,
             ])
             </div>
+@endsection
 
-        </div>
-    </main>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+@section('scripts')
 <script>
     const sidebarToggle = document.getElementById('sidebarToggle');
     const sidebarPanel = document.getElementById('sidebarPanel');
     if (sidebarToggle) sidebarToggle.addEventListener('click', () => sidebarPanel.classList.toggle('show'));
 </script>
-</body>
-</html>
+@endsection

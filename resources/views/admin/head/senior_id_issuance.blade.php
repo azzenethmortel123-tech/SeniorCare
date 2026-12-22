@@ -1,12 +1,17 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Issue OSCA IDs | SeniorCare</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <style>
+@extends('admin.head.layout')
+
+@section('title', 'Issue OSCA IDs')
+
+@section('page_title', 'Issue OSCA IDs')
+
+@section('page_subtitle', 'Issue numeric IDs and mark completed cards ready for pickup')
+
+@section('page_actions')
+<span class="badge text-bg-success">{{ $seniors->total() }} waiting</span>
+@endsection
+
+@push('styles')
+<style>
         @include('admin.encoder.partials.sidebar-styles')
         body { margin: 0; background: var(--os-ivory, #f4f6f9); color: var(--os-text, #0f172a); font-family: Arial, Helvetica, sans-serif; font-size: .9rem; }
         .main-workspace { margin-left: 260px; min-height: 100vh; }
@@ -16,23 +21,10 @@
         .workflow-card th { background: var(--os-ivory-2, #f8fafc); color: var(--os-text-soft, #334155); font-size: .75rem; text-transform: uppercase; }
         @media(max-width:991px) { .main-workspace { margin-left: 0; } .dashboard-container { padding: 16px; } .workspace-banner { padding: 12px 16px; } }
     </style>
-</head>
-<body>
-    @include('admin.head.partials.sidebar')
-    <main class="main-workspace">
-        <header class="workspace-banner">
-            <div class="d-flex align-items-center gap-2">
-                <button class="btn btn-light d-lg-none border" id="sidebarToggle" type="button" aria-label="Toggle navigation"><i class="bi bi-list fs-5"></i></button>
-                <div>
-                    <h1 class="h5 fw-bold mb-0">Issue OSCA IDs</h1>
-                    <small class="text-muted">Issue numeric IDs and mark completed cards ready for pickup</small>
-                </div>
-            </div>
-            <span class="badge text-bg-success">{{ $seniors->total() }} waiting</span>
-        </header>
-        <div class="dashboard-container">
-            @if(session('success')) <div class="alert alert-success">{{ session('success') }}</div> @endif
-            @if(session('error')) <div class="alert alert-danger">{{ session('error') }}</div> @endif
+@endpush
+
+@section('content')
+
             <section class="workflow-card">
                 <div class="p-3 border-bottom">
                     <h2 class="h6 fw-bold mb-1">Waiting for an OSCA ID</h2>
@@ -117,12 +109,9 @@
                 </div>
                 @if($issuedIds->hasPages()) <div class="p-3">{{ $issuedIds->links() }}</div> @endif
             </section>
-        </div>
-    </main>
-    <script>
-        document.getElementById('sidebarToggle')?.addEventListener('click', () => {
-            document.getElementById('sidebarPanel')?.classList.toggle('show');
-        });
-    </script>
-</body>
-</html>
+@endsection
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+@endpush

@@ -1,13 +1,13 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Head Admin Dashboard - SeniorCare</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+@extends('admin.head.layout')
 
-    <style>
+@section('title', 'Dashboard')
+
+@section('page_title', 'Dashboard')
+
+@section('page_subtitle', 'Seniors, requests and programs at a glance')
+
+@push('styles')
+<style>
         :root {
             --primary-green: var(--os-forest-2, #225026);
             --sidebar-green: var(--os-forest, #18371b);
@@ -337,45 +337,15 @@
             .dashboard-header-actions #headBellWrap #adminBellBtn { width: 34px; height: 34px; }
         }
     </style>
-</head>
-<body>
+@endpush
 
-<div class="container-fluid p-0">
-    {{-- Isinasama rito ang iyong Shared Head Admin Sidebar --}}
-    @include('admin.head.partials.sidebar')
-
-    <main class="main-workspace">
-        <header class="workspace-banner">
-            <div class="d-flex align-items-center gap-2">
-                <button class="btn btn-sm btn-light d-lg-none border" id="sidebarToggle" type="button" aria-label="Toggle navigation" aria-controls="sidebarPanel" aria-expanded="false">
-                    <i class="bi bi-list fs-5"></i>
-                </button>
-                <div class="dashboard-heading">
-                    <span class="dh-kicker">Magandang araw</span>
-                    <h1 class="fw-bold mb-0">Dashboard</h1>
-                </div>
-            </div>
-            <div class="dashboard-header-actions">
-                <div id="headBellWrap">
-                    @include('partials.admin_notification_bell')
-                </div>
-                <div class="dashboard-user">
-                    <div class="dashboard-user-avatar"><i class="bi bi-person-fill"></i></div>
-                    <div class="dashboard-user-copy">
-                        <span class="dashboard-user-name">{{ session('role') === 'federation_president' ? 'Federation President' : 'Head Administrator' }}</span>
-                        <span class="dashboard-user-role"><i class="bi bi-circle-fill text-success me-1" style="font-size: .78rem;"></i>Online</span>
-                    </div>
-                </div>
-            </div>
-        </header>
-
-        <div class="dashboard-container">
-            @include('admin.head.partials.dashboard_overview', ['head' => \App\Services\HeadDashboardData::build()])
+@section('content')
+@include('admin.head.partials.dashboard_overview', ['head' => \App\Services\HeadDashboardData::build()])
             @include('partials.calendar', ['calendarFor' => 'admin'])
-        </div>
-    </main>
-</div>
+@endsection
 
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
     const sidebarToggle = document.getElementById('sidebarToggle');
     const sidebarPanel = document.getElementById('sidebarPanel');
@@ -386,5 +356,4 @@
         });
     }
 </script>
-</body>
-</html>
+@endpush

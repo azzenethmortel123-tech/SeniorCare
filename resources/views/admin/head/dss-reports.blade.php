@@ -1,12 +1,25 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>DSS Reports - SeniorCare</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
-    <style>
+@extends('admin.head.layout')
+
+@section('title', 'Decision Support (DSS)')
+
+@section('page_title', 'Decision Support (DSS)')
+
+@section('page_subtitle', 'DSS Reports: assessment and assistance-need summaries from current records')
+
+@section('page_actions')
+<form method="GET" action="{{ route('admin.head.dss_reports') }}" class="d-none d-md-flex gap-2">
+                <select name="program_key" class="form-select form-select-sm" aria-label="Assistance program">
+                    @foreach($programs as $key => $program)
+                        <option value="{{ $key }}" @selected($programKey === $key)>{{ $program['label'] }}</option>
+                    @endforeach
+                </select>
+                <button class="btn btn-success btn-sm" type="submit">View</button>
+                <button class="btn btn-outline-secondary btn-sm" type="button" onclick="window.print()">Print</button>
+            </form>
+@endsection
+
+@push('styles')
+<style>
         :root {
             --primary-green: var(--os-forest-2, #225026);
             --sidebar-green: var(--os-forest, #18371b);
@@ -99,30 +112,10 @@
         }
         @include('reports.partials.print-styles')
     </style>
-</head>
-<body>
-    @include('admin.head.partials.sidebar')
-    <main class="main-workspace">
-        <header class="workspace-banner d-flex justify-content-between align-items-center gap-3">
-            <div class="d-flex align-items-center gap-3">
-                <button class="btn btn-light d-lg-none border" id="sidebarToggle" type="button" aria-label="Toggle menu"><i class="bi bi-list fs-4"></i></button>
-                <div>
-                    <h4 class="fw-bold mb-0">Decision Support (DSS)</h4>
-                    <small class="text-secondary">DSS Reports: assessment and assistance-need summaries from current records</small>
-                </div>
-            </div>
-            <form method="GET" action="{{ route('admin.head.dss_reports') }}" class="d-none d-md-flex gap-2">
-                <select name="program_key" class="form-select form-select-sm" aria-label="Assistance program">
-                    @foreach($programs as $key => $program)
-                        <option value="{{ $key }}" @selected($programKey === $key)>{{ $program['label'] }}</option>
-                    @endforeach
-                </select>
-                <button class="btn btn-success btn-sm" type="submit">View</button>
-                <button class="btn btn-outline-secondary btn-sm" type="button" onclick="window.print()">Print</button>
-            </form>
-        </header>
-        <div class="dashboard-container">
-            @include('admin.head.partials.dss_tabs', ['active' => 'reports'])
+@endpush
+
+@section('content')
+@include('admin.head.partials.dss_tabs', ['active' => 'reports'])
             {{-- Phones: the program filter sits here (the header has no room). --}}
             <form method="GET" action="{{ route('admin.head.dss_reports') }}" class="d-flex d-md-none flex-wrap gap-2 mb-3 no-print">
                 <select name="program_key" class="form-select" aria-label="Assistance program" style="flex: 1 1 100%;">
@@ -184,9 +177,9 @@
                 <p class="small text-muted">Counts summarize the latest stored assessments that match the active approved ruleset for active, approved, non-deceased OSCA records. They do not establish eligibility or approve assistance.</p>
             @endif
             @include('reports.partials.document-footer')
-        </div>
-    </main>
+@endsection
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 @include('reports.partials.report-kit')
-    <script>document.getElementById('sidebarToggle')?.addEventListener('click', () => document.getElementById('sidebarPanel')?.classList.toggle('show'));</script>
-</body>
-</html>
+@endpush
