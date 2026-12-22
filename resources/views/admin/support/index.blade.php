@@ -24,7 +24,7 @@
 </style>
 
 <p class="sa-intro">
-    Concerns and questions from seniors. Answer them here; the senior gets the answer by email and can track it with the ticket number.
+    Answer each ticket here; the senior gets the answer by email and can track it with the ticket number.
     Open a ticket for the overrides: restore access, unlock, reset the password or correct the record.
 </p>
 @includeWhen(view()->exists('partials.admin_todo'), 'partials.admin_todo')

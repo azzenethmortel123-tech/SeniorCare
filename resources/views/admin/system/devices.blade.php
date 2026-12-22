@@ -1,7 +1,7 @@
 @extends('layouts.system_admin')
 
-@section('title', 'Signed-in devices')
-@section('page_title', 'Signed-in devices')
+@section('title', 'Signed-in Devices')
+@section('page_title', 'Signed-in Devices')
 @section('page_subtitle', 'Review and secure the devices signed in to SeniorCare admin accounts')
 
 @section('content')
