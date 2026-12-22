@@ -7,7 +7,7 @@
 @section('content')
 @php
     $statCards = [
-        ['label' => 'Aktibo', 'value' => $stats['total'] ?? 0, 'icon' => 'bi-megaphone-fill', 'color' => '#1B4A35', 'show' => null],
+        ['label' => 'Active', 'value' => $stats['total'] ?? 0, 'icon' => 'bi-megaphone-fill', 'color' => '#1B4A35', 'show' => null],
         ['label' => 'Upcoming', 'value' => $stats['upcoming'] ?? 0, 'icon' => 'bi-calendar-event-fill', 'color' => '#1B4A35', 'show' => 'upcoming'],
         ['label' => 'Today', 'value' => $stats['today'] ?? 0, 'icon' => 'bi-calendar-day-fill', 'color' => '#B7791F', 'show' => 'today'],
     ];

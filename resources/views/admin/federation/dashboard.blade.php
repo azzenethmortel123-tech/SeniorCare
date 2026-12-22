@@ -2,6 +2,7 @@
 
 @section('title', 'Federation Dashboard')
 @section('page_title', 'Federation Dashboard')
+@section('page_subtitle', 'Barangay coordination at a glance')
 
 @section('content')
 @include('partials.dash_styles')

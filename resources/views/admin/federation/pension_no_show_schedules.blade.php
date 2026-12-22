@@ -2,6 +2,7 @@
 
 @section('title', 'Pensions & Allowances')
 @section('page_title', 'Pensions & Allowances')
+@section('page_subtitle', 'Follow-up collections for seniors who did not show up')
 
 @section('content')
     @include('admin.federation.partials.pension_tabs', ['active' => 'noshow'])

@@ -1,7 +1,7 @@
 @extends('layouts.barangay')
 
 @section('title', 'Payout day')
-@section('page_title', 'Payout day')
+@section('page_title', 'Payout Day')
 @section('page_subtitle', $barangayName)
 
 @push('styles')

@@ -1,30 +1,24 @@
 @extends('layouts.barangay')
 @section('title', 'Attendance Summary')
 
-@section('content')
-@if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
-@if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <div>
-        <h4 class="fw-bold mb-0">Attendance Summary</h4>
-        <small class="text-muted">
-            {{ $event->title }} &middot; {{ \Carbon\Carbon::parse($event->date)->format('F d, Y') }}
-            &middot; {{ $barangayName ?? 'your barangay' }} only
-        </small>
-    </div>
-    <div class="d-flex flex-wrap gap-2">
-        <form method="POST" action="{{ route('barangay.events.attendance.sync', $event->id) }}">
-            @csrf
-            <button type="submit" class="btn btn-sm btn-outline-primary">
-                <i class="bi bi-arrow-repeat me-1"></i> Sync eligible seniors
-            </button>
-        </form>
-        <a href="{{ route('barangay.events') }}" class="btn btn-sm btn-outline-secondary">
-            <i class="bi bi-arrow-left me-1"></i> Back to Events
-        </a>
-    </div>
-</div>
+@section('page_title', 'Attendance Summary')
+@section('page_subtitle')
+{{ $event->title }} &middot; {{ \Carbon\Carbon::parse($event->date)->format('F d, Y') }} &middot; {{ $barangayName ?? 'your barangay' }} only
+@endsection
 
+@section('page_actions')
+    <form method="POST" action="{{ route('barangay.events.attendance.sync', $event->id) }}">
+        @csrf
+        <button type="submit" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-arrow-repeat me-1"></i> Sync eligible seniors
+        </button>
+    </form>
+    <a href="{{ route('barangay.events') }}" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i> Back to Events
+    </a>
+@endsection
+
+@section('content')
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-3">
         <div class="stat-card d-flex align-items-center gap-3">

@@ -2,6 +2,7 @@
 
 @section('title', 'Barangay Broadcasts')
 @section('page_title', 'Barangay Broadcasts')
+@section('page_subtitle', 'Send messages to Barangay Admins and track acknowledgements')
 
 @push('styles')
 <style>

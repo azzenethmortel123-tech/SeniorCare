@@ -1,7 +1,7 @@
 @extends('layouts.barangay')
 @section('title', 'Seniors')
 @section('page_title', 'Seniors Masterlist')
-@section('page_subtitle', 'Barangay senior member directory')
+@section('page_subtitle', 'Registered senior citizens of Barangay ' . $barangayName)
 
 @push('styles')
 <style>
@@ -28,34 +28,25 @@
 </style>
 @endpush
 
+@section('page_actions')
+    <a href="{{ route('barangay.reports') }}#archived" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-archive-fill me-1"></i> Archived Records
+    </a>
+    <a href="{{ route('barangay.seniors.archive_requests') }}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-inbox me-1"></i> Archive Requests
+    </a>
+    <a href="{{ route('barangay.seniors.register') }}" class="btn btn-sm" style="background:linear-gradient(135deg,var(--os-forest-2, #225026),var(--os-forest, #17381a)); color:#fff;">
+        <i class="bi bi-person-plus-fill me-1"></i> Register Senior
+    </a>
+@endsection
+
 @section('content')
-<div class="masterlist-header">
-    <div>
-        <h1>Seniors Masterlist</h1>
-        <p>Registered senior citizens of Barangay {{ $barangayName }}.</p>
-    </div>
-    <div class="masterlist-actions">
-        <a href="{{ route('barangay.reports') }}#archived" class="btn btn-outline-secondary btn-sm">
-            <i class="bi bi-archive-fill me-1"></i> Archived Records
-        </a>
-        <a href="{{ route('barangay.seniors.archive_requests') }}" class="btn btn-outline-primary btn-sm">
-            <i class="bi bi-inbox me-1"></i> Archive Requests
-        </a>
-        <a href="{{ route('barangay.seniors.register') }}" class="btn btn-sm" style="background:linear-gradient(135deg,var(--os-forest-2, #225026),var(--os-forest, #17381a)); color:#fff;">
-            <i class="bi bi-person-plus-fill me-1"></i> Register Senior
-        </a>
-    </div>
-</div>
 
 <div class="masterlist-stats">
     @foreach([['Total', 'Total Seniors', ''], ['Pending', 'Pending', 'pending'], ['Interview', 'For Interview', 'interview'], ['Approved', 'Approved', 'approved'], ['Rejected', 'Rejected', 'rejected']] as [$status, $label, $tone])
         <a href="{{ route('barangay.seniors', array_merge(request()->except(['status', 'page']), ['status' => $status === 'Total' ? 'all' : $status])) }}" class="masterlist-stat {{ $tone }} text-decoration-none text-dark"><div class="label">{{ $label }}</div><div class="value">{{ number_format($statusCounts[$status] ?? 0) }}</div></a>
     @endforeach
 </div>
-
-@if(session('success'))
-    <div class="alert alert-success">{{ session('success') }}</div>
-@endif
 
 <!-- Sitio Tabs -->
 <div class="masterlist-card">

@@ -2,6 +2,7 @@
 
 @section('title', 'OSCA ID Handoffs')
 @section('page_title', 'OSCA ID Handoffs')
+@section('page_subtitle', 'OSCA IDs generated and ready for pickup')
 
 @section('content')
     <section class="card border-0 shadow-sm">

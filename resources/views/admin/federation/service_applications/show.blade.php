@@ -7,6 +7,7 @@
 
 @section('title', 'Review Service Application')
 @section('page_title', 'Review Service Application')
+@section('page_subtitle', 'Check the application and its requirements')
 
 @section('content')
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">

@@ -2,15 +2,13 @@
 
 @section('title', 'Incoming Barangay Reports')
 @section('page_title', 'Incoming Barangay Reports')
+@section('page_subtitle', 'Deceased, transferred or restored seniors reported by the Barangays')
+
+@section('page_actions')
+    <span class="badge text-bg-warning">{{ $reports->getCollection()->whereNull('federation_forwarded_at')->where('status', 'Pending')->count() }} not yet reviewed on this page</span>
+@endsection
 
 @section('content')
-    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
-        <div>
-            <h2 class="h4 fw-bold mb-1">Barangay Death / Transfer Reports</h2>
-            <p class="text-muted mb-0">Barangay reports about deceased, transferred or restored seniors. The Encoder implements them in the system.</p>
-        </div>
-        <span class="badge text-bg-warning">{{ $reports->getCollection()->whereNull('federation_forwarded_at')->where('status', 'Pending')->count() }} not yet reviewed on this page</span>
-    </div>
 
     <div class="alert alert-info small">
         These reports are for Federation awareness. You can mark them as reviewed; the Encoder updates the senior record.

@@ -2,12 +2,9 @@
 
 @section('title', 'Announcements')
 @section('page_title', 'Announcements')
+@section('page_subtitle', 'Current OSCA announcements (view only)')
 
 @section('content')
-    <div class="mb-3">
-        <h2 class="h4 fw-bold mb-1">Published Announcements</h2>
-        <p class="text-muted mb-0">View current OSCA announcements. This page is read-only.</p>
-    </div>
     <div class="row g-3">
         @forelse($announcements as $announcement)
             <div class="col-12 col-xl-6">

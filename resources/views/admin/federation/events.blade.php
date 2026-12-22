@@ -2,12 +2,9 @@
 
 @section('title', 'Events')
 @section('page_title', 'Events')
+@section('page_subtitle', 'Review the Barangay audience before forwarding approved OSCA events')
 
 @section('content')
-    <div class="mb-3">
-        <h2 class="h4 fw-bold mb-1">Published Events</h2>
-        <p class="text-muted mb-0">Review the Barangay audience before forwarding approved OSCA events.</p>
-    </div>
     <div class="row g-3">
         @forelse($events as $event)
             <div class="col-12 col-xl-6">

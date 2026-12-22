@@ -2,6 +2,7 @@
 
 @section('title', 'Pensions & Allowances')
 @section('page_title', 'Pensions & Allowances')
+@section('page_subtitle', 'Who receives each release, by barangay')
 @section('content')
 @php
     $categories = ['Claimed' => 'is-claimed', 'Not yet claimed' => 'is-waiting', 'No show' => 'is-noshow'];

@@ -43,6 +43,13 @@
             .fed-topbar { padding: 12px 15px; }
             .fed-content { padding: 16px 15px; }
         }
+        /* Phones: the title and the bell stay on the first row; the page buttons go on a row under them. */
+        @media (max-width: 575.98px) {
+            html body :is(header.workspace-banner, header.fed-topbar):has(.osca-page-actions) { flex-wrap: wrap !important; row-gap: 8px; }
+            html body :is(header.workspace-banner, header.fed-topbar):has(.osca-page-actions) > :first-child { flex: 1 1 0 !important; }
+            html body :is(header.workspace-banner, header.fed-topbar):has(.osca-page-actions) > :last-child { display: contents !important; }
+            html body :is(header.workspace-banner, header.fed-topbar) .osca-page-actions { order: 2; flex: 1 1 100%; }
+        }
     </style>
     @stack('styles')
     <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261218f">
@@ -58,10 +65,15 @@
                 </button>
                 <div>
                     <h1>@yield('page_title', 'Federation President Portal')</h1>
-                    <small class="text-muted">Barangay coordination · Federation President</small>
+                    <small class="text-muted">@yield('page_subtitle', 'Barangay coordination · Federation President')</small>
                 </div>
             </div>
-            @include('partials.admin_notification_bell')
+            <div class="d-flex align-items-center gap-2 flex-wrap justify-content-end">
+                @hasSection('page_actions')
+                    <div class="osca-page-actions d-flex align-items-center gap-2 flex-wrap">@yield('page_actions')</div>
+                @endif
+                @include('partials.admin_notification_bell')
+            </div>
         </header>
         <div class="fed-content">
             @if(session('success'))

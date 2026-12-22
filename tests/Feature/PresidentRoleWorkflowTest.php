@@ -1615,6 +1615,8 @@ class PresidentRoleWorkflowTest extends TestCase
         $this->withSession(['admin_id' => 10, 'role' => 'barangay_admin', 'barangay_id' => 1])
             ->get('http://localhost/barangay/events/1/attendance')
             ->assertOk()
+            ->assertSee('<h5 class="fw-bold mb-0">Attendance Summary</h5>', false)
+            ->assertSee('Sync eligible seniors')
             ->assertSee('Ana')
             ->assertDontSee('Cruz') // Ben Cruz ("Ben" alone also matches "Benefits" in the menu)
             ->assertDontSee('Cara')

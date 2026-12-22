@@ -15,6 +15,7 @@
         @include('partials.service_board.styles')
     @endsection
 @else
+    @section('page_subtitle', 'Service applications from the Barangays')
     @push('styles')
         @include('partials.service_board.styles')
     @endpush

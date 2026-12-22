@@ -1,6 +1,7 @@
 @extends('admin.federation.layout')
 @section('title', 'Financial Incentives')
 @section('page_title', 'Financial Incentives')
+@section('page_subtitle', 'Incentive batches and the applicants of each barangay')
 
 @section('content')
     @include('admin.head.incentives._styles')

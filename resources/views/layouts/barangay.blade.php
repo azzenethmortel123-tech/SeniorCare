@@ -208,6 +208,13 @@
         body.chat-embed .admin-floating-chat { display: none !important; }
         body.chat-embed .main-workspace { margin-left: 0; min-height: 100vh; }
         body.chat-embed .page-wrap { padding: 12px; }
+        /* Phones: the title and the bell stay on the first row; the page buttons go on a row under them. */
+        @media (max-width: 575.98px) {
+            html body :is(header.workspace-banner, header.fed-topbar):has(.osca-page-actions) { flex-wrap: wrap !important; row-gap: 8px; }
+            html body :is(header.workspace-banner, header.fed-topbar):has(.osca-page-actions) > :first-child { flex: 1 1 0 !important; }
+            html body :is(header.workspace-banner, header.fed-topbar):has(.osca-page-actions) > :last-child { display: contents !important; }
+            html body :is(header.workspace-banner, header.fed-topbar) .osca-page-actions { order: 2; flex: 1 1 100%; }
+        }
     </style>
     @stack('styles')
     <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261218f">
@@ -228,6 +235,9 @@
             </div>
         </div>
         <div class="d-flex align-items-center gap-3">
+            @hasSection('page_actions')
+                <div class="osca-page-actions d-flex align-items-center gap-2 flex-wrap">@yield('page_actions')</div>
+            @endif
             <div id="brgyBellWrap">
                 @include('partials.admin_notification_bell')
             </div>

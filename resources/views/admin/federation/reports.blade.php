@@ -2,6 +2,7 @@
 
 @section('title', 'Federation Reports')
 @section('page_title', 'Federation Reports')
+@section('page_subtitle', 'Pick a report to view, print or export')
 
 @push('styles')
 <style>
