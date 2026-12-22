@@ -29,4 +29,19 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->dontFlash(['current_password', 'password', 'password_confirmation', 'claim_otp']);
+
+        // A lock or PIN page left open until the session ended (or after signing out in another tab) sends an old
+        // form token. Instead of the bare "419 Page Expired", the admin goes back to sign in or to the lock screen.
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpException $e, \Illuminate\Http\Request $request) {
+            if ($e->getStatusCode() !== 419 || $request->expectsJson()
+                || ! $request->is('admin/unlock', 'admin/login', 'admin/login/pin', 'admin/pin')) {
+                return null;
+            }
+            if (! session('admin_id')) {
+                return redirect()->route('admin.login')->withErrors(['login' => 'Your session ended. Sign in again.']);
+            }
+
+            return redirect()->route($request->is('admin/unlock') ? 'admin.locked' : ($request->is('admin/pin') ? 'admin.pin' : 'admin.login'))
+                ->withErrors(['session' => 'The page was open too long. Please try again.']);
+        });
     })->create();

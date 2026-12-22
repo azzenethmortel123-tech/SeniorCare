@@ -3,6 +3,7 @@
  * After data-minutes without activity (typing, clicking, scrolling, moving the mouse) the page is covered and
  * the admin types the PIN to go on. A countdown shows during the last 30 seconds. Open tabs share the time and
  * the lock. The server keeps the same time (EnsureAdminRole), so a reload or a new tab is locked too.
+ * A page inside a frame (Messages, previews) only reports activity: the main page shows the one lock screen.
  */
 (function () {
     'use strict';
@@ -15,6 +16,8 @@
     const PING_MS = 60 * 1000;
     const KEY_ACTIVE = 'osca_admin_active';
     const KEY_LOCKED = 'osca_admin_locked';
+    let framed = false;
+    try { framed = window.self !== window.top; } catch (e) { framed = true; }
 
     const store = {
         get(key) { try { return localStorage.getItem(key); } catch (e) { return null; } },
@@ -49,7 +52,7 @@
         lastPing = Date.now();
         post(cfg.activity).then((response) => {
             if (response.status === 423) lock(true);
-            if (response.status === 401) window.location.href = cfg.login;
+            if (response.status === 401) (framed ? window.top : window).location.href = cfg.login;
         }).catch(() => {});
     }
 
@@ -79,6 +82,7 @@
     }
 
     function showWarning(seconds) {
+        if (framed) return;
         styles();
         if (!warning) {
             warning = document.createElement('div');
@@ -96,7 +100,7 @@
     }
 
     function lock(fromServer) {
-        if (locked) return;
+        if (locked || framed) return;
         locked = true;
         hideWarning();
         store.set(KEY_LOCKED, '1');
@@ -154,6 +158,16 @@
         document.documentElement.style.overflow = '';
         lastPing = Date.now();
         markActive();
+        reloadLockedFrames();
+    }
+
+    /** Frames that opened while the pages were locked show a short note; they load again after the PIN. */
+    function reloadLockedFrames() {
+        document.querySelectorAll('iframe').forEach((frame) => {
+            try {
+                if (frame.contentDocument && frame.contentDocument.querySelector('[data-osca-locked]')) frame.contentWindow.location.reload();
+            } catch (e) { /* another site */ }
+        });
     }
 
     ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'wheel'].forEach((name) => {
@@ -169,12 +183,12 @@
     window.addEventListener('storage', (event) => {
         if (event.key === KEY_LOCKED) {
             if (event.newValue === '1') lock(true);
-            else if (event.newValue === '0' && locked) { locked = false; if (overlay) { overlay.remove(); overlay = null; } document.documentElement.style.overflow = ''; lastActive = Date.now(); }
+            else if (event.newValue === '0' && locked) { locked = false; if (overlay) { overlay.remove(); overlay = null; } document.documentElement.style.overflow = ''; lastActive = Date.now(); reloadLockedFrames(); }
         }
     });
 
     setInterval(() => {
-        if (locked) return;
+        if (locked || framed) return;
         const idle = Date.now() - sharedActive();
         if (idle >= IDLE_MS) {
             lock(false);
@@ -186,5 +200,5 @@
     }, 1000);
 
     store.set(KEY_ACTIVE, String(lastActive));
-    if (store.get(KEY_LOCKED) === '1') store.set(KEY_LOCKED, '0'); // this page opened, so the server let it in
+    if (!framed && store.get(KEY_LOCKED) === '1') store.set(KEY_LOCKED, '0'); // this page opened, so the server let it in
 })();

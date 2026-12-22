@@ -72,7 +72,7 @@ class InjectPageLoader
         $idle = session('admin_id') && in_array(session('account_source'), ['admins', 'barangay_admin'], true)
             && ! $request->is('admin/login*', 'admin/locked', 'admin/pin') ? \App\Services\AdminPin::idleMinutes() : 0;
         if ($idle > 0) {
-            $script .= '<script src="'.e($path('assets/js/osca-admin-idle.js')).'?v=1" data-minutes="'.$idle.'"'
+            $script .= '<script src="'.e($path('assets/js/osca-admin-idle.js')).'?v=2" data-minutes="'.$idle.'"'
                 .' data-activity="'.e((string) parse_url(route('admin.activity'), PHP_URL_PATH)).'"'
                 .' data-unlock="'.e((string) parse_url(route('admin.unlock'), PHP_URL_PATH)).'"'
                 .' data-logout="'.e((string) parse_url(route('admin.logout'), PHP_URL_PATH)).'"'

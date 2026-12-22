@@ -96,6 +96,15 @@ class EnsureAdminRole
             if ($background) {
                 return response()->json(['locked' => true, 'message' => 'The screen is locked. Type your PIN.'], 423);
             }
+            // A page inside a frame (Messages, previews) shows a short note, not a second lock screen; the main page
+            // locks too and loads the frame again after the PIN.
+            if ($request->headers->get('Sec-Fetch-Dest') === 'iframe' || $request->query('embed')) {
+                return response('<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>'
+                    .'<body style="margin:0;display:grid;place-items:center;min-height:100vh;font:600 .95rem/1.4 system-ui,sans-serif;color:#225026;background:#fffdf7">'
+                    .'<p data-osca-locked style="margin:16px;text-align:center">The screen is locked. Type your PIN on the main page.</p>'
+                    ."<script>try{localStorage.setItem('osca_admin_locked','1')}catch(e){}</script></body></html>", 423)
+                    ->header('Content-Type', 'text/html; charset=UTF-8');
+            }
             if ($request->isMethod('GET')) {
                 $request->session()->put('admin_locked_from', $request->fullUrl());
             }

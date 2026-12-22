@@ -184,6 +184,35 @@ class AdminPinTest extends TestCase
         $this->assertNull(session('admin_id'));
     }
 
+    public function test_a_page_in_a_frame_shows_a_short_note_instead_of_a_second_lock_screen(): void
+    {
+        $this->signedInHead(5 * 60 + AdminPin::SERVER_GRACE_SECONDS + 1);
+        $this->get('/_pin-test-page?embed=1')->assertStatus(423)->assertSee('data-osca-locked', false)
+            ->assertDontSee('Welcome back');
+        $this->withHeader('Sec-Fetch-Dest', 'iframe')->get('/_pin-test-page')->assertStatus(423);
+        // The frame does not decide where the admin goes after the PIN.
+        $this->assertNull(session('admin_locked_from'));
+    }
+
+    public function test_an_old_lock_screen_goes_to_sign_in_instead_of_page_expired(): void
+    {
+        $handler = app(\Illuminate\Contracts\Debug\ExceptionHandler::class);
+        $expired = new \Symfony\Component\HttpKernel\Exception\HttpException(419, 'CSRF token mismatch.');
+
+        // The session ended while the lock screen was open.
+        session()->flush();
+        $response = $handler->render(\Illuminate\Http\Request::create('/admin/unlock', 'POST'), $expired);
+        $this->assertSame(route('admin.login'), $response->headers->get('Location'));
+
+        // Still signed in (the form token changed in another tab): back to the lock screen to try again.
+        session(['admin_id' => 1, 'role' => 'head_admin']);
+        $response = $handler->render(\Illuminate\Http\Request::create('/admin/unlock', 'POST'), $expired);
+        $this->assertSame(route('admin.locked'), $response->headers->get('Location'));
+
+        // Other pages keep the usual response.
+        $this->assertSame(419, $handler->render(\Illuminate\Http\Request::create('/admin/head/seniors', 'POST'), $expired)->getStatusCode());
+    }
+
     public function test_idle_lock_zero_never_locks(): void
     {
         SystemSettingsService::set(AdminPin::IDLE_SETTING, '0');

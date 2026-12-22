@@ -106,6 +106,13 @@
     history.pushState(null, '', location.href);
     window.addEventListener('popstate', () => history.pushState(null, '', location.href));
     @endif
+    @if($mode === 'unlock')
+    // One lock for all tabs: the other admin tabs lock too, and this page goes on when another tab is unlocked.
+    try { localStorage.setItem('osca_admin_locked', '1'); } catch (e) { /* private mode */ }
+    window.addEventListener('storage', (event) => {
+        if (event.key === 'osca_admin_locked' && event.newValue === '0') location.reload();
+    });
+    @endif
 </script>
 </body>
 </html>
