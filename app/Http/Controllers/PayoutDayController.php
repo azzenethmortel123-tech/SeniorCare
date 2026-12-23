@@ -36,7 +36,8 @@ class PayoutDayController extends Controller
                 'allowances.representative_name', 'allowances.marked_by', 'allowances.proof_document_path',
                 'seniors.osca_id_no', 'seniors.first_name', 'seniors.middle_name', 'seniors.last_name',
             ], $this->has('representative_relation') ? ['allowances.representative_relation'] : [],
-               $this->has('marked_by_name') ? ['allowances.marked_by_name'] : []));
+               $this->has('marked_by_name') ? ['allowances.marked_by_name'] : [],
+               \App\Services\HomeVisits::ready() ? ['seniors.home_visit_at'] : []));
 
         // One query for every photo: the latest Profile Photo, else the ID Photo.
         $photos = DB::table('senior_documents')
@@ -164,6 +165,8 @@ class PayoutDayController extends Controller
             // What the QR on the senior's digital ID must hold, so "Scan ID" finds them.
             'qr' => filled($row->osca_id_no ?? null) ? (int) $row->senior_id . '/' . \App\Services\SeniorIdQr::signature((int) $row->senior_id, (string) $row->osca_id_no) : null,
             'amount' => number_format((float) $row->amount, 2),
+            // Marked by the OSCA Head (DSS Home Visits): bring the payout to the senior's home.
+            'home' => !empty($row->home_visit_at ?? null),
             'status' => $row->status,
             'photo' => $photo ? SeniorFiles::url($photo) : null,
             'claimed_at' => $claimed && $row->claimed_at ? \Carbon\Carbon::parse($row->claimed_at)->format('g:i A, M j') : null,
@@ -213,6 +216,9 @@ class PayoutDayController extends Controller
             ->select('allowances.*', 'seniors.osca_id_no', 'seniors.first_name', 'seniors.middle_name', 'seniors.last_name',
                 'allowance_releases.approval_status', 'allowance_releases.archived', 'allowance_releases.date_released as release_date',
                 'allowance_releases.social_pension_roster_import_id', 'allowance_releases.federation_distributed_at');
+        if (\App\Services\HomeVisits::ready()) {
+            $query->addSelect('seniors.home_visit_at');
+        }
         $row = ($lock ? $query->lockForUpdate() : $query)->first();
         abort_if(!$row, 404);
         abort_if($row->approval_status !== 'approved' || (int) $row->archived === 1, 403);

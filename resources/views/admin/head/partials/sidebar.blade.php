@@ -261,7 +261,7 @@
                     $benefitsActive = request()->routeIs('admin.head.services*', 'admin.head.allowances*', 'admin.allowances.*', 'admin.head.pension_no_show_schedules', 'admin.reports.incentives*', 'admin.head.incentive_batches*', 'admin.applications.track*');
                     $communityActive = request()->routeIs('admin.head.events*', 'admin.events.*', 'admin.head.announcements*', 'admin.announcements*', 'admin.chat.*');
                     $reportsActive = !request()->routeIs('admin.reports.health', 'admin.reports.incentives*')
-                        && request()->routeIs('admin.head.reports*', 'admin.reports.*', 'admin.head.beneficiary_ranking*', 'admin.head.dss_policy*', 'admin.head.dss_reports', 'admin.head.budget_projection');
+                        && request()->routeIs('admin.head.reports*', 'admin.reports.*', 'admin.head.beneficiary_ranking*', 'admin.head.dss_policy*', 'admin.head.dss_reports', 'admin.head.budget_projection', 'admin.head.data_completeness', 'admin.head.home_visits*');
                     $navLink = fn (bool $active) => 'nav-link' . ($active ? ' active' : '');
                 @endphp
 
@@ -308,7 +308,7 @@
                     <summary><i class="bi bi-bar-chart-line-fill"></i> Reports &amp; Analysis <i class="bi bi-chevron-down sidebar-group-chevron"></i></summary>
                     <div class="sidebar-nav-group-links">
                         <a class="{{ $navLink(request()->routeIs('admin.head.reports*', 'admin.reports.*') && !request()->routeIs('admin.reports.health', 'admin.reports.incentives*')) }}" href="{{ route('admin.head.reports') }}"><i class="bi bi-file-earmark-bar-graph"></i> Reports</a>
-                        <a class="{{ $navLink(request()->routeIs('admin.head.beneficiary_ranking*', 'admin.head.dss_policy*', 'admin.head.dss_reports', 'admin.head.budget_projection')) }}" href="{{ route('admin.head.beneficiary_ranking') }}"><i class="bi bi-speedometer2"></i> Decision Support (DSS)</a>
+                        <a class="{{ $navLink(request()->routeIs('admin.head.beneficiary_ranking*', 'admin.head.dss_policy*', 'admin.head.dss_reports', 'admin.head.budget_projection', 'admin.head.data_completeness', 'admin.head.home_visits*')) }}" href="{{ route('admin.head.beneficiary_ranking') }}"><i class="bi bi-speedometer2"></i> Decision Support (DSS)</a>
                     </div>
                 </details>
 

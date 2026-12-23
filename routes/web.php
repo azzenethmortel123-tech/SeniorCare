@@ -1050,6 +1050,13 @@ Route::middleware('admin.role:head_admin')->group(function () {
         ->name('admin.head.dss_reports');
     Route::get('/head_admin/budget-projection', [\App\Http\Controllers\BudgetProjectionController::class, 'index'])
         ->name('admin.head.budget_projection');
+    Route::get('/head_admin/data-completeness', [\App\Http\Controllers\DssRecordsController::class, 'completeness'])
+        ->name('admin.head.data_completeness');
+    Route::get('/head_admin/home-visits', [\App\Http\Controllers\DssRecordsController::class, 'homeVisits'])
+        ->name('admin.head.home_visits');
+    Route::post('/head_admin/home-visits/{id}', [\App\Http\Controllers\DssRecordsController::class, 'markHomeVisit'])
+        ->whereNumber('id')
+        ->name('admin.head.home_visits.mark');
 
     Route::get('/admin/reports/seniors', [AdminPortalController::class, 'reportSeniors'])
         ->name('admin.reports.seniors');

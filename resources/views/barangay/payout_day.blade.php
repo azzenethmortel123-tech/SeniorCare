@@ -33,6 +33,7 @@
     .pd-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid #e6dfcc; border-radius: 10px; background: #fff; }
     .pd-row.is-claimed { background: #f3f8f2; border-color: #cfe3cf; }
     .pd-photo { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; background: var(--os-beige, #ece6d6); display: grid; place-items: center; color: var(--os-forest, #183324); font-weight: 700; }
+    .pd-home { display: inline-block; margin-top: 2px; padding: 1px 8px; border-radius: 999px; background: #fdf1d6; color: #7a4d00; font-size: .8rem; font-weight: 700; }
     .pd-name { font-weight: 700; color: var(--os-forest, #183324); line-height: 1.25; overflow-wrap: anywhere; }
     .pd-meta { font-size: .82rem; color: #5f6157; }
     .pd-claimed { font-size: .8rem; color: var(--os-success, #2f7d3a); font-weight: 600; }
@@ -192,6 +193,9 @@
     function row(p) {
         const claimed = p.status === 'Claimed';
         let detail = `<div class="pd-meta">${p.osca ? 'OSCA ' + esc(p.osca) + ' · ' : ''}₱${esc(p.amount)}</div>`;
+        if (p.home && !claimed) {
+            detail += `<div class="pd-home"><i class="bi bi-house-heart-fill"></i> Home visit: bring the payout to the senior</div>`;
+        }
         if (claimed) {
             const who = p.representative ? `by ${esc(p.representative)}${p.relation ? ' (' + esc(p.relation) + ')' : ''}` : 'by the senior';
             detail += `<div class="pd-claimed"><i class="bi bi-check-circle-fill"></i> Claimed ${esc(p.claimed_at || '')} ${who}</div>`;

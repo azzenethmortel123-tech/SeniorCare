@@ -15,24 +15,7 @@
     </form>
 @endsection
 
-@push('styles')
-<style>
-    .bp-card { margin-bottom: 14px; border: 1px solid var(--osca-border, #dfe5dc); border-radius: var(--osca-radius, 12px); background: #fff; box-shadow: var(--osca-shadow, none); }
-    .bp-card > h2 { margin: 0; padding: 12px 16px; border-bottom: 1px solid var(--osca-border, #dfe5dc); font-size: 1rem; font-weight: 700; }
-    .bp-card > h2 small { margin-left: 6px; color: var(--os-text-2, #64748b); font-weight: 400; font-size: .85rem; }
-    .bp-card .table { margin: 0; }
-    .bp-card .table th { font-size: .8rem; white-space: nowrap; }
-    .bp-card .table td.num, .bp-card .table th.num { text-align: right; white-space: nowrap; }
-    .bp-card .table tfoot td { font-weight: 700; }
-    .bp-note { color: var(--os-text-2, #64748b); font-size: .85rem; }
-    .bp-print-title { display: none; }
-    @media print {
-        .bp-noprint, .sidebar-panel, .osca-module-tabs, nav { display: none !important; }
-        .bp-print-title { display: block; margin-bottom: 8px; font-size: 1.1rem; font-weight: 700; }
-        .bp-card { box-shadow: none; break-inside: avoid; }
-    }
-</style>
-@endpush
+@include('admin.head.partials.dss_page_styles')
 
 @php
     $peso = fn ($value) => '₱' . number_format($value, 2);

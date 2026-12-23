@@ -85,6 +85,19 @@ class PayoutDayTest extends TestCase
         $page->assertSee('data-pd-scan', false)->assertSee('"qr":"1\/' . \App\Services\SeniorIdQr::signature(1, 'OSCA-001') . '"', false);
     }
 
+    public function test_seniors_marked_for_a_home_visit_are_flagged(): void
+    {
+        (require database_path('migrations/2027_01_11_000001_add_home_visit_to_seniors.php'))->up();
+        DB::table('seniors')->where('id', 2)->update(['home_visit_at' => now(), 'home_visit_by' => 'Head']);
+        view()->share('errors', new \Illuminate\Support\ViewErrorBag());
+
+        $page = $this->officer()->get(route('barangay.allowances.payout_day', 1))->assertOk();
+        $page->assertSee('"name":"Reyes, Pedro"', false)->assertSee('"home":true', false)->assertSee('"home":false', false);
+
+        // Still flagged in the answer after a claim (the badge hides once claimed).
+        $this->officer()->postJson(route('barangay.allowances.payout_claim', 12), ['by' => 'senior'])->assertOk()->assertJsonPath('person.home', true);
+    }
+
     public function test_the_senior_claims_in_person(): void
     {
         $this->officer()->postJson(route('barangay.allowances.payout_claim', 11), ['by' => 'senior'])
