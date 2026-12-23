@@ -161,6 +161,8 @@ class PayoutDayController extends Controller
             'id' => (int) $row->id,
             'name' => trim($row->last_name . ', ' . $row->first_name . ' ' . ($row->middle_name ?? '')),
             'osca' => (string) ($row->osca_id_no ?? ''),
+            // What the QR on the senior's digital ID must hold, so "Scan ID" finds them.
+            'qr' => filled($row->osca_id_no ?? null) ? (int) $row->senior_id . '/' . \App\Services\SeniorIdQr::signature((int) $row->senior_id, (string) $row->osca_id_no) : null,
             'amount' => number_format((float) $row->amount, 2),
             'status' => $row->status,
             'photo' => $photo ? SeniorFiles::url($photo) : null,

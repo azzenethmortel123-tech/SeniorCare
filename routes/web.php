@@ -45,6 +45,13 @@ Route::get('/help/track', [\App\Http\Controllers\HelpController::class, 'track']
     ->middleware('throttle:30,1')
     ->name('help.track');
 
+// Scanned QR code on a senior's digital OSCA ID: is the ID valid? (more details for signed-in OSCA staff)
+Route::get('/id/{senior}/{sig}', [\App\Http\Controllers\IdVerifyController::class, 'show'])
+    ->whereNumber('senior')
+    ->where('sig', '[a-f0-9]{20}')
+    ->middleware('throttle:30,1')
+    ->name('id.verify');
+
 // Public chatbot answers and service details, plus own requests for a signed-in senior.
 Route::middleware('throttle:60,1')->prefix('assistant')->group(function () {
     Route::post('/ask', [\App\Http\Controllers\AssistantGuideController::class, 'ask'])->name('assistant.ask');
@@ -707,6 +714,9 @@ Route::middleware('admin.role:system_admin')
         ->name('settings.security.update');
     Route::post('/settings/secure-uploads', [SystemAdminController::class, 'secureOldUploads'])
         ->name('settings.secure_uploads');
+    Route::post('/settings/unused-uploads/delete', [SystemAdminController::class, 'deleteUnusedUploads'])
+        ->middleware('throttle:5,1')
+        ->name('settings.unused_uploads.delete');
     Route::post('/settings/backup', [SystemAdminController::class, 'createDatabaseBackup'])
         ->name('settings.backup.create');
     Route::post('/settings/backup/files', [SystemAdminController::class, 'createFilesBackup'])

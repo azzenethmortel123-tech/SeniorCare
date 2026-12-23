@@ -1420,6 +1420,17 @@ class SystemAdminController extends Controller
             ->with('success', "{$moved} old upload(s) moved to private storage.");
     }
 
+    /** Removes uploaded senior files that no record points to any more (see UnusedUploads). */
+    public function deleteUnusedUploads()
+    {
+        [$count, $bytes] = \App\Services\UnusedUploads::delete();
+        $size = \App\Services\UnusedUploads::humanSize($bytes);
+        $this->logActivity('deleted_unused_uploads', 'files', null, null, "Deleted {$count} unused upload(s) ({$size}).");
+
+        return redirect()->route('admin.system.settings', ['section' => 'backup'])
+            ->with('success', $count ? "{$count} unused file(s) deleted ({$size} freed)." : 'No unused files were found.');
+    }
+
     public function createDatabaseBackup()
     {
         try {

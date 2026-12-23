@@ -81,6 +81,8 @@ class PayoutDayTest extends TestCase
         $page = $this->officer()->get(route('barangay.allowances.payout_day', 1))->assertOk();
         $page->assertSee('Q4 Social Pension')->assertSee('Santos, Ana')->assertSee('Reyes, Pedro')->assertDontSee('Garcia');
         $page->assertSee(str_replace('/', '\/', route('files.show', ['path' => 'documents/photos/ana.jpg'])), false);
+        // "Scan ID" matches the QR on the digital ID: senior id + its signature.
+        $page->assertSee('data-pd-scan', false)->assertSee('"qr":"1\/' . \App\Services\SeniorIdQr::signature(1, 'OSCA-001') . '"', false);
     }
 
     public function test_the_senior_claims_in_person(): void

@@ -46,7 +46,8 @@ Each role sees only its own menu. A Barangay Admin sees only the seniors of its 
 
 ## Policies built into the system
 
-- **The LGU decides the Social Pension list.** OSCA, the Federation and the DSS never decide or change pension eligibility; the system only matches the LGU masterlist to OSCA records and reports problems back.
+- **The DSWD decides who becomes a social pensioner.** Only seniors who meet the four conditions can apply; the system ranks them for the slots and the OSCA Head submits the list. For the payout, the system matches the official masterlist to OSCA records and reports problems back.
+- **The Barangay gives every payout** (incentives, pension, other aid) and records claims and no-shows.
 - **The DSS is for prioritizing assistance only.** Verified Indigenous People (IP) seniors come first.
 - **Nothing is deleted.** Records are archived; superseded masterlists are kept as the official record.
 - **Important changes are logged** with who did it and when (Monitoring & Audit).

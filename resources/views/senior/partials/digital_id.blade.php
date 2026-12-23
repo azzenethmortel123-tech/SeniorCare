@@ -72,6 +72,16 @@
                     </span>
                 </span>
             </button>
+            @php $idQr = \App\Services\SeniorIdQr::svg($senior); @endphp
+            @if($idQr)
+                <div class="sid-qr">
+                    <span class="sid-qr-code" role="img" aria-label="{{ __('QR code ng iyong OSCA ID') }}">{!! $idQr !!}</span>
+                    <span class="sid-qr-text">
+                        <strong>{{ __('QR ng iyong ID') }}</strong>
+                        {{ __('Ipa-scan ito sa OSCA, sa Barangay sa araw ng payout, o sa tindahan para makita nilang valid ang iyong ID.') }}
+                    </span>
+                </div>
+            @endif
             @if(!$digitalId['dateIssued'])
                 @php $hasOscaCopy = \App\Http\Controllers\SeniorPortalController::hasOscaIdCopy((int) $senior->id); @endphp
                 {{-- A copy already saved (e.g. at registration): only the date is asked, not another upload. --}}
@@ -96,13 +106,19 @@
 </div>
 
 <style>
-    .sid-modal { position: fixed; inset: 0; z-index: 10010; display: grid; place-items: center; padding: 16px; }
+    .sid-modal { position: fixed; inset: 0; z-index: 10010; display: grid; place-items: center; padding: 16px; overflow-y: auto; }
     .sid-modal[hidden] { display: none; }
     .sid-backdrop { position: absolute; inset: 0; background: rgba(10, 30, 21, .78); backdrop-filter: blur(3px); }
     .sid-stage { position: relative; width: min(760px, 100%, calc((100dvh - 80px) * 733 / 491)); }
     .sid-x { position: absolute; top: -40px; right: 0; width: 32px; height: 32px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .92); color: #1d1d1d; display: grid; place-items: center; font-size: .95rem; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); }
     .sid-x:hover { background: #fff; }
     .sid-missing { display: flex; gap: 10px; align-items: center; margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: #fff; color: var(--os-forest, #18371b); font-size: .92rem; font-weight: 700; line-height: 1.35; text-decoration: none; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); }
+    .sid-qr { display: flex; gap: 12px; align-items: center; margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: #fff; color: var(--os-forest, #18371b); font-size: .9rem; line-height: 1.35; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); }
+    .sid-qr-code { flex: none; width: 96px; height: 96px; display: block; }
+    .sid-qr-code svg { width: 100%; height: 100%; display: block; }
+    .sid-qr-code svg .qr-dark, .sid-qr-code svg path { fill: #000; }
+    .sid-qr-text strong { display: block; font-size: 1rem; }
+    @media (max-height: 520px) { .sid-qr-code { width: 72px; height: 72px; } }
     .sid-missing i { color: var(--os-amber, #D49A3A); font-size: 1.3rem; }
     .sid-missing:hover { color: var(--os-forest, #18371b); background: #fffbea; }
     .sid-x:focus-visible, .sid-flip:focus-visible { outline: 3px solid var(--os-amber, #D49A3A); outline-offset: 3px; }

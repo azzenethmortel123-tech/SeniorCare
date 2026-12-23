@@ -178,6 +178,8 @@
                                                 <span class="text-muted">—</span>
                                             @elseif(in_array($status, ['completed', 'delivered', 'sent', 'success'], true))
                                                 <span class="badge text-bg-success">{{ ucfirst($status) }}</span>
+                                            @elseif(in_array($status, \App\Services\SmsService::WAITING_STATUSES, true) && now()->diffInHours($row['at'], true) >= 48)
+                                                <span class="badge text-bg-secondary" title="IPROG was not asked in time; it is no longer followed.">Not checked</span>
                                             @elseif(in_array($status, \App\Services\SmsService::WAITING_STATUSES, true))
                                                 <span class="badge text-bg-warning">{{ ucfirst($status) }}</span>
                                             @else
@@ -198,7 +200,7 @@
         <style>
             .sms-credits { font-family: var(--osca-serif, Georgia, serif); font-size: 2.4rem; font-weight: 600; line-height: 1; color: var(--osca-green-dark, var(--os-forest, #183324)); font-variant-numeric: lining-nums; }
         </style>
-        <p class="small text-muted mt-3 mb-1"><i class="bi bi-arrow-clockwise me-1"></i> Delivery is asked from IPROG each time this page opens: <strong>Pending</strong> is still in their queue, <strong>Completed</strong> was handed to the network. Reload to check again. "Completed" does not always mean the phone already shows it.</p>
+        <p class="small text-muted mt-3 mb-1"><i class="bi bi-arrow-clockwise me-1"></i> Delivery is asked from IPROG every 10 minutes and each time this page opens: <strong>Pending</strong> is still in their queue, <strong>Completed</strong> was handed to the network. Texts older than 2 days are no longer asked (<strong>Not checked</strong>). "Completed" does not always mean the phone already shows it.</p>
         <p class="small text-muted mt-0 mb-0"><i class="bi bi-info-circle me-1"></i> The wording of each SMS and the site link are in <a href="{{ route('admin.system.settings', ['section' => 'messages']) }}">Messages</a>.</p>
     @elseif($section === 'messages')
         @php $T = \App\Services\EmailTemplates::class; $ST = \App\Services\SmsTemplates::class; $siteUrl = \App\Services\SystemSettingsService::siteUrl(); @endphp
@@ -667,6 +669,52 @@
                         <button type="submit" class="btn-sa-outline"><i class="bi bi-file-earmark-zip me-1"></i> Create Files Backup</button>
                     </form>
                 </div>
+            </div>
+        </div>
+
+        <div class="sa-card mb-3" id="unusedUploads">
+            <div class="sa-card-header"><i class="bi bi-trash3 me-1"></i> Unused Uploads</div>
+            <div class="p-4">
+                <p class="small text-muted mb-3">Senior files (IDs, photos, requirements, proofs, referral files) that no record uses any more, for example after a senior or an application was deleted. Files from the last {{ \App\Services\UnusedUploads::MIN_AGE_HOURS }} hours are not counted.</p>
+                @if(!request()->boolean('check_unused'))
+                    <a href="{{ route('admin.system.settings', ['section' => 'backup', 'check_unused' => 1]) }}#unusedUploads" class="btn-sa-outline"><i class="bi bi-search me-1"></i> Check for Unused Files</a>
+                @else
+                    @php
+                        $unusedFiles = \App\Services\UnusedUploads::find();
+                        $unusedBytes = array_sum(array_column($unusedFiles, 'size'));
+                    @endphp
+                    @if(empty($unusedFiles))
+                        <div class="alert alert-success small py-2 mb-0"><i class="bi bi-check-circle me-1"></i> No unused files. Every uploaded senior file belongs to a record.</div>
+                    @else
+                        <div class="alert alert-warning small py-2"><i class="bi bi-exclamation-triangle me-1"></i> {{ number_format(count($unusedFiles)) }} unused file(s), {{ \App\Services\UnusedUploads::humanSize($unusedBytes) }} in all. Create a files backup first if you may need them later.</div>
+                        <div class="table-responsive mb-3" style="max-height: 280px;">
+                            <table class="table table-sm small align-middle mb-0">
+                                <thead><tr><th>File</th><th class="text-end">Size</th><th>Uploaded</th></tr></thead>
+                                <tbody>
+                                    @foreach(array_slice($unusedFiles, 0, 100) as $file)
+                                        <tr>
+                                            <td class="text-break">{{ $file['path'] }}</td>
+                                            <td class="text-end text-nowrap">{{ \App\Services\UnusedUploads::humanSize($file['size']) }}</td>
+                                            <td class="text-nowrap">{{ \Illuminate\Support\Carbon::createFromTimestamp($file['modified'])->timezone(config('app.timezone'))->format('M d, Y') }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                        @if(count($unusedFiles) > 100)
+                            <p class="small text-muted">Showing the oldest 100.</p>
+                        @endif
+                        <form method="POST" action="{{ route('admin.system.settings.unused_uploads.delete') }}">
+                            @csrf
+                            <button type="submit" class="btn btn-outline-danger"
+                                data-confirm-title="Delete unused files?"
+                                data-confirm="{{ number_format(count($unusedFiles)) }} file(s) that no record uses will be deleted from the server. This cannot be undone."
+                                data-confirm-ok="Delete files" data-confirm-tone="danger">
+                                <i class="bi bi-trash3 me-1"></i> Delete {{ number_format(count($unusedFiles)) }} Unused File(s)
+                            </button>
+                        </form>
+                    @endif
+                @endif
             </div>
         </div>
 

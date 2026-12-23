@@ -141,6 +141,13 @@ Schedule::call(fn () => \App\Services\SystemHealthService::beat())
     ->name('scheduler-heartbeat')
     ->everyMinute();
 
+// Asks IPROG whether recent texts were delivered, so the SMS log does not stay "pending" until someone
+// opens the SMS settings page. Before the queue, which can take up to 50 s.
+Schedule::call(fn () => \App\Services\SmsService::refreshStatuses(30))
+    ->name('sms:refresh-statuses')
+    ->everyTenMinutes()
+    ->withoutOverlapping();
+
 // Sends queued emails (notices to many seniors) every minute; stops when the queue is empty.
 Schedule::call($inProcess('queue:work', ['--stop-when-empty' => true, '--tries' => 3, '--max-time' => 50]))
     ->name('queue:work')

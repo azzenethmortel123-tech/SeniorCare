@@ -14,6 +14,10 @@
     .pd-bar { height: 8px; margin-top: 8px; border-radius: 99px; background: var(--os-beige, #ece6d6); overflow: hidden; }
     .pd-bar span { display: block; height: 100%; background: var(--os-success, #2f7d3a); transition: width .3s; }
     .pd-tools { position: sticky; top: 0; z-index: 5; display: grid; gap: 8px; padding: 10px 0; background: var(--osca-bg, var(--os-ivory, #f7f1e3)); }
+    .pd-find { display: flex; gap: 8px; }
+    .pd-find .pd-search { flex: 1; min-width: 0; }
+    .pd-scan { min-height: 44px; white-space: nowrap; }
+    .pd-scan-video { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; background: #111; display: block; }
     .pd-search { position: relative; }
     .pd-search i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #7a7a6e; }
     .pd-search i { z-index: 1; pointer-events: none; }
@@ -74,9 +78,12 @@
     </div>
 
     <div class="pd-tools">
-        <div class="pd-search">
-            <i class="bi bi-search"></i>
-            <input type="search" class="form-control" placeholder="Search name or OSCA ID" data-pd-search autocomplete="off" aria-label="Search name or OSCA ID">
+        <div class="pd-find">
+            <div class="pd-search">
+                <i class="bi bi-search"></i>
+                <input type="search" class="form-control" placeholder="Search name or OSCA ID" data-pd-search autocomplete="off" aria-label="Search name or OSCA ID">
+            </div>
+            <button type="button" class="btn btn-outline-success pd-scan" data-pd-scan hidden><i class="bi bi-qr-code-scan me-1"></i>Scan ID</button>
         </div>
         <div class="pd-tabs" role="tablist" aria-label="Show">
             <button type="button" class="is-on" data-pd-tab="waiting">Not yet</button>
@@ -86,6 +93,22 @@
     </div>
 
     <div class="pd-list" data-pd-list aria-live="polite"></div>
+</div>
+
+{{-- Scan the QR code on the senior's digital OSCA ID (phones whose browser can read QR codes). --}}
+<div class="modal fade" id="pdScanModal" tabindex="-1" aria-labelledby="pdScanTitle">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="pdScanTitle">Scan OSCA ID</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <video class="pd-scan-video" data-pd-scan-video playsinline muted></video>
+                <p class="small text-muted mt-2 mb-0" data-pd-scan-msg>Point the camera at the QR code under the senior's digital ID.</p>
+            </div>
+        </div>
+    </div>
 </div>
 
 {{-- Record a claim: the senior, or a representative with the authorization letter and their ID. --}}
@@ -221,6 +244,65 @@
         document.querySelectorAll('[data-pd-tab]').forEach((b) => b.classList.toggle('is-on', b === btn));
         render();
     }));
+
+    // ---- Scan the QR code on the senior's digital ID ----
+    const scanBtn = $('[data-pd-scan]');
+    const scanModalEl = $('#pdScanModal');
+    const scanVideo = $('[data-pd-scan-video]');
+    const scanMsg = $('[data-pd-scan-msg]');
+    let scanStream = null;
+    let scanTimer = null;
+    if ('BarcodeDetector' in window && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        Promise.resolve(BarcodeDetector.getSupportedFormats ? BarcodeDetector.getSupportedFormats() : ['qr_code'])
+            .then((formats) => { if (formats.includes('qr_code')) scanBtn.hidden = false; })
+            .catch(() => {});
+    }
+    function stopScan() {
+        clearTimeout(scanTimer);
+        if (scanStream) scanStream.getTracks().forEach((t) => t.stop());
+        scanStream = null;
+    }
+    function found(raw) {
+        const match = String(raw).match(/\/id\/(\d+\/[a-f0-9]{20})(?:[?#]|$)/);
+        if (!match) return 'This is not the QR code of an OSCA ID.';
+        const person = people.find((p) => p.qr === match[1]);
+        if (!person) return 'This senior is not on this payout list, or the ID QR is old.';
+        stopScan();
+        bootstrap.Modal.getOrCreateInstance(scanModalEl).hide();
+        tab = 'all';
+        document.querySelectorAll('[data-pd-tab]').forEach((b) => b.classList.toggle('is-on', b.dataset.pdTab === 'all'));
+        search.value = person.osca || person.name;
+        render();
+        if (open && person.status === 'Not Yet Claimed') openClaim(person.id);
+        return null;
+    }
+    scanBtn.addEventListener('click', async () => {
+        scanMsg.textContent = 'Point the camera at the QR code under the senior\'s digital ID.';
+        bootstrap.Modal.getOrCreateInstance(scanModalEl).show();
+        try {
+            scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        } catch (e) {
+            scanMsg.textContent = 'The camera could not be opened. Allow camera access, or search the name instead.';
+            return;
+        }
+        scanVideo.srcObject = scanStream;
+        await scanVideo.play().catch(() => {});
+        const detector = new BarcodeDetector({ formats: ['qr_code'] });
+        const tick = async () => {
+            if (!scanStream) return;
+            try {
+                const codes = await detector.detect(scanVideo);
+                if (codes.length) {
+                    const problem = found(codes[0].rawValue);
+                    if (problem === null) return;
+                    scanMsg.textContent = problem;
+                }
+            } catch (e) {}
+            scanTimer = setTimeout(tick, 300);
+        };
+        tick();
+    });
+    scanModalEl.addEventListener('hidden.bs.modal', stopScan);
 
     // ---- Record a claim ----
     const modalEl = $('#pdClaimModal');

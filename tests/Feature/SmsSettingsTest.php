@@ -144,6 +144,22 @@ class SmsSettingsTest extends TestCase
             ->assertOk()->assertSee('Delivery (IPROG)')->assertSee('Completed');
     }
 
+    public function test_the_scheduler_follows_delivery_and_old_unfollowed_texts_say_not_checked(): void
+    {
+        $events = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events());
+        $this->assertSame('*/10 * * * *', $events->firstWhere('description', 'sms:refresh-statuses')?->expression);
+
+        Http::fake(['www.iprogsms.com/*' => Http::response(['status' => 'success', 'data' => ['load_balance' => 10]])]);
+        $this->turnOn();
+        \App\Services\SystemSettingsService::set('sms_recent_log', json_encode([[
+            'at' => now()->subDays(3)->toDateTimeString(), 'key' => 'otp_code', 'to' => '…1883', 'ok' => true,
+            'note' => 'Queued', 'id' => 'iSms-old', 'status' => 'pending', 'status_at' => null,
+        ]]));
+
+        $this->withSession(self::SYSTEM_ADMIN)->get(route('admin.system.settings', ['section' => 'sms']))
+            ->assertOk()->assertSee('Not checked')->assertDontSee('text-bg-warning">Pending', false);
+    }
+
     public function test_a_failed_sms_is_logged_and_does_not_throw(): void
     {
         Http::fake(['www.iprogsms.com/*' => Http::response(['status' => 500, 'message' => 'Invalid Token'])]);
