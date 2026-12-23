@@ -72,7 +72,7 @@
             @include('reports.partials.document-header', [
                 'title' => 'Performance Report',
                 'period' => $period['label'],
-                'description' => 'Processing times, reach per barangay and Social Pension claim rates' . ($barangayName ? ' — Barangay ' . $barangayName : ' — all barangays') . '.',
+                'description' => 'Processing times, reach per barangay, Social Pension claim rates and senior feedback' . ($barangayName ? ' — Barangay ' . $barangayName : ' — all barangays') . '.',
             ])
 
             <p class="perf-note mb-3">
@@ -197,6 +197,42 @@
                             @endif
                         </table>
                     </div>
+                @endif
+            </div>
+
+            {{-- 4. Senior feedback --}}
+            <h5 class="fw-bold mt-4 mb-2">IV. Senior Feedback</h5>
+            <div class="content-card mb-3 perf-section">
+                <p class="perf-note mb-2">Ratings (1 to 5 stars) that seniors gave after claiming an application, in the period. Satisfied = 4 or 5 stars.</p>
+                @php $fb = $report['feedback']; @endphp
+                @if(!($fb['ready'] ?? false))
+                    <p class="perf-empty small mb-0">Not available on this system.</p>
+                @elseif(!$fb['overall']['count'])
+                    <p class="perf-empty small mb-0">No feedback in this period.</p>
+                @else
+                    @foreach(['per_service' => 'Service', 'per_office' => 'Responsible office'] as $key => $first)
+                        <div class="table-responsive mb-3">
+                            <table class="table custom-table align-middle mb-0">
+                                <thead><tr><th>{{ $first }}</th><th class="text-end">Ratings</th><th class="text-end">Average</th><th class="text-end">Satisfied</th></tr></thead>
+                                <tbody>
+                                    @foreach($fb[$key] as $row)
+                                        <tr><td>{{ $row['label'] }}</td><td class="text-end perf-num">{{ number_format($row['count']) }}</td><td class="text-end perf-num">{{ number_format($row['average'], 1) }} / 5</td><td class="text-end perf-num">{{ $row['satisfied'] }}%</td></tr>
+                                    @endforeach
+                                </tbody>
+                                <tfoot>
+                                    <tr class="fw-bold"><td>All feedback</td><td class="text-end perf-num">{{ number_format($fb['overall']['count']) }}</td><td class="text-end perf-num">{{ number_format($fb['overall']['average'], 1) }} / 5</td><td class="text-end perf-num">{{ $fb['overall']['satisfied'] }}%</td></tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    @endforeach
+                    @if($fb['comments'])
+                        <h6 class="fw-bold mb-2">Latest comments</h6>
+                        <ul class="list-unstyled mb-0">
+                            @foreach($fb['comments'] as $comment)
+                                <li class="mb-2"><span class="fw-semibold">{{ $comment->rating }}/5 · {{ $comment->service_name ?: 'Service' }}</span> <span class="text-muted small">{{ \Illuminate\Support\Carbon::parse($comment->created_at)->format('M j, Y') }}</span><br>{{ $comment->comment }}</li>
+                            @endforeach
+                        </ul>
+                    @endif
                 @endif
             </div>
 @endsection

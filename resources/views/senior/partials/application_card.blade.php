@@ -109,5 +109,9 @@
         @elseif($p['index'] === 3)
             <div class="sc-app-note"><i class="bi bi-check-circle me-1"></i>{{ __('This application is complete. Thank you for claiming it.') }}</div>
         @endif
+
+        @if($app->step_status === 'Claimed' && \App\Services\ServiceFeedback::ready())
+            @include('senior.partials.application_feedback', ['app' => $app])
+        @endif
     @endif
 </article>

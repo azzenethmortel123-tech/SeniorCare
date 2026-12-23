@@ -1207,8 +1207,10 @@ public function seniorChatReply(Request $request, $id)
         // The payout date and place of scheduled incentives.
         $batchIds = $applications->pluck('payout_batch_id')->filter()->unique();
         $batches = $batchIds->isEmpty() || !\Illuminate\Support\Facades\Schema::hasTable('incentive_payout_batches') ? collect() : DB::table('incentive_payout_batches')->whereIn('id', $batchIds)->get()->keyBy('id');
-        $applications->each(function ($app) use ($batches) {
+        $feedback = \App\Services\ServiceFeedback::forApplications($applications->where('step_status', 'Claimed')->pluck('id')->all());
+        $applications->each(function ($app) use ($batches, $feedback) {
             $app->payout = $batches[$app->payout_batch_id ?? 0] ?? null;
+            $app->feedback = $feedback[$app->id] ?? null;
         });
 
         return $applications;

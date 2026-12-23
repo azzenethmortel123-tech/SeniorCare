@@ -19,7 +19,13 @@
                 });
             });
             // A link with the tab in its hash (e.g. "#my-applications", from Home) opens that tab.
-            function fromHash() { if (location.hash === '#' + hashTab) { show(hashTab); setTimeout(function () { window.scrollTo({ top: 0 }); }, 0); } }
+            // "#application-12" (after sending feedback) opens the tab that holds that card and scrolls to it.
+            function fromHash() {
+                if (location.hash === '#' + hashTab) { show(hashTab); setTimeout(function () { window.scrollTo({ top: 0 }); }, 0); return; }
+                var card = /^#application-\d+$/.test(location.hash) ? document.querySelector(location.hash) : null;
+                var pane = card ? card.closest('[data-svc-pane]') : null;
+                if (pane) { show(pane.dataset.svcPane); setTimeout(function () { card.scrollIntoView({ block: 'start' }); }, 0); }
+            }
             fromHash();
             window.addEventListener('hashchange', fromHash);
         })();

@@ -56,6 +56,7 @@ class PerformanceReport
             'ids' => $this->idTimes(),
             'reach' => $this->reach(),
             'pension' => $this->pension(),
+            'feedback' => ServiceFeedback::report($this->from, $this->to, $this->barangayId),
         ];
     }
 

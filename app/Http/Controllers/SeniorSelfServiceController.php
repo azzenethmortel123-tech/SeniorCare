@@ -43,6 +43,26 @@ class SeniorSelfServiceController extends Controller
             : __('Your document was sent. Federation will review it.'));
     }
 
+    /** The senior rates a claimed application once (1 to 5 stars, optional comment). */
+    public function sendFeedback(Request $request, int $id)
+    {
+        $seniorId = (int) session('senior_id');
+        $application = DB::table('service_applications')->where('id', $id)->where('senior_id', $seniorId)->first();
+        abort_if(!$application, 404);
+        $data = $request->validate([
+            'rating' => ['required', 'integer', 'between:1,5'],
+            'comment' => ['nullable', 'string', 'max:' . \App\Services\ServiceFeedback::COMMENT_MAX],
+        ], [
+            'rating.required' => __('Choose from 1 to 5 stars.'),
+        ]);
+
+        if (!\App\Services\ServiceFeedback::save($application, (int) $data['rating'], $data['comment'] ?? null)) {
+            return redirect()->to(route('senior.services') . '#application-' . $id)->with('error', __('Feedback can be given once, after the application is claimed.'));
+        }
+
+        return redirect()->to(route('senior.services') . '#application-' . $id)->with('success', __('Thank you for your feedback.'));
+    }
+
     /** Called from the profile form: contact fields become a request; returns what changed. */
     public static function queueContactChanges(int $seniorId, array $requested): array
     {

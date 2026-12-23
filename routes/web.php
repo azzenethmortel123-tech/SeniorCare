@@ -460,6 +460,10 @@ Route::middleware('senior.auth')
     Route::post('/my-applications/{id}/requested-document', [\App\Http\Controllers\SeniorSelfServiceController::class, 'uploadRequestedDocument'])
         ->whereNumber('id')
         ->name('applications.upload_document');
+    Route::post('/my-applications/{id}/feedback', [\App\Http\Controllers\SeniorSelfServiceController::class, 'sendFeedback'])
+        ->whereNumber('id')
+        ->middleware('throttle:10,1')
+        ->name('applications.feedback');
     Route::get('/my-applications', [SeniorPortalController::class, 'myApplications'])
         ->name('my_applications');
 
@@ -1044,6 +1048,8 @@ Route::middleware('admin.role:head_admin')->group(function () {
         ->name('admin.head.dss_policy.approve');
     Route::get('/head_admin/dss-reports', [AdminPortalController::class, 'dssReports'])
         ->name('admin.head.dss_reports');
+    Route::get('/head_admin/budget-projection', [\App\Http\Controllers\BudgetProjectionController::class, 'index'])
+        ->name('admin.head.budget_projection');
 
     Route::get('/admin/reports/seniors', [AdminPortalController::class, 'reportSeniors'])
         ->name('admin.reports.seniors');
