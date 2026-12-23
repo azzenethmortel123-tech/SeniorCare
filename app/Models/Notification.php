@@ -90,10 +90,11 @@ class Notification extends Model
     }
 
     /** Same notice for many seniors at once (e.g. a newly published announcement), inserted in batches. */
-    public static function notifySeniors(iterable $seniorIds, string $type, string $title, string $message, ?string $link = null, bool $email = false): int
+    /** $sms false: the caller sends its own SMS, so the "Other notices" text is not sent too. */
+    public static function notifySeniors(iterable $seniorIds, string $type, string $title, string $message, ?string $link = null, bool $email = false, bool $sms = true): int
     {
         if ($email) {
-            static::emailSeniors($seniorIds, $title, $message);
+            static::emailSeniors($seniorIds, $title, $message, $sms);
         }
         $isRead = SystemSettingsService::get('notifications_in_app_enabled', '1') !== '1';
         $hasRole = Schema::hasColumn('notifications', 'recipient_role');
@@ -119,21 +120,23 @@ class Notification extends Model
     }
 
     /** Emails the notice once the current database transaction (if any) is saved. A mail problem is only logged. */
-    private static function emailSeniors(iterable $seniorIds, string $title, string $message): void
+    private static function emailSeniors(iterable $seniorIds, string $title, string $message, bool $sms = true): void
     {
         $ids = collect($seniorIds)->map(fn ($id) => (int) $id)->filter()->unique()->values();
         if ($ids->isEmpty() || !Schema::hasTable('seniors')) {
             return;
         }
 
-        DB::afterCommit(function () use ($ids, $title, $message) {
+        DB::afterCommit(function () use ($ids, $title, $message, $sms) {
             $columns = Schema::hasColumn('seniors', 'phone') ? ['id', 'first_name', 'email', 'phone'] : ['id', 'first_name', 'email'];
             $seniors = DB::table('seniors')->whereIn('id', $ids)->get($columns);
             // Seniors who turned off email or SMS notices in Account Settings still see it in the portal.
             $emailTo = \App\Services\SeniorNoticeSettings::keep($seniors, 'email');
             app(SeniorEmailNotificationService::class)->sendToSeniors($emailTo->filter(fn ($senior) => filled($senior->email ?? null))->values(), $title, $message);
             // The same notice by SMS, when the "Other notices" SMS is turned on.
-            \App\Services\SmsService::toSeniors(\App\Services\SeniorNoticeSettings::keep($seniors, 'sms'), 'notice', ['title' => $title, 'message' => $message]);
+            if ($sms) {
+                \App\Services\SmsService::toSeniors(\App\Services\SeniorNoticeSettings::keep($seniors, 'sms'), 'notice', ['title' => $title, 'message' => $message]);
+            }
         });
     }
 

@@ -103,6 +103,34 @@ class SmsTemplates
             'on' => true,
             'text' => 'OSCA SeniorCare: Paalala, bukas {date} ang release ng {title}. Dalhin ang iyong OSCA ID.',
         ],
+        'incentive_open' => [
+            'label' => 'Incentive open (senior with an account)',
+            'when' => 'When the OSCA Head opens an incentive batch: sent to the qualified seniors who have an online account.',
+            'placeholders' => ['name', 'program', 'amount', 'deadline', 'link'],
+            'on' => true,
+            'text' => 'OSCA SeniorCare: Bukas na ang {program} para sa iyo ({amount}). Mag-apply sa SeniorCare hanggang {deadline}.',
+        ],
+        'incentive_open_offline' => [
+            'label' => 'Incentive open (senior without an account)',
+            'when' => 'When the OSCA Head opens an incentive batch: sent to the qualified seniors who have no online account yet (imported records). Two SMS parts because of the site link.',
+            'placeholders' => ['name', 'program', 'amount', 'deadline', 'link'],
+            'on' => true,
+            'text' => 'OSCA SeniorCare: Bukas na ang {program} para sa iyo ({amount}). Magpasa ng requirements sa Barangay o OSCA Office hanggang {deadline}, o gumawa ng account sa {link} gamit ang OSCA ID.',
+        ],
+        'incentive_deadline' => [
+            'label' => 'Incentive deadline reminder (senior with an account)',
+            'when' => 'A few days before an incentive batch closes: qualified seniors with an account who have not applied.',
+            'placeholders' => ['name', 'program', 'amount', 'deadline', 'link'],
+            'on' => true,
+            'text' => 'OSCA SeniorCare: Paalala, {name}, hanggang {deadline} na lang ang pasahan ng {program}. Mag-apply na sa SeniorCare.',
+        ],
+        'incentive_deadline_offline' => [
+            'label' => 'Incentive deadline reminder (senior without an account)',
+            'when' => 'A few days before an incentive batch closes: qualified seniors without an account who have not applied.',
+            'placeholders' => ['name', 'program', 'amount', 'deadline', 'link'],
+            'on' => true,
+            'text' => 'OSCA SeniorCare: Paalala, {name}, hanggang {deadline} na lang ang pasahan ng {program}. Magpasa ng requirements sa Barangay o OSCA Office.',
+        ],
         'notice' => [
             'label' => 'Other notices (announcements, reminders)',
             'when' => 'Every other portal notice that is also emailed. Off by default because it can use many credits.',
@@ -125,6 +153,8 @@ class SmsTemplates
         'id' => 'Kind of ID',
         'date' => 'Date (ID expiry or payout date)',
         'amount' => 'Amount per senior',
+        'program' => 'Incentive program',
+        'deadline' => 'Last day to apply',
         'link' => 'Site link',
     ];
 

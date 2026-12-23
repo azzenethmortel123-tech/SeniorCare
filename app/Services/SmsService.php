@@ -77,8 +77,11 @@ class SmsService
         return self::send($phone, SmsTemplates::text($key, $values), $key);
     }
 
-    /** One message to many seniors (announcements and other notices), sent in groups. */
-    public static function toSeniors(iterable $seniors, string $key, array $values = []): int
+    /**
+     * One message to many seniors (announcements and other notices), sent in groups.
+     * $valuesFor(senior) can add values that differ per senior (e.g. the amount of their bracket).
+     */
+    public static function toSeniors(iterable $seniors, string $key, array $values = [], ?callable $valuesFor = null): int
     {
         if (!self::enabled() || !SmsTemplates::isOn($key)) {
             return 0;
@@ -90,7 +93,8 @@ class SmsService
         foreach ($seniors as $senior) {
             $phone = self::normalize($senior->phone ?? null);
             if ($phone) {
-                $text = SmsTemplates::text($key, ['name' => (string) ($senior->first_name ?? '')] + $values);
+                $own = $valuesFor ? (array) $valuesFor($senior) : [];
+                $text = SmsTemplates::text($key, $own + ['name' => (string) ($senior->first_name ?? '')] + $values);
                 $groups[$text][$phone] = true;
             }
         }

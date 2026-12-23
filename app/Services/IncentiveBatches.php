@@ -129,6 +129,35 @@ class IncentiveBatches
     }
 
     /** Seniors who can apply in this batch and have not yet: the senior row with milestone, bracket and amount. */
+    /**
+     * Texts the qualified seniors of a batch. Seniors with an online account get $key (apply in SeniorCare);
+     * seniors without one (imported records) get "{$key}_offline": bring the requirements to the Barangay or
+     * the OSCA Office, or open an account. Seniors who turned off SMS in Account Settings are skipped.
+     */
+    private static function textSeniors(object $batch, Collection $seniors, string $key): int
+    {
+        if ($seniors->isEmpty() || !SmsService::enabled() || !Schema::hasColumn('seniors', 'phone')) {
+            return 0;
+        }
+        $columns = array_values(array_filter(['id', 'phone', 'username', 'password'], fn ($column) => Schema::hasColumn('seniors', $column)));
+        $hasAccount = DB::table('seniors')->whereIn('id', $seniors->pluck('id'))->get($columns)->keyBy('id');
+        $rows = SeniorNoticeSettings::keep($seniors->map(function ($senior) use ($hasAccount) {
+            $record = $hasAccount[$senior->id] ?? null;
+            $senior->phone = $record->phone ?? null;
+            $senior->online = $record && filled($record->username ?? null) && filled($record->password ?? null);
+
+            return $senior;
+        }), 'sms');
+
+        $program = SeniorIncentives::program($batch->program)['label'];
+        $values = ['program' => $program, 'deadline' => Carbon::parse($batch->deadline)->format('M d, Y')];
+        $amount = fn ($senior) => ['amount' => 'P' . number_format(SeniorIncentives::amount($batch->program, (int) $senior->milestone))
+            . (SocialPension::is($batch->program) ? ' kada buwan' : '')];
+
+        return SmsService::toSeniors($rows->where('online', true), $key, $values, $amount)
+            + SmsService::toSeniors($rows->where('online', false), $key . '_offline', $values, $amount);
+    }
+
     public static function notYetApplied(object $batch, ?int $barangayId = null): Collection
     {
         return DB::table('seniors')
@@ -198,8 +227,10 @@ class IncentiveBatches
             "Bukas na ang pasahan ng {$rules['label']}",
             (SocialPension::is($program) ? 'Pasok ka sa mga kondisyon.' : 'Pasok ang edad mo.') . " Puwede ka nang mag-apply at magpasa ng requirements hanggang {$deadline}. Kapag hindi umabot, hihintayin ang susunod na pagbubukas.",
             route('senior.incentives'),
-            email: true
+            email: true,
+            sms: false
         );
+        self::textSeniors($batch, $seniors, 'incentive_open');
         $seniors->groupBy('barangay_id')->each(function ($group, $barangayId) use ($rules, $deadline) {
             if ($barangayId) {
                 Notification::notifyBarangayAdmins((int) $barangayId, 'incentive_list_ready', "{$rules['label']}: applications are open",
@@ -331,7 +362,8 @@ class IncentiveBatches
             $when = $days === 0 ? 'ngayong araw na' : ($days === 1 ? 'bukas na' : "sa loob ng {$days} araw");
             Notification::notifySeniors($seniors->pluck('id'), 'status_update', "Paalala: {$label}",
                 "Hindi ka pa nakakapag-apply. Matatapos ang pasahan {$when} ({$deadline->format('M d, Y')}). Magpasa na ng requirements o lumapit sa inyong Barangay.",
-                route('senior.incentives'), email: true);
+                route('senior.incentives'), email: true, sms: false);
+            self::textSeniors($batch, $seniors, 'incentive_deadline');
             $seniors->groupBy('barangay_id')->each(function ($group, $barangayId) use ($label, $deadline) {
                 if ($barangayId) {
                     Notification::notifyBarangayAdmins((int) $barangayId, 'incentive_list_ready', "{$label}: deadline is near",
