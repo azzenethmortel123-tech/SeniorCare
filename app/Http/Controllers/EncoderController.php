@@ -128,34 +128,12 @@ class EncoderController extends Controller
 
     public function uploadDocumentsSubmit(Request $request, $id)
     {
-        $request->validate([
-            'doc_type' => 'required|string|max:100',
-            'document_category' => ['required', Rule::in(['registration', 'photocopy', 'service_requirement', 'other'])],
-            'service_slug' => ['nullable', 'required_if:document_category,service_requirement', Rule::in(array_keys(\App\Services\ServiceCatalog::all(true)))],
-            'document' => 'required|file|mimes:pdf,jpg,jpeg,png|max:3072',
-        ]);
-
         $senior = Senior::findOrFail($id);
-        $service = $request->filled('service_slug')
-            ? \App\Services\ServiceCatalog::find($request->service_slug)
-            : null;
-        $path = \App\Services\SeniorFiles::store(
-            $request->file('document'),
-            $service ? 'documents/services/' . $request->service_slug : 'documents/misc'
-        );
-
-        $senior->documents()->create([
-            'doc_type'           => $request->doc_type,
-            'document_category' => $request->document_category,
-            'service_slug'      => $request->service_slug,
-            'service_name'      => $service['title'] ?? null,
-            'file_path'         => $path,
-            'uploaded_at'       => now(),
-        ]);
+        $message = \App\Services\SeniorDocumentUpload::store($request, $senior, 'The Encoder');
 
         return redirect()
             ->route('admin.encoder.senior_management.show', $senior->id)
-            ->with('status', $request->doc_type . ' (' . ($service['title'] ?? $request->document_category) . ') uploaded for ' . $senior->first_name . '.');
+            ->with('success', $message);
     }
 
     public function notifyApproval()

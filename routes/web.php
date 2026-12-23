@@ -1505,6 +1505,10 @@ Route::middleware('admin.role:barangay_admin')
     Route::get('/seniors/{id}', [BarangayController::class, 'showSenior'])
         ->whereNumber('id')
         ->name('seniors.show');
+    Route::post('/seniors/{id}/documents', [BarangayController::class, 'uploadSeniorDocument'])
+        ->whereNumber('id')
+        ->middleware('throttle:30,1')
+        ->name('seniors.documents.upload');
     // Only the Barangay and the Encoder edit a senior's information; every change is logged.
     Route::get('/seniors/{id}/edit', [BarangayController::class, 'editSenior'])
         ->whereNumber('id')

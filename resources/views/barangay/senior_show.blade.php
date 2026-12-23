@@ -11,4 +11,6 @@
 </a>
 
 @include('partials.senior_profile')
+
+@include('partials.senior_document_upload', ['uploadAction' => route('barangay.seniors.documents.upload', $senior->id)])
 @endsection

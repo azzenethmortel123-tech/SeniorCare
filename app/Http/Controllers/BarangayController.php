@@ -199,6 +199,18 @@ class BarangayController extends Controller
         return view('barangay.senior_show', \App\Services\SeniorProfileData::for($senior));
     }
 
+    /** Adds a document to one of the barangay's own seniors (imported seniors without an account too). */
+    public function uploadSeniorDocument(Request $request, int $id)
+    {
+        [$barangayId] = $this->barangayContext();
+        abort_if(!$barangayId, 403, 'This account is not linked to a Barangay.');
+        $senior = Senior::where('barangay_id', $barangayId)->findOrFail($id);
+
+        $message = \App\Services\SeniorDocumentUpload::store($request, $senior, 'The Barangay');
+
+        return redirect()->route('barangay.seniors.show', $senior->id)->with('success', $message);
+    }
+
     public function editSenior(int $id)
     {
         [$barangayId] = $this->barangayContext();
