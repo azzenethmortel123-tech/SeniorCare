@@ -27,7 +27,7 @@
     Answer each ticket here; the senior gets the answer by email and can track it with the ticket number.
     Open a ticket for the overrides: restore access, unlock, reset the password or correct the record.
 </p>
-@includeWhen(view()->exists('partials.admin_todo'), 'partials.admin_todo')
+{{-- The To-do list (backups, unlock requests, ...) lives on the dashboard; this page is only for tickets. --}}
 @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
 
 <nav class="hd-tabs" aria-label="Ticket status">

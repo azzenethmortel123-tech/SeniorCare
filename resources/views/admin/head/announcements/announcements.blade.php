@@ -516,7 +516,6 @@
                                     <th style="width:36px;"><input type="checkbox" class="form-check-input" data-bulk-all="bulkAnnouncementsForm" aria-label="Select all awaiting review"></th>
                                     <th style="width:70px;">Date</th>
                                     <th>Announcement</th>
-                                    <th>Type</th>
                                     <th>Place &amp; Time</th>
                                     <th>Audience</th>
                                     <th>Status</th>
@@ -546,16 +545,16 @@
                                             </span>
                                         </td>
                                         <td>
-                                            <span class="osca-row-title">{{ $a->title }}</span>
-                                            <span class="osca-row-sub" title="{{ $a->purpose }}">#{{ $a->id }} · {{ $a->purpose }}</span>
+                                            <span class="badge bg-warning-subtle text-warning-emphasis mb-1">{{ config('portal_content.announcement_categories.' . ($a->category ?? ''), 'General Advisory') }}</span>
+                                            <span class="osca-row-title d-block">{{ $a->title }}</span>
+                                            <span class="osca-row-sub" style="max-width:220px;" title="{{ $a->purpose }}">#{{ $a->id }} · {{ $a->purpose }}</span>
                                         </td>
-                                        <td><span class="badge bg-warning-subtle text-warning-emphasis">{{ config('portal_content.announcement_categories.' . ($a->category ?? ''), 'General Advisory') }}</span></td>
-                                        <td class="small">
-                                            <div><i class="bi bi-geo-alt-fill me-1" style="color:var(--osca-gold);"></i>{{ $a->place }}</div>
-                                            <div class="text-muted"><i class="bi bi-clock me-1"></i>{{ \Carbon\Carbon::parse($a->time)->format('g:i A') }} · {{ $annDate->format('Y') }}</div>
+                                        <td class="small" style="min-width:150px;">
+                                            <div class="text-truncate" style="max-width:200px;" title="{{ $a->place }}"><i class="bi bi-geo-alt-fill me-1" style="color:var(--osca-gold);"></i>{{ $a->place }}</div>
+                                            <div class="text-muted text-nowrap"><i class="bi bi-clock me-1"></i>{{ \Carbon\Carbon::parse($a->time)->format('g:i A') }}</div>
                                         </td>
                                         <td><span class="badge {{ $audienceLabel[1] }}">{{ $audienceLabel[0] }}</span></td>
-                                        <td>
+                                        <td class="text-nowrap">
                                             @if($a->approval_status === 'pending')
                                                 <span class="badge bg-warning-subtle text-warning-emphasis"><i class="bi bi-hourglass-split"></i> Pending review</span>
                                             @elseif($a->approval_status === 'rejected')
@@ -579,7 +578,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="8" class="text-center">
+                                        <td colspan="7" class="text-center">
                                             <i class="bi bi-megaphone fs-1"></i>
                                             {{ $hasFilters ? 'No announcements match the filter.' : 'No announcements here yet.' }}
                                             @if($hasFilters)

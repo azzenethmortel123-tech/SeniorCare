@@ -59,7 +59,8 @@
         @forelse($announcements as $announcement)
             @php
                 $date = $announcement->date ? \Carbon\Carbon::parse($announcement->date) : null;
-                $audience = $announcement->audience ?? $announcement->target_audience ?? 'Panglahatan';
+                $audience = $announcement->audience ?? $announcement->target_audience ?? '';
+                $audience = in_array($audience, ['', 'Panglahatan', 'General'], true) ? 'General Public' : $audience;
             @endphp
             <tr>
                 <td><span class="fw-bold text-secondary">#{{ $announcement->id }}</span></td>

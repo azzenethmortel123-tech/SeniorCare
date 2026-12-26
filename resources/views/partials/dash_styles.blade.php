@@ -90,11 +90,10 @@
     }
     @media (max-width: 575.98px) {
         .dh-stats, .dh-action-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
-        .dh-stats.is-three { grid-template-columns: 1fr; }
-        .dh-stats.is-five { grid-template-columns: 1fr 1fr; }
-        .dh-stats.is-five > :first-child { grid-column: 1 / -1; }
-        .dh-stat { padding: 16px; }
-        .dh-stat strong { font-size: 2.2rem; }
+        .dh-stats.is-three, .dh-stats.is-five { grid-template-columns: 1fr 1fr; }
+        .dh-stats.is-three > :first-child, .dh-stats.is-five > :first-child { grid-column: 1 / -1; }
+        .dh-stat { min-height: 0; padding: 13px 14px; }
+        .dh-stat strong { font-size: 1.9rem; }
         .dh-card, .dh-dark { padding: 20px; }
         .dh-action { padding: 10px 12px; }
         .dh-action strong { font-size: 1rem; }

@@ -90,7 +90,7 @@
                             <label class="check-pill flex-fill">
                                 <input type="checkbox" class="form-check-input m-0" name="target_audience[]" value="Panglahatan"
                                     {{ in_array('Panglahatan', $oldAudience) ? 'checked' : '' }}>
-                                <span><i class="bi bi-people-fill me-1 text-secondary"></i>All barangays</span>
+                                <span><i class="bi bi-people-fill me-1 text-secondary"></i>General Public</span>
                             </label>
                         </div>
                     </div>

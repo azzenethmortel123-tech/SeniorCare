@@ -1,5 +1,7 @@
 @extends('layouts.barangay')
 @section('title', 'Messages')
+@section('page_title', 'Messages')
+@section('page_subtitle', 'Private conversations with other admins and your seniors')
 
 @push('styles')
 <style>

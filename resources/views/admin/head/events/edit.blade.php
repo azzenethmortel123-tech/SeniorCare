@@ -174,7 +174,7 @@
                                 <label class="check-pill flex-fill">
                                     <input type="checkbox" class="form-check-input m-0" value="Panglahatan" disabled
                                         {{ in_array('Panglahatan', $currentAudience) ? 'checked' : '' }}>
-                                    <span><i class="bi bi-people-fill me-1 text-secondary"></i>All barangays</span>
+                                    <span><i class="bi bi-people-fill me-1 text-secondary"></i>General Public</span>
                                 </label>
                             </div>
                         </div>

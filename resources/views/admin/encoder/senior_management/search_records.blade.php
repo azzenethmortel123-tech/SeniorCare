@@ -248,8 +248,8 @@
             background: var(--os-ivory, #f1f5f9);
         }
         .col-no { left: 0; min-width: 40px; }
-        .col-oscaid { left: 40px; min-width: 90px; }
-        .col-surname { left: 130px; min-width: 110px; box-shadow: 2px 0 4px rgba(0,0,0,0.04); }
+        .col-oscaid { left: 40px; min-width: 118px; white-space: nowrap; } /* the ID on one line */
+        .col-surname { left: 158px; min-width: 110px; box-shadow: 2px 0 4px rgba(0,0,0,0.04); }
 
         .col-bday { min-width: 48px; }
         .col-age { min-width: 40px; }
@@ -364,7 +364,7 @@
             @endphp
             <div class="row g-3 mb-3">
                 @foreach($statusBanners as $banner)
-                    <div class="col-6 col-md-4 col-xl">
+                    <div class="{{ $loop->first ? 'col-12 col-sm-6' : 'col-6' }} col-md-4 col-xl">
                         <a href="{{ route('admin.encoder.senior_management.search.records', array_merge($bannerBase, ['barangay' => $barangayTab, 'status' => $banner['status']])) }}" class="stat-mini-card status-link {{ $banner['tone'] }}">
                             <div class="text-muted small fw-bold text-uppercase" style="font-size: .78rem; letter-spacing:0.5px;">{{ $banner['label'] }}</div>
                             <div class="fs-3 fw-bold text-dark mt-1">{{ number_format($banner['value']) }}</div>
@@ -502,6 +502,7 @@
                                             View
                                         </a>
                                     </td>
+                                    @include('admin.seniors.partials.masterlist_phone_card', ['senior' => $senior, 'barangayName' => $senior->barangay->name ?? null, 'viewHref' => route('admin.encoder.senior_management.show', $senior->id)])
                                 </tr>
                             @empty
                                 <tr>

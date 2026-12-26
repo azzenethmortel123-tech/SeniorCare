@@ -82,7 +82,7 @@
                         <select class="form-select" disabled>
                             <option value="Officers" {{ $announcement->audience=='Officers'?'selected':'' }}>Officers</option>
                             <option value="Seniors" {{ $announcement->audience=='Seniors'?'selected':'' }}>Seniors</option>
-                            <option value="Panglahatan" {{ $announcement->audience=='Panglahatan'?'selected':'' }}>Panglahatan</option>
+                            <option value="Panglahatan" {{ $announcement->audience=='Panglahatan'?'selected':'' }}>General Public</option>
                         </select>
                     </div>
                     <div class="col-md-3 align-self-end">

@@ -589,3 +589,72 @@ html body .spinner-border { color: var(--os-forest-2); }
 @media (prefers-reduced-motion: reduce) {
     .osca-polaroid, .osca-polaroid:hover { transform: none; transition: none; }
 }
+
+/* ------------------------------------------------------------------ Admin pages
+   Header: on computers the page buttons, the bell and the avatar stay on one line;
+   a long title or subtitle is shortened instead of pushing the bell to a second row. */
+@media (min-width: 992px) {
+    html body .workspace-banner { flex-wrap: nowrap; }
+    html body .workspace-banner > :first-child { flex: 1 1 auto; min-width: 0; }
+    html body .workspace-banner > :first-child > div { min-width: 0; }
+    html body .workspace-banner > :first-child small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    html body .workspace-banner > :last-child { flex: 0 0 auto; flex-wrap: nowrap !important; }
+    html body .workspace-banner .osca-page-actions { flex-wrap: nowrap !important; }
+    html body .workspace-banner .osca-page-actions form { flex-wrap: nowrap; }
+}
+
+/* Compact account tables: a little less padding so every column fits beside the side menu. */
+html body .sa-main table.sa-table.is-compact thead th,
+html body .sa-main table.sa-table.is-compact tbody td { padding: 10px 10px !important; }
+
+/* Event form (Head): audience and barangay choices as tidy pills; Select All / Clear All as real buttons. */
+html body .check-pill { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; padding: 9px 14px; border: 1px solid var(--os-border, #dfe8e1); border-radius: 10px; background: #fff; cursor: pointer; font-weight: 600; transition: border-color .15s, background-color .15s; }
+html body .check-pill:hover { border-color: var(--os-forest, #1f5a3d); }
+html body .check-pill:has(input:checked) { border-color: var(--os-forest, #1f5a3d); background: var(--osca-green-tint, #eef6ef); }
+html body .check-pill .form-check-input { flex: 0 0 auto; width: 1.15em; height: 1.15em; margin: 0 !important; }
+html body .check-pill:focus-within { outline: 2px solid var(--os-gold, #c9a227); outline-offset: 2px; }
+html body .barangay-scroll { padding: 12px; border: 1px solid var(--os-border, #dfe8e1); border-radius: 12px; background: var(--os-ivory, #fcfaf3); }
+html body .barangay-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+html body .barangay-toolbar .d-flex { gap: 8px !important; }
+html body .barangay-toolbar button { min-height: 36px; padding: 6px 14px; border: 1px solid var(--os-forest, #1f5a3d); border-radius: 8px; background: #fff; color: var(--os-forest, #1f5a3d); font-size: .85rem; font-weight: 700; }
+html body .barangay-toolbar button:hover { background: var(--os-forest, #1f5a3d); color: #fff; }
+@media (max-width: 575.98px) { html body .barangay-toolbar button { min-height: 44px; } }
+
+/* Six summary cards: two even rows of three (one row of six on wide screens), never a lone card on its own row. */
+@media (min-width: 768px) { html body .osca-stat-grid.is-six { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1500px) { html body .osca-stat-grid.is-six { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+
+/* Wide senior masterlists (Head Seniors, Encoder Search Records): on phones each senior is a card,
+   not a 17-column table that needs sideways scrolling. The card is a hidden extra cell on computers. */
+html body table td.osca-mcard { display: none; }
+@media (max-width: 767.98px) {
+    html body .table-scroll-area:has(td.osca-mcard) { max-height: none !important; overflow: visible !important; }
+    html body table:has(td.osca-mcard) { display: block; min-width: 0 !important; width: 100% !important; }
+    html body table:has(td.osca-mcard) thead { display: none; }
+    html body table:has(td.osca-mcard) tbody { display: block; }
+    html body table tbody tr:has(> td.osca-mcard) { display: block; margin: 0 0 10px; border: 1px solid var(--os-beige, #e8e0cc); border-radius: 14px; background: #fff !important; box-shadow: 0 10px 22px -20px rgba(18, 59, 42, .55); }
+    html body table tbody tr:has(> td.osca-mcard) > td:not(.osca-mcard) { display: none !important; }
+    html body table td.osca-mcard { display: block; padding: 13px 14px !important; border: 0 !important; background: transparent !important; text-align: left !important; white-space: normal !important; }
+    .osca-mcard-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .osca-mcard-head > div { min-width: 0; }
+    .osca-mcard-name { color: var(--os-forest, #123B2A); font-size: 1rem; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+    .osca-mcard-id { margin-top: 2px; color: var(--os-text-2, #5b6b60); font-size: .82rem; font-weight: 700; }
+    .osca-mcard-facts { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; color: var(--os-text, #26332b); font-size: .86rem; }
+    .osca-mcard-facts i { color: var(--os-gold, #87591A); }
+    .osca-mcard-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+    .osca-mcard-flags { display: flex; flex-wrap: wrap; gap: 4px; }
+    .osca-mcard-foot .btn-view { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; min-width: 76px; min-height: 40px; }
+}
+
+/* Phones: summary cards sit two per row. With an odd number of cards, the first (the dark "total" card)
+   takes the whole row, so no card is left alone at the end. */
+@media (max-width: 575.98px) {
+    html body:not(:has(#seniorSidebar)) :is(.osca-stat-grid, .masterlist-stats, .summary-grid, .stat-banner-grid) > :first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+}
+
+/* Phones: small links and buttons get a finger-sized tap area. */
+@media (max-width: 575.98px) {
+    html body .osca-col-btn { min-height: 40px; padding: 8px 12px; font-size: .85rem; }
+    html body .osca-tap { display: inline-flex !important; align-items: center; min-height: 40px; }
+    html body a.badge.osca-tap { padding: 8px 12px; white-space: normal; text-align: left; }
+}

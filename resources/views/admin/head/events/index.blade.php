@@ -144,7 +144,7 @@
                                 <option value="">All Audiences</option>
                                 <option value="Officers" {{ request('target_audience') == 'Officers' ? 'selected' : '' }}>Officers</option>
                                 <option value="Seniors" {{ request('target_audience') == 'Seniors' ? 'selected' : '' }}>Seniors</option>
-                                <option value="Panglahatan" {{ request('target_audience') == 'Panglahatan' ? 'selected' : '' }}>Panglahatan</option>
+                                <option value="Panglahatan" {{ request('target_audience') == 'Panglahatan' ? 'selected' : '' }}>General Public</option>
                             </select>
                         </div>
                         <div class="col-md-3">
@@ -194,13 +194,11 @@
                         <thead>
                             <tr>
                                 <th style="width:36px;"><input type="checkbox" class="form-check-input" data-bulk-all="bulkEventsForm" aria-label="Select all awaiting review"></th>
-                                <th>ID</th>
-                                <th>Type</th>
-                                <th>Event Title</th>
+                                <th>Event</th>
                                 <th>Date</th>
                                 <th>Audience</th>
-                                <th>Barangay Coverage</th>
-                                <th>Review Status</th>
+                                <th>Coverage</th>
+                                <th>Status</th>
                                 <th class="text-end">Actions</th>
                             </tr>
                         </thead>
@@ -212,17 +210,13 @@
                                             <input type="checkbox" class="form-check-input osca-bulk-check" name="ids[]" value="{{ $event->id }}" form="bulkEventsForm" aria-label="Select: {{ $event->title }}">
                                         @endif
                                     </td>
-                                    <td class="fw-bold text-secondary">#{{ $event->id }}</td>
-                                    <td><span class="badge bg-info-subtle text-info-emphasis border">{{ config('portal_content.event_categories.' . ($event->category ?? ''), 'Other') }}</span></td>
                                     <td>
-                                        <div class="fw-bold text-success">{{ $event->title }}</div>
-                                        <small class="text-muted text-wrap d-block" style="max-width: 260px;">
-                                            {{ \Illuminate\Support\Str::limit($event->description ?? '', 60) }}
-                                        </small>
+                                        <span class="badge bg-info-subtle text-info-emphasis border mb-1">{{ config('portal_content.event_categories.' . ($event->category ?? ''), 'Other') }}</span>
+                                        <div class="fw-bold text-success" style="min-width:150px;">{{ $event->title }}</div>
+                                        <small class="text-muted d-block text-truncate" style="max-width:210px;" title="{{ $event->description }}">#{{ $event->id }}@if(filled($event->description)) · {{ $event->description }}@endif</small>
                                     </td>
-                                    <td>
-                                        <i class="bi bi-calendar3 text-muted small me-1"></i>
-                                        {{ $event->date }}
+                                    <td class="text-nowrap">
+                                        {{ $event->date ? \Carbon\Carbon::parse($event->date)->format('M j, Y') : '—' }}
                                     </td>
                                     <td>
                                         @php
@@ -239,7 +233,7 @@
                                                 </span>
                                             @else
                                                 <span class="badge bg-secondary-subtle text-secondary-emphasis border audience-badge me-1 mb-1 d-inline-block">
-                                                    <i class="bi bi-people-fill me-1"></i> {{ $aud }}
+                                                    <i class="bi bi-people-fill me-1"></i> {{ $aud === 'Panglahatan' ? 'General Public' : $aud }}
                                                 </span>
                                             @endif
                                         @empty
@@ -251,7 +245,7 @@
                                         @if(!is_null($brgyCount))
                                             <span class="badge bg-success-subtle text-success-emphasis border audience-badge">
                                                 <i class="bi bi-geo-alt-fill me-1"></i>
-                                                {{ $brgyCount == 0 ? 'None assigned' : $brgyCount.' barangay(s)' }}
+                                                {{ $brgyCount == 0 ? 'All barangays' : $brgyCount.' barangay(s)' }}
                                             </span>
                                         @else
                                             <span class="text-muted small">&mdash;</span>
@@ -288,7 +282,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="9" class="text-center text-muted py-5">
+                                    <td colspan="7" class="text-center text-muted py-5">
                                         <i class="bi bi-calendar-x fs-1 d-block mb-2 text-secondary" style="opacity: 0.5;"></i>
                                         No events found.
                                     </td>

@@ -866,13 +866,16 @@ class SystemAdminController extends Controller
     // ==========================================================
     public function resetPasswordIndex(Request $request)
     {
-        $accounts = $this->unifiedAccountsQuery()->orderBy('display_name')->get();
-
-        if ($request->filled('q')) {
-            $search = strtolower($request->q);
-            $accounts = $accounts->filter(fn ($a) => str_contains(strtolower($a->display_name), $search)
-                || str_contains(strtolower($a->username), $search))->values();
-        }
+        // Only accounts that can sign in (a senior imported without an account has no username and no
+        // password to reset). The search and the paging run in the database, 25 accounts per page.
+        $search = trim((string) $request->query('q', ''));
+        $accounts = DB::query()->fromSub($this->unifiedAccountsQuery(), 'accounts')
+            ->whereNotNull('username')->where('username', '<>', '')
+            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('display_name', 'like', '%' . $search . '%')
+                ->orWhere('username', 'like', '%' . $search . '%')))
+            ->orderBy('display_name')
+            ->paginate(25)
+            ->withQueryString();
 
         return view('admin.system.reset_password.index', compact('accounts'));
     }

@@ -256,8 +256,8 @@
         tbody tr:nth-child(even) .sticky-left { background: var(--os-ivory-2, #fafafa); }
         tbody tr:hover .sticky-left { background: var(--os-ivory, #f1f5f9); }
         .col-no { left: 0; min-width: 40px; }
-        .col-oscaid { left: 40px; min-width: 90px; }
-        .col-surname { left: 130px; min-width: 110px; box-shadow: 2px 0 4px rgba(0,0,0,0.04); }
+        .col-oscaid { left: 40px; min-width: 118px; white-space: nowrap; } /* the ID on one line */
+        .col-surname { left: 158px; min-width: 110px; box-shadow: 2px 0 4px rgba(0,0,0,0.04); }
         .col-bday { min-width: 48px; }
         .col-age { min-width: 40px; }
         .col-sex { min-width: 36px; }
@@ -717,6 +717,7 @@
                                             View
                                         </button>
                                     </td>
+                                    @include('admin.seniors.partials.masterlist_phone_card', ['senior' => $senior, 'barangayName' => $senior->barangay_name ?? null, 'viewHref' => null])
                                 </tr>
                             @empty
                                 <tr>

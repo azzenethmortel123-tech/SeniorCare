@@ -1,13 +1,12 @@
 {{-- One table of accounts. Needs $rows, $roleLabels and $emptyText. --}}
 <div class="sa-table-wrap">
-    <table class="sa-table">
+    <table class="sa-table is-compact">
         <thead>
             <tr>
                 <th>Name</th>
                 <th>Username</th>
                 <th>Role</th>
                 <th>Status</th>
-                <th>Lock Status</th>
                 <th>Created</th>
                 <th style="width:1%;">Action</th>
             </tr>
@@ -17,12 +16,17 @@
                     <tr>
                         <td class="fw-semibold">{{ $a->display_name }}</td>
                         <td>{{ $a->username }}</td>
+                        @php
+                            $roleText = $roleLabels[$a->role] ?? str_replace('_', ' ', $a->role);
+                            $isLocked = !empty($a->login_locked_until) && \Carbon\Carbon::parse($a->login_locked_until)->isFuture();
+                        @endphp
                         <td>
-                            <span class="sa-badge sa-badge-role">{{ $roleLabels[$a->role] ?? str_replace('_', ' ', $a->role) }}</span>
+                            <span class="sa-badge sa-badge-role text-nowrap">{{ $roleText }}</span>
                             @if($a->switch_role)
-                                <span class="sa-badge sa-badge-role" title="Can switch to this role with the password">+ {{ $roleLabels[$a->switch_role] ?? $a->switch_role }}</span>
+                                <span class="sa-badge sa-badge-role text-nowrap" title="Can switch to this role with the password">+ {{ $roleLabels[$a->switch_role] ?? $a->switch_role }}</span>
                             @endif
-                            @if($a->position)
+                            {{-- The position is shown only when it says more than the role badge. --}}
+                            @if($a->position && strcasecmp(trim($a->position), trim($roleText)) !== 0)
                                 <small class="text-muted d-block mt-1">{{ $a->position }}</small>
                             @endif
                         </td>
@@ -32,18 +36,14 @@
                             @else
                                 <span class="sa-badge sa-badge-inactive">Inactive</span>
                             @endif
-                        </td>
-                        <td>
-                            @if(!empty($a->login_locked_until) && \Carbon\Carbon::parse($a->login_locked_until)->isFuture())
-                                <span class="sa-badge sa-badge-inactive">Locked until {{ \Carbon\Carbon::parse($a->login_locked_until)->format('M d, Y h:i A') }}</span>
-                            @else
-                                <span class="sa-badge sa-badge-active">Unlocked</span>
+                            @if($isLocked)
+                                <span class="sa-badge sa-badge-inactive d-inline-block mt-1" title="Too many wrong passwords">Locked until {{ \Carbon\Carbon::parse($a->login_locked_until)->format('M d, h:i A') }}</span>
                             @endif
                         </td>
-                        <td class="small text-muted">{{ \Carbon\Carbon::parse($a->created_at)->format('M d, Y') }}</td>
+                        <td class="small text-muted text-nowrap">{{ \Carbon\Carbon::parse($a->created_at)->format('M d, Y') }}</td>
                         <td>
                             <div class="d-flex gap-1 flex-nowrap">
-                                @if(!empty($a->login_locked_until) && \Carbon\Carbon::parse($a->login_locked_until)->isFuture())
+                                @if($isLocked)
                                     <button type="button" class="btn-sa-success btn-sm" data-bs-toggle="modal" data-bs-target="#unlockAccountModal{{ $a->source_key }}{{ $a->id }}">Unlock</button>
                                     <div class="modal fade osca-confirm-modal" id="unlockAccountModal{{ $a->source_key }}{{ $a->id }}" tabindex="-1" aria-hidden="true">
                                         <div class="modal-dialog modal-dialog-centered">
@@ -90,7 +90,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="text-center text-muted py-4">{{ $emptyText }}</td></tr>
+                    <tr><td colspan="6" class="text-center text-muted py-4">{{ $emptyText }}</td></tr>
                 @endforelse
         </tbody>
     </table>

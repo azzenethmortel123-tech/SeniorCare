@@ -176,7 +176,6 @@
                     <th>Age</th>
                     <th>Sex</th>
                     <th>PWD</th>
-                    <th>Barangay</th>
                     <th>Status</th>
                     <th class="text-end">Action</th>
                 </tr>
@@ -186,14 +185,13 @@
                 <tr>
                     <td><input type="checkbox" class="form-check-input senior-select" name="senior_ids[]" value="{{ $senior->id }}" data-status="{{ $senior->status }}" aria-label="Select {{ $senior->first_name }} {{ $senior->last_name }}"></td>
                     <td>{{ $seniors->firstItem() + $loop->index }}</td>
-                    <td class="fw-bold text-muted">{{ $senior->osca_id_no ?? $senior->osca_no ?? '—' }}</td>
+                    <td class="fw-bold text-muted text-nowrap">{{ $senior->osca_id_no ?? $senior->osca_no ?? '—' }}</td>
                     <td class="fw-semibold">{{ $senior->last_name }}</td>
                     <td>{{ $senior->first_name }}</td>
                     <td>{{ $senior->middle_name ?? '—' }}</td>
                     <td class="fw-semibold">{{ $senior->age }}</td>
                     <td>{{ $senior->gender }}</td>
                     <td><span class="badge {{ $senior->is_pwd ? 'bg-success' : 'bg-light text-muted border' }}">{{ $senior->is_pwd ? 'Yes' : 'No' }}</span></td>
-                    <td>{{ $barangayName }}</td>
                     <td>
                         @php
                             $isReturned = $senior->status === 'Rejected' && ($senior->reject_stage ?? null) === 'pending';
@@ -258,7 +256,7 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="12" class="text-center text-muted py-4">
+                    <td colspan="11" class="text-center text-muted py-4">
                         No senior citizens match this filter.
                     </td>
                 </tr>

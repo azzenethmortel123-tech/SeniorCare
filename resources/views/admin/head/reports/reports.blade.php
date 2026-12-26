@@ -97,11 +97,11 @@ System Reports & Analytics
                             <h4 class="metric-value">{{ $summary['total_services'] ?? 0 }}</h4>
                             @php $serviceOutcomes = $summary['service_outcomes'] ?? []; @endphp
                             <div class="small fw-semibold mt-1">
-                                <a href="{{ route('admin.reports.services', ['outcome' => 'pending']) }}" class="text-decoration-none d-inline-block py-1" style="color:#8F4A08;">Pending {{ $serviceOutcomes['pending'] ?? 0 }}</a>
+                                <a href="{{ route('admin.reports.services', ['outcome' => 'pending']) }}" class="text-decoration-none d-inline-block py-1 osca-tap" style="color:#8F4A08;">Pending {{ $serviceOutcomes['pending'] ?? 0 }}</a>
                                 <span class="text-muted">·</span>
-                                <a href="{{ route('admin.reports.services', ['outcome' => 'completed']) }}" class="text-decoration-none d-inline-block py-1" style="color:#1F6B3D;">Completed {{ $serviceOutcomes['completed'] ?? 0 }}</a>
+                                <a href="{{ route('admin.reports.services', ['outcome' => 'completed']) }}" class="text-decoration-none d-inline-block py-1 osca-tap" style="color:#1F6B3D;">Completed {{ $serviceOutcomes['completed'] ?? 0 }}</a>
                                 <span class="text-muted">·</span>
-                                <a href="{{ route('admin.reports.services', ['outcome' => 'rejected']) }}" class="text-decoration-none d-inline-block py-1" style="color:#A61F14;">Rejected {{ $serviceOutcomes['rejected'] ?? 0 }}</a>
+                                <a href="{{ route('admin.reports.services', ['outcome' => 'rejected']) }}" class="text-decoration-none d-inline-block py-1 osca-tap" style="color:#A61F14;">Rejected {{ $serviceOutcomes['rejected'] ?? 0 }}</a>
                             </div>
                         </div>
                         <div class="metric-icon bg-info-subtle text-info">

@@ -338,7 +338,7 @@
                     </div>
                 </details>
                 <details class="sidebar-nav-group {{ $federationSharingActive ? 'has-active' : '' }}" {{ $federationSharingActive ? 'open' : '' }}>
-                    <summary><i class="bi bi-megaphone-fill"></i> Information Sharing <i class="bi bi-chevron-down sidebar-group-chevron"></i></summary>
+                    <summary><i class="bi bi-megaphone-fill"></i> Community <i class="bi bi-chevron-down sidebar-group-chevron"></i></summary>
                     <div class="sidebar-nav-group-links">
                         <a class="nav-link {{ request()->routeIs('admin.federation.broadcasts') ? 'active' : '' }}" href="{{ route('admin.federation.broadcasts') }}"><i class="bi bi-broadcast"></i> Barangay Broadcasts</a>
                         <a class="nav-link {{ request()->routeIs('admin.federation.announcements') ? 'active' : '' }}" href="{{ route('admin.federation.announcements') }}"><i class="bi bi-megaphone"></i> Announcements</a>
@@ -429,7 +429,7 @@
         }
     }
 </style>
-<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261222a">
+<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261226a">
 
 @include('partials.admin_floating_chat')
 @include('partials.admin_mobile_nav')

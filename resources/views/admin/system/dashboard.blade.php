@@ -16,7 +16,7 @@
 @endphp
 
 @include('partials.admin_todo')
-<section class="osca-stat-grid" aria-label="System summary">
+<section class="osca-stat-grid is-six" aria-label="System summary">
     <a href="{{ route('admin.system.activity', ['action' => 'login_failed']) }}" class="osca-stat {{ $security['failed_logins_24h'] > 0 ? 'tone-red' : 'tone-green' }}">
         <span class="osca-stat-icon"><i class="bi bi-shield-exclamation"></i></span>
         <span>

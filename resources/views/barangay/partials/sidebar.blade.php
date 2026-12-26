@@ -1,6 +1,6 @@
 {{-- Pages that do not use layouts.barangay (e.g. OSCA ID Notifications) get the shared theme here. --}}
 @if(!View::hasSection('content'))
-<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261222a">
+<link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261226a">
 @endif
 <aside class="enc-sidebar theme-barangay" id="sidebarPanel">
     <div class="enc-logo-area" style="background: linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.02) 100%);">
@@ -76,7 +76,7 @@
             </div>
         </details>
         <details class="enc-nav-group" {{ $communityNavActive ? 'open' : '' }}>
-            <summary><i class="bi bi-megaphone-fill"></i> Community Updates <i class="bi bi-chevron-down enc-chevron"></i></summary>
+            <summary><i class="bi bi-megaphone-fill"></i> Community <i class="bi bi-chevron-down enc-chevron"></i></summary>
             <div class="enc-nav-group-links">
                 <a class="enc-link {{ request()->routeIs('barangay.events*') ? 'active' : '' }}" href="{{ route('barangay.events') }}">
                     <i class="bi bi-calendar-event-fill"></i> Events

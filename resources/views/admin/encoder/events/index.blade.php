@@ -340,7 +340,7 @@
                         <option value="">All audiences</option>
                         <option value="Seniors" @selected(($filters['audience'] ?? '') === 'Seniors')>Seniors</option>
                         <option value="Officers" @selected(($filters['audience'] ?? '') === 'Officers')>Officers</option>
-                        <option value="Panglahatan" @selected(($filters['audience'] ?? '') === 'Panglahatan')>Panglahatan</option>
+                        <option value="Panglahatan" @selected(($filters['audience'] ?? '') === 'Panglahatan')>General Public</option>
                     </select>
                 </div>
                 <div>
@@ -410,7 +410,7 @@
                                         @elseif($e->target_audience === 'Seniors')
                                             <span class="badge bg-success-subtle text-success-emphasis">Seniors</span>
                                         @else
-                                            <span class="badge bg-secondary-subtle text-secondary-emphasis">Panglahatan</span>
+                                            <span class="badge bg-secondary-subtle text-secondary-emphasis">General Public</span>
                                         @endif
                                     </td>
                                     <td class="small">
@@ -441,7 +441,7 @@
                                                     data-title="{{ $e->title }}"
                                                     data-date="{{ $eventDate->format('l, F d, Y') }}"
                                                     data-category="{{ $categoryLabel }}"
-                                                    data-audience="{{ $e->target_audience ?: 'Panglahatan' }}"
+                                                    data-audience="{{ in_array($e->target_audience, [null, '', 'Panglahatan', 'General'], true) ? 'General Public' : $e->target_audience }}"
                                                     data-coverage="{{ $barangayList->isNotEmpty() ? $barangayList->pluck('name')->join(', ') : 'Lahat ng barangay' }}"
                                                     data-status="{{ $statusLabel }}"
                                                     data-description="{{ $e->description ?: 'Walang description.' }}">
@@ -547,7 +547,7 @@
                         <select name="target_audience" class="form-select" required>
                             <option value="Seniors" {{ old('target_audience', 'Seniors') === 'Seniors' ? 'selected' : '' }}>Seniors</option>
                             <option value="Officers" {{ old('target_audience') === 'Officers' ? 'selected' : '' }}>Officers</option>
-                            <option value="Panglahatan" {{ old('target_audience') === 'Panglahatan' ? 'selected' : '' }}>Panglahatan</option>
+                            <option value="Panglahatan" {{ old('target_audience') === 'Panglahatan' ? 'selected' : '' }}>General Public</option>
                         </select>
                     </div>
                     <div class="mb-3">

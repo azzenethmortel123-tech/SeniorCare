@@ -12,7 +12,7 @@
     @if(session('role') === 'head_admin')
         <link rel="stylesheet" href="{{ asset('assets/css/head-admin-ui.css') }}?v=20261216c">
     @endif
-    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261222a">
+    <link rel="stylesheet" href="{{ asset('assets/css/osca-theme.css') }}?v=20261226a">
     @stack('styles')
     <style>
         body { margin: 0; }

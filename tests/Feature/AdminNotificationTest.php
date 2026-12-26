@@ -124,7 +124,7 @@ class AdminNotificationTest extends TestCase
             ->assertDontSee('Encoder item');
 
         $this->withSession($this->head)->get('/admin/notifications?q=Old')
-            ->assertOk()->assertSee('Old head item')->assertDontSee('>Head item<', false);
+            ->assertOk()->assertSee('Old head item')->assertDontSee('<div class="notif-title">Head item</div>', false); // the bell in the header may still list it
 
         $this->withSession($this->head)->post('/admin/notifications/mark-selected-read', ['ids' => [5, 2]])->assertRedirect();
         $this->assertSame(1, (int) DB::table('notifications')->where('id', 5)->value('is_read'));

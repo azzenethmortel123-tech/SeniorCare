@@ -243,7 +243,7 @@
                 <span class="osca-stat-icon"><i class="bi bi-megaphone-fill"></i></span>
                 <span>
                     <span class="osca-stat-value d-block">{{ number_format($stats['total'] ?? 0) }}</span>
-                    <span class="osca-stat-label d-block">Aktibo</span>
+                    <span class="osca-stat-label d-block">Active</span>
                 </span>
             </a>
             <a href="{{ $link(['status' => 'pending']) }}" class="osca-stat tone-gold {{ $currentStatus === 'pending' ? 'is-active' : '' }}">
@@ -343,7 +343,7 @@
                         <option value="">All audiences</option>
                         <option value="Seniors" @selected(($filters['audience'] ?? '') === 'Seniors')>Seniors</option>
                         <option value="Officers" @selected(($filters['audience'] ?? '') === 'Officers')>Officers</option>
-                        <option value="General" @selected(($filters['audience'] ?? '') === 'General')>Panglahatan</option>
+                        <option value="General" @selected(($filters['audience'] ?? '') === 'General')>General Public</option>
                     </select>
                 </div>
                 <div class="osca-filter-actions">
@@ -368,7 +368,6 @@
                             <tr>
                                 <th style="width:70px;">Date</th>
                                 <th>Announcement</th>
-                                <th>Type</th>
                                 <th>Place &amp; Time</th>
                                 <th>Audience</th>
                                 <th>Status</th>
@@ -384,7 +383,7 @@
                                     $audienceLabel = match ($a->audience) {
                                         'Officers' => ['Officers', 'bg-primary-subtle text-primary-emphasis'],
                                         'Seniors' => ['Seniors', 'bg-success-subtle text-success-emphasis'],
-                                        default => [$a->audience ?: 'Panglahatan', 'bg-secondary-subtle text-secondary-emphasis'],
+                                        default => [($a->audience && $a->audience !== 'Panglahatan' && $a->audience !== 'General') ? $a->audience : 'General Public', 'bg-secondary-subtle text-secondary-emphasis'],
                                     };
                                     $statusLabel = match ($a->approval_status) {
                                         'pending' => 'Pending review',
@@ -400,16 +399,16 @@
                                         </span>
                                     </td>
                                     <td>
-                                        <span class="osca-row-title">{{ $a->title }}</span>
-                                        <span class="osca-row-sub" title="{{ $a->purpose }}">#{{ $a->id }} · {{ $a->purpose }}</span>
+                                        <span class="badge bg-warning-subtle text-warning-emphasis mb-1">{{ $categoryLabel }}</span>
+                                        <span class="osca-row-title d-block">{{ $a->title }}</span>
+                                        <span class="osca-row-sub" style="max-width:240px;" title="{{ $a->purpose }}">#{{ $a->id }} · {{ $a->purpose }}</span>
                                     </td>
-                                    <td><span class="badge bg-warning-subtle text-warning-emphasis">{{ $categoryLabel }}</span></td>
-                                    <td class="small">
-                                        <div><i class="bi bi-geo-alt-fill me-1" style="color:var(--osca-gold);"></i>{{ $a->place }}</div>
-                                        <div class="text-muted"><i class="bi bi-clock me-1"></i>{{ $annTime }} · {{ $annDate->format('Y') }}</div>
+                                    <td class="small" style="min-width:150px;">
+                                        <div class="text-truncate" style="max-width:200px;" title="{{ $a->place }}"><i class="bi bi-geo-alt-fill me-1" style="color:var(--osca-gold);"></i>{{ $a->place }}</div>
+                                        <div class="text-muted text-nowrap"><i class="bi bi-clock me-1"></i>{{ $annTime }}</div>
                                     </td>
                                     <td><span class="badge {{ $audienceLabel[1] }}">{{ $audienceLabel[0] }}</span></td>
-                                    <td>
+                                    <td class="text-nowrap">
                                         @if($a->approval_status === 'pending')
                                             <span class="badge bg-warning-subtle text-warning-emphasis"><i class="bi bi-hourglass-split"></i> Pending review</span>
                                         @elseif($a->approval_status === 'rejected')
@@ -443,7 +442,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="7" class="text-center">
+                                    <td colspan="6" class="text-center">
                                         <i class="bi bi-megaphone fs-1"></i>
                                         {{ $hasFilters ? 'No announcement matches the filter.' : 'No active announcements yet.' }}
                                         <div class="mt-2 d-flex justify-content-center gap-2">
