@@ -96,6 +96,11 @@ body { --admin-chat-green: var(--os-forest-2, #225026); --admin-chat-green-dark:
     background: #fff;
 }
 
+/* Room under the last row of a page, so the chat button never covers page links or buttons at the end. */
+body::after { content: ""; display: block; height: 76px; }
+body.embed::after { content: none; }
+@media print { body::after { content: none; } }
+
 @media (max-width: 575.98px) {
     .float-chat-btn { right: 14px; bottom: 14px; width: 48px; height: 48px; }
     .float-chat-window {

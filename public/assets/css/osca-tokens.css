@@ -497,6 +497,11 @@ html body .pagination {
     --bs-pagination-active-border-color: var(--os-forest);
     --bs-pagination-border-color: var(--os-beige);
 }
+/* The current page number stays white on the dark green, even where a portal recolors the page links. */
+html body .pagination .page-item.active .page-link { color: #fff; }
+/* Page links under tables (resources/views/vendor/pagination): the results note and the buttons sit on one line. */
+html body .osca-pager { margin-top: 12px; }
+html body .osca-pager .pagination { margin: 0; }
 html body .nav-pills { --bs-nav-pills-link-active-bg: var(--os-forest); }
 html body .nav-tabs .nav-link.active { color: var(--os-forest); }
 

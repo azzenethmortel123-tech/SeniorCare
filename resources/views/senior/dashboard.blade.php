@@ -241,7 +241,8 @@
         .sh-table td { padding: 14px; border-bottom: 1px solid var(--os-beige, #EAE6DC); }
         @media (max-width: 991.98px) {
             .sh-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            .sh-grid { grid-template-columns: 1fr; }
+            /* minmax(0, 1fr): a long pill or title can't stretch the column past the screen. */
+            .sh-grid { grid-template-columns: minmax(0, 1fr); }
         }
         @media (max-width: 575.98px) {
             /* Phone: a compact ID card (photo beside the name) and short action buttons in two rows. */
@@ -264,6 +265,11 @@
             .sh-next { padding: 14px; border-radius: 14px; gap: 12px; }
             .sh-date { width: 58px; height: 64px; font-size: 1.6rem; border-radius: 12px; }
             .sh-steps { font-size: .78rem; }
+            /* Phone: the status pill goes under the request name when they don't fit side by side. */
+            .sh-request-top { flex-wrap: wrap; gap: 8px; }
+            .sh-request-top > div { min-width: 0; }
+            .sh-request-top .sc-pill { max-width: 100%; white-space: normal; }
+            .sh-steps { gap: 6px; overflow-wrap: anywhere; }
         }
     </style>
     <script>
