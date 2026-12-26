@@ -1,5 +1,6 @@
 /* OSCA loading feedback.
-   - Saving a form (POST): the OSCA logo hops softly over a dimmed screen, with floating hearts and waving dots.
+   - Saving a form (POST): a full-screen cover where the OSCA logo beats like a heart over a heartbeat line,
+     with three jumping dots in green and gold (no words on screen).
    - Going to another page or searching: only a thin bar runs along the top (like Facebook / YouTube),
      so the screen never darkens or blinks while the next page loads.
    Use from other scripts: OscaLoader.show('Sending...') / OscaLoader.hide() / OscaLoader.bar().
@@ -12,34 +13,31 @@
   var defaultText = isTagalog ? 'Sandali lang po...' : 'Please wait...';
 
   var css = '' +
+    /* Saving: a full-screen cover in cream, the OSCA logo beats like a heart, a green heartbeat line
+       runs under it, and three green and gold dots jump. No words on screen (screen readers get the text). */
     '#oscaLoader{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;' +
-    'background:rgba(15,40,18,.45);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);opacity:0;visibility:hidden;' +
-    'transition:opacity .2s ease,visibility .2s ease;padding:16px}' +
+    'background:radial-gradient(circle at 50% 42%,rgba(201,162,39,.16),transparent 55%),linear-gradient(180deg,#fcfaf3,#eef6ef);' +
+    'opacity:0;visibility:hidden;transition:opacity .2s ease,visibility .2s ease;padding:16px}' +
     '#oscaLoader.is-on{opacity:1;visibility:visible}' +
-    '#oscaLoader .osca-loader-card{display:flex;flex-direction:column;align-items:center;gap:14px;background:#fff;' +
-    'border-radius:18px;padding:26px 30px 22px;box-shadow:0 18px 50px rgba(0,0,0,.25);border-top:4px solid #c9a227;max-width:100%}' +
-    /* Saving: the logo hops softly (its shadow shrinks while it is up), small hearts float up, and three dots wave. */
-    '#oscaLoader .osca-loader-stage{position:relative;width:120px;height:120px;display:flex;align-items:flex-end;justify-content:center}' +
-    '#oscaLoader .osca-loader-logo{position:relative;z-index:1;width:84px;height:84px;margin-bottom:14px;border-radius:50%;object-fit:cover;' +
-    'background:#fff;box-shadow:0 0 0 4px #fff,0 0 0 6px #e8dfc4;transform-origin:50% 100%;animation:oscaLoaderHop 1.1s cubic-bezier(.45,0,.55,1) infinite}' +
-    '#oscaLoader .osca-loader-shadow{position:absolute;bottom:4px;left:50%;width:62px;height:10px;margin-left:-31px;border-radius:50%;' +
-    'background:rgba(24,60,28,.22);animation:oscaLoaderShadow 1.1s cubic-bezier(.45,0,.55,1) infinite}' +
-    '#oscaLoader .osca-loader-heart{position:absolute;bottom:40px;z-index:2;color:#d49a3a;font-size:16px;line-height:1;opacity:0;' +
-    'animation:oscaLoaderHeart 2.2s ease-out infinite}' +
-    '#oscaLoader .osca-loader-heart.is-left{left:2px}' +
-    '#oscaLoader .osca-loader-heart.is-right{right:0;font-size:12px;color:#2f7d3a;animation-delay:1.1s}' +
-    '#oscaLoader .osca-loader-text{display:flex;align-items:baseline;gap:6px;font:600 15px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#17381a;text-align:center}' +
-    '#oscaLoader .osca-loader-dots{display:inline-flex;gap:4px}' +
-    '#oscaLoader .osca-loader-dots i{width:7px;height:7px;border-radius:50%;background:#225026;animation:oscaLoaderDot 1.1s ease-in-out infinite}' +
+    '#oscaLoader .osca-loader-card{display:flex;flex-direction:column;align-items:center;gap:18px}' +
+    '#oscaLoader .osca-loader-logo{width:104px;height:104px;border-radius:50%;object-fit:cover;background:#fff;' +
+    'box-shadow:0 0 0 5px #fff,0 0 0 8px #e6c65a,0 10px 30px rgba(23,56,26,.18);animation:oscaLoaderBeat 1.2s ease-in-out infinite}' +
+    '#oscaLoader .osca-loader-line{display:block;width:220px;max-width:70vw;height:44px;overflow:visible}' +
+    '#oscaLoader .osca-loader-line path{fill:none;stroke-linecap:round;stroke-linejoin:round}' +
+    '#oscaLoader .osca-loader-line .is-base{stroke:#e8dcb0;stroke-width:3}' +
+    '#oscaLoader .osca-loader-line .is-trace{stroke:#2f7d3a;stroke-width:3.5;stroke-dasharray:46 154;filter:drop-shadow(0 0 3px rgba(201,162,39,.7));' +
+    'animation:oscaLoaderTrace 1.2s linear infinite}' +
+    '#oscaLoader .osca-loader-text{display:flex;justify-content:center}' +
+    '#oscaLoader .osca-loader-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}' +
+    '#oscaLoader .osca-loader-dots{display:inline-flex;gap:9px}' +
+    '#oscaLoader .osca-loader-dots i{width:12px;height:12px;border-radius:50%;background:#225026;animation:oscaLoaderDot 1.2s ease-in-out infinite}' +
     '#oscaLoader .osca-loader-dots i:nth-child(2){background:#c9a227;animation-delay:.15s}' +
     '#oscaLoader .osca-loader-dots i:nth-child(3){animation-delay:.3s}' +
-    '@keyframes oscaLoaderHop{0%,100%{transform:translateY(0) scale(1.08,.92)}15%{transform:translateY(0) scale(1,1)}' +
-    '50%{transform:translateY(-26px) scale(.97,1.03)}85%{transform:translateY(0) scale(1,1)}}' +
-    '@keyframes oscaLoaderShadow{0%,15%,85%,100%{transform:scale(1);opacity:1}50%{transform:scale(.55);opacity:.45}}' +
-    '@keyframes oscaLoaderHeart{0%{opacity:0;transform:translateY(0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translateY(-46px) scale(1.1)}}' +
-    '@keyframes oscaLoaderDot{0%,60%,100%{transform:translateY(0);opacity:.55}30%{transform:translateY(-6px);opacity:1}}' +
-    '@media (prefers-reduced-motion:reduce){#oscaLoader .osca-loader-logo,#oscaLoader .osca-loader-shadow{animation:none}' +
-    '#oscaLoader .osca-loader-heart{display:none}#oscaLoader .osca-loader-dots i{animation-duration:2s}}' +
+    '@keyframes oscaLoaderBeat{0%,40%,100%{transform:scale(1)}10%{transform:scale(1.09)}20%{transform:scale(.98)}30%{transform:scale(1.06)}}' +
+    '@keyframes oscaLoaderTrace{from{stroke-dashoffset:200}to{stroke-dashoffset:0}}' +
+    '@keyframes oscaLoaderDot{0%,60%,100%{transform:translateY(0);opacity:.6}30%{transform:translateY(-12px);opacity:1}}' +
+    '@media (prefers-reduced-motion:reduce){#oscaLoader .osca-loader-logo{animation:none}' +
+    '#oscaLoader .osca-loader-line .is-trace{animation:none;stroke-dasharray:none}#oscaLoader .osca-loader-dots i{animation-duration:2s}}' +
     '@media print{#oscaLoader,#oscaBar{display:none!important}}' +
     '#oscaBar{position:fixed;top:0;left:0;height:3px;width:0;z-index:2147483001;pointer-events:none;opacity:0;' +
     'background:linear-gradient(90deg,#c9a227,#e6c65a 40%,#2f7d3a);box-shadow:0 0 8px rgba(201,162,39,.6);' +
@@ -58,12 +56,13 @@
     el.id = 'oscaLoader';
     el.setAttribute('role', 'status');
     el.setAttribute('aria-live', 'polite');
-    el.innerHTML = '<div class="osca-loader-card"><div class="osca-loader-stage" aria-hidden="true">' +
-      '<span class="osca-loader-heart is-left">&#9829;</span><span class="osca-loader-heart is-right">&#9829;</span>' +
-      '<img class="osca-loader-logo" alt=""><span class="osca-loader-shadow"></span></div>' +
-      '<div class="osca-loader-text"><span></span><span class="osca-loader-dots" aria-hidden="true"><i></i><i></i><i></i></span></div></div>';
+    el.innerHTML = '<div class="osca-loader-card"><img class="osca-loader-logo" alt="" aria-hidden="true">' +
+      '<svg class="osca-loader-line" viewBox="0 0 200 44" aria-hidden="true">' +
+      '<path class="is-base" pathLength="200" d="M2 26H62L70 26L77 12L86 40L95 4L104 34L110 26H198"/>' +
+      '<path class="is-trace" pathLength="200" d="M2 26H62L70 26L77 12L86 40L95 4L104 34L110 26H198"/></svg>' +
+      '<div class="osca-loader-text"><span class="osca-loader-sr"></span><span class="osca-loader-dots" aria-hidden="true"><i></i><i></i><i></i></span></div></div>';
     el.querySelector('img').src = logo;
-    textEl = el.querySelector('.osca-loader-text > span');
+    textEl = el.querySelector('.osca-loader-sr');
     document.body.appendChild(el);
   }
 
@@ -71,7 +70,7 @@
     build();
     clearTimeout(timer);
     clearTimeout(safety);
-    // The waving dots replace a trailing "..." in the text.
+    // The text is read out by screen readers only; on screen the beating logo and dots say it all.
     textEl.textContent = (text || defaultText).replace(/[.\u2026\s]+$/, '');
     timer = setTimeout(function () { el.classList.add('is-on'); }, delay || 0);
     // Never leave the screen locked, e.g. when the click only started a download.

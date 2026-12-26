@@ -81,14 +81,41 @@
 
 @push('scripts')
 <script>
-    document.getElementById('barangay').addEventListener('change', function () {
+    (() => {
+        // The page starts with the sitios of the saved barangay. If the browser
+        // brings back another barangay (Back button, restored tab), the list is
+        // loaded again on page show or when the Sitio field is touched.
+        const barangaySelect = document.getElementById('barangay');
         const sitioSelect = document.getElementById('sitio_zone');
-        sitioSelect.innerHTML = '<option value="">-- ' + @json(__('Select Sitio/Zone')) + ' --</option>';
-        if (!this.value) return;
-        fetch(@json(url('get-sitios')) + '/' + this.value)
-            .then((r) => r.json())
-            .then((data) => data.forEach((sitio) => sitioSelect.add(new Option(sitio.name, sitio.id))))
-            .catch(() => {});
-    });
+        const placeholder = '-- ' + @json(__('Select Sitio/Zone')) + ' --';
+        let loadedFor = @json((string) old('barangay_id', $senior->barangay_id));
+        let requestId = 0;
+        function loadSitios(attempt = 1) {
+            const barangayId = barangaySelect.value;
+            const current = ++requestId;
+            loadedFor = null;
+            sitioSelect.innerHTML = '';
+            sitioSelect.add(new Option(placeholder, ''));
+            if (!barangayId) return;
+            fetch(@json(url('get-sitios')) + '/' + encodeURIComponent(barangayId), {
+                cache: 'no-store', credentials: 'same-origin', headers: { 'Accept': 'application/json' },
+            })
+                .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+                .then((data) => {
+                    if (current !== requestId) return;
+                    data.forEach((sitio) => sitioSelect.add(new Option(sitio.name, sitio.id)));
+                    loadedFor = barangayId;
+                })
+                .catch(() => {
+                    if (current === requestId && attempt < 2) setTimeout(() => { if (current === requestId) loadSitios(attempt + 1); }, 800);
+                });
+        }
+        function ensureSitios() {
+            if (barangaySelect.value && loadedFor !== barangaySelect.value) loadSitios();
+        }
+        barangaySelect.addEventListener('change', () => loadSitios());
+        ['focus', 'mousedown', 'touchstart'].forEach((evt) => sitioSelect.addEventListener(evt, ensureSitios, { passive: true }));
+        window.addEventListener('pageshow', ensureSitios);
+    })();
 </script>
 @endpush

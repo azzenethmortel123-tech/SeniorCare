@@ -50,7 +50,7 @@ class InjectPageLoader
         $lang = $request->is('admin', 'admin/*', 'barangay', 'barangay/*') ? 'en' : 'tl';
         // Same-origin paths, so the page also works behind tunnels and other host names.
         $path = fn (string $file) => (string) parse_url(asset($file), PHP_URL_PATH);
-        $script = '<script src="'.e($path('assets/js/osca-loader.js')).'?v=3" data-logo="'
+        $script = '<script src="'.e($path('assets/js/osca-loader.js')).'?v=5" data-logo="'
             .e($path('assets/img/osca-logo.png').'?'.parse_url(osca_logo(), PHP_URL_QUERY)).'" data-lang="'.$lang.'" defer></script>';
         // Installable app (PWA): service worker, install button, and the Android APK when it is on the server.
         $apk = is_file(public_path('downloads/osca-seniorcare.apk')) ? $path('downloads/osca-seniorcare.apk').'?v='.filemtime(public_path('downloads/osca-seniorcare.apk')) : '';

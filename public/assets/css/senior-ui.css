@@ -684,3 +684,39 @@ html { font-variant-numeric: lining-nums; }
     .sc-devices > li { flex-wrap: wrap; }
     .sc-devices form { flex-basis: 100%; padding-left: 50px; }
 }
+
+/* ------------------------------------------------------------------ Readable on phones
+   Seniors read the small labels and tap the small links too. On phones no senior text
+   goes below about 14px, and buttons and links are at least 44px tall to tap. */
+@media screen and (max-width: 991.98px) {
+    :root { --sc-bottom: 80px; }
+    .sc-bottomnav a, .sc-bottomnav button { font-size: .86rem; letter-spacing: -.01em; }
+    .sc-bottomnav i { font-size: 1.5rem; }
+}
+@media screen and (max-width: 767.98px) {
+    .sc-btn.small { min-height: 44px; padding: 6px 14px; font-size: .95rem; }
+    .sc-body .sh-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; font-size: .95rem; }
+    .sc-body .sh-kicker, .sc-body .sh-id-kicker { font-size: .85rem; letter-spacing: 1.5px; }
+    .sc-body .sh-id-status { font-size: .86rem; }
+    .sc-body .sh-steps, .sc-body .sc-steps li { font-size: .86rem; }
+    .sc-track-label { font-size: .86rem; }
+    .sc-org-label { font-size: .88rem; }
+    .sc-body .osca-polaroid-role { font-size: .88rem; }
+    .sc-stat span { font-size: .86rem; }
+    /* "Wala pa · Idagdag" on the profile: the Add link gets a real tap area. */
+    .sc-blank a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; }
+    /* Calendar */
+    .sc-body .ocal-btn { min-width: 44px; height: 44px; }
+    .sc-body .ocal-chip { min-height: 40px; padding: 0 13px; font-size: .9rem; }
+    .sc-body .ocal-dow { font-size: .88rem; }
+    .sc-body .sh-news-date, .sc-body .sc-svc-open, .sc-body .osca-pw-rules { font-size: .88rem; }
+    .sc-body .ocal-num { font-size: .95rem; }
+    .sc-body .ocal-pill, .sc-body .ocal-more { font-size: .84rem; }
+}
+
+@media screen and (max-width: 575.98px) {
+    /* Application steps in two columns, so long names like "Kumpleto na ang Requirements"
+       wrap between words instead of breaking in the middle of a word. */
+    .sc-body .sc-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 10px; }
+    .sc-body .sc-steps li { text-align: left; overflow-wrap: normal; word-break: normal; }
+}

@@ -1273,6 +1273,7 @@ html body .alert-custom { border-radius: 16px; }
                     <select name="sitio_zone_id" id="sitio_zone" required>
                         <option value="">-- Piliin ang Sitio/Zone --</option>
                     </select>
+                    <div id="sitioLoadNote" class="field-error" role="alert" style="display:none;"></div>
                 </div>
             </div>
             <div class="form-group">
@@ -1582,6 +1583,7 @@ function showStep(step) {
     currentStep = step;
     updateProgress();
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (typeof ensureSitios === 'function') ensureSitios();
 
     if (step === 5) buildSummary();
 }
@@ -2199,18 +2201,47 @@ function retakePhoto() {
     document.getElementById('retakeBtn').style.display = 'none';
 }
 
-function loadSitios(selectedSitioId = null) {
+// Sitio list for the chosen barangay. The browser can bring back the chosen
+// barangay (Back button, restored tab) without the sitio options, so the list
+// is checked again on page show, on load and when the Sitio field is touched.
+// Only the newest request may fill the list, and a failed request is retried
+// once before a message is shown.
+var sitioRequestId = 0;
+var sitioLoadedFor = null;
+var sitioLoadingFor = null;
+var oldSitioZoneId = @json(old('sitio_zone_id'));
+
+function setSitioNote(message) {
+    const note = document.getElementById('sitioLoadNote');
+    if (!note) return;
+    note.textContent = message || '';
+    note.style.display = message ? 'block' : 'none';
+}
+
+function loadSitios(selectedSitioId = null, attempt = 1) {
     const barangayId = document.getElementById('barangay').value;
     const sitioSelect = document.getElementById('sitio_zone');
+    const requestId = ++sitioRequestId;
+    sitioLoadedFor = null;
+    sitioLoadingFor = barangayId || null;
     sitioSelect.innerHTML = '<option value="">-- Piliin ang Sitio/Zone --</option>';
+    sitioSelect.disabled = false;
+    setSitioNote('');
     if (!barangayId) {
+        sitioLoadingFor = null;
         return;
     }
+    sitioSelect.options[0].text = '-- Kinukuha ang listahan ng sitio... --';
     const sitiosUrl = @json(route('get.sitios', ['barangay_id' => '__BARANGAY__'], false))
         .replace('__BARANGAY__', encodeURIComponent(barangayId));
-    fetch(sitiosUrl)
-        .then(r => r.json())
+    fetch(sitiosUrl, { cache: 'no-store', credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+        .then(r => {
+            if (!r.ok) throw new Error('Sitio list request failed: ' + r.status);
+            return r.json();
+        })
         .then(data => {
+            if (requestId !== sitioRequestId) return;
+            if (!Array.isArray(data)) throw new Error('Sitio list is not a list');
             data.forEach(sitio => {
                 const opt = document.createElement('option');
                 opt.value = sitio.id;
@@ -2224,12 +2255,43 @@ function loadSitios(selectedSitioId = null) {
             sitioSelect.required = !noSitios && document.getElementById('has_osca_id').value !== '1';
             sitioSelect.disabled = noSitios;
             if (selectedSitioId) sitioSelect.value = String(selectedSitioId);
+            sitioLoadedFor = barangayId;
+            sitioLoadingFor = null;
         })
-        .catch(err => console.error(err));
+        .catch(err => {
+            if (requestId !== sitioRequestId) return;
+            if (attempt < 2) {
+                setTimeout(() => {
+                    if (requestId === sitioRequestId) loadSitios(selectedSitioId, attempt + 1);
+                }, 800);
+                return;
+            }
+            sitioLoadingFor = null;
+            sitioSelect.options[0].text = '-- Hindi na-load ang sitio. Pindutin ito para subukan ulit --';
+            setSitioNote('Hindi makuha ang listahan ng sitio. I-check ang internet, saka pindutin ulit ang Sitio / Zone.');
+            console.error(err);
+        });
+}
+
+// Loads the list only when it is missing or belongs to another barangay.
+function ensureSitios() {
+    const barangayEl = document.getElementById('barangay');
+    const sitioSelect = document.getElementById('sitio_zone');
+    if (!barangayEl || !sitioSelect) return;
+    const barangayId = barangayEl.value;
+    if (!barangayId) return;
+    if (sitioLoadedFor === barangayId && sitioSelect.options.length > 1) return;
+    if (sitioLoadedFor === barangayId && sitioSelect.disabled) return; // barangay has no sitios
+    if (sitioLoadingFor === barangayId) return;
+    loadSitios(oldSitioZoneId);
 }
 
 document.getElementById('barangay').addEventListener('change', () => loadSitios());
-const oldSitioZoneId = @json(old('sitio_zone_id'));
+['focus', 'mousedown', 'touchstart'].forEach(evt => {
+    document.getElementById('sitio_zone').addEventListener(evt, ensureSitios, { passive: true });
+});
+window.addEventListener('pageshow', ensureSitios);
+window.addEventListener('load', () => setTimeout(ensureSitios, 0));
 if (document.getElementById('barangay').value) loadSitios(oldSitioZoneId);
 
 // Account uniqueness and duplicate identity checks remain server-side.

@@ -184,6 +184,7 @@
                             @endforelse
                         @endif
                     </select>
+                    <div id="sitioLoadNote" class="form-text text-danger" role="alert" hidden></div>
                 </div>
             </div>
         </section>
@@ -443,23 +444,69 @@
             byId('passwordMatchStatus').hidden = !confirm || confirm === byId('password').value;
         }
 
-        // Sitio list follows the chosen barangay (Encoder flow).
+        // Sitio list follows the chosen barangay (Encoder flow). The browser can
+        // bring back the chosen barangay (Back button, restored tab) without the
+        // sitio options, so the list is checked again on page show and when the
+        // Sitio field is touched. Only the newest request may fill the list.
         const barangaySelect = form.querySelector('select#barangay');
         const sitioSelect = byId('sitio_zone');
-        function loadSitios() {
+        const sitioNote = byId('sitioLoadNote');
+        const sitiosUrlTemplate = @json(route('get.sitios', ['barangay_id' => '__BARANGAY__'], false));
+        let sitioRequestId = 0;
+        let sitioLoadedFor = null;
+        let sitioLoadingFor = null;
+        function setSitioNote(message) {
+            if (!sitioNote) return;
+            sitioNote.textContent = message || '';
+            sitioNote.hidden = !message;
+        }
+        function loadSitios(attempt = 1) {
             const barangayId = barangaySelect.value;
             const keep = sitioSelect.dataset.old;
+            const requestId = ++sitioRequestId;
+            sitioLoadedFor = null;
+            sitioLoadingFor = barangayId || null;
             sitioSelect.innerHTML = '<option value="">-- Select Sitio/Zone --</option>';
-            if (!barangayId) return;
-            fetch(`/get-sitios/${barangayId}`)
-                .then((response) => response.json())
+            setSitioNote('');
+            if (!barangayId) { sitioLoadingFor = null; return; }
+            sitioSelect.options[0].text = '-- Loading sitios... --';
+            fetch(sitiosUrlTemplate.replace('__BARANGAY__', encodeURIComponent(barangayId)), {
+                cache: 'no-store', credentials: 'same-origin', headers: { 'Accept': 'application/json' },
+            })
+                .then((response) => {
+                    if (!response.ok) throw new Error('Sitio list request failed: ' + response.status);
+                    return response.json();
+                })
                 .then((sitios) => {
+                    if (requestId !== sitioRequestId) return;
+                    if (!Array.isArray(sitios)) throw new Error('Sitio list is not a list');
                     sitios.forEach((sitio) => {
                         const option = new Option(sitio.name, sitio.id, false, String(sitio.id) === keep);
                         sitioSelect.appendChild(option);
                     });
+                    sitioSelect.options[0].text = sitios.length
+                        ? '-- Select Sitio/Zone --'
+                        : '-- No sitio/zone is registered for this barangay --';
+                    sitioLoadedFor = barangayId;
+                    sitioLoadingFor = null;
                 })
-                .catch((error) => console.error('Error fetching sitios:', error));
+                .catch((error) => {
+                    if (requestId !== sitioRequestId) return;
+                    if (attempt < 2) {
+                        setTimeout(() => { if (requestId === sitioRequestId) loadSitios(attempt + 1); }, 800);
+                        return;
+                    }
+                    sitioLoadingFor = null;
+                    sitioSelect.options[0].text = '-- Could not load sitios. Tap to try again --';
+                    setSitioNote('Could not load the sitio list. Check the connection, then tap Sitio / Zone again.');
+                    console.error('Error fetching sitios:', error);
+                });
+        }
+        function ensureSitios() {
+            const barangayId = barangaySelect.value;
+            if (!barangayId || sitioLoadingFor === barangayId) return;
+            if (sitioLoadedFor === barangayId) return;
+            loadSitios();
         }
 
         byId('has_osca_id').addEventListener('change', toggleOscaInput);
@@ -471,6 +518,11 @@
         byId('password_confirmation').addEventListener('input', checkPasswordMatch);
         if (barangaySelect) {
             barangaySelect.addEventListener('change', () => { sitioSelect.dataset.old = ''; loadSitios(); });
+            ['focus', 'mousedown', 'touchstart'].forEach((evt) => {
+                sitioSelect.addEventListener(evt, ensureSitios, { passive: true });
+            });
+            window.addEventListener('pageshow', ensureSitios);
+            window.addEventListener('load', () => setTimeout(ensureSitios, 0));
             if (barangaySelect.value) loadSitios();
         }
 

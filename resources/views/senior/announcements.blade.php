@@ -14,7 +14,7 @@
         @php($date = \Carbon\Carbon::parse($row->date))
         <article class="sc-card d-flex gap-3 align-items-start">
             <div class="text-center flex-shrink-0" style="width:64px;padding:8px 0;border:1px solid var(--sc-line);background:var(--sc-green-tint);border-radius:4px;">
-                <div class="text-uppercase fw-semibold" style="color:var(--sc-green);font-size:.8rem;">{{ $date->format('M') }}</div>
+                <div class="text-uppercase fw-semibold" style="color:var(--sc-green);font-size:.88rem;">{{ $date->format('M') }}</div>
                 <div style="font-size:1.5rem;line-height:1;color:var(--sc-ink);">{{ $date->format('d') }}</div>
             </div>
             <div class="flex-grow-1">
