@@ -19,8 +19,10 @@
                         @if($event->description)<p class="text-muted mb-3">{{ $event->description }}</p>@endif
                         <div class="small text-muted d-flex flex-wrap gap-3 mb-3">
                             @if($event->date)<span><i class="bi bi-calendar3 me-1"></i>{{ \Illuminate\Support\Carbon::parse($event->date)->format('M d, Y') }}</span>@endif
-                            @if($event->time)<span><i class="bi bi-clock me-1"></i>{{ \Illuminate\Support\Carbon::parse($event->time)->format('g:i A') }}</span>@endif
-                            @if($event->venue || $event->location)<span><i class="bi bi-geo-alt me-1"></i>{{ $event->venue ?: $event->location }}</span>@endif
+                            {{-- Events have a date only; time and venue are shown when a record has them. --}}
+                            @if(!empty($event->time))<span><i class="bi bi-clock me-1"></i>{{ \Illuminate\Support\Carbon::parse($event->time)->format('g:i A') }}</span>@endif
+                            @php $eventPlace = ($event->venue ?? null) ?: ($event->location ?? null); @endphp
+                            @if($eventPlace)<span><i class="bi bi-geo-alt me-1"></i>{{ $eventPlace }}</span>@endif
                             @if($event->target_audience)<span><i class="bi bi-people me-1"></i>{{ $event->target_audience }}</span>@endif
                         </div>
                         <div class="alert {{ $event->barangay_coverage ? 'alert-info' : 'alert-warning' }} py-2 small">

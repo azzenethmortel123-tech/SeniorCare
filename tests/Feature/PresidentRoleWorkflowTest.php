@@ -1425,6 +1425,30 @@ class PresidentRoleWorkflowTest extends TestCase
             ->assertDontSee('Pending Event');
     }
 
+    public function test_federation_events_page_opens_when_events_have_no_time_or_venue_columns(): void
+    {
+        // The live events table has a date only (no time, location or venue columns).
+        Schema::table('events', fn (Blueprint $table) => $table->dropColumn(['time', 'location', 'venue']));
+        DB::table('admins')->insert([
+            'id' => 1,
+            'username' => 'federation',
+            'full_name' => 'Federation President',
+            'password' => Hash::make('password'),
+            'role' => 'federation_president',
+            'active' => 1,
+        ]);
+        DB::table('events')->insert([
+            'title' => 'Wellness Day', 'category' => 'Health', 'date' => today(), 'description' => 'Free check-up',
+            'target_audience' => 'Panglahatan', 'approval_status' => 'approved', 'archived' => 0,
+        ]);
+
+        $this->withSession(['admin_id' => 1, 'role' => 'federation_president'])
+            ->get('http://localhost/admin/federation/events')
+            ->assertOk()
+            ->assertSee('Wellness Day')
+            ->assertSee('Forward to Barangays');
+    }
+
     public function test_head_event_summary_cards_filter_incoming_today_and_archived_events(): void
     {
         DB::table('events')->insert([
