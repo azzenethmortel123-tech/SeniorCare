@@ -38,7 +38,7 @@
         </div>
         <div class="ocal-nav">
             <a href="{{ $calLink($calMonth->copy()->subMonth()) }}" class="ocal-btn" aria-label="{{ $calLabel('Previous month', 'Nakaraang buwan') }}" data-no-loader><i class="bi bi-chevron-left"></i></a>
-            <strong>{{ $calMonth->format('F Y') }}</strong>
+            <strong>{{ $calMonth->translatedFormat('F Y') }}</strong>
             <a href="{{ $calLink($calMonth->copy()->addMonth()) }}" class="ocal-btn" aria-label="{{ $calLabel('Next month', 'Susunod na buwan') }}" data-no-loader><i class="bi bi-chevron-right"></i></a>
             @unless($calMonth->isSameMonth(today()))
                 <a href="{{ $calLink(today()->startOfMonth()) }}" class="ocal-btn ocal-today" data-no-loader>{{ $calLabel('Today', 'Ngayon') }}</a>
@@ -69,7 +69,7 @@
                 $calDayItems = $calByDay->get($calDate, collect());
             @endphp
             <button type="button" class="ocal-day {{ $calDate === $calToday ? 'is-today' : '' }} {{ $calDate === $calSelected ? 'is-selected' : '' }} {{ $calDayItems->isEmpty() ? 'is-empty' : '' }}"
-                    data-ocal-day="{{ $calDate }}" role="gridcell" aria-label="{{ \Carbon\Carbon::parse($calDate)->format('F j') }}: {{ $calDayItems->count() }}">
+                    data-ocal-day="{{ $calDate }}" role="gridcell" aria-label="{{ \Carbon\Carbon::parse($calDate)->translatedFormat('F j') }}: {{ $calDayItems->count() }}">
                 <span class="ocal-num">{{ $d }}</span>
                 <span class="ocal-pills">
                     @foreach($calDayItems->take(3) as $item)
@@ -86,7 +86,7 @@
     <div class="ocal-details" aria-live="polite">
         @foreach($calByDay as $date => $dayItems)
             <div class="ocal-list" data-ocal-list="{{ $date }}" @if($date !== $calSelected) hidden @endif>
-                <h3>{{ \Carbon\Carbon::parse($date)->format('l, F j, Y') }}</h3>
+                <h3>{{ \Carbon\Carbon::parse($date)->translatedFormat('l, F j, Y') }}</h3>
                 @foreach($dayItems as $item)
                     <div class="ocal-entry" data-type="{{ $item['type'] }}" style="--c: {{ $calTypes[$item['type']][1] }}">
                         <i class="bi {{ $calTypes[$item['type']][2] }}"></i>

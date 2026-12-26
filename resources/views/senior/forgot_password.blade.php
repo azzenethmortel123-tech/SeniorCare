@@ -8,10 +8,10 @@
 </head>
 <body>
     <main class="lc-card">
-        @include('partials.auth_top', ['backUrl' => route('senior.login.form', [], false), 'backLabel' => 'Back to login'])
+        @include('partials.auth_top', ['backUrl' => route('senior.login.form', [], false), 'backLabel' => 'Bumalik sa login'])
 
         <span class="lc-kicker">SENIOR CITIZEN PORTAL</span>
-        <h1>Forgot Password?</h1>
+        <h1>Nakalimutan ang Password?</h1>
         <p class="lc-intro">Ilagay ang email o cellphone number na naka-register sa iyong account. Magpapadala kami ng 6-digit na code para makagawa ka ng bagong password.</p>
 
         @if($errors->any())

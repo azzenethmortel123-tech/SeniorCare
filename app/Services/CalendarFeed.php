@@ -174,12 +174,17 @@ class CalendarFeed
             return collect();
         }
 
-        return DB::table('allowances')->where('senior_id', $seniorId)
+        // The release name (e.g. "Christmas Financial Aid 2026") reads better than the general type ("Allowance").
+        $hasReleaseTitle = Schema::hasColumn('allowance_releases', 'title');
+
+        return DB::table('allowances')->where('allowances.senior_id', $seniorId)
             ->when(Schema::hasColumn('allowance_releases', 'release_type'), fn ($q) => $q->whereNotExists(fn ($exists) => $exists->selectRaw('1')->from('allowance_releases')
                 ->whereColumn('allowance_releases.id', 'allowances.allowance_release_id')->where('allowance_releases.release_type', IncentivePayouts::TYPE)))
-            ->whereBetween('date_released', [$start->toDateString(), $end->toDateString()])
-            ->get(['date_released', 'assistance_type', 'amount', 'status'])
-            ->map(fn ($row) => self::item($row->date_released, null, 'release', 'Release: ' . $row->assistance_type,
+            ->whereBetween('allowances.date_released', [$start->toDateString(), $end->toDateString()])
+            ->when($hasReleaseTitle, fn ($q) => $q->leftJoin('allowance_releases as release_row', 'release_row.id', '=', 'allowances.allowance_release_id'))
+            ->get(array_merge(['allowances.date_released', 'allowances.assistance_type', 'allowances.amount', 'allowances.status'], $hasReleaseTitle ? ['release_row.title as release_title'] : []))
+            ->map(fn ($row) => self::item($row->date_released, null, 'release',
+                'Release: ' . (trim((string) ($row->release_title ?? '')) ?: (trim((string) $row->assistance_type) ?: 'Ayuda')),
                 '₱' . number_format((float) $row->amount, 2) . ' · ' . ($row->status === 'Claimed' ? 'Natanggap na' : 'Hindi pa nakukuha'), null, null));
     }
 

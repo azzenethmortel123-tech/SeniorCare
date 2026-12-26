@@ -84,7 +84,7 @@
     <section class="profile-card">
         <h2><i class="bi bi-box-seam me-2"></i>{{ __('Assistance Received / Needed') }}</h2>
         <div class="table-responsive">
-            <table class="table table-sm table-bordered assistance-table mb-0">
+            <table class="table table-sm table-bordered assistance-table is-stack mb-0">
                 <thead class="table-light">
                     <tr><th>{{ __('Assistance') }}</th><th>{{ __('Received: Government') }}</th><th>{{ __('Received: NGO') }}</th><th>{{ __('Needed: Government') }}</th><th>{{ __('Needed: NGO') }}</th></tr>
                 </thead>
@@ -92,9 +92,9 @@
                     @foreach($assistanceTypes as $type)
                         @php $assistance = $assistances->get($type); @endphp
                         <tr>
-                            <th scope="row">{{ $type }}</th>
-                            @foreach(['received_gov', 'received_ngo', 'needed_gov', 'needed_ngo'] as $flag)
-                                <td>{{ !$assistance ? __('Not recorded') : ($assistance->$flag ? __('Yes') : __('No')) }}</td>
+                            <th scope="row">{{ __($type) }}</th>
+                            @foreach(['received_gov' => __('Received: Government'), 'received_ngo' => __('Received: NGO'), 'needed_gov' => __('Needed: Government'), 'needed_ngo' => __('Needed: NGO')] as $flag => $flagLabel)
+                                <td data-label="{{ $flagLabel }}">{{ !$assistance ? __('Not recorded') : ($assistance->$flag ? __('Yes') : __('No')) }}</td>
                             @endforeach
                         </tr>
                     @endforeach
@@ -154,14 +154,19 @@
                     </label>
                 </div>
                 <div>
-                    <label class="visually-hidden" for="{{ $fieldKey }}_treatment">Treatment status for {{ $illnessLabel }}</label>
+                    <label class="visually-hidden" for="{{ $fieldKey }}_treatment">{{ __('Treatment status') }}: {{ $illnessLabel }}</label>
                     <select id="{{ $fieldKey }}_treatment" name="illnesses[{{ $fieldKey }}][treatment_status]" class="form-select form-select-sm treatment-select" @disabled(!$illness && !old("illnesses.$fieldKey.selected"))>
                         <option value="">{{ __('Treatment?') }}</option>
                         <option value="Oo" @selected(old("illnesses.$fieldKey.treatment_status", $illness->treatment_status ?? '') === 'Oo')>{{ __('Yes') }}</option>
                         <option value="Hindi" @selected(old("illnesses.$fieldKey.treatment_status", $illness->treatment_status ?? '') === 'Hindi')>{{ __('No') }}</option>
                     </select>
                 </div>
-                <div class="illness-note" data-level="{{ $level }}">{{ $assessment['contagious_note'] }}</div>
+                {{-- Seniors see a note only where there is something to watch out for; staff see every note. --}}
+                @if($isAdmin || $level !== 'no')
+                    <div class="illness-note" data-level="{{ $level }}">{{ __($assessment['contagious_note']) }}</div>
+                @else
+                    <div class="illness-note" aria-hidden="true"></div>
+                @endif
             </div>
         @endforeach
 
@@ -204,7 +209,7 @@
         <h2><i class="bi bi-box-seam me-2"></i>{{ __('Assistance Received / Needed') }}</h2>
         <p class="section-note">{{ __('Same categories used by OSCA: mark if assistance was received or is still needed from government or an NGO.') }}</p>
         <div class="table-responsive">
-            <table class="table table-bordered table-sm assistance-table mb-0">
+            <table class="table table-bordered table-sm assistance-table is-stack mb-0">
                 <thead class="table-light">
                     <tr>
                         <th rowspan="2">{{ __('Assistance') }}</th>
@@ -217,9 +222,9 @@
                     @foreach($assistanceTypes as $type)
                         @php $assistance = $assistances->get($type); @endphp
                         <tr>
-                            <td>{{ $type }}</td>
-                            @foreach(['received_gov', 'received_ngo', 'needed_gov', 'needed_ngo'] as $flag)
-                                <td><input class="form-check-input" type="checkbox" name="assistances[{{ $type }}][{{ $flag }}]" value="1" @checked(old("assistances.$type.$flag", $assistance->$flag ?? false)) aria-label="{{ $flag }} for {{ $type }}"></td>
+                            <td>{{ __($type) }}</td>
+                            @foreach(['received_gov' => __('Received: Government'), 'received_ngo' => __('Received: NGO'), 'needed_gov' => __('Needed: Government'), 'needed_ngo' => __('Needed: NGO')] as $flag => $flagLabel)
+                                <td data-label="{{ $flagLabel }}"><label class="assistance-check"><input class="form-check-input" type="checkbox" name="assistances[{{ $type }}][{{ $flag }}]" value="1" @checked(old("assistances.$type.$flag", $assistance->$flag ?? false)) aria-label="{{ $flagLabel }}: {{ __($type) }}"></label></td>
                             @endforeach
                         </tr>
                     @endforeach

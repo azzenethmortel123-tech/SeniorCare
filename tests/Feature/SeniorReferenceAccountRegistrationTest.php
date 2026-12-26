@@ -256,7 +256,7 @@ class SeniorReferenceAccountRegistrationTest extends TestCase
         $this->get('http://localhost/senior/login')
             ->assertOk()
             ->assertSee('href="' . route('login.choice', [], false) . '"', false)
-            ->assertSee('Login options');
+            ->assertSee('Ibang login');
     }
 
     public function test_login_forms_post_to_relative_same_origin_paths_on_https_tunnel_hosts(): void

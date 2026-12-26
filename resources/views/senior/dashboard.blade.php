@@ -9,16 +9,7 @@
         $sex = strtolower((string) ($senior->gender ?? ''));
         $honorific = in_array($sex, ['female', 'babae'], true) ? 'Lola ' : (in_array($sex, ['male', 'lalaki'], true) ? 'Lolo ' : '');
         $isActive = ($senior->status ?? null) === 'Approved' && (int) ($senior->active ?? 1) === 1;
-        $stageOf = function ($application) {
-            $step = (string) ($application->step_status ?? 'Pending');
-
-            return match (true) {
-                $step === 'Claimed' => 3,
-                in_array($step, ['Ready for Pickup', 'Approved', 'Verified'], true) => 2,
-                default => 1,
-            };
-        };
-        $stages = [__('Submitted'), __('Under review'), __('Approved'), __('Released')];
+        // The same four steps and names as My Applications (Pending, requirements, ready, claimed).
     @endphp
 
     <section class="sh-hello">
@@ -72,20 +63,22 @@
                 <a href="{{ route('senior.my_applications') }}" class="sh-link">{{ __('View all') }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
             </div>
             @forelse($progress['applications'] ?? [] as $application)
-                @php $stage = $stageOf($application); @endphp
+                @php $appProgress = \App\Services\SeniorApplicationProgress::for($application, []); @endphp
                 <div class="sh-request">
                     <div class="sh-request-top">
                         <div>
                             <strong>{{ $application->service_name }}</strong>
-                            <span>{{ __('Ipinasa noong') }} {{ \Carbon\Carbon::parse($application->applied_at ?? $application->created_at)->format('M d, Y') }}</span>
+                            <span>{{ __('Ipinasa noong') }} {{ \Carbon\Carbon::parse($application->applied_at ?? $application->created_at)->translatedFormat('M j, Y') }}</span>
                         </div>
-                        @include('senior.partials.status_badge', ['status' => \App\Services\SeniorApplicationProgress::for($application, [])['label'], 'label' => null])
+                        @include('senior.partials.status_badge', ['status' => $appProgress['label'], 'label' => null])
                     </div>
-                    <ol class="sh-steps" aria-label="{{ __('Progress') }}">
-                        @foreach($stages as $index => $label)
-                            <li class="{{ $index <= $stage ? 'is-done' : '' }}"><span></span>{{ $label }}</li>
-                        @endforeach
-                    </ol>
+                    @unless($appProgress['rejected'])
+                        <ol class="sh-steps" aria-label="{{ __('Progress') }}">
+                            @foreach($appProgress['steps'] as $index => $stepName)
+                                <li class="{{ $index <= $appProgress['index'] ? 'is-done' : '' }}"><span></span>{{ __($stepName) }}</li>
+                            @endforeach
+                        </ol>
+                    @endunless
                 </div>
             @empty
                 @include('senior.partials.empty', ['card' => false, 'icon' => 'bi-inbox', 'title' => __('You have no active applications.'), 'actionUrl' => route('senior.services'), 'actionLabel' => __('Apply for a Service')])
@@ -96,10 +89,10 @@
             <section class="sh-next">
                 @if($nextSchedule)
                     @php $nextDate = \Carbon\Carbon::parse($nextSchedule['date']); @endphp
-                    <span class="sh-date"><small>{{ strtoupper($nextDate->format('M')) }}</small>{{ $nextDate->format('d') }}</span>
+                    <span class="sh-date"><small>{{ mb_strtoupper($nextDate->translatedFormat('M')) }}</small>{{ $nextDate->format('d') }}</span>
                     <span class="sh-next-body">
                         <span class="sh-kicker">{{ __('Susunod na schedule') }}</span>
-                        <strong>{{ $nextDate->format('l') }}{{ $nextSchedule['time'] ? ', ' . $nextSchedule['time'] : '' }}</strong>
+                        <strong>{{ $nextDate->translatedFormat('l') }}{{ $nextSchedule['time'] ? ', ' . $nextSchedule['time'] : '' }}</strong>
                         <span>{{ $nextSchedule['title'] }}@if($nextSchedule['detail']) · {{ \Illuminate\Support\Str::limit($nextSchedule['detail'], 60) }}@endif</span>
                     </span>
                 @else
@@ -119,7 +112,7 @@
                 </div>
                 @forelse($latestAnnouncements as $notice)
                     <article class="sh-news">
-                        <span class="sh-news-date">{{ \Carbon\Carbon::parse($notice->date)->format('M d, Y') }}</span>
+                        <span class="sh-news-date">{{ \Carbon\Carbon::parse($notice->date)->translatedFormat('M j, Y') }}</span>
                         <strong>{{ $notice->title ?: $notice->purpose }}</strong>
                         @if(!empty($notice->purpose) && $notice->purpose !== $notice->title)<span>{{ \Illuminate\Support\Str::limit($notice->purpose, 110) }}</span>@endif
                     </article>
@@ -140,7 +133,7 @@
                         @if(!empty($payout['held']))
                             <span>₱{{ number_format($payout['amount'], 2) }} · {{ __('Held at the OSCA Office. Claim it there on any office day.') }}</span>
                         @else
-                            <span>₱{{ number_format($payout['amount'], 2) }} · {{ $payout['follow_up'] ? __('Follow-up na pagkuha') : __('Release') }} {{ __('sa') }} {{ \Carbon\Carbon::parse($payout['date'])->format('M d, Y') }}@if($payout['time']), {{ \Carbon\Carbon::parse($payout['time'])->format('g:i A') }}@endif @if($payout['venue']) · {{ $payout['venue'] }}@endif</span>
+                            <span>₱{{ number_format($payout['amount'], 2) }} · {{ $payout['follow_up'] ? __('Follow-up na pagkuha') : __('Release') }} {{ __('sa') }} {{ \Carbon\Carbon::parse($payout['date'])->translatedFormat('M j, Y') }}@if($payout['time']), {{ \Carbon\Carbon::parse($payout['time'])->format('g:i A') }}@endif @if($payout['venue']) · {{ $payout['venue'] }}@endif</span>
                         @endif
                     </div>
                     <a class="btn btn-outline-success btn-sm" href="{{ route('senior.allowances.authorization_form', $payout['id']) }}"><i class="bi bi-file-earmark-word" aria-hidden="true"></i> {{ __('Representative form') }}</a>
@@ -157,14 +150,14 @@
         <div class="sh-card-head"><h2>{{ __('Mga natanggap na tulong') }}</h2></div>
         @if($receivedAid->isNotEmpty())
             <div class="table-responsive">
-                <table class="sh-table">
+                <table class="sh-table sh-aid-table">
                     <thead><tr><th>{{ __('Uri ng tulong') }}</th><th>{{ __('Petsa') }}</th><th>{{ __('Tala') }}</th></tr></thead>
                     <tbody>
                         @foreach($receivedAid as $aid)
                             <tr>
                                 <td class="fw-semibold">{{ $aid['type'] }}</td>
-                                <td>{{ $aid['date'] ? \Carbon\Carbon::parse($aid['date'])->format('M d, Y') : '—' }}</td>
-                                <td>{{ $aid['note'] }}</td>
+                                <td data-label="{{ __('Petsa') }}">{{ $aid['date'] ? \Carbon\Carbon::parse($aid['date'])->translatedFormat('M j, Y') : '—' }}</td>
+                                <td data-label="{{ __('Tala') }}">{{ $aid['note'] }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -269,7 +262,16 @@
             .sh-request-top { flex-wrap: wrap; gap: 8px; }
             .sh-request-top > div { min-width: 0; }
             .sh-request-top .sc-pill { max-width: 100%; white-space: normal; }
-            .sh-steps { gap: 6px; overflow-wrap: anywhere; }
+            /* Two steps per row, so long step names wrap between words. */
+            .sh-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; overflow-wrap: normal; }
+            /* Phone: received aid as a short list (name, then date and note) instead of a cramped table. */
+            .sh-aid-table thead { display: none; }
+            .sh-aid-table, .sh-aid-table tbody { display: block; width: 100%; }
+            .sh-aid-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 12px; padding: 12px 0; border-bottom: 1px solid var(--os-beige, #EAE6DC); }
+            .sh-aid-table tr:last-child { border-bottom: 0; }
+            .sh-aid-table td { display: block; padding: 0 !important; border: 0 !important; }
+            .sh-aid-table td:first-child { grid-column: 1 / -1; margin-bottom: 4px; font-size: 1rem; }
+            .sh-aid-table td[data-label]::before { content: attr(data-label); display: block; color: var(--os-text-2, #55604f); font-size: .86rem; font-weight: 500; }
         }
     </style>
     <script>

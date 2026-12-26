@@ -1,7 +1,7 @@
 {{-- Social Pension and aid of the senior: payout dates, amounts, claims. Needs $pensionEntries, $pensionSummary. --}}
 @use('App\Services\SeniorPensionHistory', 'H')
     @php
-        $fmtDate = fn ($date) => $date ? \Illuminate\Support\Carbon::parse($date)->format('M d, Y') : '—';
+        $fmtDate = fn ($date) => $date ? \Illuminate\Support\Carbon::parse($date)->translatedFormat('M j, Y') : '—';
         $fmtTime = fn ($time) => $time ? \Illuminate\Support\Carbon::parse($time)->format('g:i A') : null;
         $waiting = $pensionEntries->whereIn('state', H::WAITING);
         $history = $pensionEntries->whereNotIn('state', H::WAITING);

@@ -681,8 +681,9 @@ html { font-variant-numeric: lining-nums; }
     .sc-settings-col > .sc-card:last-child { margin-bottom: 16px; }
 }
 @media (max-width: 575.98px) {
-    .sc-devices > li { flex-wrap: wrap; }
-    .sc-devices form { flex-basis: 100%; padding-left: 50px; }
+    /* Icon on the left, details beside it, the Sign out button under the details: the same for every device. */
+    .sc-devices > li { display: grid; grid-template-columns: 38px minmax(0, 1fr); column-gap: 12px; row-gap: 8px; align-items: start; }
+    .sc-devices form { grid-column: 2; }
 }
 
 /* ------------------------------------------------------------------ Readable on phones
@@ -719,4 +720,27 @@ html { font-variant-numeric: lining-nums; }
        wrap between words instead of breaking in the middle of a word. */
     .sc-body .sc-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 10px; }
     .sc-body .sc-steps li { text-align: left; overflow-wrap: normal; word-break: normal; }
+}
+@media screen and (max-width: 575.98px) {
+    /* About OSCA: barangay presidents two to a row, so the list is not one long column of big photos. */
+    .sc-body .osca-polaroid-grid.is-small { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .sc-body .osca-polaroid-grid.is-small .osca-polaroid { padding: 8px 8px 12px; }
+    .sc-body .osca-polaroid-grid.is-small .osca-polaroid-photo { font-size: 2.6rem; }
+    .sc-body .osca-polaroid-grid.is-small figcaption { padding-top: 10px; }
+}
+@media screen and (max-width: 680px) {
+    /* Health Profile: "Tulong na Natanggap / Kailangan" as one small card per item instead of a wide
+       table that has to be swiped sideways. Each checkbox shows its own label. */
+    .sc-body .assistance-table.is-stack { min-width: 0; border: 0; }
+    .sc-body .assistance-table.is-stack thead { display: none; }
+    .sc-body .assistance-table.is-stack,
+    .sc-body .assistance-table.is-stack tbody { display: block; width: 100%; }
+    .sc-body .assistance-table.is-stack tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; padding: 12px; border: 1px solid var(--sc-line); border-radius: 12px; background: #fff; }
+    .sc-body .assistance-table.is-stack > :not(caption) > * > * { display: flex; align-items: center; padding: 0; border: 0; background: transparent; box-shadow: none; text-align: left; }
+    .sc-body .assistance-table.is-stack tr > :first-child { grid-column: 1 / -1; color: var(--sc-ink); font-weight: 700; }
+    .sc-body .assistance-table.is-stack td[data-label] { position: relative; justify-content: space-between; gap: 8px; min-height: 48px; padding: 6px 10px; border-radius: 8px; background: var(--sc-green-tint); }
+    .sc-body .assistance-table.is-stack td[data-label]::before { content: attr(data-label); color: var(--sc-muted); font-size: .88rem; line-height: 1.25; }
+    .sc-body .assistance-table.is-stack .assistance-check { display: flex; flex: 0 0 auto; margin: 0; cursor: pointer; }
+    .sc-body .assistance-table.is-stack .assistance-check::after { content: ""; position: absolute; inset: 0; } /* the whole box toggles the checkbox */
+    .sc-body .assistance-table.is-stack .form-check-input { width: 1.4em; height: 1.4em; margin: 0; }
 }

@@ -105,7 +105,10 @@
     <section class="sc-card mt-3" id="my-documents">
         <div class="sc-card-head d-flex flex-wrap justify-content-between align-items-center gap-2">
             <h2><i class="bi bi-folder2-open"></i> {{ __('My Documents') }}</h2>
-            <button type="button" class="sc-btn small" data-sc-open="addDocumentDialog"><i class="bi bi-plus-lg"></i> {{ __('Add document') }}</button>
+            {{-- With no documents yet, the empty message below has the only Add button. --}}
+            @if($documents->isNotEmpty())
+                <button type="button" class="sc-btn small" data-sc-open="addDocumentDialog"><i class="bi bi-plus-lg"></i> {{ __('Add document') }}</button>
+            @endif
         </div>
         <p class="sc-help">{{ __('Keep your IDs and documents here. When you apply for a service, the saved ones are used, so you do not upload them again. Bring the originals that the office asks for.') }}</p>
 

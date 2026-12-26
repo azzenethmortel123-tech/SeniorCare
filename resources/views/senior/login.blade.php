@@ -8,10 +8,10 @@
 </head>
 <body>
     <main class="lc-card">
-        @include('partials.auth_top', ['backUrl' => route('login.choice', [], false), 'backLabel' => 'Login options'])
+        @include('partials.auth_top', ['backUrl' => route('login.choice', [], false), 'backLabel' => 'Ibang login'])
 
         <span class="lc-kicker">SENIOR CITIZEN PORTAL</span>
-        <h1>Welcome</h1>
+        <h1>Maligayang pagdating</h1>
         <p class="lc-intro">Mag-sign in para makita ang iyong mga serbisyo, request at records.</p>
 
         @if(session('status'))
@@ -43,20 +43,20 @@
                 <label for="password">Password</label>
                 <div class="au-input">
                     <i class="bi bi-lock" aria-hidden="true"></i>
-                    <input type="password" id="password" name="password" placeholder="Enter your password" required autocomplete="current-password">
-                    <button type="button" class="au-eye password-toggle" data-password-toggle="password" aria-label="Show password" title="Show password"><i class="bi bi-eye"></i></button>
+                    <input type="password" id="password" name="password" placeholder="Ilagay ang iyong password" required autocomplete="current-password">
+                    <button type="button" class="au-eye password-toggle" data-password-toggle="password" aria-label="Ipakita ang password" title="Ipakita ang password"><i class="bi bi-eye"></i></button>
                 </div>
             </div>
-            <button type="submit" class="au-btn"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Sign In</button>
+            <button type="submit" class="au-btn"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Mag-sign in</button>
         </form>
         @include('partials.login_form_lock', ['form' => 'seniorLoginForm', 'seconds' => $formLockSeconds ?? 0, 'message' => 'Mali ang username/OSCA ID o password. Muling magagamit ang login form sa loob ng'])
 
         <div class="au-links">
-            <a href="{{ route('senior.password.request', [], false) }}">Forgot password?</a>
-            <span>Locked account? <button type="button" class="au-linkbtn unlock-link" id="openUnlockDialog" aria-haspopup="dialog">Request unlock here</button></span>
+            <a href="{{ route('senior.password.request', [], false) }}">Nakalimutan ang password?</a>
+            <span>Na-lock ang account? <button type="button" class="au-linkbtn unlock-link" id="openUnlockDialog" aria-haspopup="dialog">Humiling ng unlock dito</button></span>
         </div>
 
-        <div class="au-divider">or</div>
+        <div class="au-divider">o</div>
         <p class="lc-register">Wala pang account? <a href="{{ route('senior.register') }}">Magparehistro</a></p>
         <div class="lc-note">
             <span><i class="bi bi-lock" aria-hidden="true"></i> Secure login</span>
@@ -67,8 +67,8 @@
             <form method="POST" action="{{ route('senior.unlock.request', [], false) }}">
                 @csrf
                 <div class="au-dialog-head">
-                    <h3 id="unlockDialogTitle">Request account unlock</h3>
-                    <button type="button" class="au-close" data-close-unlock aria-label="Close">&times;</button>
+                    <h3 id="unlockDialogTitle">Humiling ng unlock ng account</h3>
+                    <button type="button" class="au-close" data-close-unlock aria-label="Isara">&times;</button>
                 </div>
                 <p class="lc-intro">Kung na-lock ang account matapos ang 3 maling attempts, ipadala ang request na ito. Susuriin ito ng System Admin.</p>
                 @if($errors->has('unlock'))
@@ -82,12 +82,12 @@
                     </div>
                 </div>
                 <div class="au-field">
-                    <label for="unlockReason">Reason (optional)</label>
-                    <textarea id="unlockReason" name="reason" rows="3" maxlength="500" placeholder="Briefly explain your request"></textarea>
+                    <label for="unlockReason">Dahilan (puwedeng hindi punan)</label>
+                    <textarea id="unlockReason" name="reason" rows="3" maxlength="500" placeholder="Ipaliwanag nang maikli ang iyong request"></textarea>
                 </div>
                 <div class="au-row">
-                    <button type="button" class="au-btn is-light" data-close-unlock>Cancel</button>
-                    <button type="submit" class="au-btn"><i class="bi bi-send" aria-hidden="true"></i> Send request</button>
+                    <button type="button" class="au-btn is-light" data-close-unlock>Kanselahin</button>
+                    <button type="submit" class="au-btn"><i class="bi bi-send" aria-hidden="true"></i> Ipadala ang request</button>
                 </div>
             </form>
         </dialog>
@@ -113,8 +113,8 @@
             input.type = showing ? 'password' : 'text';
             icon.classList.toggle('bi-eye', showing);
             icon.classList.toggle('bi-eye-slash', !showing);
-            button.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
-            button.setAttribute('title', showing ? 'Show password' : 'Hide password');
+            button.setAttribute('aria-label', showing ? 'Ipakita ang password' : 'Itago ang password');
+            button.setAttribute('title', showing ? 'Ipakita ang password' : 'Itago ang password');
         });
     });
 </script>

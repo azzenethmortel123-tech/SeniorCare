@@ -2,7 +2,7 @@
 
 @section('title', __('Edit Profile'))
 @section('page_title', __('Edit Profile'))
-@section('page_subtitle', __('Only some details can be edited here. To change your name, birthdate or other basic details, contact the OSCA office.'))
+@section('page_subtitle', __('Update your contact, health and organization details'))
 
 @section('content')
     @if($errors->any())
@@ -11,6 +11,12 @@
             <ul class="mb-0 ps-3">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
         </div>
     @endif
+
+    {{-- Shown in the page (not only in the header line, which is cut short on computers and hidden on phones). --}}
+    <div class="sc-notice tone-info" role="note" style="max-width: 860px;">
+        <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+        <div>{{ __('Only some details can be edited here. To change your name, birthdate or other basic details, contact the OSCA office.') }}</div>
+    </div>
 
     <form action="{{ route('senior.profile.update') }}" method="POST" style="max-width: 860px;">
         @csrf

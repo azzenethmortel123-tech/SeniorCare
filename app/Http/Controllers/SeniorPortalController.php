@@ -486,7 +486,7 @@ public function seniorChatReply(Request $request, $id)
             ])
             ->concat(DB::table('service_applications')->where('senior_id', $senior_id)->where('step_status', 'Claimed')
                 ->orderByDesc('updated_at')->take(5)->get(['service_name', 'updated_at'])
-                ->map(fn ($row) => ['type' => $row->service_name, 'date' => $row->updated_at, 'note' => 'Claimed']))
+                ->map(fn ($row) => ['type' => $row->service_name, 'date' => $row->updated_at, 'note' => __('Claimed')]))
             ->sortByDesc('date')->take(5)->values(), collect(), false);
         $pendingPayouts = rescue(fn () => $this->pendingPayouts((int) $senior_id), collect(), false);
         $nextSchedule = rescue(fn () => \App\Services\CalendarFeed::forSenior($senior, today(), today()->addDays(90))

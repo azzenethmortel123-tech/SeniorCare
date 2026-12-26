@@ -151,4 +151,54 @@ class CalendarAndMswdoRecordsTest extends TestCase
         $this->assertNotContains('Bato only event', $alcadesma);
         $this->assertContains('Birthday: Ana Cruz (70)', $alcadesma);
     }
+
+    public function test_a_seniors_own_release_shows_the_release_name_not_only_the_general_type(): void
+    {
+        Schema::create('allowance_releases', function ($table) {
+            $table->id();
+            $table->string('title')->nullable();
+            $table->string('release_type')->nullable();
+            $table->date('date_released')->nullable();
+        });
+        Schema::create('allowances', function ($table) {
+            $table->id();
+            $table->unsignedBigInteger('allowance_release_id')->nullable();
+            $table->unsignedBigInteger('senior_id');
+            $table->date('date_released');
+            $table->string('assistance_type')->nullable();
+            $table->decimal('amount', 10, 2)->nullable();
+            $table->string('status')->nullable();
+        });
+        $day = now()->startOfMonth()->addDays(20)->toDateString();
+        DB::table('allowance_releases')->insert(['id' => 1, 'title' => 'Christmas Financial Aid', 'release_type' => 'allowance', 'date_released' => $day]);
+        DB::table('allowances')->insert([
+            ['allowance_release_id' => 1, 'senior_id' => 1, 'date_released' => $day, 'assistance_type' => 'Allowance', 'amount' => 1000, 'status' => 'Claimed'],
+            ['allowance_release_id' => null, 'senior_id' => 1, 'date_released' => $day, 'assistance_type' => null, 'amount' => 500, 'status' => 'Not Yet Claimed'],
+        ]);
+
+        $titles = $this->titles(CalendarFeed::forSenior(DB::table('seniors')->find(1), now()->startOfMonth(), now()->endOfMonth()));
+
+        $this->assertContains('Release: Christmas Financial Aid', $titles);
+        $this->assertContains('Release: Ayuda', $titles); // no release and no type: still a readable name
+        $this->assertNotContains('Release: Allowance', $titles);
+        $this->assertNotContains('Release: ', $titles);
+    }
+
+    public function test_the_senior_announcements_page_shows_the_title_its_details_and_a_readable_time(): void
+    {
+        app()->setLocale('tl');
+        $html = view('senior.announcements', [
+            'barangay' => (object) ['name' => 'Alcadesma'],
+            'announcements' => collect([(object) [
+                'title' => 'Christmas Financial Aid Payout', 'purpose' => 'Bring your OSCA ID.', 'date' => '2026-12-25',
+                'time' => '08:00:00', 'place' => 'Barangay Hall', 'audience' => 'Panglahatan',
+            ]]),
+        ])->renderSections()['content'];
+
+        $this->assertStringContainsString('Christmas Financial Aid Payout</h2>', $html);
+        $this->assertStringContainsString('Bring your OSCA ID.', $html);
+        $this->assertStringContainsString('8:00 AM', $html);
+        $this->assertStringNotContainsString('08:00:00', $html);
+        $this->assertStringContainsString('Disyembre 25, 2026', $html);
+    }
 }
