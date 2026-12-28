@@ -3,15 +3,20 @@
 @section('title', __('My Profile'))
 @section('page_title', __('My Profile'))
 @section('page_subtitle', __('Personal information'))
+@unless(\App\Services\SeniorFamilyAccess::isFamilySession())
 @section('page_actions')
     <a href="{{ route('senior.profile.edit') }}" class="sc-btn"><i class="bi bi-pencil"></i> {{ __('Edit Profile') }}</a>
 @endsection
+@endunless
 
 @php
+    $familySession = \App\Services\SeniorFamilyAccess::isFamilySession();
     $profilePhoto = \App\Models\Senior::profilePhotoPath($senior->id);
     $profilePhotoUrl = $profilePhoto ? \App\Services\SeniorFiles::url($profilePhoto) : null;
     // An empty detail: "Wala pa · Idagdag" with a link to the edit page, instead of "N/A".
-    $blank = '<span class="sc-blank">' . e(__('None yet')) . ' · <a href="' . e(route('senior.profile.edit')) . '">' . e(__('Add')) . '</a></span>';
+    $blank = $familySession
+        ? '<span class="sc-blank">' . e(__('None yet')) . '</span>'
+        : '<span class="sc-blank">' . e(__('None yet')) . ' · <a href="' . e(route('senior.profile.edit')) . '">' . e(__('Add')) . '</a></span>';
     $show = fn ($value) => filled($value) ? e($value) : $blank;
 @endphp
 
@@ -210,7 +215,7 @@
         <section class="sc-card mt-3" id="my-representatives">
             <div class="sc-card-head d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <h2><i class="bi bi-person-check"></i> {{ __('My Representatives') }}</h2>
-                @if($representatives->isNotEmpty() && !$repFull)
+                @if($representatives->isNotEmpty() && !$repFull && !$familySession)
                     <button type="button" class="sc-btn small" data-sc-open="addRepDialog"><i class="bi bi-person-plus"></i> {{ __('Add representative') }}</button>
                 @endif
             </div>
@@ -232,11 +237,13 @@
                                 @if($rep->phone || $rep->address)<small>{{ collect([$rep->phone, $rep->address])->filter()->implode(' · ') }}</small>@endif
                                 @if($rep->added_by_type === 'staff')<small>{{ __('Added by the office') }}</small>@endif
                             </div>
-                            <button type="button" class="sc-btn outline small" data-rep-remove="{{ route('senior.representatives.remove', $rep->id) }}" data-rep-name="{{ $rep->full_name }}"><i class="bi bi-trash"></i> {{ __('Remove') }}</button>
+                            @unless($familySession)<button type="button" class="sc-btn outline small" data-rep-remove="{{ route('senior.representatives.remove', $rep->id) }}" data-rep-name="{{ $rep->full_name }}"><i class="bi bi-trash"></i> {{ __('Remove') }}</button>@endunless
                         </li>
                     @endforeach
                 </ul>
                 @if($repFull)<p class="sc-help mb-0">{{ __('You can save up to :count representatives.', ['count' => \App\Services\SeniorRepresentatives::MAX]) }}</p>@endif
+            @elseif($familySession)
+                @include('senior.partials.empty', ['card' => false, 'icon' => 'bi-person-plus', 'title' => __('No representative saved yet.'), 'text' => __('Only the senior can add representatives.')])
             @else
                 @include('senior.partials.empty', ['card' => false, 'icon' => 'bi-person-plus', 'title' => __('No representative saved yet.'), 'text' => __('Add a family member or caregiver who can claim for you.'), 'actionOpen' => 'addRepDialog', 'actionLabel' => __('Add representative'), 'actionIcon' => 'bi-person-plus'])
             @endif

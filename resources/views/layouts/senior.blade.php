@@ -60,7 +60,7 @@
         </div>
 
         <a href="{{ route('senior.profile') }}" class="sc-user" aria-label="{{ __('My Profile') }}">
-            <span class="sc-user-name">{{ $layoutName }}<small>{{ __('Senior Citizen') }}</small></span>
+            <span class="sc-user-name">{{ $layoutName }}<small>{{ \App\Services\SeniorFamilyAccess::isFamilySession() ? __('Family member: :name', ['name' => session('family_name')]) : __('Senior Citizen') }}</small></span>
             @if($layoutPhoto)
                 <img src="{{ \App\Services\SeniorFiles::url($layoutPhoto) }}" alt="" class="sc-avatar" width="48" height="48" style="width:48px;height:48px;">
             @else
@@ -71,6 +71,9 @@
 
     <main id="main" class="sc-content">
         {{-- The main button of the page, always in the same place. --}}
+        @if(\App\Services\SeniorFamilyAccess::isFamilySession())
+            <div class="sc-family-bar" role="note"><i class="bi bi-people-fill" aria-hidden="true"></i><span>{!! __('You are signed in as a family member (:name), for :senior. What you send is marked as sent by you.', ['name' => '<strong>' . e(session('family_name')) . '</strong>', 'senior' => '<strong>' . e($layoutName) . '</strong>']) !!}</span></div>
+        @endif
         @hasSection('page_actions')<div class="sc-page-actions">@yield('page_actions')</div>@endif
         @yield('content')
     </main>

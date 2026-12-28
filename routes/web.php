@@ -375,6 +375,20 @@ Route::post('/senior/login', [SeniorLoginController::class, 'login'])
     ->middleware('throttle:20,1')
     ->name('senior.login');
 
+// Family access: one family member per senior, approved by the senior's Barangay.
+Route::get('/family/register', [\App\Http\Controllers\FamilyAccessController::class, 'create'])
+    ->middleware('portal.guest')
+    ->name('family.register');
+Route::post('/family/register', [\App\Http\Controllers\FamilyAccessController::class, 'store'])
+    ->middleware('throttle:10,1')
+    ->name('family.register.store');
+Route::get('/family/login', [\App\Http\Controllers\FamilyAccessController::class, 'showLogin'])
+    ->middleware('portal.guest')
+    ->name('family.login.form');
+Route::post('/family/login', [\App\Http\Controllers\FamilyAccessController::class, 'login'])
+    ->middleware('throttle:20,1')
+    ->name('family.login');
+
 Route::post('/senior/unlock-request', [SeniorLoginController::class, 'requestUnlock'])
     ->middleware('throttle:5,10')
     ->name('senior.unlock.request');
@@ -481,6 +495,8 @@ Route::middleware('senior.auth')
         ->name('account.devices.sign_out_others');
     Route::post('/account-settings/notifications', [SeniorPortalController::class, 'updateNoticeSettings'])
         ->name('account.notifications');
+    Route::post('/account-settings/family/remove', [\App\Http\Controllers\FamilyAccessController::class, 'revokeOwn'])
+        ->name('account.family.revoke');
     Route::get('/account-settings/my-data', [SeniorPortalController::class, 'downloadMyData'])
         ->middleware('throttle:6,1')
         ->name('account.my_data');
@@ -1544,6 +1560,11 @@ Route::middleware('admin.role:barangay_admin')
     Route::get('/applications/service/{service}', [BarangayController::class, 'applicationsFor'])
         ->where('service', '[A-Za-z0-9_\-]+')
         ->name('applications.service');
+    Route::get('/family-access', [\App\Http\Controllers\FamilyAccessController::class, 'barangayIndex'])
+        ->name('family_access');
+    Route::post('/family-access/{id}', [\App\Http\Controllers\FamilyAccessController::class, 'barangayReview'])
+        ->whereNumber('id')
+        ->name('family_access.review');
     Route::get('/account-verifications', [SeniorAccountClaimController::class, 'barangayIndex'])
         ->name('account_verifications');
     Route::post('/account-verifications/{claimId}', [SeniorAccountClaimController::class, 'barangayReview'])

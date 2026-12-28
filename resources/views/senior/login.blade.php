@@ -58,6 +58,9 @@
 
         <div class="au-divider">o</div>
         <p class="lc-register">Wala pang account? <a href="{{ route('senior.register') }}">Magparehistro</a></p>
+        @if(\Illuminate\Support\Facades\Route::has('family.login.form'))
+            <p class="lc-register">Kapamilya ng senior? <a href="{{ route('family.login.form') }}">Mag-sign in bilang kapamilya</a></p>
+        @endif
         <div class="lc-note">
             <span><i class="bi bi-lock" aria-hidden="true"></i> Secure login</span>
             <span>Data Privacy Act of 2012</span>

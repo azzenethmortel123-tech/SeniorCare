@@ -90,6 +90,47 @@
                 <a href="{{ route('senior.profile.edit') }}" class="sc-btn outline small"><i class="bi bi-pencil-square"></i> {{ __('Change email or mobile number') }}</a>
             </section>
 
+            {{-- Family access: the one family member who can sign in for the senior (approved by the Barangay). --}}
+            @if(\App\Services\SeniorFamilyAccess::ready())
+                <section class="sc-card" id="family">
+                    <div class="sc-card-head">
+                        <h2><i class="bi bi-people"></i> {{ __('Family access') }}</h2>
+                        <p>{{ __('One family member can sign in for you to see your services and apply for you, after your barangay approves.') }}</p>
+                    </div>
+                    @if($family)
+                        <ul class="sc-list">
+                            <li>
+                                <span class="sc-list-icon"><i class="bi bi-person-heart" aria-hidden="true"></i></span>
+                                <div class="sc-list-body">
+                                    <strong>{{ $family->full_name }}</strong>
+                                    <span>{{ __($family->relation) }} · {{ $family->status === 'approved' ? __('Can sign in for you') : __('Waiting for the barangay') }}</span>
+                                    @if($family->status === 'approved' && $family->last_login_at)
+                                        <small>{{ __('Last signed in :time', ['time' => \Illuminate\Support\Carbon::parse($family->last_login_at)->diffForHumans()]) }}</small>
+                                    @endif
+                                </div>
+                            </li>
+                        </ul>
+                        <button type="button" class="sc-btn outline small w-100 mt-2" data-sc-open="removeFamilyDialog"><i class="bi bi-person-x"></i> {{ $family->status === 'approved' ? __('Remove access') : __('I do not know this person: cancel the request') }}</button>
+                        <dialog class="sc-dialog" id="removeFamilyDialog" aria-labelledby="removeFamilyTitle">
+                            <form method="POST" action="{{ route('senior.account.family.revoke') }}" class="sc-dialog-box">
+                                @csrf
+                                <div class="sc-dialog-head">
+                                    <h2 id="removeFamilyTitle"><i class="bi bi-person-x text-danger me-1"></i>{{ $family->status === 'approved' ? __('Remove family access?') : __('Cancel the request?') }}</h2>
+                                    <button type="button" class="sc-icon-btn" data-sc-dismiss aria-label="{{ __('Close') }}"><i class="bi bi-x-lg"></i></button>
+                                </div>
+                                <div class="sc-dialog-body"><p class="mb-0">{{ $family->status === 'approved' ? __(':name will be signed out and can no longer sign in for you.', ['name' => $family->full_name]) : __(':name will not be able to sign in for you.', ['name' => $family->full_name]) }}</p></div>
+                                <div class="sc-dialog-foot">
+                                    <button type="button" class="sc-btn outline small" data-sc-dismiss>{{ __('Cancel') }}</button>
+                                    <button type="submit" class="sc-btn small"><i class="bi bi-person-x"></i> {{ __('Remove') }}</button>
+                                </div>
+                            </form>
+                        </dialog>
+                    @else
+                        <p class="sc-help mb-0">{{ __('No family member is linked yet. Your family member can ask for access on the sign-in page ("Mag-sign in bilang kapamilya") using your OSCA ID and birthdate.') }}</p>
+                    @endif
+                </section>
+            @endif
+
             @if($noticesReady)
                 <section class="sc-card" id="notifications">
                     <div class="sc-card-head">

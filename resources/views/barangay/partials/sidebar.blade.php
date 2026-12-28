@@ -17,7 +17,7 @@
             <i class="bi bi-grid-1x2-fill"></i> Dashboard
         </a>
         @php
-            $peopleNavActive = request()->routeIs('barangay.health_referrals.*', 'barangay.health_flags', 'barangay.account_verifications*', 'barangay.members*', 'barangay.seniors*', 'barangay.id_notifications', 'barangay.validation*');
+            $peopleNavActive = request()->routeIs('barangay.health_referrals.*', 'barangay.health_flags', 'barangay.account_verifications*', 'barangay.family_access*', 'barangay.members*', 'barangay.seniors*', 'barangay.id_notifications', 'barangay.validation*');
             $programNavActive = request()->routeIs('barangay.not_reached', 'barangay.seniors.apply*', 'barangay.incentives*', 'barangay.allowances*', 'barangay.applications*', 'barangay.pension_no_show_schedules*', 'admin.applications.track*', 'admin.forms.library*');
             $communityNavActive = request()->routeIs('barangay.events*', 'barangay.announcements*', 'barangay.broadcasts*');
             $reportsNavActive = request()->routeIs('barangay.reports*');
@@ -54,6 +54,13 @@
                     <a class="enc-link {{ request()->routeIs('barangay.account_verifications*') ? 'active' : '' }}" href="{{ route('barangay.account_verifications') }}">
                         <i class="bi bi-person-check-fill"></i> Account Verification
                         @if($accountRequests > 0)<span class="badge rounded-pill text-bg-warning ms-auto">{{ $accountRequests }}</span>@endif
+                    </a>
+                @endif
+                @if(\Illuminate\Support\Facades\Route::has('barangay.family_access') && \App\Services\SeniorFamilyAccess::ready())
+                    @php $familyRequests = \App\Services\SeniorFamilyAccess::pendingCountFor((int) (session('barangay_id') ?? 0)); @endphp
+                    <a class="enc-link {{ request()->routeIs('barangay.family_access*') ? 'active' : '' }}" href="{{ route('barangay.family_access') }}">
+                        <i class="bi bi-people-fill"></i> Family Access
+                        @if($familyRequests > 0)<span class="badge rounded-pill text-bg-warning ms-auto">{{ $familyRequests }}</span>@endif
                     </a>
                 @endif
             </div>

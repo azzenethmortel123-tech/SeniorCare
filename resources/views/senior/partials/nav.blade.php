@@ -16,10 +16,12 @@
     ]));
     $accountItems = $limited ? [] : [
         ['senior.profile', 'senior.profile*', 'bi-person-fill', 'My Profile'],
-        ['senior.account.settings', 'senior.account.settings*', 'bi-gear-fill', 'Account Settings'],
+        // Account Settings stay with the senior; a family member does not see them.
+        \App\Services\SeniorFamilyAccess::isFamilySession() ? null : ['senior.account.settings', 'senior.account.settings*', 'bi-gear-fill', 'Account Settings'],
         ['senior.chat.index', 'senior.chat.*', 'bi-chat-dots-fill', 'Messages'],
         ['senior.about_osca', 'senior.about_osca', 'bi-building-fill', 'About OSCA'],
     ];
+    $accountItems = array_values(array_filter($accountItems));
     $isActive = fn ($patterns) => request()->routeIs(...(array) $patterns);
 @endphp
 

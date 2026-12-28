@@ -329,6 +329,7 @@ class SeniorLoginController extends Controller
 
         $request->session()->regenerate();
 
+        session()->forget([\App\Services\SeniorFamilyAccess::SESSION_KEY, 'family_name', 'family_label']);
         session([
             'senior_id' => $account->id,
             'senior_name' => $full_name,
@@ -347,9 +348,10 @@ class SeniorLoginController extends Controller
 
     public function logout(Request $request)
     {
+        $family = \App\Services\SeniorFamilyAccess::isFamilySession();
         \App\Services\SeniorDeviceSessions::signOutCurrent($request);
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-        return redirect()->route('senior.login.form')->with('status', 'Nakalogout ka na.');
+        return redirect()->route($family ? 'family.login.form' : 'senior.login.form')->with('status', 'Nakalogout ka na.');
     }
 }

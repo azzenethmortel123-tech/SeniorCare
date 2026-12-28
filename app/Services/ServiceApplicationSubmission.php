@@ -19,7 +19,8 @@ class ServiceApplicationSubmission
 {
     /**
      * Needs the catalog entry of the service, already checked to be open to this senior.
-     * $submittedBy names the office that applied for the senior, e.g. "Barangay Poblacion" or "the OSCA Office".
+     * $submittedBy names who applied for the senior, e.g. "Barangay Poblacion", "the OSCA Office"
+     * or "Family member Ana Mendoza (Daughter)".
      * Returns {id, tracking_no, bring_originals}, or null when the senior has an active application for it.
      * Missing or wrong requirements throw a ValidationException before anything is saved.
      */
@@ -87,7 +88,7 @@ class ServiceApplicationSubmission
             'application_id' => $applicationId,
             'from_step_status' => null,
             'to_step_status' => 'Pending',
-            'changed_by' => $submittedBy ? session('admin_id') : $seniorId,
+            'changed_by' => $submittedBy && session('admin_id') ? session('admin_id') : $seniorId,
             'note' => $submittedBy ? "Submitted by {$submittedBy} for the senior" : 'Application submitted by senior',
             'created_at' => now(),
         ]);

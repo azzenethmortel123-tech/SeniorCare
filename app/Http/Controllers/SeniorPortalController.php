@@ -734,7 +734,9 @@ public function seniorChatReply(Request $request, $id)
         $noticesReady = \App\Services\SeniorNoticeSettings::ready();
         $smsOn = \App\Services\SmsService::enabled();
 
-        return view('senior.account_settings', compact('senior', 'devices', 'notices', 'noticesReady', 'smsOn'));
+        $family = \App\Services\SeniorFamilyAccess::current((int) $seniorId);
+
+        return view('senior.account_settings', compact('senior', 'devices', 'notices', 'noticesReady', 'smsOn', 'family'));
     }
 
     /** Account Settings: sign out one other phone or computer. */
@@ -1082,7 +1084,7 @@ public function seniorChatReply(Request $request, $id)
                 $message_type = "warning";
             } else {
                 $service = $catalog[$slug];
-                $sent = \App\Services\ServiceApplicationSubmission::submit($request, (int) $senior_id, $slug, $service);
+                $sent = \App\Services\ServiceApplicationSubmission::submit($request, (int) $senior_id, $slug, $service, \App\Services\SeniorFamilyAccess::submittedBy());
                 if (!$sent) {
                     $message = "Ikaw ay may kasalukuyan pang aktibong aplikasyon sa serbisyong ito.";
                     $message_type = "warning";

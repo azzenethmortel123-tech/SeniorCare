@@ -28,14 +28,20 @@ class SeniorDeviceSessions
         }
 
         $now = now();
+        // A family member's device is named for them, so the senior can tell it apart.
+        $familyId = (int) $request->session()->get(SeniorFamilyAccess::SESSION_KEY, 0);
+        $name = self::deviceName($request->userAgent());
+        if ($familyId > 0) {
+            $name = mb_substr('Kapamilya: ' . $request->session()->get('family_name', '') . ' · ' . $name, 0, 120);
+        }
         $id = DB::table('senior_device_sessions')->insertGetId([
             'senior_id' => $seniorId,
             'session_id' => $request->session()->getId(),
-            'device_name' => self::deviceName($request->userAgent()),
+            'device_name' => $name,
             'last_activity' => $now,
             'created_at' => $now,
             'updated_at' => $now,
-        ]);
+        ] + ($familyId > 0 && Schema::hasColumn('senior_device_sessions', 'family_account_id') ? ['family_account_id' => $familyId] : []));
         $request->session()->put(self::SESSION_KEY, $id);
 
         return $id;
