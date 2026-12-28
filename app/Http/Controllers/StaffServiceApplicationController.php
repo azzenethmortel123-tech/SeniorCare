@@ -69,6 +69,7 @@ class StaffServiceApplicationController extends Controller
             'requirement_files.*' => 'file|mimes:pdf,jpg,jpeg,png|max:10240',
             'requirement_backs.*' => 'file|mimes:pdf,jpg,jpeg,png|max:10240',
             'requirement_second.*' => 'file|mimes:pdf,jpg,jpeg,png|max:10240',
+            'requirement_second_backs.*' => 'file|mimes:pdf,jpg,jpeg,png|max:10240',
         ], [
             'consent.accepted' => 'Confirm that the senior agreed.',
             '*.*.mimes' => 'Only PDF, JPG or PNG files are accepted.',

@@ -1041,10 +1041,20 @@ public function seniorChatReply(Request $request, $id)
             $request->validate([
                 'requirement_files' => 'nullable|array',
                 'requirement_files.*' => 'file|mimes:pdf,jpg,jpeg,png|max:10240',
+                // The back of a card and a second ID: the same kinds of file as the front.
+                'requirement_backs.*' => 'file|mimes:pdf,jpg,jpeg,png|max:10240',
+                'requirement_second.*' => 'file|mimes:pdf,jpg,jpeg,png|max:10240',
+                'requirement_second_backs.*' => 'file|mimes:pdf,jpg,jpeg,png|max:10240',
                 'use_library' => 'nullable|array',
             ], [
                 'requirement_files.*.mimes' => 'PDF, JPG, JPEG, o PNG lamang ang tinatanggap na file.',
                 'requirement_files.*.max' => 'Hanggang 10MB lamang ang bawat file.',
+                'requirement_backs.*.mimes' => 'PDF, JPG, JPEG, o PNG lamang ang tinatanggap na file.',
+                'requirement_backs.*.max' => 'Hanggang 10MB lamang ang bawat file.',
+                'requirement_second.*.mimes' => 'PDF, JPG, JPEG, o PNG lamang ang tinatanggap na file.',
+                'requirement_second.*.max' => 'Hanggang 10MB lamang ang bawat file.',
+                'requirement_second_backs.*.mimes' => 'PDF, JPG, JPEG, o PNG lamang ang tinatanggap na file.',
+                'requirement_second_backs.*.max' => 'Hanggang 10MB lamang ang bawat file.',
             ]);
 
             if (!isset($catalog[$slug]) && SeniorIncentives::isIncentive($slug)) {

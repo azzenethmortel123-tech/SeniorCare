@@ -64,8 +64,12 @@
                             </select>
                         </div>
                         <div>
-                            <label class="form-label" for="second{{ $i }}">File</label>
+                            <label class="form-label" for="second{{ $i }}">File (front)</label>
                             <input type="file" id="second{{ $i }}" name="requirement_second[{{ $i }}]" class="form-control" accept=".pdf,.jpg,.jpeg,.png,image/*">
+                        </div>
+                        <div>
+                            <label class="form-label" for="secondBack{{ $i }}">Back of the second ID (if it is a card)</label>
+                            <input type="file" id="secondBack{{ $i }}" name="requirement_second_backs[{{ $i }}]" class="form-control" accept=".pdf,.jpg,.jpeg,.png,image/*">
                         </div>
                     </div>
                 </details>

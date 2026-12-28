@@ -71,6 +71,7 @@
         .sc-doc-option span { flex: 1 1 auto; }
         .sc-doc-option small { display: block; color: var(--sc-muted); }
         .sc-doc-view { font-size: .85rem; white-space: nowrap; }
+        .sc-doc-views { display: flex; flex: 0 0 auto !important; flex-direction: column; align-items: flex-end; gap: 2px; }
         /* hidden must win over the display rules above */
         .sc-doc-pick[hidden], .sc-doc-saved[hidden], .sc-doc-slot[hidden], .sc-doc-status[hidden], .sc-doc-preview[hidden] { display: none !important; }
 </style>

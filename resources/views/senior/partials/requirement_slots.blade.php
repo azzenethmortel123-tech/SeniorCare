@@ -121,7 +121,19 @@
                                     <input type="radio" name="library_doc[{{ $slot['index'] }}]" value="{{ $option->id }}" data-doc-library @checked($n === 0)>
                                     <span><strong>{{ \App\Services\RequirementDocuments::itemLabel($option) }}</strong>
                                         <small>{{ \Carbon\Carbon::parse($option->uploaded_at ?? $option->created_at ?? now())->format('M d, Y') }}</small></span>
-                                    <a href="{{ \App\Services\SeniorFiles::url($option->file_path) }}" target="_blank" rel="noopener" class="sc-doc-view">{{ __('View') }}</a>
+                                    {{-- A card shows both sides, like My Documents; a pair of secondary IDs shows the second one too. --}}
+                                    <span class="sc-doc-views">
+                                        <a href="{{ \App\Services\SeniorFiles::url($option->file_path) }}" target="_blank" rel="noopener" class="sc-doc-view">{{ !empty($option->back_path) ? __('Front side') : __('View') }}</a>
+                                        @if(!empty($option->back_path))
+                                            <a href="{{ \App\Services\SeniorFiles::url($option->back_path) }}" target="_blank" rel="noopener" class="sc-doc-view">{{ __('Back side') }}</a>
+                                        @endif
+                                        @if(!empty($option->second))
+                                            <a href="{{ \App\Services\SeniorFiles::url($option->second->file_path) }}" target="_blank" rel="noopener" class="sc-doc-view">{{ __('2nd ID') }}</a>
+                                            @if(!empty($option->second->back_path))
+                                                <a href="{{ \App\Services\SeniorFiles::url($option->second->back_path) }}" target="_blank" rel="noopener" class="sc-doc-view">{{ __('2nd ID, back') }}</a>
+                                            @endif
+                                        @endif
+                                    </span>
                                 </label>
                             @endforeach
                         </div>
@@ -170,8 +182,8 @@
 
             @if($slot['any_id'])
                 {{-- Second secondary ID: shown when the uploaded ID is a secondary one. --}}
-                <div class="sc-doc-slot is-back" data-doc-slot data-doc-second-of="{{ $slot['index'] }}" data-doc-label="{{ $slot['short'] }} ({{ __('second ID') }})"
-                     data-doc-required="1" data-doc-match="1" data-doc-photo="0" hidden>
+                <div class="sc-doc-slot is-back" data-doc-slot data-doc-second-of="{{ $slot['index'] }}" data-doc-index="{{ $slot['index'] }}s" data-doc-label="{{ $slot['short'] }} ({{ __('second ID') }})"
+                     data-doc-required="1" data-doc-match="1" data-doc-photo="0" data-doc-shape="card" hidden>
                     <div class="sc-doc-head">
                         <label for="{{ $fieldId }}-second">{{ __('Second secondary ID') }}</label>
                         <span class="sc-doc-tag is-required">{{ __('Required') }}</span>
@@ -190,6 +202,23 @@
                         <input type="text" name="requirement_second_number[{{ $slot['index'] }}]" class="form-control form-control-sm" maxlength="40" autocomplete="off"
                                placeholder="{{ __('ID number (read from the ID; correct it if wrong)') }}" aria-label="{{ __('ID number') }}" data-doc-id-number data-doc-after-type hidden>
                         <input type="hidden" name="requirement_second_expiry[{{ $slot['index'] }}]" value="" data-doc-id-expiry>
+                    </div>
+                    <div class="sc-doc-status is-idle" data-doc-status role="status" aria-live="polite"></div>
+                    <img alt="" class="sc-doc-preview" data-doc-preview hidden>
+                </div>
+                {{-- Back of the second ID: shown once its kind is chosen, unless it is a paper ID. --}}
+                <div class="sc-doc-slot is-back" data-doc-slot data-doc-side="back" data-doc-label="{{ $slot['short'] }} ({{ __('second ID, back') }})" data-doc-card-name="{{ __('second ID') }}"
+                     data-doc-required="0" data-doc-back-required="0" data-doc-back-of="{{ $slot['index'] }}s" hidden>
+                    <div class="sc-doc-head">
+                        <label for="{{ $fieldId }}-second-back">{{ __('Back of the second ID') }}</label>
+                        <span class="sc-doc-tag">{{ __('If it is a card') }}</span>
+                    </div>
+                    <div class="sc-doc-pick sc-doc-buttons" data-doc-pick>
+                        <button type="button" class="sc-btn small" data-doc-camera-btn><i class="bi bi-camera"></i> {{ __('Take a photo') }}</button>
+                        <input type="file" accept="image/*" capture="environment" class="visually-hidden" tabindex="-1" aria-hidden="true" data-doc-camera>
+                        <label class="sc-btn outline small" for="{{ $fieldId }}-second-back"><i class="bi bi-upload"></i> {{ __('Upload file') }}</label>
+                        <input type="file" id="{{ $fieldId }}-second-back" name="requirement_second_backs[{{ $slot['index'] }}]" accept=".pdf,.jpg,.jpeg,.png,image/*" class="visually-hidden" data-doc-input>
+                        <input type="hidden" name="requirement_second_back_quality[{{ $slot['index'] }}]" value="" data-doc-quality>
                     </div>
                     <div class="sc-doc-status is-idle" data-doc-status role="status" aria-live="polite"></div>
                     <img alt="" class="sc-doc-preview" data-doc-preview hidden>
@@ -235,8 +264,8 @@ document.addEventListener('change', event => {
     const oneSided = JSON.parse((slot.querySelector('[data-doc-id-type]') || select).dataset.docOneSided || '[]');
     const paper = !!select.value && oneSided.includes(select.value) && select.value !== 'Passport';
     if (select.value) { slot.dataset.docCardName = select.value; slot.dataset.docShape = paper ? 'page' : 'card'; }
-    if (!select.matches('[data-doc-id-type]')) return;
-    const back = document.querySelector('[data-doc-back-of="' + slot.dataset.docIndex + '"]');
+    // The first ID's back, or the second ID's back (its slot index ends with "s").
+    const back = slot.dataset.docIndex === undefined ? null : document.querySelector('[data-doc-back-of="' + slot.dataset.docIndex + '"]');
     if (back && !back.hasAttribute('data-doc-never')) {
         back.dataset.docCardName = select.value || back.dataset.docCardName;
         back.hidden = !select.value || oneSided.includes(select.value) || slot.querySelector('[data-doc-pick]').hidden;

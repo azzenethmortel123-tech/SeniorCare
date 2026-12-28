@@ -794,6 +794,8 @@ class RequirementDocuments
         $useLibrary = (array) $request->input('use_library', []);
         $idTypes = (array) $request->input('requirement_id_type', []);
         $secondFiles = $request->file('requirement_second', []);
+        $secondBacks = $request->file('requirement_second_backs', []);
+        $secondBackChecks = (array) $request->input('requirement_second_back_quality', []);
         $secondTypes = (array) $request->input('requirement_second_type', []);
         $idNumbers = (array) $request->input('requirement_id_number', []);
         $idExpiries = (array) $request->input('requirement_id_expiry', []);
@@ -832,7 +834,9 @@ class RequirementDocuments
                             } elseif (!in_array($secondType, self::acceptedIds($slot), true) || self::idCategory($secondType) !== 'secondary' || $secondType === $type) {
                                 $errors['requirement_second_type.' . $slot['index']] = 'Piliin ang ikalawang secondary ID (iba sa una).';
                             } else {
+                                $secondBack = $secondBacks[$slot['index']] ?? null;
                                 $pick['second'] = ['file' => $second, 'kind' => 'Valid ID' . self::SUBTYPE_SEPARATOR . $secondType,
+                                    'back' => $secondBack instanceof UploadedFile ? $secondBack : null,
                                     'id_number' => $secondNumbers[$slot['index']] ?? null, 'id_expiry' => $secondExpiries[$slot['index']] ?? null];
                                 $problem = IdNumbers::problem($pick['second']['id_number'], $pick['second']['id_expiry'], $secondType, $seniorId);
                                 if ($problem) {
@@ -928,7 +932,21 @@ class RequirementDocuments
                     self::addToLibrary($seniorId, $pick['second']['kind'], $secondPath, $pick['second']['file'], null, $pick['second']['id_number'], $pick['second']['id_expiry']);
                     $paths[] = $secondPath;
                     $names[] = $slot['short'] . ' (2nd ID): ' . $pick['second']['file']->getClientOriginalName();
-                    $flag([], self::hashOf($secondPath, $pick['second']['file']));
+                    $secondHash = self::hashOf($secondPath, $pick['second']['file']);
+                    $flag([], $secondHash);
+                    // The back of the second ID, when it is a card.
+                    if (!empty($pick['second']['back'])) {
+                        $secondBackPath = SeniorFiles::store($pick['second']['back'], 'service-applications');
+                        self::addToLibrary($seniorId, $pick['second']['kind'] . self::BACK_SUFFIX, $secondBackPath, $pick['second']['back']);
+                        $paths[] = $secondBackPath;
+                        $names[] = $slot['short'] . ' (2nd ID, likod): ' . $pick['second']['back']->getClientOriginalName();
+                        $codes = self::fromCheckFor($secondBackChecks[$slot['index']] ?? null, $pick['second']['back'], true);
+                        $secondBackHash = self::hashOf($secondBackPath, $pick['second']['back']);
+                        if ($secondBackHash && $secondBackHash === $secondHash) {
+                            $codes[] = 'same_as_front';
+                        }
+                        $flag($codes, $secondBackHash);
+                    }
                 }
             } else {
                 $saved = $pick['library'];

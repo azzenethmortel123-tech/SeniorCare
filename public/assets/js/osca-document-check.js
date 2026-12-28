@@ -568,6 +568,11 @@
             const sync = () => {
                 if (!second) return;
                 second.hidden = !secondary.includes(select.value);
+                // The second ID's back goes away with it; it shows again once its kind is chosen.
+                const secondBack = form.querySelector('[data-doc-back-of="' + slot.dataset.docIndex + 's"]');
+                const secondKind = second.querySelector('[data-doc-second-type]');
+                const oneSided = JSON.parse((secondKind && secondKind.dataset.docOneSided) || '[]');
+                if (secondBack) secondBack.hidden = second.hidden || !secondKind || !secondKind.value || oneSided.includes(secondKind.value);
                 const secondType = second.querySelector('[data-doc-second-type]');
                 if (secondType) Array.from(secondType.options).forEach(option => { option.disabled = option.value !== '' && option.value === select.value; });
             };

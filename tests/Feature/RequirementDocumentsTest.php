@@ -697,4 +697,41 @@ class RequirementDocumentsTest extends TestCase
         $upload(['osca_id_issued_on' => '2025-01-01'])->assertSessionHasNoErrors();
         $this->assertSame('2026-02-20', substr((string) DB::table('seniors')->where('id', $senior->id)->value('osca_id_issued_on'), 0, 10));
     }
+
+    public function test_a_saved_card_shows_both_sides_and_a_second_id_keeps_its_back(): void
+    {
+        $senior = $this->senior(85);
+        $front = $this->saved($senior, 'OSCA ID', 'osca-front');
+        $back = $this->saved($senior, 'OSCA ID (back)', 'osca-back');
+        $backPath = DB::table('senior_documents')->where('id', $back)->value('file_path');
+
+        // Picking the saved card on an application: "Harap" and "Likod" both open, not the front only.
+        $this->withoutMiddleware()->withSession(['senior_id' => $senior->id])->get(route('senior.incentives'))
+            ->assertOk()
+            ->assertSee(\App\Services\SeniorFiles::url(DB::table('senior_documents')->where('id', $front)->value('file_path')), false)
+            ->assertSee(\App\Services\SeniorFiles::url($backPath), false);
+
+        // Two secondary IDs uploaded new: the back of the second one is sent and kept too.
+        [$paths, $names] = $this->collect(
+            $senior, [RequirementDocuments::ANY_VALID_ID],
+            ['requirement_id_type' => [0 => 'Passport'], 'requirement_second_type' => [0 => 'NBI Clearance']],
+            [
+                'requirement_files' => [0 => UploadedFile::fake()->createWithContent('passport.pdf', 'passport')],
+                'requirement_second' => [0 => UploadedFile::fake()->createWithContent('nbi.jpg', 'nbi-front')],
+                'requirement_second_backs' => [0 => UploadedFile::fake()->createWithContent('nbi-back.jpg', 'nbi-back')],
+            ]
+        );
+        $this->assertCount(3, $paths);
+        $this->assertSame('Any valid ID (2nd ID, likod): nbi-back.jpg', $names[2]);
+        $this->assertTrue(DB::table('senior_documents')->where('doc_type', 'Valid ID - NBI Clearance (back)')->exists());
+
+        // Next time the pair is picked from the library the second ID's back goes with it.
+        $pair = collect(RequirementDocuments::plan([RequirementDocuments::ANY_VALID_ID], $senior->id)['slots'][0]['options'])
+            ->first(fn ($option) => str_starts_with((string) $option->id, 'pair-'));
+        $nbiBack = DB::table('senior_documents')->where('doc_type', 'Valid ID - NBI Clearance (back)')->value('file_path');
+        $this->assertContains($nbiBack, array_filter([$pair->back_path, $pair->second->back_path ?? null]));
+        [$paths] = $this->collect($senior, [RequirementDocuments::ANY_VALID_ID], ['library_doc' => [0 => $pair->id]]);
+        $this->assertCount(3, $paths);
+        $this->assertContains($nbiBack, $paths);
+    }
 }
