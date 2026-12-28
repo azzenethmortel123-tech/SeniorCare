@@ -501,8 +501,11 @@
                                         <a href="{{ route('admin.encoder.senior_management.show', $senior->id) }}" class="btn-view" data-senior-view="{{ route('admin.seniors.profile', $senior->id, false) }}">
                                             View
                                         </a>
+                                        @if(($senior->status ?? null) === 'Approved' && $senior->active && empty($senior->is_deceased))
+                                            <a href="{{ route('admin.encoder.seniors.apply', $senior->id) }}" class="btn-view ms-1" title="Apply for a service or incentive for this senior"><i class="bi bi-clipboard2-plus"></i><span class="visually-hidden">Apply for this senior</span></a>
+                                        @endif
                                     </td>
-                                    @include('admin.seniors.partials.masterlist_phone_card', ['senior' => $senior, 'barangayName' => $senior->barangay->name ?? null, 'viewHref' => route('admin.encoder.senior_management.show', $senior->id)])
+                                    @include('admin.seniors.partials.masterlist_phone_card', ['senior' => $senior, 'barangayName' => $senior->barangay->name ?? null, 'viewHref' => route('admin.encoder.senior_management.show', $senior->id), 'applyHref' => route('admin.encoder.seniors.apply', $senior->id)])
                                 </tr>
                             @empty
                                 <tr>

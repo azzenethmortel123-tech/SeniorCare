@@ -36,6 +36,11 @@ class InjectPageLoader
             return $response;
         }
 
+        // The printed slip for the senior is a sheet of paper only: no loader, chat, bell or avatar on it.
+        if ($request->routeIs('admin.applications.slip')) {
+            return $response;
+        }
+
         // Inside the Reports viewer (?paper=1) the page shows only its printed look on a sheet of paper:
         // no loader, chat, bell or other extras.
         if ($request->boolean('paper')) {

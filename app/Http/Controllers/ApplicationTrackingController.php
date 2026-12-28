@@ -75,6 +75,34 @@ class ApplicationTrackingController extends Controller
         };
     }
 
+    /**
+     * A printed slip for the senior: the tracking number, where to go and the originals to bring.
+     * Mainly for seniors without an online account, after the Barangay or the Encoder applied for them.
+     */
+    public function slip(int $id)
+    {
+        $application = ApplicationTracking::query($this->barangayId())
+            ->addSelect(\Illuminate\Support\Facades\Schema::hasColumn('seniors', 'phone') ? 'seniors.phone' : DB::raw('null as phone'))
+            ->where('service_applications.id', $id)->first();
+        abort_unless($application, 404, 'No application with this tracking number was found.');
+
+        $service = \App\Services\SeniorIncentives::service($application->service_slug)
+            ?? \App\Services\ServiceCatalog::find($application->service_slug) ?? [];
+        $originals = collect(json_decode((string) ($application->original_documents ?? ''), true) ?: [])
+            ->filter(fn ($row) => empty($row['received_at']))->pluck('label')->filter()->values();
+        $phone = (string) ($application->phone ?? '');
+
+        return view('admin.applications.slip', [
+            'application' => $application,
+            'trackingNo' => ApplicationTracking::number($application),
+            'office' => $service['office'] ?? 'OSCA Office',
+            'location' => $service['location'] ?? null,
+            'originals' => $originals,
+            'maskedPhone' => strlen($phone) >= 7 ? substr($phone, 0, 4) . str_repeat('•', strlen($phone) - 7) . substr($phone, -3) : null,
+            'printedBy' => session('full_name'),
+        ]);
+    }
+
     private function layout(): string
     {
         return match (session('role')) {

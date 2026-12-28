@@ -96,6 +96,9 @@
                 <div><div class="tr-label">Senior</div><strong>{{ $application->last_name }}, {{ $application->first_name }}</strong>
                     <small class="d-block text-muted">{{ $application->osca_id_no ?: 'No OSCA ID yet' }}@if($application->barangay_name) · {{ $application->barangay_name }}@endif</small></div>
                 <div><div class="tr-label">Filed on</div>{{ \Carbon\Carbon::parse($application->applied_at ?? $application->created_at)->format('M j, Y g:i A') }}</div>
+                @if(!empty($application->submitted_by))
+                    <div><div class="tr-label">Sent by</div>{{ $application->submitted_by }}, for the senior</div>
+                @endif
                 <div><div class="tr-label">{{ $finished ? 'Total time' : 'Time so far' }}</div><strong>{{ $totalTime }}</strong></div>
                 <div><div class="tr-label">Responsible office</div>{{ $routing['office'] ?? $office ?? 'OSCA Office' }}</div>
                 @if(!empty($routing) && !$routing['done'])
@@ -112,6 +115,7 @@
             @endif
             <div class="d-flex flex-wrap gap-2">
                 <a class="btn btn-osca btn-sm" href="{{ route('admin.applications.documents', $application->id) }}"><i class="bi bi-file-earmark-text"></i> Requirement documents</a>
+                <a class="btn btn-outline-secondary btn-sm" href="{{ route('admin.applications.slip', $application->id) }}" target="_blank" rel="noopener"><i class="bi bi-printer"></i> Slip for the senior</a>
                 @if($openInList)
                     <a class="btn btn-outline-secondary btn-sm" href="{{ $openInList[1] }}"><i class="bi bi-box-arrow-up-right"></i> {{ $openInList[0] }}</a>
                 @endif

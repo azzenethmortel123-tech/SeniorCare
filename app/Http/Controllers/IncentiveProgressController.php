@@ -111,7 +111,7 @@ class IncentiveProgressController extends Controller
             '*.*.mimes' => 'Only PDF, JPG or PNG files are accepted.',
             '*.*.max' => 'Each file must be 10 MB or smaller.',
         ]);
-        $sent = $service ? ServiceApplicationSubmission::submit($request, $senior, $slug, $service, $barangayName) : null;
+        $sent = $service ? ServiceApplicationSubmission::submit($request, $senior, $slug, $service, "Barangay {$barangayName}") : null;
         if (!$sent) {
             return redirect()->route('barangay.incentives')->with('error', 'Not sent. The incentive is closed, or this senior has already applied.');
         }

@@ -35,6 +35,10 @@
                         <dd class="col-sm-8">
                             {{ \Carbon\Carbon::parse($application->applied_at ?? $application->created_at)->format('M d, Y g:i A') }}
                         </dd>
+                        @if(!empty($application->submitted_by))
+                            <dt class="col-sm-4">Sent by</dt>
+                            <dd class="col-sm-8">{{ $application->submitted_by }}, for the senior</dd>
+                        @endif
                         @if($application->step_status === 'Rejected')
                             <dt class="col-sm-4 text-danger">Rejection reason</dt>
                             <dd class="col-sm-8 text-danger">{{ $application->reject_reason ?: 'Not specified' }}</dd>

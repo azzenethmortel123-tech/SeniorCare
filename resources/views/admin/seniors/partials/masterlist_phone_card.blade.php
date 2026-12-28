@@ -1,5 +1,5 @@
 {{-- One senior as a card, shown instead of the wide masterlist row on phones (hidden on computers).
-     Needs $senior, $barangayName and optional $viewHref. --}}
+     Needs $senior, $barangayName and optional $viewHref and $applyHref. --}}
 @php
     $cardBirth = $senior->birthdate ? \Carbon\Carbon::parse($senior->birthdate) : null;
     $cardSex = $senior->gender === 'Babae' ? 'Female' : ($senior->gender === 'Lalaki' ? 'Male' : ($senior->gender ?: null));
@@ -44,10 +44,15 @@
                 <span class="badge bg-light text-dark border">{{ $flag }}</span>
             @endforeach
         </div>
+        <div class="d-flex gap-2">
+        @if(!empty($applyHref) && $cardStatus === 'Approved' && !empty($senior->active) && empty($senior->is_deceased))
+            <a href="{{ $applyHref }}" class="btn-view" title="Apply for this senior"><i class="bi bi-clipboard2-plus"></i> Apply</a>
+        @endif
         @if(!empty($viewHref))
             <a href="{{ $viewHref }}" class="btn-view" data-senior-view="{{ route('admin.seniors.profile', $senior->id, false) }}">View</a>
         @else
             <button type="button" class="btn-view senior-view-btn" data-senior-view="{{ route('admin.seniors.profile', $senior->id, false) }}">View</button>
         @endif
+        </div>
     </div>
 </td>

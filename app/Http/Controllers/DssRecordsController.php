@@ -4,10 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Services\DataCompleteness;
 use App\Services\HomeVisits;
+use App\Services\NotYetReached;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-/** OSCA Head > Decision Support (DSS): Data Completeness and Home Visits. */
+/** OSCA Head > Decision Support (DSS): Data Completeness, Home Visits and Not Yet Reached. */
 class DssRecordsController extends Controller
 {
     public function completeness(Request $request)
@@ -35,6 +36,20 @@ class DssRecordsController extends Controller
             'barangays' => $barangays,
             'barangayId' => $barangayId,
             'list' => $list,
+        ]);
+    }
+
+    /** Seniors not served in the last 12 months, per barangay and in one list (most points first). */
+    public function notReached(Request $request)
+    {
+        $barangays = DB::table('barangays')->orderBy('name')->pluck('name', 'id');
+        $barangayId = $barangays->has((int) $request->query('barangay')) ? (int) $request->query('barangay') : null;
+
+        return view('admin.head.not_reached', [
+            'barangays' => $barangays,
+            'barangayId' => $barangayId,
+            'summary' => NotYetReached::summary(),
+            'list' => NotYetReached::list($barangayId),
         ]);
     }
 

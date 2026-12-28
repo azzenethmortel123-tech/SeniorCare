@@ -1139,6 +1139,18 @@ class BarangayController extends Controller
         return $this->requestSeniorRestore($request, $id);
     }
 
+    /** DSS: seniors of this barangay not served in the last 12 months, with an Apply button for each. */
+    public function notReached()
+    {
+        [$barangayId, $barangayName] = $this->barangayContext();
+        abort_unless($barangayId, 403, 'This account is not linked to a Barangay.');
+
+        return view('barangay.not_reached', [
+            'barangayName' => $barangayName,
+            'list' => \App\Services\NotYetReached::list((int) $barangayId),
+        ]);
+    }
+
     /** Service Applications of this barangay: every service by category (same layout as the OSCA Head). */
     public function applications(Request $request)
     {

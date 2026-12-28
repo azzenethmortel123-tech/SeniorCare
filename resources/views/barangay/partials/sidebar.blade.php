@@ -18,7 +18,7 @@
         </a>
         @php
             $peopleNavActive = request()->routeIs('barangay.health_referrals.*', 'barangay.health_flags', 'barangay.account_verifications*', 'barangay.members*', 'barangay.seniors*', 'barangay.id_notifications', 'barangay.validation*');
-            $programNavActive = request()->routeIs('barangay.incentives*', 'barangay.allowances*', 'barangay.applications*', 'barangay.pension_no_show_schedules*', 'admin.applications.track*', 'admin.forms.library*');
+            $programNavActive = request()->routeIs('barangay.not_reached', 'barangay.seniors.apply*', 'barangay.incentives*', 'barangay.allowances*', 'barangay.applications*', 'barangay.pension_no_show_schedules*', 'admin.applications.track*', 'admin.forms.library*');
             $communityNavActive = request()->routeIs('barangay.events*', 'barangay.announcements*', 'barangay.broadcasts*');
             $reportsNavActive = request()->routeIs('barangay.reports*');
         @endphp
@@ -66,6 +66,9 @@
                 </a>
                 <a class="enc-link {{ request()->routeIs('barangay.incentives*') ? 'active' : '' }}" href="{{ route('barangay.incentives') }}">
                     <i class="bi bi-gift-fill"></i> Financial Incentives
+                </a>
+                <a class="enc-link {{ request()->routeIs('barangay.not_reached', 'barangay.seniors.apply*') ? 'active' : '' }}" href="{{ route('barangay.not_reached') }}">
+                    <i class="bi bi-person-exclamation"></i> Not Yet Reached
                 </a>
                 <a class="enc-link {{ request()->routeIs('barangay.allowances*', 'barangay.pension_no_show_schedules*') ? 'active' : '' }}" href="{{ route('barangay.allowances') }}">
                     <i class="bi bi-cash-stack"></i> Pensions &amp; Allowances

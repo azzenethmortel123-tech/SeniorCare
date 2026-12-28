@@ -244,6 +244,11 @@
                             @elseif($senior->status === 'Rejected')
                                 <button type="button" class="btn btn-sm btn-outline-secondary" data-status-action="AllowResubmission" data-url="{{ route('barangay.seniors.allow_resubmission', $senior->id) }}" data-name="{{ $seniorLabel }}">Allow resubmission</button>
                             @else
+                                @if($senior->status === 'Approved' && ($senior->active ?? 1) && empty($senior->is_deceased))
+                                    <a href="{{ route('barangay.seniors.apply', $senior->id) }}" class="btn btn-sm btn-outline-success" title="Apply for a service or incentive for this senior">
+                                        <i class="bi bi-clipboard2-plus"></i><span class="visually-hidden">Apply for this senior</span>
+                                    </a>
+                                @endif
                                 @if($conditionsReady && $senior->status === 'Approved')
                                     @php $conditionsMet = \App\Services\PensionConditions::met($senior); @endphp
                                     <button type="button" class="btn btn-sm {{ $conditionsMet === null ? 'btn-outline-warning' : 'btn-outline-secondary' }}" data-status-action="Conditions" data-url="{{ route('barangay.seniors.pension_conditions', $senior->id) }}" data-name="{{ $seniorLabel }}" data-conditions="{{ json_encode(\App\Services\PensionConditions::answers($senior)) }}"

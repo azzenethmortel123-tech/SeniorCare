@@ -11,17 +11,19 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Sends a service or incentive application, by the senior or by the barangay for the senior:
+ * Sends a service or incentive application, by the senior or by an office for the senior
+ * (the Barangay or the OSCA Office/Encoder, for seniors with or without an online account):
  * the same requirements, files, batch, notices and status log either way.
  */
 class ServiceApplicationSubmission
 {
     /**
      * Needs the catalog entry of the service, already checked to be open to this senior.
+     * $submittedBy names the office that applied for the senior, e.g. "Barangay Poblacion" or "the OSCA Office".
      * Returns {id, tracking_no, bring_originals}, or null when the senior has an active application for it.
      * Missing or wrong requirements throw a ValidationException before anything is saved.
      */
-    public static function submit(Request $request, int $seniorId, string $slug, array $service, ?string $barangayName = null): ?object
+    public static function submit(Request $request, int $seniorId, string $slug, array $service, ?string $submittedBy = null): ?object
     {
         $isIncentive = SeniorIncentives::isIncentive($slug);
         // A used incentive stays used, even after it is claimed.
@@ -37,7 +39,7 @@ class ServiceApplicationSubmission
         // Checked before anything is stored; new IDs and certificates also go to the library.
         [$storedFiles, $storedNames, $documentFlags] = RequirementDocuments::collect($request, $seniorId, $service['requirements'] ?? [], $service['requirement_rows'] ?? null);
 
-        $applicationId = DB::transaction(function () use ($seniorId, $slug, $service, $hasActive) {
+        $applicationId = DB::transaction(function () use ($seniorId, $slug, $service, $hasActive, $submittedBy) {
             // Locked so a double submit cannot send the same application twice.
             DB::table('seniors')->where('id', $seniorId)->lockForUpdate()->first();
 
@@ -50,7 +52,7 @@ class ServiceApplicationSubmission
                 'applied_at' => now(),
                 'updated_at' => now(),
                 'created_at' => now(),
-            ]);
+            ] + ($submittedBy && Schema::hasColumn('service_applications', 'submitted_by') ? ['submitted_by' => $submittedBy] : []));
         });
         if (!$applicationId) {
             return null;
@@ -85,11 +87,11 @@ class ServiceApplicationSubmission
             'application_id' => $applicationId,
             'from_step_status' => null,
             'to_step_status' => 'Pending',
-            'changed_by' => $barangayName ? session('admin_id') : $seniorId,
-            'note' => $barangayName ? "Submitted by Barangay {$barangayName} for the senior" : 'Application submitted by senior',
+            'changed_by' => $submittedBy ? session('admin_id') : $seniorId,
+            'note' => $submittedBy ? "Submitted by {$submittedBy} for the senior" : 'Application submitted by senior',
             'created_at' => now(),
         ]);
-        ApplicationRouting::audit((int) $applicationId, null, 'Pending', $barangayName ? "Submitted by Barangay {$barangayName} for the senior" : null);
+        ApplicationRouting::audit((int) $applicationId, null, 'Pending', $submittedBy ? "Submitted by {$submittedBy} for the senior" : null);
 
         $senior = DB::table('seniors')->where('id', $seniorId)->first();
         // Incentives and OSCA Office services are checked by the Encoder;
@@ -106,9 +108,9 @@ class ServiceApplicationSubmission
                     ? route('admin.encoder.service_applications.service', ['service' => $slug, 'step' => 'Pending'])
                     : route('admin.federation.service_applications.index'))
         );
-        if ($barangayName) {
+        if ($submittedBy) {
             Notification::notifySenior($seniorId, 'status_update', 'Naipasa na ang aplikasyon mo',
-                "Ipinasa ng Barangay {$barangayName} para sa iyo ang \"{$service['title']}\".", route($isIncentive ? 'senior.incentives' : 'senior.services'), email: false);
+                "Ipinasa ng {$submittedBy} para sa iyo ang \"{$service['title']}\".", route($isIncentive ? 'senior.incentives' : 'senior.services'), email: false);
         }
 
         // Requirements the OSCA Head marked "original": the senior brings the paper to the office.

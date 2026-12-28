@@ -173,6 +173,10 @@ class AdminTodoList
                     ->whereNull('senior_id_handoffs.collected_at')
                     ->count(),
                 'barangay.id_notifications', [], ['senior_id_handoffs', 'seniors'], ['senior_id_handoffs' => 'collected_at']),
+            // The senior was texted twice already (or has no phone): someone from the barangay tells them in person.
+            $this->item('barangay_pickup_waiting', 'Ready for pickup ' . \App\Services\PickupReminders::DAYS[1] . '+ days, not claimed', 'The senior was already reminded by text. Tell them in person, especially those without a phone.', 'bi-bag-check-fill', 'gold', 'Open',
+                fn () => \App\Services\PickupReminders::waiting($barangayId)->where('days_waiting', '>=', \App\Services\PickupReminders::DAYS[1])->count(),
+                'barangay.applications.service', ['service' => 'all', 'step' => 'Ready for Pickup'], ['service_applications'], ['service_applications' => 'pickup_reminders']),
             $this->item('barangay_issued_on_check', 'OSCA ID Date Issued to check', 'Given by the senior with a copy of the ID. Compare, then confirm or correct.', 'bi-calendar-check', 'gold', 'Check',
                 fn () => DB::table('seniors')->where('barangay_id', $barangayId)->where('osca_id_issued_on_to_check', true)->count(),
                 'barangay.seniors', ['issued' => 'check'], ['seniors'], ['seniors' => 'osca_id_issued_on_to_check']),

@@ -184,6 +184,10 @@ Route::middleware('admin.role:head_admin,encoder,federation_president,barangay_a
     Route::get('/admin/applications/{id}/track', [\App\Http\Controllers\ApplicationTrackingController::class, 'show'])
         ->whereNumber('id')
         ->name('admin.applications.track.show');
+    // Printed slip for the senior (tracking number, office, originals to bring).
+    Route::get('/admin/applications/{id}/slip', [\App\Http\Controllers\ApplicationTrackingController::class, 'slip'])
+        ->whereNumber('id')
+        ->name('admin.applications.slip');
     Route::get('/admin/applications/{id}/documents', [\App\Http\Controllers\ApplicationDocumentController::class, 'show'])
         ->whereNumber('id')
         ->name('admin.applications.documents');
@@ -1054,6 +1058,8 @@ Route::middleware('admin.role:head_admin')->group(function () {
         ->name('admin.head.data_completeness');
     Route::get('/head_admin/home-visits', [\App\Http\Controllers\DssRecordsController::class, 'homeVisits'])
         ->name('admin.head.home_visits');
+    Route::get('/head_admin/not-yet-reached', [\App\Http\Controllers\DssRecordsController::class, 'notReached'])
+        ->name('admin.head.not_reached');
     Route::post('/head_admin/home-visits/{id}', [\App\Http\Controllers\DssRecordsController::class, 'markHomeVisit'])
         ->whereNumber('id')
         ->name('admin.head.home_visits.mark');
@@ -1207,6 +1213,17 @@ Route::middleware('admin.role:encoder')
     Route::post('/pension-held/{allowanceId}/claim', [\App\Http\Controllers\PensionHeldAtOfficeController::class, 'record'])
         ->whereNumber('allowanceId')
         ->name('admin.encoder.pension_held.claim');
+
+    // The Encoder applies for any senior (with or without an online account): any service or open incentive.
+    Route::get('/seniors/{senior}/apply', [\App\Http\Controllers\StaffServiceApplicationController::class, 'choose'])
+        ->whereNumber('senior')
+        ->name('admin.encoder.seniors.apply');
+    Route::get('/seniors/{senior}/apply/{slug}', [\App\Http\Controllers\StaffServiceApplicationController::class, 'form'])
+        ->whereNumber('senior')->where('slug', '[A-Za-z0-9_\-]+')
+        ->name('admin.encoder.seniors.apply.form');
+    Route::post('/seniors/{senior}/apply/{slug}', [\App\Http\Controllers\StaffServiceApplicationController::class, 'store'])
+        ->whereNumber('senior')->where('slug', '[A-Za-z0-9_\-]+')
+        ->name('admin.encoder.seniors.apply.store');
 
     // Service Applications of the OSCA Office itself: the Encoder processes them (the Federation only views them).
     Route::get('/service-applications', [\App\Http\Controllers\EncoderServiceApplicationController::class, 'serviceApplicationsIndex'])
@@ -1427,6 +1444,21 @@ Route::middleware('admin.role:barangay_admin')
     Route::get('/allowances/{allowanceId}/authorization-form', [\App\Http\Controllers\PensionClaimingController::class, 'barangayForm'])
         ->whereNumber('allowanceId')
         ->name('allowances.authorization_form');
+
+    // DSS: its seniors not served in the last 12 months, hardest to reach first.
+    Route::get('/not-yet-reached', [\App\Http\Controllers\BarangayController::class, 'notReached'])
+        ->name('not_reached');
+
+    // The barangay applies for its senior (with or without an online account): any service or open incentive.
+    Route::get('/seniors/{senior}/apply', [\App\Http\Controllers\StaffServiceApplicationController::class, 'choose'])
+        ->whereNumber('senior')
+        ->name('seniors.apply');
+    Route::get('/seniors/{senior}/apply/{slug}', [\App\Http\Controllers\StaffServiceApplicationController::class, 'form'])
+        ->whereNumber('senior')->where('slug', '[A-Za-z0-9_\-]+')
+        ->name('seniors.apply.form');
+    Route::post('/seniors/{senior}/apply/{slug}', [\App\Http\Controllers\StaffServiceApplicationController::class, 'store'])
+        ->whereNumber('senior')->where('slug', '[A-Za-z0-9_\-]+')
+        ->name('seniors.apply.store');
 
     // Financial Incentives: who among its seniors can apply, has applied or must correct something.
     Route::get('/incentives', [\App\Http\Controllers\IncentiveProgressController::class, 'barangay'])

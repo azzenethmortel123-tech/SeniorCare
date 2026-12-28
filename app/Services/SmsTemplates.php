@@ -103,6 +103,13 @@ class SmsTemplates
             'on' => true,
             'text' => 'OSCA SeniorCare: Paalala, bukas {date} ang release ng {title}. Dalhin ang iyong OSCA ID.',
         ],
+        'pickup_reminder' => [
+            'label' => 'Ready for pickup, not claimed yet',
+            'when' => '3 and 10 days after a service application became Ready for Pickup and is still not claimed.',
+            'placeholders' => ['name', 'service', 'tracking', 'office', 'link'],
+            'on' => true,
+            'text' => 'OSCA SeniorCare: Handa nang kunin ang {service} ({tracking}). Pumunta sa {office} dala ang OSCA ID at ang papel ng aplikasyon.',
+        ],
         'incentive_open' => [
             'label' => 'Incentive open (senior with an account)',
             'when' => 'When the OSCA Head opens an incentive batch: sent to the qualified seniors who have an online account.',
@@ -155,6 +162,8 @@ class SmsTemplates
         'amount' => 'Amount per senior',
         'program' => 'Incentive program',
         'deadline' => 'Last day to apply',
+        'tracking' => 'Tracking number (e.g. OSCA-2026-00012)',
+        'office' => 'Office where it is claimed',
         'link' => 'Site link',
     ];
 

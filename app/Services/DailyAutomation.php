@@ -57,6 +57,7 @@ class DailyAutomation
             'incentive_deadline' => fn () => IncentiveBatches::remindDeadlines() . ' senior(s) reminded of an incentive deadline',
             'incentive_corrections' => fn () => SeniorIncentives::closeLateCorrections() . ' uncorrected incentive application(s) closed',
             'id_expiry' => fn () => $this->idExpiryReminders(),
+            'pickup_reminders' => fn () => \App\Services\PickupReminders::ready() ? \App\Services\PickupReminders::sendDue() . ' senior(s) reminded to claim a ready application' : 'not set up',
             'validation_reminder' => fn () => \App\Services\SeniorValidation::ready() ? \App\Services\SeniorValidation::remindDue() : 'not set up',
             'access_log' => fn () => \App\Services\DocumentAccessLog::prune() . ' old document access record(s) removed',
         ] as $task => $callback) {
