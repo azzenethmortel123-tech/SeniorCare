@@ -7,6 +7,7 @@
         ['senior.dashboard', 'senior.dashboard', 'bi-house-door-fill', 'Home'],
         ['senior.services', ['senior.services', 'senior.my_applications', 'senior.status_history'], 'bi-gift-fill', 'Services'],
         ['senior.incentives', 'senior.incentives', 'bi-wallet2', 'Financial Incentives'],
+        ['senior.benefits', 'senior.benefits', 'bi-bag-check-fill', 'What I Received'],
         ['senior.announcements', 'senior.announcements', 'bi-megaphone-fill', 'Announcements'],
     ];
     $healthItems = array_values(array_filter([

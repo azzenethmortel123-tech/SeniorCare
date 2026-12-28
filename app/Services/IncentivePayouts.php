@@ -23,7 +23,7 @@ class IncentivePayouts
         return 'incentive_payout:' . $payoutBatchId;
     }
 
-    private static function batchOf(?string $key): ?int
+    public static function batchOf(?string $key): ?int
     {
         return str_starts_with((string) $key, 'incentive_payout:') ? (int) substr($key, strlen('incentive_payout:')) : null;
     }

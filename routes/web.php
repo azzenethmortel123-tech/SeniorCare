@@ -230,6 +230,16 @@ Route::get('/admin/seniors/{id}/profile', [\App\Http\Controllers\SeniorProfileCo
     ->whereNumber('id')
     ->name('admin.seniors.profile');
 
+// Saved representatives of a senior, kept by the Encoder or the senior's Barangay.
+Route::post('/admin/seniors/{seniorId}/representatives', [\App\Http\Controllers\SeniorRepresentativeController::class, 'store'])
+    ->middleware('admin.role:encoder,barangay_admin')
+    ->whereNumber('seniorId')
+    ->name('admin.seniors.representatives.store');
+Route::post('/admin/seniors/{seniorId}/representatives/{id}/remove', [\App\Http\Controllers\SeniorRepresentativeController::class, 'remove'])
+    ->middleware('admin.role:encoder,barangay_admin')
+    ->whereNumber(['seniorId', 'id'])
+    ->name('admin.seniors.representatives.remove');
+
 // The Date Issued on the senior's physical OSCA ID (shown on the digital ID).
 Route::post('/admin/seniors/{id}/osca-id-issued', [\App\Http\Controllers\SeniorOscaIdDateController::class, 'update'])
     ->middleware('admin.role:encoder,barangay_admin')
@@ -435,6 +445,15 @@ Route::middleware('senior.auth')
         ->name('documents.upload');
     Route::post('/profile/osca-id-date', [SeniorPortalController::class, 'saveOscaIdDate'])
         ->name('osca_id_date');
+    // Saved representatives (kinatawan) and the list of what the senior has received.
+    Route::post('/profile/representatives', [\App\Http\Controllers\SeniorRepresentativeController::class, 'storeOwn'])
+        ->middleware('throttle:20,1')
+        ->name('representatives.store');
+    Route::post('/profile/representatives/{id}/remove', [\App\Http\Controllers\SeniorRepresentativeController::class, 'removeOwn'])
+        ->whereNumber('id')
+        ->name('representatives.remove');
+    Route::get('/my-benefits', [\App\Http\Controllers\SeniorBenefitsController::class, 'index'])
+        ->name('benefits');
     Route::post('/profile/edit', [SeniorPortalController::class, 'updateProfile'])
         ->name('profile.update');
     // A new email or mobile number is confirmed with a code first.

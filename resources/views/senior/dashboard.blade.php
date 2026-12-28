@@ -147,7 +147,7 @@
     @endif
 
     <section class="sh-card">
-        <div class="sh-card-head"><h2>{{ __('Mga natanggap na tulong') }}</h2></div>
+        <div class="sh-card-head"><h2>{{ __('Mga natanggap na tulong') }}</h2><a href="{{ route('senior.benefits') }}" class="sh-link">{{ __('View all') }}</a></div>
         @if($receivedAid->isNotEmpty())
             <div class="table-responsive">
                 <table class="sh-table sh-aid-table">

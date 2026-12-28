@@ -69,7 +69,7 @@
                                                 <span class="form-check-label">Claimed by representative</span>
                                             </label>
                                             <div data-rep-fields hidden>
-                                                <input type="text" name="representative_name" maxlength="255" class="form-control form-control-sm mb-1" placeholder="Representative name" aria-label="Representative name">
+                                                <input type="text" name="representative_name" maxlength="255" class="form-control form-control-sm mb-1" placeholder="Representative name" aria-label="Representative name" list="saved-reps-{{ $beneficiary->senior_id }}" autocomplete="off">
                                                 @if(\Illuminate\Support\Facades\Schema::hasColumn('pension_no_show_follow_up_claims', 'proof_document_path'))
                                                 <select name="representative_relation" class="form-select form-select-sm mb-1" aria-label="Relationship to the senior">
                                                     <option value="">Relationship to the senior</option>
@@ -90,6 +90,7 @@
                         @endforeach
                     </tbody>
                 </table>
+                @include('partials.saved_reps_datalist', ['rows' => $rows])
             </div>
             @if(!$schedule->report_submitted_at && $schedule->scheduled_date <= today()->toDateString())
                 <form id="no-show-report-{{ $schedule->schedule_id }}" method="POST" action="{{ route('barangay.pension_no_show_schedules.report', $schedule->schedule_id) }}" class="mt-3">

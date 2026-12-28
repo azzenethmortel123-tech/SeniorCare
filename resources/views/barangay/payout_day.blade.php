@@ -50,6 +50,11 @@
     .pd-who label { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border: 1px solid #d9d2bf; border-radius: 10px; font-weight: 600; cursor: pointer; text-align: center; }
     .pd-who input:checked + label { background: var(--os-forest, #183324); border-color: var(--os-forest, #183324); color: #fff; }
     .pd-who input:focus-visible + label { outline: 3px solid var(--os-amber, #c9a24a); outline-offset: 2px; }
+    .pd-saved { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pd-saved button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 12px; border: 1px dashed var(--os-forest, #183324); border-radius: 999px; background: #fff; color: var(--os-forest, #183324); font-weight: 600; font-size: .88rem; }
+    .pd-saved button small { color: #6b7280; font-weight: 500; }
+    .pd-saved button.is-picked { border-style: solid; background: var(--os-forest, #183324); color: #fff; }
+    .pd-saved button.is-picked small { color: #e5e7eb; }
     .pd-big-photo { width: 112px; height: 112px; border-radius: 12px; object-fit: cover; background: var(--os-beige, #ece6d6); display: grid; place-items: center; margin: 0 auto 8px; font-size: 2rem; font-weight: 700; color: var(--os-forest, #183324); }
     .pd-proof-preview { max-width: 100%; max-height: 180px; border-radius: 8px; margin-top: 8px; }
     @media (max-width: 575px) {
@@ -132,6 +137,12 @@
                 <div class="pd-who mb-3">
                     <input type="radio" name="by" value="senior" id="pdBySenior" checked><label for="pdBySenior"><i class="bi bi-person-check"></i>The senior</label>
                     <input type="radio" name="by" value="representative" id="pdByRep"><label for="pdByRep"><i class="bi bi-people"></i>Representative</label>
+                </div>
+
+                {{-- Saved on the senior's profile: one tap fills the representative. --}}
+                <div class="mb-3" data-pd-saved hidden>
+                    <div class="small fw-semibold mb-1"><i class="bi bi-person-check me-1"></i>Saved representatives</div>
+                    <div class="pd-saved" data-pd-saved-list></div>
                 </div>
 
                 <div data-pd-rep hidden>
@@ -328,6 +339,28 @@
     }
     form.querySelectorAll('[name="by"]').forEach((r) => r.addEventListener('change', syncWho));
 
+    const savedBox = $('[data-pd-saved]');
+    const savedList = $('[data-pd-saved-list]');
+    function markPicked() {
+        const name = form.representative_name.value.trim().toLowerCase();
+        savedList.querySelectorAll('button').forEach((b) => b.classList.toggle('is-picked', form.by.value === 'representative' && b.dataset.name.toLowerCase() === name));
+    }
+    function showSaved(reps) {
+        savedBox.hidden = !reps.length;
+        savedList.innerHTML = reps.map((r) => '<button type="button" data-name="' + esc(r.name) + '" data-relation="' + esc(r.relation) + '"><i class="bi bi-person"></i>' + esc(r.name) + ' <small>' + esc(r.relation) + '</small></button>').join('');
+    }
+    savedList.addEventListener('click', (event) => {
+        const pick = event.target.closest('button');
+        if (!pick) return;
+        $('#pdByRep').checked = true;
+        syncWho();
+        form.representative_name.value = pick.dataset.name;
+        form.representative_relation.value = pick.dataset.relation;
+        markPicked();
+    });
+    form.querySelectorAll('[name="by"]').forEach((r) => r.addEventListener('change', markPicked));
+    form.representative_name.addEventListener('input', markPicked);
+
     // Phone photos are shrunk before upload: quicker on mobile data.
     function shrink(file) {
         return new Promise((resolve) => {
@@ -372,6 +405,7 @@
         preview.hidden = true;
         error.hidden = true;
         syncWho();
+        showSaved(current.reps || []);
         $('[data-pd-m-photo]').innerHTML = photo(current, 'pd-big-photo');
         $('[data-pd-m-name]').textContent = current.name;
         $('[data-pd-m-meta]').textContent = (current.osca ? 'OSCA ' + current.osca + ' · ' : '') + '₱' + current.amount;

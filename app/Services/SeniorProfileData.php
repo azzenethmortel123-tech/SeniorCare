@@ -24,6 +24,8 @@ class SeniorProfileData
             'assistances' => self::rows('senior_assistances', $id),
             'serviceHistory' => self::rows('service_applications', $id, 'created_at'),
             'activityHistory' => self::activity($id),
+            'representatives' => SeniorRepresentatives::for($id),
+            'benefitsReceived' => SeniorBenefitsReceived::for($id),
         ];
     }
 

@@ -584,9 +584,11 @@ public function seniorChatReply(Request $request, $id)
             ? DB::table('senior_profile_change_requests')->where('senior_id', $senior_id)->latest('updated_at')->first()
             : null;
 
+        $representatives = \App\Services\SeniorRepresentatives::for((int) $senior_id);
+
         return view('senior.profile', compact(
             'senior', 'barangay', 'barangay_name', 'sitio_zone', 'full_name',
-            'illnesses', 'assistances', 'documents', 'pendingChange', 'documentTypes', 'idTypes'
+            'illnesses', 'assistances', 'documents', 'pendingChange', 'documentTypes', 'idTypes', 'representatives'
         ));
     }
 

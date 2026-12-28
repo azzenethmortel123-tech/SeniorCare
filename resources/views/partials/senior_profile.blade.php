@@ -278,6 +278,8 @@
             </div>
         </div>
 
+        @include('partials.senior_profile_extras')
+
         <div class="sp-card">
             <div class="sp-card-title"><i class="bi bi-clock-history"></i> Activity &amp; Changes</div>
             <div class="sp-card-body">

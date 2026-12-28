@@ -123,7 +123,7 @@
                                                 <option value="representative">Received by a representative</option>
                                             </select>
                                             <span class="incentive-rep" hidden>
-                                                <input type="text" name="representative_name" class="form-control form-control-sm" maxlength="150" placeholder="Representative's name">
+                                                <input type="text" name="representative_name" class="form-control form-control-sm" maxlength="150" placeholder="Representative's name" list="saved-reps-{{ $app->senior_id }}" autocomplete="off">
                                                 <input type="text" name="representative_relation" class="form-control form-control-sm" maxlength="80" placeholder="Relationship (e.g. Son)">
                                             </span>
                                             <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-check2-circle"></i> Record Received</button>
@@ -137,6 +137,7 @@
                         @endforelse
                     </tbody>
                 </table>
+                @include('partials.saved_reps_datalist', ['rows' => $applications ?? null])
             </div>
             @if($applications->hasPages())
                 <div class="mt-3 d-flex justify-content-end">{{ $applications->links() }}</div>

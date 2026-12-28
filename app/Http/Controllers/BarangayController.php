@@ -819,6 +819,7 @@ class BarangayController extends Controller
                 )
                 ->select(
                     'allowances.id',
+                    'allowances.senior_id',
                     'allowances.amount',
                     'allowances.status',
                     'allowances.claimed_at',

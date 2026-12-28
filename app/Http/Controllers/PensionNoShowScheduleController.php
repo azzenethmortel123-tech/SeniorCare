@@ -368,6 +368,7 @@ class PensionNoShowScheduleController extends Controller
                 'members.barangay_id as scheduled_barangay_id',
                 'allowances.allowance_release_id',
                 'allowances.id as allowance_id',
+                'allowances.senior_id',
                 'allowances.amount',
                 'follow_up_claims.id as follow_up_claim_id',
                 'follow_up_claims.claimed_at as follow_up_claimed_at',

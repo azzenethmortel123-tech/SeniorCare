@@ -67,6 +67,8 @@ class RepresentativeAuthorizationForm
         $date = $row->release_date ?: $row->allowance_date;
         $release = $row->release_title ?: 'Pension / Allowance';
         $amount = $row->amount !== null ? 'PHP ' . number_format((float) $row->amount, 2) : '—';
+        // The senior's main saved representative is written in; the rest stays blank to fill in by hand.
+        $rep = !empty($row->senior_id) ? SeniorRepresentatives::first((int) $row->senior_id) : null;
 
         $body = self::p('Office of Senior Citizens Affairs (OSCA)', ['center' => true, 'bold' => true, 'size' => 24])
             . self::p('AUTHORIZATION LETTER / PAHINTULOT SA KINATAWAN', ['center' => true, 'bold' => true, 'size' => 30, 'after' => 60])
@@ -85,16 +87,16 @@ class RepresentativeAuthorizationForm
             . self::p('☐ Sakit     ☐ Hirap maglakad / bedridden     ☐ Nasa malayong lugar     ☐ Iba pa: ______________', ['after' => 160])
             . self::p('Authorized representative (Kinatawan)', ['bold' => true, 'size' => 24, 'after' => 80])
             . self::table([
-                ['Full name (Buong pangalan)', ''],
-                ['Relationship to the senior (Kaugnayan)', ''],
-                ['Address (Tirahan)', ''],
-                ['Contact number', ''],
+                ['Full name (Buong pangalan)', $rep->full_name ?? ''],
+                ['Relationship to the senior (Kaugnayan)', $rep->relation ?? ''],
+                ['Address (Tirahan)', $rep->address ?? ''],
+                ['Contact number', $rep->phone ?? ''],
                 ['Valid ID presented (type and number)', ''],
             ], true)
             . self::p('', ['after' => 80])
             . self::table([
                 ['Signature or thumbmark of the senior', 'Signature of the representative'],
-                ["\n\n______________________________\n" . $senior, "\n\n______________________________\nPrinted name"],
+                ["\n\n______________________________\n" . $senior, "\n\n______________________________\n" . ($rep->full_name ?? 'Printed name')],
                 ['Date signed: ____________________', 'Date signed: ____________________'],
             ], false, true)
             . self::p('', ['after' => 160])

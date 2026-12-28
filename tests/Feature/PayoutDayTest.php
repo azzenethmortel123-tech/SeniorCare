@@ -175,4 +175,37 @@ class PayoutDayTest extends TestCase
         $this->officer()->postJson(route('barangay.allowances.payout_undo', 11))->assertStatus(422);
         $this->assertSame('Claimed', DB::table('allowances')->where('id', 11)->value('status'));
     }
+
+    public function test_saved_representatives_are_offered_in_the_claim_pop_up_and_written_on_the_letter(): void
+    {
+        (require database_path('migrations/2027_01_14_000001_create_senior_representatives_table.php'))->up();
+        \App\Services\SeniorRepresentatives::add(1, ['full_name' => 'Maria Santos', 'relation' => 'Daughter', 'phone' => '09170000000', 'address' => 'Purok 3'], 'senior', null);
+        view()->share('errors', new \Illuminate\Support\ViewErrorBag());
+
+        $page = $this->officer()->get(route('barangay.allowances.payout_day', 1))->assertOk();
+        $page->assertSee('"reps":[{"name":"Maria Santos","relation":"Daughter"}]', false)->assertSee('"reps":[]', false)->assertSee('data-pd-saved', false);
+
+        // The letter has the main saved representative written in.
+        $row = (object) ['id' => 11, 'senior_id' => 1, 'amount' => 3000, 'first_name' => 'Ana', 'middle_name' => null, 'last_name' => 'Santos',
+            'osca_id_no' => 'OSCA-001', 'barangay_name' => 'Poblacion', 'release_title' => 'Q4 Social Pension', 'release_date' => today()->toDateString(), 'allowance_date' => null];
+        $xml = $this->letterFor($row);
+        foreach (['Maria Santos', 'Daughter', 'Purok 3', '09170000000'] as $text) {
+            $this->assertStringContainsString($text, $xml);
+        }
+        // Without a saved one the boxes stay blank.
+        $this->assertStringNotContainsString('Maria Santos', $this->letterFor((object) (['senior_id' => 2] + (array) $row)));
+    }
+
+    private function letterFor(object $row): string
+    {
+        $tmp = tempnam(sys_get_temp_dir(), 'docx');
+        file_put_contents($tmp, \App\Services\RepresentativeAuthorizationForm::build($row));
+        $zip = new \ZipArchive();
+        $zip->open($tmp);
+        $xml = $zip->getFromName('word/document.xml');
+        $zip->close();
+        @unlink($tmp);
+
+        return $xml;
+    }
 }

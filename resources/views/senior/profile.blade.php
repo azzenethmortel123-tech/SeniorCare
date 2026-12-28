@@ -204,6 +204,118 @@
         @endif
     </section>
 
+    {{-- Saved representatives (kinatawan): picked at payouts and printed on the authorization letter. --}}
+    @if(\App\Services\SeniorRepresentatives::ready())
+        @php $repErrors = $errors->getBag('representative'); $repFull = $representatives->count() >= \App\Services\SeniorRepresentatives::MAX; @endphp
+        <section class="sc-card mt-3" id="my-representatives">
+            <div class="sc-card-head d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h2><i class="bi bi-person-check"></i> {{ __('My Representatives') }}</h2>
+                @if($representatives->isNotEmpty() && !$repFull)
+                    <button type="button" class="sc-btn small" data-sc-open="addRepDialog"><i class="bi bi-person-plus"></i> {{ __('Add representative') }}</button>
+                @endif
+            </div>
+            <p class="sc-help">{{ __('The people you trust to claim for you when you cannot come. The office will see them on the payout list and on your authorization letter, so their name is not written again each time.') }}</p>
+            @if(session('rep_success'))
+                <div class="sc-notice tone-green" role="status"><i class="bi bi-check-circle-fill" aria-hidden="true"></i><div>{{ session('rep_success') }}</div></div>
+            @endif
+            @if(session('rep_error'))
+                <div class="sc-notice" role="alert"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i><div>{{ session('rep_error') }}</div></div>
+            @endif
+            @if($representatives->isNotEmpty())
+                <ul class="sc-list">
+                    @foreach($representatives as $rep)
+                        <li>
+                            <span class="sc-list-icon"><i class="bi bi-person-fill" aria-hidden="true"></i></span>
+                            <div class="sc-list-body">
+                                <strong>{{ $rep->full_name }}</strong>
+                                <span>{{ __($rep->relation) }}@if($loop->first && $representatives->count() > 1) · {{ __('main representative') }}@endif</span>
+                                @if($rep->phone || $rep->address)<small>{{ collect([$rep->phone, $rep->address])->filter()->implode(' · ') }}</small>@endif
+                                @if($rep->added_by_type === 'staff')<small>{{ __('Added by the office') }}</small>@endif
+                            </div>
+                            <button type="button" class="sc-btn outline small" data-rep-remove="{{ route('senior.representatives.remove', $rep->id) }}" data-rep-name="{{ $rep->full_name }}"><i class="bi bi-trash"></i> {{ __('Remove') }}</button>
+                        </li>
+                    @endforeach
+                </ul>
+                @if($repFull)<p class="sc-help mb-0">{{ __('You can save up to :count representatives.', ['count' => \App\Services\SeniorRepresentatives::MAX]) }}</p>@endif
+            @else
+                @include('senior.partials.empty', ['card' => false, 'icon' => 'bi-person-plus', 'title' => __('No representative saved yet.'), 'text' => __('Add a family member or caregiver who can claim for you.'), 'actionOpen' => 'addRepDialog', 'actionLabel' => __('Add representative'), 'actionIcon' => 'bi-person-plus'])
+            @endif
+        </section>
+
+        <dialog class="sc-dialog" id="addRepDialog" aria-labelledby="addRepTitle" @if($repErrors->any()) data-open-on-load @endif>
+            <form method="POST" action="{{ route('senior.representatives.store') }}" class="sc-dialog-box">
+                @csrf
+                <div class="sc-dialog-head">
+                    <h2 id="addRepTitle"><i class="bi bi-person-plus text-success me-1"></i>{{ __('Add representative') }}</h2>
+                    <button type="button" class="sc-icon-btn" data-sc-dismiss aria-label="{{ __('Close') }}"><i class="bi bi-x-lg"></i></button>
+                </div>
+                <div class="sc-dialog-body">
+                    @if($repErrors->any())
+                        <div class="sc-notice tone-red" role="alert"><i class="bi bi-x-circle-fill" aria-hidden="true"></i><div>{{ $repErrors->first() }}</div></div>
+                    @endif
+                    <div class="row g-2">
+                        <div class="col-12">
+                            <label class="sc-label" for="repName">{{ __('Full name') }}</label>
+                            <input type="text" id="repName" name="full_name" value="{{ old('full_name') }}" class="form-control" maxlength="150" required autocomplete="off">
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="sc-label" for="repRelation">{{ __('What is this person to you?') }}</label>
+                            <select id="repRelation" name="relation" class="form-select" required>
+                                <option value="">{{ __('Choose') }}</option>
+                                @foreach(\App\Services\SeniorRepresentatives::relations() as $relation)
+                                    <option value="{{ $relation }}" @selected(old('relation') === $relation)>{{ __($relation) }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="sc-label" for="repPhone">{{ __('Contact number') }} <span class="sc-help">({{ __('optional') }})</span></label>
+                            <input type="tel" id="repPhone" name="phone" value="{{ old('phone') }}" class="form-control" maxlength="20" inputmode="tel">
+                        </div>
+                        <div class="col-12">
+                            <label class="sc-label" for="repAddress">{{ __('Address') }} <span class="sc-help">({{ __('optional') }})</span></label>
+                            <input type="text" id="repAddress" name="address" value="{{ old('address') }}" class="form-control" maxlength="255">
+                        </div>
+                    </div>
+                    <p class="sc-help mt-2 mb-0">{{ __('Your representative still brings a valid ID and your authorization letter when claiming.') }}</p>
+                </div>
+                <div class="sc-dialog-foot">
+                    <button type="button" class="sc-btn outline small" data-sc-dismiss>{{ __('Cancel') }}</button>
+                    <button type="submit" class="sc-btn small"><i class="bi bi-check2"></i> {{ __('Save') }}</button>
+                </div>
+            </form>
+        </dialog>
+
+        <dialog class="sc-dialog" id="removeRepDialog" aria-labelledby="removeRepTitle">
+            <form method="POST" action="" class="sc-dialog-box" id="removeRepForm">
+                @csrf
+                <div class="sc-dialog-head">
+                    <h2 id="removeRepTitle"><i class="bi bi-trash text-danger me-1"></i>{{ __('Remove representative?') }}</h2>
+                    <button type="button" class="sc-icon-btn" data-sc-dismiss aria-label="{{ __('Close') }}"><i class="bi bi-x-lg"></i></button>
+                </div>
+                <div class="sc-dialog-body"><p class="mb-0" id="removeRepText"></p></div>
+                <div class="sc-dialog-foot">
+                    <button type="button" class="sc-btn outline small" data-sc-dismiss>{{ __('Cancel') }}</button>
+                    <button type="submit" class="sc-btn small"><i class="bi bi-trash"></i> {{ __('Remove') }}</button>
+                </div>
+            </form>
+        </dialog>
+        <script>
+            (() => {
+                const dialog = document.getElementById('removeRepDialog');
+                const form = document.getElementById('removeRepForm');
+                const text = document.getElementById('removeRepText');
+                const template = @json(__(':name will no longer be listed as your representative.'));
+                document.querySelectorAll('[data-rep-remove]').forEach((btn) => btn.addEventListener('click', () => {
+                    form.action = btn.dataset.repRemove;
+                    text.textContent = template.replace(':name', btn.dataset.repName);
+                    dialog.showModal();
+                }));
+                const add = document.getElementById('addRepDialog');
+                if (add && add.hasAttribute('data-open-on-load')) add.showModal();
+            })();
+        </script>
+    @endif
+
     @php $dateFormErrors = old('_form') === 'osca_date' ? collect($errors->get('osca_id_issued_on')) : collect();
         $documentErrors = old('_form') === 'osca_date' ? collect() : collect($errors->getMessages())->only(['doc_kind', 'id_type', 'id_number', 'document', 'document_back', 'osca_id_issued_on'])->flatten();
         $oscaIssued = \App\Services\SeniorDigitalId::issuedOn($senior);

@@ -169,7 +169,7 @@
                                         <span class="form-check-label">Claimed by representative</span>
                                     </label>
                                     <input type="text" name="representative_name" class="form-control form-control-sm representative-claim-name mb-2"
-                                           value="{{ $beneficiary->representative_name }}" maxlength="255" placeholder="Representative name" @disabled(!$beneficiary->representative_name)>
+                                           value="{{ $beneficiary->representative_name }}" maxlength="255" placeholder="Representative name" list="saved-reps-{{ $beneficiary->senior_id }}" autocomplete="off" @disabled(!$beneficiary->representative_name)>
                                     <button type="submit" class="btn btn-sm btn-outline-success">Save status</button>
                                 </form>
                                 @endif
@@ -180,6 +180,7 @@
                     @endforelse
                 </tbody>
             </table>
+            @include('partials.saved_reps_datalist', ['rows' => $beneficiaries ?? null])
         </div>
     </div>
 
