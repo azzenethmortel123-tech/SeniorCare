@@ -92,11 +92,25 @@ class CalendarFeed
     /** Seniors see "Seniors" / "Panglahatan" events of their barangay (or for all), and those they are registered to. */
     private static function events(Carbon $start, Carbon $end, ?int $barangayId, ?int $seniorId): Collection
     {
+        return self::eventRows($start, $end, $barangayId, $seniorId)->map(fn ($row) => self::item($row->date, null, 'event', $row->title,
+            \Illuminate\Support\Str::limit(strip_tags((string) $row->description), 120), self::audienceLabel($row->target_audience), null));
+    }
+
+    /** The events one senior can see (with their id), e.g. to answer "Dadalo ako". */
+    public static function seniorEvents(object $senior, Carbon $start, Carbon $end): Collection
+    {
+        return rescue(fn () => self::eventRows($start, $end, !empty($senior->barangay_id) ? (int) $senior->barangay_id : -1, (int) $senior->id)
+            ->reject(fn ($row) => !empty($row->archived))->sortBy('date')->values(), collect(), false);
+    }
+
+    private static function eventRows(Carbon $start, Carbon $end, ?int $barangayId, ?int $seniorId): Collection
+    {
         if (!Schema::hasTable('events')) {
             return collect();
         }
         $hasLinks = Schema::hasTable('event_barangays');
-        $rows = DB::table('events')
+
+        return DB::table('events')
             ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
             ->when(Schema::hasColumn('events', 'approval_status'), fn ($q) => $q->where(fn ($w) => $w->whereNull('approval_status')->orWhere('approval_status', 'approved')))
             ->when($seniorId, function ($q) use ($seniorId) {
@@ -111,10 +125,7 @@ class CalendarFeed
                         ->orWhereExists(fn ($e) => $e->from('event_barangays')->whereColumn('event_barangays.event_id', 'events.id')->where('event_barangays.barangay_id', $barangayId));
                 });
             })
-            ->get(['id', 'title', 'date', 'description', 'target_audience']);
-
-        return $rows->map(fn ($row) => self::item($row->date, null, 'event', $row->title,
-            \Illuminate\Support\Str::limit(strip_tags((string) $row->description), 120), self::audienceLabel($row->target_audience), null));
+            ->get(array_merge(['id', 'title', 'date', 'description', 'target_audience'], Schema::hasColumn('events', 'archived') ? ['archived'] : []));
     }
 
     private static function announcements(Carbon $start, Carbon $end, ?int $barangayId, ?int $seniorId): Collection
