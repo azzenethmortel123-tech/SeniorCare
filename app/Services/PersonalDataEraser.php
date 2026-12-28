@@ -29,8 +29,9 @@ class PersonalDataEraser
 
     /** Other tables: senior_id rows and the columns with personal details. */
     private const RELATED = [
-        'senior_health_profiles' => ['blood_type', 'maintenance_medicines', 'emergency_contact_name', 'emergency_contact_relationship', 'emergency_contact_phone'],
+        'senior_health_profiles' => ['blood_type', 'maintenance_medicines', 'allergies', 'emergency_contact_name', 'emergency_contact_relationship', 'emergency_contact_phone'],
         'senior_account_claims' => ['identity_payload', 'candidate_ids', 'review_notes'],
+        'discount_reports' => ['details', 'office_note', 'submitted_by'],
         'support_tickets' => ['name', 'osca_id_no', 'phone', 'email', 'message'],
         'senior_health_updates' => ['medication', 'other_health_concerns', 'notes', 'org_affiliated', 'org_position'],
         'senior_profile_change_requests' => ['changes', 'old_values', 'new_values', 'payload', 'notes'],

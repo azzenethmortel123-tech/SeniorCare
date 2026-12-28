@@ -60,6 +60,7 @@ class SeniorFiles
             ['allowances', 'proof_document_path'],
             ['pension_no_show_follow_up_claims', 'proof_document_path'],
             ['senior_archive_requests', 'proof_document_path'],
+            ['discount_reports', 'receipt_path'],
         ] as [$table, $column]) {
             if (Schema::hasTable($table) && Schema::hasColumn($table, $column)) {
                 $owner = DB::table($table)->where($column, $path)->value('senior_id');

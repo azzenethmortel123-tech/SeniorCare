@@ -5,14 +5,17 @@
     $limited = (bool) session('senior_limited_access');
     $navItems = $limited ? [] : [
         ['senior.dashboard', 'senior.dashboard', 'bi-house-door-fill', 'Home'],
+        ['senior.calendar', 'senior.calendar*', 'bi-calendar3', 'My Calendar'],
         ['senior.services', ['senior.services', 'senior.my_applications', 'senior.status_history'], 'bi-gift-fill', 'Services'],
         ['senior.incentives', 'senior.incentives', 'bi-wallet2', 'Financial Incentives'],
         ['senior.benefits', 'senior.benefits', 'bi-bag-check-fill', 'What I Received'],
         ['senior.announcements', 'senior.announcements', 'bi-megaphone-fill', 'Announcements'],
+        ['senior.discount_reports.index', 'senior.discount_reports.*', 'bi-flag-fill', 'Discount Complaint'],
     ];
     $healthItems = array_values(array_filter([
         ['senior.health_profile', 'senior.health_profile*', 'bi-clipboard2-pulse-fill', 'Health Profile'],
         $limited ? null : ['senior.health_update', 'senior.health_update*', 'bi-heart-pulse', 'Health Update'],
+        $limited ? null : ['senior.emergency_card', 'senior.emergency_card', 'bi-person-vcard-fill', 'Emergency Card'],
     ]));
     $accountItems = $limited ? [] : [
         ['senior.profile', 'senior.profile*', 'bi-person-fill', 'My Profile'],

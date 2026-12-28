@@ -10,6 +10,7 @@ class SeniorHealthProfile extends Model
         'senior_id',
         'blood_type',
         'maintenance_medicines',
+        'allergies',
         'emergency_contact_name',
         'emergency_contact_relationship',
         'emergency_contact_phone',

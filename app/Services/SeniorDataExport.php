@@ -27,6 +27,7 @@ class SeniorDataExport
         'senior_documents' => 'Uploaded documents',
         'senior_status_logs' => 'Account status history',
         'senior_device_sessions' => 'Sign-ins',
+        'discount_reports' => 'Discount reports',
     ];
 
     private const HIDDEN = '/(password|token|hash|secret|otp|code|_path$|^path$|^file|ocr|face_match|session_id|normalized|reference_identity|failed_login|login_locked|duplicate_of|_by$|_by_id$|_by_type$|^actor|^admin_id$|^senior_id$|^id$|_to_check$|contagious|^is_validated$|^info_certified|^resubmission|^account_claim|^notify_|^updated_at$|^registration_type$|^ip_verified)/i';

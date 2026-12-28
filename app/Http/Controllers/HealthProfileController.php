@@ -117,6 +117,7 @@ class HealthProfileController extends Controller
         $validated = $request->validate([
             'blood_type' => 'nullable|in:A+,A-,B+,B-,AB+,AB-,O+,O-,Unknown',
             'maintenance_medicines' => 'nullable|string|max:5000',
+            'allergies' => 'nullable|string|max:1000',
             'emergency_contact_name' => 'nullable|string|max:255',
             'emergency_contact_relationship' => 'nullable|string|max:100',
             'emergency_contact_phone' => 'nullable|string|max:50',
@@ -151,6 +152,7 @@ class HealthProfileController extends Controller
             $profile->fill([
                 'blood_type' => $validated['blood_type'] ?? null,
                 'maintenance_medicines' => $validated['maintenance_medicines'] ?? null,
+            ] + (\Illuminate\Support\Facades\Schema::hasColumn('senior_health_profiles', 'allergies') ? ['allergies' => $validated['allergies'] ?? null] : []) + [
                 'emergency_contact_name' => $validated['emergency_contact_name'] ?? null,
                 'emergency_contact_relationship' => $validated['emergency_contact_relationship'] ?? null,
                 'emergency_contact_phone' => $validated['emergency_contact_phone'] ?? null,

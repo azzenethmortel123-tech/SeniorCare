@@ -53,6 +53,9 @@
     }
 
     $actions[] = ['Arrange & print documents', 'bi-printer', route('admin.seniors.documents', $senior->id), 'btn-outline-secondary'];
+    if (in_array(session('role'), ['head_admin', 'encoder', 'barangay_admin'], true) && \Illuminate\Support\Facades\Route::has('admin.seniors.emergency_card')) {
+        $actions[] = ['Emergency card', 'bi-person-vcard', route('admin.seniors.emergency_card', $senior->id), 'btn-outline-secondary'];
+    }
 @endphp
 
 @once

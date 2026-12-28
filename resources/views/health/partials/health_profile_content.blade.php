@@ -45,6 +45,7 @@
             <tbody>
                 <tr><th scope="row" style="width:32%">{{ __('Blood type') }}</th><td>{{ $healthProfile->blood_type ?: __('Not provided') }}</td></tr>
                 <tr><th scope="row">{{ __('Maintenance medicines') }}</th><td class="text-break">{!! nl2br(e($healthProfile->maintenance_medicines ?: __('Not provided'))) !!}</td></tr>
+                <tr><th scope="row">{{ __('Allergies') }}</th><td class="text-break">{!! nl2br(e(($healthProfile->allergies ?? '') ?: __('Not provided'))) !!}</td></tr>
             </tbody>
         </table>
     </section>
@@ -128,6 +129,10 @@
             <div class="col-12">
                 <label for="maintenance_medicines" class="form-label">{{ __('Maintenance medicines') }}</label>
                 <textarea id="maintenance_medicines" name="maintenance_medicines" class="form-control" rows="3" maxlength="5000" placeholder="{{ __('Medicine name, dose, and schedule if known') }}">{{ old('maintenance_medicines', $healthProfile->maintenance_medicines ?? '') }}</textarea>
+            </div>
+            <div class="col-12">
+                <label for="allergies" class="form-label">{{ __('Allergies') }}</label>
+                <textarea id="allergies" name="allergies" class="form-control" rows="2" maxlength="1000" placeholder="{{ __('Medicine, food or other allergies. Write None if there is none.') }}">{{ old('allergies', $healthProfile->allergies ?? '') }}</textarea>
             </div>
         </div>
     </section>

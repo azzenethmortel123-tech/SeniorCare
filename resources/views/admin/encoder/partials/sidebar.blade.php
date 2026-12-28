@@ -79,6 +79,7 @@
             );
             $servicesActive = request()->routeIs(
                 'admin.encoder.service_applications*',
+                'admin.discount_reports.*',
                 'admin.encoder.incentives*',
                 'admin.encoder.allowances',
                 'admin.encoder.pension_held*',
@@ -164,6 +165,14 @@
                    href="{{ route('admin.applications.track') }}">
                     <i class="bi bi-search"></i> Track Application
                 </a>
+                @if(\App\Services\DiscountReports::ready())
+                    @php $discountReportsNew = \App\Services\DiscountReports::newCount(); @endphp
+                    <a class="enc-link {{ request()->routeIs('admin.discount_reports.*') ? 'active' : '' }}"
+                       href="{{ route('admin.discount_reports.index') }}">
+                        <i class="bi bi-flag"></i> Discount Reports
+                        @if($discountReportsNew > 0)<span class="badge rounded-pill text-bg-warning ms-auto" title="New reports">{{ $discountReportsNew }}</span>@endif
+                    </a>
+                @endif
             </div>
         </details>
 

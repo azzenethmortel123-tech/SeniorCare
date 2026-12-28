@@ -258,7 +258,7 @@
                 {{-- Five groups by kind of work. Every page and permission is the same as before; only the menu is regrouped. --}}
                 @php
                     $recordsActive = request()->routeIs('admin.head.seniors*', 'admin.seniors.show', 'admin.health-profile.show', 'admin.head.senior_id_issuance', 'admin.senior_account_claims.*', 'admin.head.archive_requests*', 'admin.head.validation*', 'admin.head.archived', 'admin.reports.health', 'admin.health_referrals.*');
-                    $benefitsActive = request()->routeIs('admin.head.services*', 'admin.head.allowances*', 'admin.allowances.*', 'admin.head.pension_no_show_schedules', 'admin.reports.incentives*', 'admin.head.incentive_batches*', 'admin.applications.track*');
+                    $benefitsActive = request()->routeIs('admin.head.services*', 'admin.head.allowances*', 'admin.allowances.*', 'admin.head.pension_no_show_schedules', 'admin.reports.incentives*', 'admin.head.incentive_batches*', 'admin.applications.track*', 'admin.discount_reports.*');
                     $communityActive = request()->routeIs('admin.head.events*', 'admin.events.*', 'admin.head.announcements*', 'admin.announcements*', 'admin.chat.*');
                     $reportsActive = !request()->routeIs('admin.reports.health', 'admin.reports.incentives*')
                         && request()->routeIs('admin.head.reports*', 'admin.reports.*', 'admin.head.beneficiary_ranking*', 'admin.head.dss_policy*', 'admin.head.dss_reports', 'admin.head.budget_projection', 'admin.head.data_completeness', 'admin.head.home_visits*', 'admin.head.not_reached', 'admin.head.bottlenecks', 'admin.head.scorecard');
@@ -292,6 +292,9 @@
                         <a class="{{ $navLink(request()->routeIs('admin.head.incentive_batches*', 'admin.reports.incentives*')) }}" href="{{ route('admin.head.incentive_batches') }}"><i class="bi bi-gift-fill"></i> Financial Incentives</a>
                         <a class="{{ $navLink(request()->routeIs('admin.forms.library')) }}" href="{{ route('admin.forms.library') }}"><i class="bi bi-printer-fill"></i> Forms Library</a>
                         <a class="{{ $navLink(request()->routeIs('admin.head.allowances*', 'admin.allowances.*', 'admin.head.pension_no_show_schedules*', 'admin.head.pension_roster.*')) }}" href="{{ route('admin.head.allowances') }}"><i class="bi bi-cash-stack"></i> Pensions &amp; Allowances</a>
+                        @if(\App\Services\DiscountReports::ready())
+                            <a class="{{ $navLink(request()->routeIs('admin.discount_reports.*')) }}" href="{{ route('admin.discount_reports.index') }}"><i class="bi bi-flag-fill"></i> Discount Reports</a>
+                        @endif
                     </div>
                 </details>
 

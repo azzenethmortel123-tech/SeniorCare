@@ -468,6 +468,19 @@ Route::middleware('senior.auth')
         ->name('representatives.remove');
     Route::get('/my-benefits', [\App\Http\Controllers\SeniorBenefitsController::class, 'index'])
         ->name('benefits');
+    // Aking Kalendaryo, emergency card, and reports of businesses that refused the senior discount.
+    Route::get('/calendar', [\App\Http\Controllers\SeniorCalendarController::class, 'index'])
+        ->name('calendar');
+    Route::get('/calendar.ics', [\App\Http\Controllers\SeniorCalendarController::class, 'ics'])
+        ->middleware('throttle:20,1')
+        ->name('calendar.ics');
+    Route::get('/emergency-card', [\App\Http\Controllers\SeniorCalendarController::class, 'emergencyCard'])
+        ->name('emergency_card');
+    Route::get('/discount-reports', [\App\Http\Controllers\DiscountReportController::class, 'mine'])
+        ->name('discount_reports.index');
+    Route::post('/discount-reports', [\App\Http\Controllers\DiscountReportController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('discount_reports.store');
     Route::post('/rsvp', [\App\Http\Controllers\SeniorRsvpController::class, 'store'])
         ->middleware('throttle:30,1')
         ->name('rsvp');
@@ -1229,10 +1242,21 @@ Route::post('/admin/seniors/{seniorId}/health-profile', [HealthProfileController
     ->whereNumber('seniorId')
     ->name('admin.health-profile.update');
 
+// Emergency card printed by the office for a senior (Barangay: its own seniors only).
+Route::get('/admin/seniors/{seniorId}/emergency-card', [\App\Http\Controllers\SeniorCalendarController::class, 'staffEmergencyCard'])
+    ->middleware('admin.role:head_admin,encoder,barangay_admin')
+    ->whereNumber('seniorId')
+    ->name('admin.seniors.emergency_card');
+
 Route::middleware('admin.role:head_admin,encoder')
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
+        Route::get('/discount-reports', [\App\Http\Controllers\DiscountReportController::class, 'index'])
+            ->name('discount_reports.index');
+        Route::post('/discount-reports/{id}', [\App\Http\Controllers\DiscountReportController::class, 'update'])
+            ->whereNumber('id')
+            ->name('discount_reports.update');
         Route::get('/senior-account-claims', [SeniorAccountClaimController::class, 'index'])
             ->name('senior_account_claims.index');
 

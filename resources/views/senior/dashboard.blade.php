@@ -105,6 +105,7 @@
                         <strong>{{ $nextDate->translatedFormat('l') }}{{ $nextSchedule['time'] ? ', ' . $nextSchedule['time'] : '' }}</strong>
                         <span>{{ $nextSchedule['title'] }}@if($nextSchedule['detail']) · {{ \Illuminate\Support\Str::limit($nextSchedule['detail'], 60) }}@endif</span>
                         @if($nextSchedule['type'] === 'event' && \App\Services\SeniorRsvp::ready())<a href="{{ route('senior.announcements') }}#events" class="sh-link">{{ __('Will you attend?') }} →</a>@endif
+                        <a href="{{ route('senior.calendar') }}" class="sh-link">{{ __('Open my calendar') }} →</a>
                     </span>
                 @else
                     <span class="sh-date is-empty"><i class="bi bi-calendar-check" aria-hidden="true"></i></span>
@@ -112,6 +113,7 @@
                         <span class="sh-kicker">{{ __('Susunod na schedule') }}</span>
                         <strong>{{ __('Wala pang schedule') }}</strong>
                         <span>{{ __('Makikita rito ang susunod na event, payout o interview mo.') }}</span>
+                        <a href="{{ route('senior.calendar') }}" class="sh-link">{{ __('Open my calendar') }} →</a>
                     </span>
                 @endif
             </section>
