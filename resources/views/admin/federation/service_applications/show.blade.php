@@ -184,6 +184,28 @@
                         </form>
                     @endif
 
+                    @if($application->step_status === 'Ready for Pickup' && \App\Services\PickupSchedule::ready() && !\App\Services\SeniorIncentives::isIncentive($application->service_slug))
+                        <div class="border rounded p-2 small">
+                            <div class="fw-semibold mb-1"><i class="bi bi-calendar-week me-1"></i>Pickup day</div>
+                            <div class="mb-2">{{ \App\Services\PickupSchedule::english($application) ?? 'Not scheduled' }}</div>
+                            @if($canAct)
+                                <form action="{{ route($rp . '.pickup', $application->id) }}" method="POST" class="d-grid gap-2">
+                                    @csrf
+                                    <div class="d-flex gap-2">
+                                        <input type="date" name="pickup_date" class="form-control form-control-sm" min="{{ today()->toDateString() }}" value="{{ old('pickup_date', $application->pickup_date) }}" required aria-label="Pickup date">
+                                        <select name="pickup_slot" class="form-select form-select-sm" aria-label="Half-day">
+                                            @foreach(\App\Services\PickupSchedule::SLOTS as $slotKey => $slotLabels)
+                                                <option value="{{ $slotKey }}" @selected(old('pickup_slot', $application->pickup_slot) === $slotKey)>{{ $slotKey === 'AM' ? 'Morning' : 'Afternoon' }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    @error('pickup_date')<div class="text-danger">{{ $message }}</div>@enderror
+                                    <button class="btn btn-outline-success btn-sm" type="submit"><i class="bi bi-arrow-repeat me-1"></i>Move and tell the senior</button>
+                                </form>
+                            @endif
+                        </div>
+                    @endif
+
                     @if($canAct && in_array($application->step_status, ['Received', 'Forwarded', "At Mayor's Office", 'Ready for Pickup', 'Claimed', 'Rejected'], true))
                         <form action="{{ route($rp . '.resend_update', $application->id) }}" method="POST">
                             @csrf

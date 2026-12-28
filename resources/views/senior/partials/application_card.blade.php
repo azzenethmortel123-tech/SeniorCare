@@ -105,7 +105,11 @@
                 {{ __('Bring your original OSCA ID. A representative brings an authorization letter, their own ID and a recent photo of you holding today\'s date.') }}
             </div>
         @elseif($p['index'] === 2)
-            <div class="sc-app-note"><i class="bi bi-bag-check me-1"></i>{{ __('It is ready for pickup at') }} <strong>{{ $app->office }}</strong>. {{ __('Bring your OSCA ID.') }}</div>
+            <div class="sc-app-note"><i class="bi bi-bag-check me-1"></i>{{ __('It is ready for pickup at') }} <strong>{{ $app->office }}</strong>. {{ __('Bring your OSCA ID.') }}
+                @if($app->step_status === 'Ready for Pickup' && ($pickupWhen = \App\Services\PickupSchedule::forSenior($app)))
+                    <div class="mt-1"><i class="bi bi-calendar-week me-1"></i>{{ __('Your pickup day') }}: <strong>{{ $pickupWhen }}</strong>. {{ __('If you cannot come, you may come on another office day.') }}</div>
+                @endif
+            </div>
         @elseif($p['index'] === 3)
             <div class="sc-app-note"><i class="bi bi-check-circle me-1"></i>{{ __('This application is complete. Thank you for claiming it.') }}</div>
         @endif

@@ -45,6 +45,14 @@ Route::get('/help/track', [\App\Http\Controllers\HelpController::class, 'track']
     ->middleware('throttle:30,1')
     ->name('help.track');
 
+// Status of an application without logging in (tracking number on the slip + the senior's birthdate).
+Route::get('/track', [\App\Http\Controllers\PublicTrackingController::class, 'form'])
+    ->middleware('throttle:30,1')
+    ->name('public.track');
+Route::post('/track', [\App\Http\Controllers\PublicTrackingController::class, 'check'])
+    ->middleware('throttle:10,1')
+    ->name('public.track.check');
+
 // Scanned QR code on a senior's digital OSCA ID: is the ID valid? (more details for signed-in OSCA staff)
 Route::get('/id/{senior}/{sig}', [\App\Http\Controllers\IdVerifyController::class, 'show'])
     ->whereNumber('senior')
@@ -788,6 +796,13 @@ Route::middleware('admin.role:federation_president')
             ->name('service_applications.request_document');
         Route::post('/service-applications/bulk-advance', [FederationPresidentController::class, 'bulkAdvanceApplications'])
             ->name('service_applications.bulk_advance');
+        Route::get('/service-applications/pickup-schedule', [FederationPresidentController::class, 'pickupSchedule'])
+            ->name('service_applications.pickups');
+        Route::post('/service-applications/pickup-schedule/capacity', [FederationPresidentController::class, 'savePickupCapacity'])
+            ->name('service_applications.pickups.capacity');
+        Route::post('/service-applications/{id}/pickup', [FederationPresidentController::class, 'movePickup'])
+            ->whereNumber('id')
+            ->name('service_applications.pickup');
         Route::post('/service-applications/{id}/receive', [FederationPresidentController::class, 'markApplicationReceived'])
             ->whereNumber('id')
             ->name('service_applications.receive');
@@ -1060,6 +1075,10 @@ Route::middleware('admin.role:head_admin')->group(function () {
         ->name('admin.head.home_visits');
     Route::get('/head_admin/not-yet-reached', [\App\Http\Controllers\DssRecordsController::class, 'notReached'])
         ->name('admin.head.not_reached');
+    Route::get('/head_admin/bottlenecks', [\App\Http\Controllers\DssRecordsController::class, 'bottlenecks'])
+        ->name('admin.head.bottlenecks');
+    Route::get('/head_admin/barangay-scorecard', [\App\Http\Controllers\DssRecordsController::class, 'scorecard'])
+        ->name('admin.head.scorecard');
     Route::post('/head_admin/home-visits/{id}', [\App\Http\Controllers\DssRecordsController::class, 'markHomeVisit'])
         ->whereNumber('id')
         ->name('admin.head.home_visits.mark');
@@ -1242,6 +1261,13 @@ Route::middleware('admin.role:encoder')
         ->name('admin.encoder.service_applications.request_document');
     Route::post('/service-applications/bulk-advance', [\App\Http\Controllers\EncoderServiceApplicationController::class, 'bulkAdvanceApplications'])
         ->name('admin.encoder.service_applications.bulk_advance');
+    Route::get('/service-applications/pickup-schedule', [\App\Http\Controllers\EncoderServiceApplicationController::class, 'pickupSchedule'])
+        ->name('admin.encoder.service_applications.pickups');
+    Route::post('/service-applications/pickup-schedule/capacity', [\App\Http\Controllers\EncoderServiceApplicationController::class, 'savePickupCapacity'])
+        ->name('admin.encoder.service_applications.pickups.capacity');
+    Route::post('/service-applications/{id}/pickup', [\App\Http\Controllers\EncoderServiceApplicationController::class, 'movePickup'])
+        ->whereNumber('id')
+        ->name('admin.encoder.service_applications.pickup');
     Route::post('/service-applications/{id}/receive', [\App\Http\Controllers\EncoderServiceApplicationController::class, 'markApplicationReceived'])
         ->whereNumber('id')
         ->name('admin.encoder.service_applications.receive');

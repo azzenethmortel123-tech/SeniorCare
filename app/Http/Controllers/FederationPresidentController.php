@@ -493,6 +493,65 @@ class FederationPresidentController extends Controller
         return back()->with('success', 'Marked as ready for pickup.');
     }
 
+    /** Pickup Schedule: ready applications per day and half-day, the ones whose day passed, and seniors per half-day. */
+    public function pickupSchedule()
+    {
+        abort_unless(\App\Services\PickupSchedule::ready(), 503, 'Run the latest migration first.');
+        $osca = $this->handlesOscaOffice();
+        $board = \App\Services\PickupSchedule::board(fn ($query) => \App\Services\ApplicationRouting::scopeOscaOffice($query, $osca));
+        // Offices of the services this role handles, plus those of applications already scheduled (older slugs too).
+        $offices = collect(\App\Services\PickupSchedule::offices(fn ($slug) => \App\Services\ApplicationRouting::isOscaOffice($slug) === $osca))
+            ->merge($board['days']->flatten(2)->pluck('office'))->merge($board['missed']->pluck('office'))
+            ->filter()->unique()->sort()->values()->all();
+
+        return view('admin.federation.service_applications.pickups', $board + [
+            'offices' => collect($offices)->mapWithKeys(fn ($office) => [$office => \App\Services\PickupSchedule::perSlot($office)])->all(),
+        ] + $this->serviceViewData());
+    }
+
+    public function savePickupCapacity(Request $request)
+    {
+        $data = $request->validate(['per_slot' => 'required|array', 'per_slot.*' => 'required|integer|min:1|max:500']);
+        $osca = $this->handlesOscaOffice();
+        $board = \App\Services\PickupSchedule::board(fn ($query) => \App\Services\ApplicationRouting::scopeOscaOffice($query, $osca));
+        $allowed = collect(\App\Services\PickupSchedule::offices(fn ($slug) => \App\Services\ApplicationRouting::isOscaOffice($slug) === $osca))
+            ->merge($board['days']->flatten(2)->pluck('office'))->merge($board['missed']->pluck('office'))->all();
+        foreach ($data['per_slot'] as $office => $count) {
+            if (in_array($office, $allowed, true)) {
+                \App\Services\PickupSchedule::setPerSlot($office, (int) $count);
+            }
+        }
+
+        return back()->with('success', 'Seniors per half-day saved. New ready applications follow it.');
+    }
+
+    /** Moves the pickup day of one ready application and tells the senior. */
+    public function movePickup(Request $request, int $id)
+    {
+        $application = DB::table('service_applications')->where('id', $id)->first();
+        abort_if(!$application, 404);
+        $this->guardHandling($application);
+        if ($application->step_status !== 'Ready for Pickup') {
+            return back()->with('error', 'Only applications that are Ready for Pickup have a pickup day.');
+        }
+        $data = $request->validate([
+            'pickup_date' => 'required|date|after_or_equal:today',
+            'pickup_slot' => 'required|in:' . implode(',', array_keys(\App\Services\PickupSchedule::SLOTS)),
+        ]);
+        $date = \Illuminate\Support\Carbon::parse($data['pickup_date']);
+        if (!\App\Services\PickupSchedule::isWorkingDay($date)) {
+            return back()->withErrors(['pickup_date' => 'Choose a weekday (Monday to Friday).'])->withInput();
+        }
+
+        \App\Services\PickupSchedule::set($id, $date, $data['pickup_slot']);
+        app(\App\Services\AuditLogService::class)->log('pickup_schedule_moved', 'service_application', $id,
+            \App\Services\ApplicationTracking::number($application) . ' · ' . $application->service_name,
+            'Pickup moved to ' . $date->format('M j, Y') . ' ' . $data['pickup_slot']);
+        $this->notifySeniorOfApplicationUpdate($id, 'Ready for Pickup', 'Binago ang araw ng pagkuha.');
+
+        return back()->with('success', 'Pickup day moved to ' . $date->format('D, M j, Y') . ' (' . \App\Services\PickupSchedule::SLOTS[$data['pickup_slot']][0] . '). The senior was told.');
+    }
+
     public function markApplicationClaimed(int $id)
     {
         $application = DB::table('service_applications')->where('id', $id)->first();
@@ -628,6 +687,9 @@ class FederationPresidentController extends Controller
                 'created_at' => now(),
             ]);
             \App\Services\ApplicationRouting::audit($id, $oldStage, $newStage, $note);
+            if ($newStage === 'Ready for Pickup') {
+                \App\Services\PickupSchedule::assign($id); // a day and half-day, so seniors do not all come at once
+            }
         });
     }
 
@@ -636,6 +698,9 @@ class FederationPresidentController extends Controller
         $application = DB::table('service_applications')->where('id', $applicationId)->first();
         if (!$application) {
             return;
+        }
+        if ($newStepStatus === 'Ready for Pickup' && ($when = \App\Services\PickupSchedule::sentence($application))) {
+            $message = trim($message . ' ' . $when);
         }
 
         Notification::notifySenior(

@@ -35,6 +35,7 @@
                 <a href="{{ route('senior.login.form') }}">Senior Login</a>
                 <a href="{{ route('admin.login') }}">Admin Login</a>
                 <a href="{{ route('senior.register') }}">Register</a>
+                @if(\Illuminate\Support\Facades\Route::has('public.track'))<a href="{{ route('public.track') }}">Check an Application</a>@endif
             </div>
         </div>
         <p class="pub-footer-privacy">

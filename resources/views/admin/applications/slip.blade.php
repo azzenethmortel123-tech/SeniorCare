@@ -88,6 +88,7 @@
             @else
                 <li>Walang naka-save na cellphone number. Magtanong sa inyong Barangay o sa OSCA Office para sa update.</li>
             @endif
+            <li>Pwedeng i-check ang status kahit walang account: buksan ang <strong>{{ preg_replace('#^https?://#', '', route('public.track')) }}</strong>, ilagay ang tracking number at ang birthday ng senior.</li>
             <li>Dalhin ang papel na ito at ang inyong OSCA ID kapag kukunin na.</li>
         </ol>
 

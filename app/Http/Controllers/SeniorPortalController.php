@@ -533,7 +533,8 @@ public function seniorChatReply(Request $request, $id)
             $link = route('senior.my_applications') . '#application-' . $app->id;
             if ($app->step_status === 'Ready for Pickup') {
                 $todo[] = ['tone' => 'tone-green', 'icon' => 'bi-bag-check-fill', 'title' => __('Ready for pickup') . ': ' . $app->service_name,
-                    'detail' => __('Bring your OSCA ID.'), 'url' => $link, 'label' => __('View')];
+                    'detail' => (($when = \App\Services\PickupSchedule::forSenior($app)) ? __('Your pickup day') . ': ' . $when . '. ' : '') . __('Bring your OSCA ID.'),
+                    'url' => $link, 'label' => __('View')];
                 continue;
             }
             $batch = $batches[$app->payout_batch_id ?? 0] ?? null;

@@ -99,6 +99,9 @@
                 @if(!empty($application->submitted_by))
                     <div><div class="tr-label">Sent by</div>{{ $application->submitted_by }}, for the senior</div>
                 @endif
+                @if(($application->step_status ?? null) === 'Ready for Pickup' && !empty($application->pickup_date))
+                    <div><div class="tr-label">Pickup day</div>{{ \App\Services\PickupSchedule::english($application) }}</div>
+                @endif
                 <div><div class="tr-label">{{ $finished ? 'Total time' : 'Time so far' }}</div><strong>{{ $totalTime }}</strong></div>
                 <div><div class="tr-label">Responsible office</div>{{ $routing['office'] ?? $office ?? 'OSCA Office' }}</div>
                 @if(!empty($routing) && !$routing['done'])

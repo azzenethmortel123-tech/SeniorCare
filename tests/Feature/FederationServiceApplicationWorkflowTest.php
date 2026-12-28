@@ -329,4 +329,54 @@ class FederationServiceApplicationWorkflowTest extends TestCase
             ->assertRedirect(route('admin.encoder.service_applications.index', ['stage' => 'Pending']));
         $this->assertDatabaseHas('service_applications', ['id' => 2, 'step_status' => 'Rejected', 'reject_reason' => 'Kulang ang requirements']);
     }
+
+    public function test_ready_for_pickup_gets_a_pickup_day_that_fills_up_and_can_be_moved(): void
+    {
+        (require database_path('migrations/2027_01_13_000001_add_pickup_schedule_to_service_applications.php'))->up();
+        Schema::dropIfExists('system_settings');
+        Schema::create('system_settings', function (Blueprint $table) {
+            $table->string('setting_key')->primary();
+            $table->text('setting_value')->nullable();
+            $table->timestamps();
+        });
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2027-01-08 10:00')); // a Friday
+        \App\Services\PickupSchedule::setPerSlot('OSCA Office', 1);
+        DB::table('service_applications')->insert([
+            ['id' => 4, 'senior_id' => 1, 'service_slug' => 'osca_document', 'service_name' => 'OSCA Document', 'step_status' => 'Received', 'created_at' => now(), 'updated_at' => now()],
+            ['id' => 5, 'senior_id' => 1, 'service_slug' => 'osca_document', 'service_name' => 'OSCA Document', 'step_status' => 'Received', 'created_at' => now(), 'updated_at' => now()],
+        ]);
+        $federation = ['role' => 'federation_president', 'admin_id' => 1];
+
+        $this->withSession($federation)->post('http://localhost/admin/federation/service-applications/1/receive');
+        foreach ([1, 4, 5] as $id) {
+            $this->withSession($federation)->post("http://localhost/admin/federation/service-applications/{$id}/ready-for-pickup")->assertSessionHas('success');
+        }
+        $slot = fn ($id) => DB::table('service_applications')->where('id', $id)->first(['pickup_date', 'pickup_slot']);
+        // Weekend skipped; one senior per half-day here, so the next ones get the afternoon, then the next day.
+        $this->assertEquals(['2027-01-11', 'AM'], array_values((array) $slot(1)));
+        $this->assertEquals(['2027-01-11', 'PM'], array_values((array) $slot(4)));
+        $this->assertEquals(['2027-01-12', 'AM'], array_values((array) $slot(5)));
+        $this->assertStringContainsString('Iskedyul ng pagkuha: Lunes, Enero 11, 2027, umaga',
+            (string) DB::table('notifications')->where('recipient_id', 1)->where('type', 'status_update')->orderBy('id')->skip(1)->value('message'));
+
+        $this->withSession($federation)->get('http://localhost/admin/federation/service-applications/pickup-schedule')
+            ->assertOk()->assertSee('Monday, January 11, 2027')->assertSee('Dela Cruz, Juan')->assertSee('1 / 1');
+
+        // Moving: weekdays only, from today on; the senior is told.
+        $this->withSession($federation)->post('http://localhost/admin/federation/service-applications/1/pickup', ['pickup_date' => '2027-01-16', 'pickup_slot' => 'AM'])
+            ->assertSessionHasErrors('pickup_date');
+        $this->withSession($federation)->post('http://localhost/admin/federation/service-applications/1/pickup', ['pickup_date' => '2027-01-13', 'pickup_slot' => 'PM'])
+            ->assertSessionHas('success');
+        $this->assertEquals(['2027-01-13', 'PM'], array_values((array) $slot(1)));
+        $this->assertStringContainsString('Binago ang araw ng pagkuha. Iskedyul ng pagkuha: Miyerkules, Enero 13, 2027, hapon',
+            (string) DB::table('notifications')->where('recipient_id', 1)->latest('id')->value('message'));
+        $this->withSession(['role' => 'encoder', 'admin_id' => 2, 'account_source' => 'admins'])
+            ->post('http://localhost/admin/encoder/service-applications/1/pickup', ['pickup_date' => '2027-01-14', 'pickup_slot' => 'AM'])
+            ->assertForbidden();
+
+        // A day that passed without a claim is listed apart.
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2027-01-14 09:00'));
+        $board = \App\Services\PickupSchedule::board();
+        $this->assertSame([1, 4, 5], $board['missed']->pluck('id')->sort()->values()->all());
+    }
 }

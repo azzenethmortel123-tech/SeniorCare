@@ -21,10 +21,14 @@
     @endpush
 @endif
 
+@if(\App\Services\PickupSchedule::ready())
+    @section('page_actions')
+        <a class="btn btn-outline-secondary btn-sm" href="{{ route($rp . '.pickups') }}"><i class="bi bi-calendar-week me-1"></i> Pickup schedule</a>
+    @endsection
+@endif
+
 @section('content')
     @unless($handlesOscaOffice)
-        @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
-        @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
         @if(\App\Services\ApplicationRouting::oscaOfficeSlugs())
             <div class="alert alert-light border small"><i class="bi bi-eye me-1"></i> Services of the OSCA Office itself (marked <span class="badge text-bg-secondary">OSCA Office · view only</span>) are processed by the Encoder. You can view and monitor them here.</div>
         @endif

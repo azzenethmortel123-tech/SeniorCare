@@ -2,13 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\ApplicationBottlenecks;
+use App\Services\BarangayScorecard;
 use App\Services\DataCompleteness;
 use App\Services\HomeVisits;
 use App\Services\NotYetReached;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-/** OSCA Head > Decision Support (DSS): Data Completeness, Home Visits and Not Yet Reached. */
+/** OSCA Head > Decision Support (DSS): Data Completeness, Home Visits, Not Yet Reached, Bottlenecks and Barangay Scorecard. */
 class DssRecordsController extends Controller
 {
     public function completeness(Request $request)
@@ -51,6 +53,24 @@ class DssRecordsController extends Controller
             'summary' => NotYetReached::summary(),
             'list' => NotYetReached::list($barangayId),
         ]);
+    }
+
+    /** Where applications are stuck now (per holder and per step) and, over 12 months, the slowest step of each service. */
+    public function bottlenecks(Request $request)
+    {
+        $kind = array_key_exists((string) $request->query('kind'), ApplicationBottlenecks::KINDS) ? (string) $request->query('kind') : 'services';
+
+        return view('admin.head.bottlenecks', [
+            'kind' => $kind,
+            'now' => ApplicationBottlenecks::now($kind),
+            'past' => ApplicationBottlenecks::past($kind),
+        ]);
+    }
+
+    /** One ranking of the barangays from five measures, with what each should improve first. */
+    public function scorecard()
+    {
+        return view('admin.head.scorecard', ['rows' => BarangayScorecard::rows()]);
     }
 
     public function markHomeVisit(Request $request, int $id)
