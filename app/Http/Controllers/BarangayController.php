@@ -1490,8 +1490,16 @@ class BarangayController extends Controller
             'registered_only' => $participants->where('status', 'Registered')->count(),
         ];
 
+        // Answers from the senior portal ("Dadalo ako"), this barangay's seniors only.
+        $rsvps = \App\Services\SeniorRsvp::forEvent((int) $id, $event->date);
+        if ($rsvps->isNotEmpty()) {
+            $own = DB::table('seniors')->whereIn('id', $rsvps->keys())->where('barangay_id', $barangayId)->pluck('id')->map(fn ($v) => (int) $v)->all();
+            $rsvps = $rsvps->only($own);
+        }
+        $rsvpCounts = \App\Services\SeniorRsvp::counts($rsvps);
+
         return view('barangay.event_attendance', compact(
-            'event', 'participants', 'summary', 'barangayName', 'attendanceOpen', 'eventStart'
+            'event', 'participants', 'summary', 'barangayName', 'attendanceOpen', 'eventStart', 'rsvps', 'rsvpCounts'
         ));
     }
 

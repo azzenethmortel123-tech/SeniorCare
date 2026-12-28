@@ -50,6 +50,8 @@
     .pd-who label { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border: 1px solid #d9d2bf; border-radius: 10px; font-weight: 600; cursor: pointer; text-align: center; }
     .pd-who input:checked + label { background: var(--os-forest, #183324); border-color: var(--os-forest, #183324); color: #fff; }
     .pd-who input:focus-visible + label { outline: 3px solid var(--os-amber, #c9a24a); outline-offset: 2px; }
+    .pd-rsvp { font-size: .82rem; color: #6b7280; font-weight: 600; }
+    .pd-rsvp.is-going { color: var(--os-forest-2, #225026); }
     .pd-saved { display: flex; flex-wrap: wrap; gap: 6px; }
     .pd-saved button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 12px; border: 1px dashed var(--os-forest, #183324); border-radius: 999px; background: #fff; color: var(--os-forest, #183324); font-weight: 600; font-size: .88rem; }
     .pd-saved button small { color: #6b7280; font-weight: 500; }
@@ -77,6 +79,10 @@
             <a href="{{ route('barangay.allowances', ['release_id' => $release->id]) }}" class="btn btn-sm btn-outline-secondary">Full list</a>
         </div>
         <div class="pd-count"><strong data-pd-claimed>{{ $people->where('status', 'Claimed')->count() }}</strong><span class="text-muted">of <span data-pd-total>{{ $people->count() }}</span> claimed</span></div>
+        @php $pdGoing = $people->where('status', 'Not Yet Claimed')->where('rsvp', 'going')->count(); $pdNot = $people->where('status', 'Not Yet Claimed')->where('rsvp', 'not_going')->count(); @endphp
+        @if($pdGoing || $pdNot)
+            <small class="d-block text-muted mb-1"><i class="bi bi-phone"></i> From the senior portal: {{ $pdGoing }} said they will come · {{ $pdNot }} cannot come</small>
+        @endif
         <div class="pd-bar"><span data-pd-bar style="width: {{ $people->count() ? round($people->where('status', 'Claimed')->count() / $people->count() * 100) : 0 }}%"></span></div>
         @unless($open)
             <div class="alert alert-info small mt-3 mb-0">Claims can be recorded from the payout date{{ $release->social_pension_roster_import_id && !$release->federation_distributed_at ? ', once the Federation sends out the list' : '' }}. You can look through the list now.</div>
@@ -212,6 +218,11 @@
             detail += `<div class="pd-claimed"><i class="bi bi-check-circle-fill"></i> Claimed ${esc(p.claimed_at || '')} ${who}</div>`;
         } else if (p.status !== 'Not Yet Claimed') {
             detail += `<div class="pd-meta">${esc(p.status)}</div>`;
+        }
+        if (!claimed && p.rsvp) {
+            detail += p.rsvp === 'going'
+                ? `<div class="pd-rsvp is-going"><i class="bi bi-phone"></i> Said they will come</div>`
+                : `<div class="pd-rsvp"><i class="bi bi-phone"></i> Said they cannot come (may send a representative)</div>`;
         }
         if (p.form) {
             detail += `<a class="pd-meta d-inline-block" href="${esc(p.form)}"><i class="bi bi-file-earmark-word"></i> Authorization form</a>`;

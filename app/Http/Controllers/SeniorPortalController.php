@@ -434,6 +434,11 @@ public function seniorChatReply(Request $request, $id)
                 ->map(fn ($row) => ['type' => $row->service_name, 'date' => $row->updated_at, 'note' => __('Claimed')]))
             ->sortByDesc('date')->take(5)->values(), collect(), false);
         $pendingPayouts = rescue(fn () => $this->pendingPayouts((int) $senior_id), collect(), false);
+        // "Dadalo ka ba?" on payouts still to come, and what the senior said they will go to today.
+        $rsvpReady = \App\Services\SeniorRsvp::ready();
+        $rsvpPayoutDates = $rsvpReady ? rescue(fn () => \App\Services\SeniorRsvp::payoutDates((int) $senior_id), [], false) : [];
+        $rsvpAnswers = $rsvpReady ? \App\Services\SeniorRsvp::answersFor((int) $senior_id, collect($rsvpPayoutDates)->mapWithKeys(fn ($date, $id) => ['payout:' . $id => $date])->all()) : [];
+        $rsvpToday = $rsvpReady ? rescue(fn () => \App\Services\SeniorRsvp::today($senior), collect(), false) : collect();
         $nextSchedule = rescue(fn () => \App\Services\CalendarFeed::forSenior($senior, today(), today()->addDays(90))
             ->reject(fn ($item) => $item['type'] === 'birthday')
             ->sortBy(fn ($item) => $item['date'] . ' ' . ($item['time'] ?? ''))
@@ -441,6 +446,7 @@ public function seniorChatReply(Request $request, $id)
 
         return view('senior.dashboard', compact(
             'latestAnnouncements', 'receivedAid', 'nextSchedule', 'pendingPayouts',
+            'rsvpPayoutDates', 'rsvpAnswers', 'rsvpToday',
             'progress',
             'senior','barangay','full_name','barangay_name',
             'total_services','total_applications','total_announcements','latest_ann',
@@ -1017,7 +1023,13 @@ public function seniorChatReply(Request $request, $id)
             ->orderByDesc('id')
             ->get();
 
-        return view('senior.announcements', compact('barangay', 'announcements'));
+        // Upcoming events with "Dadalo ka ba?".
+        $events = $senior && \App\Services\SeniorRsvp::ready() ? \App\Services\SeniorRsvp::upcomingEvents($senior) : collect();
+        $eventAnswers = $events->isNotEmpty()
+            ? \App\Services\SeniorRsvp::answersFor((int) $senior_id, $events->mapWithKeys(fn ($event) => ['event:' . $event->id => substr((string) $event->date, 0, 10)])->all())
+            : [];
+
+        return view('senior.announcements', compact('barangay', 'announcements', 'events', 'eventAnswers'));
     }
 
     // Services + Application

@@ -103,6 +103,13 @@ class SmsTemplates
             'on' => true,
             'text' => 'OSCA SeniorCare: Paalala, bukas {date} ang release ng {title}. Dalhin ang iyong OSCA ID.',
         ],
+        'missing_documents' => [
+            'label' => 'Documents still to hand in',
+            'when' => 'When the office sends a reminder for the documents of an application that it has not received yet.',
+            'placeholders' => ['name', 'service', 'tracking', 'office', 'documents', 'link'],
+            'on' => true,
+            'text' => 'OSCA SeniorCare: Kulang pa ang {documents} para sa {service} ({tracking}). Dalhin ito sa {office}.',
+        ],
         'pickup_reminder' => [
             'label' => 'Ready for pickup, not claimed yet',
             'when' => '3 and 10 days after a service application became Ready for Pickup and is still not claimed.',
@@ -164,6 +171,7 @@ class SmsTemplates
         'deadline' => 'Last day to apply',
         'tracking' => 'Tracking number (e.g. OSCA-2026-00012)',
         'office' => 'Office where it is claimed',
+        'documents' => 'Documents still to hand in',
         'link' => 'Site link',
     ];
 

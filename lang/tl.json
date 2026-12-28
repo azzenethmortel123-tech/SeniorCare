@@ -881,5 +881,20 @@
     "Sibling": "Kapatid",
     "Relative": "Kamag-anak",
     "Caregiver": "Tagapag-alaga",
-    "Other": "Iba pa"
+    "Other": "Iba pa",
+    "Will you come to claim it?": "Pupunta ka ba para kunin ito?",
+    "Will you attend?": "Dadalo ka ba?",
+    "Yes, I will come": "Oo, pupunta ako",
+    "I cannot come": "Hindi ako makakapunta",
+    "You said you will come. We will remind you a day before.": "Sinabi mong pupunta ka. Paaalalahanan ka namin isang araw bago.",
+    "You said you cannot come. You can send a representative with your authorization letter.": "Sinabi mong hindi ka makakapunta. Puwede kang magpadala ng kinatawan na may dalang authorization letter.",
+    "You said you cannot come.": "Sinabi mong hindi ka makakapunta.",
+    "Thank you. We will remind you a day before.": "Salamat. Paaalalahanan ka namin isang araw bago.",
+    "Noted. You can send a representative with your authorization letter.": "Naitala. Puwede kang magpadala ng kinatawan na may dalang authorization letter.",
+    "Noted. Thank you for letting us know.": "Naitala. Salamat sa pagsabi.",
+    "Today: :title": "Ngayong araw: :title",
+    "You said you will come. Bring your OSCA ID.": "Sinabi mong pupunta ka. Dalhin ang iyong OSCA ID.",
+    "You said you will attend. See you there.": "Sinabi mong dadalo ka. Kita-kits!",
+    "Upcoming events": "Mga darating na event",
+    "Tell OSCA if you will attend, so they know how many to prepare for.": "Sabihin sa OSCA kung dadalo ka, para alam nila kung ilan ang paghahandaan."
 }

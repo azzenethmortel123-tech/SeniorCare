@@ -6,13 +6,13 @@
     $needsDocument = \App\Services\ServiceApplicationSubmission::isWaitingForFiles($app);
     $correctionDue = $needsDocument ? \App\Services\SeniorIncentives::correctionDue($app) : null;
 @endphp
-<article class="sc-card sc-app" id="application-{{ $app->id }}">
+<article class="sc-card sc-app" id="application-{{ $app->id }}" data-sc-read>
     <div class="sc-app-head">
         <div>
             <h3>{{ $app->service_name }}</h3>
             <small>{{ __('Applied on') }} {{ \Carbon\Carbon::parse($app->applied_at ?? $app->created_at)->format('M d, Y') }}</small>
             @php $trackingNo = \App\Services\ApplicationTracking::number($app); @endphp
-            <div class="sc-track">
+            <div class="sc-track" data-sc-read-skip>
                 <span class="sc-track-label">{{ __('Tracking number') }}</span>
                 <strong class="sc-track-no">{{ $trackingNo }}</strong>
                 <button type="button" class="sc-btn outline small" data-sc-copy="{{ $trackingNo }}" data-sc-copied="{{ __('Copied') }}"><i class="bi bi-copy"></i> {{ __('Copy') }}</button>
@@ -47,9 +47,12 @@
 
     @php
         $officeOriginals = \App\Http\Controllers\ApplicationDocumentController::officeOriginals($app);
-        $originalsDue = collect($officeOriginals)->whereNull('received_at')->pluck('label');
+        // The originals still to hand in; after an office reminder, every paper still missing.
+        $originalsDue = \App\Services\ApplicationChecklist::ready() && !empty($app->documents_reminded_at)
+            ? collect(\App\Services\ApplicationChecklist::missing($app))
+            : collect($officeOriginals)->whereNull('received_at')->pluck('label');
     @endphp
-    @if($officeOriginals && !in_array($app->step_status, ['Rejected'], true))
+    @if(($officeOriginals || $originalsDue->isNotEmpty()) && !in_array($app->step_status, ['Rejected', 'Claimed'], true))
         {{-- Required originals handed in at the office: listed until the office marks them received. --}}
         <div class="sc-notice mt-3 mb-0" style="{{ $originalsDue->isEmpty() ? 'background: var(--sc-green-soft, #e7f0e2);' : '' }}">
             <i class="bi {{ $originalsDue->isEmpty() ? 'bi-check2-circle' : 'bi-building' }}" aria-hidden="true"></i>
@@ -68,7 +71,7 @@
     @if($p['rejected'])
         <div class="sc-app-note" style="background: var(--sc-red-soft);"><i class="bi bi-x-circle me-1"></i>{{ __('Reason') }}: <strong>{{ $app->reject_reason ?? __('Not specified') }}</strong></div>
     @else
-        <ol class="sc-steps" aria-label="{{ __('Progress') }}">
+        <ol class="sc-steps" aria-label="{{ __('Progress') }}" data-sc-read-skip>
             @foreach($p['steps'] as $i => $stepName)
                 <li class="{{ $i < $p['index'] ? 'done' : ($i === $p['index'] ? 'current' : '') }}">{{ __($stepName) }}</li>
             @endforeach

@@ -454,6 +454,9 @@ Route::middleware('senior.auth')
         ->name('representatives.remove');
     Route::get('/my-benefits', [\App\Http\Controllers\SeniorBenefitsController::class, 'index'])
         ->name('benefits');
+    Route::post('/rsvp', [\App\Http\Controllers\SeniorRsvpController::class, 'store'])
+        ->middleware('throttle:30,1')
+        ->name('rsvp');
     Route::post('/profile/edit', [SeniorPortalController::class, 'updateProfile'])
         ->name('profile.update');
     // A new email or mobile number is confirmed with a code first.
@@ -813,6 +816,13 @@ Route::middleware('admin.role:federation_president')
         Route::post('/service-applications/{id}/request-document', [\App\Http\Controllers\SeniorSelfServiceController::class, 'requestDocument'])
             ->whereNumber('id')
             ->name('service_applications.request_document');
+        Route::post('/service-applications/{id}/documents-received', [\App\Http\Controllers\SeniorSelfServiceController::class, 'saveChecklist'])
+            ->whereNumber('id')
+            ->name('service_applications.documents_received');
+        Route::post('/service-applications/{id}/documents-reminder', [\App\Http\Controllers\SeniorSelfServiceController::class, 'remindDocuments'])
+            ->middleware('throttle:10,1')
+            ->whereNumber('id')
+            ->name('service_applications.documents_reminder');
         Route::post('/service-applications/bulk-advance', [FederationPresidentController::class, 'bulkAdvanceApplications'])
             ->name('service_applications.bulk_advance');
         Route::get('/service-applications/pickup-schedule', [FederationPresidentController::class, 'pickupSchedule'])
@@ -1278,6 +1288,13 @@ Route::middleware('admin.role:encoder')
     Route::post('/service-applications/{id}/request-document', [\App\Http\Controllers\SeniorSelfServiceController::class, 'requestDocument'])
         ->whereNumber('id')
         ->name('admin.encoder.service_applications.request_document');
+    Route::post('/service-applications/{id}/documents-received', [\App\Http\Controllers\SeniorSelfServiceController::class, 'saveChecklist'])
+        ->whereNumber('id')
+        ->name('admin.encoder.service_applications.documents_received');
+    Route::post('/service-applications/{id}/documents-reminder', [\App\Http\Controllers\SeniorSelfServiceController::class, 'remindDocuments'])
+        ->middleware('throttle:10,1')
+        ->whereNumber('id')
+        ->name('admin.encoder.service_applications.documents_reminder');
     Route::post('/service-applications/bulk-advance', [\App\Http\Controllers\EncoderServiceApplicationController::class, 'bulkAdvanceApplications'])
         ->name('admin.encoder.service_applications.bulk_advance');
     Route::get('/service-applications/pickup-schedule', [\App\Http\Controllers\EncoderServiceApplicationController::class, 'pickupSchedule'])

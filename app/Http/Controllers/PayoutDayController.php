@@ -50,7 +50,9 @@ class PayoutDayController extends Controller
 
         // Saved representatives: picked in the claim pop-up instead of typed in.
         $reps = \App\Services\SeniorRepresentatives::forMany($rows->pluck('senior_id'));
-        $people = $rows->map(fn ($row) => $this->person($row, $photos[(int) $row->senior_id] ?? null, $reps->get((int) $row->senior_id)))->values();
+        // "Dadalo ako" answers from the senior portal.
+        $rsvps = \App\Services\SeniorRsvp::forAllowances($rows->pluck('id'));
+        $people = $rows->map(fn ($row) => $this->person($row, $photos[(int) $row->senior_id] ?? null, $reps->get((int) $row->senior_id), $rsvps->get((int) $row->id)))->values();
 
         return view('barangay.payout_day', [
             'release' => $release,
@@ -156,7 +158,7 @@ class PayoutDayController extends Controller
         return ['Spouse', 'Son', 'Daughter', 'Grandchild', 'Sibling', 'Relative', 'Caregiver', 'Other'];
     }
 
-    private function person(object $row, ?string $photo, $reps = null): array
+    private function person(object $row, ?string $photo, $reps = null, ?string $rsvp = null): array
     {
         $claimed = $row->status === 'Claimed';
 
@@ -180,6 +182,7 @@ class PayoutDayController extends Controller
             // A blank form to print for a representative; it does not record a claim.
             'form' => $claimed ? null : route('barangay.allowances.authorization_form', (int) $row->id),
             'reps' => collect($reps)->map(fn ($rep) => ['name' => $rep->full_name, 'relation' => $rep->relation])->values()->all(),
+            'rsvp' => $rsvp,
         ];
     }
 
@@ -187,7 +190,7 @@ class PayoutDayController extends Controller
     {
         $row = $this->allowance($id, $barangayId, false);
 
-        return $this->person($row, Senior::profilePhotoPath((int) $row->senior_id), \App\Services\SeniorRepresentatives::for((int) $row->senior_id));
+        return $this->person($row, Senior::profilePhotoPath((int) $row->senior_id), \App\Services\SeniorRepresentatives::for((int) $row->senior_id), \App\Services\SeniorRsvp::forAllowances([(int) $row->id])->get((int) $row->id));
     }
 
     private function counts(int $allowanceId, int $barangayId): array

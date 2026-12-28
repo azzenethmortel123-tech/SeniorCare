@@ -74,7 +74,7 @@ class SeniorRsvp
         $existing = DB::table('senior_rsvps')->where(['senior_id' => $seniorId, 'kind' => $kind, 'ref_id' => $refId])->first();
         $values = ['answer' => $answer, 'for_date' => $forDate, 'updated_at' => now()];
         // A new date (or a change to "going") may get its reminder again.
-        if (!$existing || $existing->for_date !== $forDate || $answer !== $existing->answer) {
+        if (!$existing || substr((string) $existing->for_date, 0, 10) !== $forDate || $answer !== $existing->answer) {
             $values['reminded_at'] = null;
         }
         if ($existing) {
@@ -181,7 +181,6 @@ class SeniorRsvp
 
             return ['kind' => self::EVENT, 'title' => $event->title, 'where' => null, 'link' => route('senior.announcements') . '#events'];
         }
-        $senior = (object) ['id' => $row->senior_id];
         $entry = SeniorPensionHistory::for((int) $row->senior_id)->firstWhere('id', (int) $row->ref_id);
         if (!$entry || !in_array($entry['state'], [SeniorPensionHistory::UPCOMING, SeniorPensionHistory::FOLLOW_UP], true)) {
             return null;

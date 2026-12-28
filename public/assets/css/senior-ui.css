@@ -744,3 +744,10 @@ html { font-variant-numeric: lining-nums; }
     .sc-body .assistance-table.is-stack .assistance-check::after { content: ""; position: absolute; inset: 0; } /* the whole box toggles the checkbox */
     .sc-body .assistance-table.is-stack .form-check-input { width: 1.4em; height: 1.4em; margin: 0; }
 }
+
+/* "Basahin" (read aloud) button, added by osca-read-aloud.js to [data-sc-read] blocks. */
+.sc-read-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; margin-top: 8px; padding: 4px 12px; border: 1px solid var(--sc-green); border-radius: 999px; background: #fff; color: var(--sc-green); font-size: .9rem; font-weight: 600; cursor: pointer; }
+.sc-read-btn:hover { background: var(--sc-green-tint); }
+.sc-read-btn[aria-pressed="true"] { background: var(--sc-green); color: #fff; }
+.sc-read-btn i { font-size: 1.05rem; }
+@media print { .sc-read-btn { display: none !important; } }

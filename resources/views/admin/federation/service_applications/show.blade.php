@@ -47,15 +47,84 @@
                 </div>
             </section>
 
-            <section class="card mb-3">
-                <div class="card-header fw-semibold">Required documents — {{ $office ?: 'OSCA Office' }}</div>
-                <ul class="list-group list-group-flush">
-                    @forelse($requirements as $requirement)
-                        <li class="list-group-item"><i class="bi bi-check2-square text-success me-2"></i>{{ $requirement }}</li>
-                    @empty
-                        <li class="list-group-item text-muted">No additional requirements listed.</li>
-                    @endforelse
-                </ul>
+            @php
+                $checklistReady = \App\Services\ApplicationChecklist::ready();
+                $checklist = $checklistReady ? \App\Services\ApplicationChecklist::items($application) : [];
+                $checklistOpen = $checklistReady && $canAct && !in_array($application->step_status, ['Claimed', 'Rejected'], true);
+                $checklistMissing = array_values(array_filter($checklist, [\App\Services\ApplicationChecklist::class, 'isMissing']));
+            @endphp
+            <section class="card mb-3" id="documents-checklist">
+                <div class="card-header fw-semibold d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <span>Required documents — {{ $office ?: 'OSCA Office' }}</span>
+                    @if($checklist)
+                        @if($checklistMissing)
+                            <span class="badge rounded-pill text-bg-warning">{{ count($checklistMissing) }} still to hand in</span>
+                        @else
+                            <span class="badge rounded-pill text-bg-success">Complete</span>
+                        @endif
+                    @endif
+                </div>
+                @if(!$checklistReady)
+                    <ul class="list-group list-group-flush">
+                        @forelse($requirements as $requirement)
+                            <li class="list-group-item"><i class="bi bi-check2-square text-success me-2"></i>{{ $requirement }}</li>
+                        @empty
+                            <li class="list-group-item text-muted">No additional requirements listed.</li>
+                        @endforelse
+                    </ul>
+                @elseif(!$checklist)
+                    <div class="card-body text-muted">No additional requirements listed.</div>
+                @else
+                    <form method="POST" action="{{ route($rp . '.documents_received', $application->id) }}">
+                        @csrf
+                        <ul class="list-group list-group-flush">
+                            @foreach($checklist as $item)
+                                @php $isMissing = \App\Services\ApplicationChecklist::isMissing($item); @endphp
+                                <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
+                                    <label class="d-flex align-items-start gap-2 flex-grow-1 mb-0" style="min-width: 0; cursor: {{ $checklistOpen ? 'pointer' : 'default' }};">
+                                        <input type="checkbox" class="form-check-input mt-1 flex-shrink-0" name="received[]" value="{{ $item['label'] }}" @checked($item['received_at']) @disabled(!$checklistOpen) aria-label="Received: {{ $item['label'] }}">
+                                        <span class="text-break">
+                                            {{ $item['label'] }}
+                                            @if($item['original'])<span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border ms-1">Paper copy needed</span>@endif
+                                            @unless($item['needed'])<span class="badge rounded-pill bg-light text-secondary border ms-1">Optional</span>@endunless
+                                        </span>
+                                    </label>
+                                    <small class="text-nowrap {{ $item['received_at'] ? 'text-success' : ($isMissing ? 'text-danger' : 'text-muted') }} fw-semibold">
+                                        @if($item['received_at'])
+                                            <i class="bi bi-check-circle-fill"></i> Received {{ \Carbon\Carbon::parse($item['received_at'])->format('M d, Y') }}
+                                        @elseif($isMissing)
+                                            <i class="bi bi-exclamation-circle"></i> Not yet received
+                                        @elseif($item['uploaded'])
+                                            <i class="bi bi-paperclip"></i> Uploaded
+                                        @else
+                                            —
+                                        @endif
+                                    </small>
+                                </li>
+                            @endforeach
+                        </ul>
+                        @if($checklistOpen)
+                            <div class="card-body border-top d-flex flex-wrap align-items-center gap-2">
+                                <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-check2-square me-1"></i>Save received documents</button>
+                                <small class="text-muted">Tick each paper the senior has handed in at the office.</small>
+                            </div>
+                        @endif
+                    </form>
+                    @if($checklistOpen && $checklistMissing)
+                        <div class="card-body border-top bg-light-subtle">
+                            <form method="POST" action="{{ route($rp . '.documents_reminder', $application->id) }}" class="d-flex flex-wrap align-items-center gap-2"
+                                  data-confirm="Remind the senior to bring: {{ implode(', ', array_column($checklistMissing, 'label')) }}? They get a portal notice and an SMS." data-confirm-ok="Send reminder" data-confirm-tone="warning">
+                                @csrf
+                                <button type="submit" class="btn btn-sm btn-outline-warning text-dark" @disabled(\App\Services\ApplicationChecklist::remindedRecently($application))><i class="bi bi-bell me-1"></i>Remind the senior of the missing documents</button>
+                                @if(!empty($application->documents_reminded_at))
+                                    <small class="text-muted">Last reminder {{ \Carbon\Carbon::parse($application->documents_reminded_at)->format('M d, Y g:i A') }} ({{ (int) ($application->documents_reminders ?? 0) }} sent)@if(\App\Services\ApplicationChecklist::remindedRecently($application)) · next one tomorrow @endif</small>
+                                @else
+                                    <small class="text-muted">The senior gets a portal notice and an SMS.</small>
+                                @endif
+                            </form>
+                        </div>
+                    @endif
+                @endif
             </section>
 
             <section class="card mb-3">

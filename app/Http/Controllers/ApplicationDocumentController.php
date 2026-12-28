@@ -70,7 +70,8 @@ class ApplicationDocumentController extends Controller
     {
         $list = json_decode((string) ($application->original_documents ?? ''), true);
 
-        return is_array($list) ? array_values(array_filter($list, fn ($row) => is_array($row) && isset($row['label']))) : [];
+        // Papers the Head marked "original" (older records list only those); the rest of the checklist is not asked as an original.
+        return is_array($list) ? array_values(array_filter($list, fn ($row) => is_array($row) && isset($row['label']) && ($row['original'] ?? true))) : [];
     }
 
     /** The office ticks the originals it has received; the rest stay on the follow-up list. */
@@ -85,16 +86,19 @@ class ApplicationDocumentController extends Controller
                 'label' => $row['label'],
                 'received_at' => $isReceived ? ($row['received_at'] ?: now()->toDateTimeString()) : null,
                 'received_by' => $isReceived ? ($row['received_by'] ?? session('admin_id')) : null,
-            ];
+            ] + array_intersect_key($row, ['needed' => 1, 'original' => 1]);
         }, self::officeOriginals($application));
         $pending = count(array_filter($list, fn ($row) => $row['received_at'] === null));
+        // The rest of the checklist (ticked on the application page) is kept as it is.
+        $others = array_values(array_filter(json_decode((string) ($application->original_documents ?? ''), true) ?: [],
+            fn ($row) => is_array($row) && isset($row['label']) && !($row['original'] ?? true)));
         $newlyReceived = array_values(array_diff(
             array_column(array_filter($list, fn ($row) => $row['received_at'] !== null), 'label'),
             array_column(array_filter(self::officeOriginals($application), fn ($row) => !empty($row['received_at'])), 'label')
         ));
 
         DB::table('service_applications')->where('id', $application->id)->update([
-            'original_documents' => json_encode($list),
+            'original_documents' => json_encode(array_merge($list, $others)),
             'originals_pending' => $pending,
             'updated_at' => now(),
         ]);

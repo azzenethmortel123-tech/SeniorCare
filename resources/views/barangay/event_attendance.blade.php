@@ -58,6 +58,14 @@
     </div>
 </div>
 
+@if(\App\Services\SeniorRsvp::ready())
+    <div class="alert alert-light border d-flex flex-wrap align-items-center gap-3 mb-3">
+        <i class="bi bi-phone text-success fs-5"></i>
+        <span><strong>From the senior portal:</strong> {{ $rsvpCounts['going'] }} said they will attend · {{ $rsvpCounts['not_going'] }} cannot attend</span>
+        <small class="text-muted">Seniors without an account are not counted here.</small>
+    </div>
+@endif
+
 <div class="content-card">
     <div class="d-flex justify-content-between align-items-center px-4 py-3 border-bottom">
         <h6 class="fw-bold m-0"><i class="bi bi-clipboard-check-fill me-2" style="color:var(--os-forest-2, #225026);"></i> Participant List</h6>
@@ -78,7 +86,11 @@
             <tbody>
                 @forelse($participants as $p)
                     <tr>
-                        <td class="ps-4 fw-semibold">{{ $p->last_name }}, {{ $p->first_name }}</td>
+                        <td class="ps-4 fw-semibold">{{ $p->last_name }}, {{ $p->first_name }}
+                            @php $rsvp = ($rsvps ?? collect())->get($p->senior_id); @endphp
+                            @if($rsvp === 'going')<span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle ms-1 fw-semibold" title="Answered in the senior portal">Will attend</span>
+                            @elseif($rsvp === 'not_going')<span class="badge rounded-pill bg-secondary-subtle text-secondary border ms-1 fw-semibold" title="Answered in the senior portal">Cannot attend</span>@endif
+                        </td>
                         <td>
                             @if($p->status === 'Present')
                                 <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">Present</span>

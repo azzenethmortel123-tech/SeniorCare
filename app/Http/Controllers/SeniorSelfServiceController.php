@@ -281,4 +281,55 @@ class SeniorSelfServiceController extends Controller
 
         return back()->with('success', 'Document requested. The senior can upload it from My Applications.');
     }
+
+    /** The office ticks the documents the senior has handed in (OSCA Office services: the Encoder). */
+    public function saveChecklist(Request $request, int $id)
+    {
+        $application = $this->handledApplication($id);
+        $result = \App\Services\ApplicationChecklist::save($application, (array) $request->input('received', []));
+        if ($result['received']) {
+            app(AuditLogService::class)->log('application_documents_received', 'service_application', $id, $application->service_name,
+                'Received at the office: ' . implode(', ', $result['received']));
+        }
+
+        return redirect()->to(url()->previous() . '#documents-checklist')->with('success', $result['pending']
+            ? "Saved. {$result['pending']} document(s) still to be handed in."
+            : 'Saved. All needed documents are received.');
+    }
+
+    /** Reminds the senior of the documents the office has not received yet. */
+    public function remindDocuments(int $id)
+    {
+        $application = $this->handledApplication($id);
+        $back = redirect()->to(url()->previous() . '#documents-checklist');
+        if (in_array($application->step_status, ['Claimed', 'Rejected'], true)) {
+            return $back->with('error', 'This application is already closed.');
+        }
+        if (\App\Services\ApplicationChecklist::remindedRecently($application)) {
+            return $back->with('warning', 'A reminder was already sent today. Try again tomorrow.');
+        }
+        $missing = \App\Services\ApplicationChecklist::remind($application);
+        if (!$missing) {
+            return $back->with('warning', 'Nothing is missing, so no reminder was sent.');
+        }
+        app(AuditLogService::class)->log('application_documents_reminded', 'service_application', $id, $application->service_name,
+            'Reminded the senior of: ' . implode(', ', $missing));
+
+        return $back->with('success', 'Reminder sent to the senior (portal and SMS): ' . implode(', ', $missing) . '.');
+    }
+
+    /** Only the role that handles the application (OSCA Office services: the Encoder; the rest: the Federation). */
+    private function handledApplication(int $id): object
+    {
+        abort_unless(\App\Services\ApplicationChecklist::ready(), 404);
+        $application = DB::table('service_applications')->where('id', $id)->first();
+        abort_if(!$application, 404);
+        abort_unless(
+            \App\Services\ApplicationRouting::isOscaOffice($application->service_slug) === (session('role') === 'encoder'),
+            403,
+            'This application is handled by another office.'
+        );
+
+        return $application;
+    }
 }

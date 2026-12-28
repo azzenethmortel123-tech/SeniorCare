@@ -185,6 +185,11 @@ class PayoutDayTest extends TestCase
         $page = $this->officer()->get(route('barangay.allowances.payout_day', 1))->assertOk();
         $page->assertSee('"reps":[{"name":"Maria Santos","relation":"Daughter"}]', false)->assertSee('"reps":[]', false)->assertSee('data-pd-saved', false);
 
+        // "Dadalo ako" from the senior portal shows on the person.
+        (require database_path('migrations/2027_01_14_000002_create_senior_rsvps_table.php'))->up();
+        \App\Services\SeniorRsvp::answer(2, 'payout', 12, 'going', today()->toDateString());
+        $this->officer()->get(route('barangay.allowances.payout_day', 1))->assertSee('"rsvp":"going"', false)->assertSee('1 said they will come');
+
         // The letter has the main saved representative written in.
         $row = (object) ['id' => 11, 'senior_id' => 1, 'amount' => 3000, 'first_name' => 'Ana', 'middle_name' => null, 'last_name' => 'Santos',
             'osca_id_no' => 'OSCA-001', 'barangay_name' => 'Poblacion', 'release_title' => 'Q4 Social Pension', 'release_date' => today()->toDateString(), 'allowance_date' => null];

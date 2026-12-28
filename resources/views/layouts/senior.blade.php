@@ -77,6 +77,8 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{{-- "Basahin": reads [data-sc-read] blocks aloud with a voice on the device only. --}}
+<script src="{{ asset('assets/js/osca-read-aloud.js') }}?v={{ @filemtime(public_path('assets/js/osca-read-aloud.js')) ?: 1 }}" defer></script>
 @include('senior.partials.assistant')
 @include('partials.flash_popup')
 @if(\App\Services\SeniorHealthFlags::checkIsDue($layoutSenior))

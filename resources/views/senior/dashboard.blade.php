@@ -17,6 +17,16 @@
         <h1>{{ __('Kumusta po') }}, {{ $honorific }}{{ $senior->first_name ?? $full_name }}!</h1>
     </section>
 
+    @foreach(($rsvpToday ?? collect()) as $todayItem)
+        <div class="sc-notice tone-green" role="status">
+            <i class="bi bi-calendar-check-fill" aria-hidden="true"></i>
+            <div>
+                <strong class="d-block">{{ __('Today: :title', ['title' => $todayItem['title']]) }}@if($todayItem['where']) · {{ $todayItem['where'] }}@endif</strong>
+                {{ $todayItem['kind'] === 'payout' ? __('You said you will come. Bring your OSCA ID.') : __('You said you will attend. See you there.') }}
+            </div>
+        </div>
+    @endforeach
+
     {{-- The senior's OSCA ID card. --}}
     <section class="sh-id" aria-label="{{ __('My OSCA ID') }}">
         <div class="sh-id-photo">@include('partials.senior_avatar', ['seniorId' => $senior->id, 'name' => $full_name, 'size' => 112])</div>
@@ -94,6 +104,7 @@
                         <span class="sh-kicker">{{ __('Susunod na schedule') }}</span>
                         <strong>{{ $nextDate->translatedFormat('l') }}{{ $nextSchedule['time'] ? ', ' . $nextSchedule['time'] : '' }}</strong>
                         <span>{{ $nextSchedule['title'] }}@if($nextSchedule['detail']) · {{ \Illuminate\Support\Str::limit($nextSchedule['detail'], 60) }}@endif</span>
+                        @if($nextSchedule['type'] === 'event' && \App\Services\SeniorRsvp::ready())<a href="{{ route('senior.announcements') }}#events" class="sh-link">{{ __('Will you attend?') }} →</a>@endif
                     </span>
                 @else
                     <span class="sh-date is-empty"><i class="bi bi-calendar-check" aria-hidden="true"></i></span>
@@ -111,7 +122,7 @@
                     <a href="{{ route('senior.announcements') }}" class="sh-link">{{ __('View all') }}</a>
                 </div>
                 @forelse($latestAnnouncements as $notice)
-                    <article class="sh-news">
+                    <article class="sh-news" data-sc-read>
                         <span class="sh-news-date">{{ \Carbon\Carbon::parse($notice->date)->translatedFormat('M j, Y') }}</span>
                         <strong>{{ $notice->title ?: $notice->purpose }}</strong>
                         @if(!empty($notice->purpose) && $notice->purpose !== $notice->title)<span>{{ \Illuminate\Support\Str::limit($notice->purpose, 110) }}</span>@endif
@@ -124,7 +135,7 @@
     </div>
 
     @if(($pendingPayouts ?? collect())->isNotEmpty())
-        <section class="sh-card" id="payouts">
+        <section class="sh-card" id="payouts" data-sc-read>
             <div class="sh-card-head"><h2>{{ __('Payouts you can claim') }}</h2><a href="{{ route('senior.my_pension') }}" class="sh-link">{{ __('View all') }}</a></div>
             @foreach($pendingPayouts as $payout)
                 <div class="sh-payout">
@@ -138,6 +149,9 @@
                     </div>
                     <a class="btn btn-outline-success btn-sm" href="{{ route('senior.allowances.authorization_form', $payout['id']) }}"><i class="bi bi-file-earmark-word" aria-hidden="true"></i> {{ __('Representative form') }}</a>
                 </div>
+                @if(isset(($rsvpPayoutDates ?? [])[$payout['id']]) && empty($payout['held']))
+                    @include('senior.partials.rsvp', ['kind' => 'payout', 'refId' => $payout['id'], 'answer' => ($rsvpAnswers ?? [])['payout:' . $payout['id']] ?? null])
+                @endif
             @endforeach
             <div class="sh-payout-help">
                 <p class="mb-1"><strong>{{ __('Kung ikaw mismo ang kukuha:') }}</strong> {{ __('Pumunta sa iyong Barangay sa araw ng payout at dalhin ang iyong OSCA ID.') }}</p>
