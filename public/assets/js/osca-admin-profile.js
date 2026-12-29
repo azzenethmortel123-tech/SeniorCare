@@ -51,6 +51,15 @@
             .osca-profile-pin { display: inline-flex; gap: 5px; align-items: center; padding: 5px 10px; border: 1px solid var(--os-forest, #225026); border-radius: 7px; background: #fff; color: var(--os-forest, #225026); font-size: .78rem; font-weight: 700; text-decoration: none; }
             .osca-profile-msg { margin-top: 6px; font-size: .76rem; }
             .osca-profile-msg.is-error { color: var(--os-danger, #b91c1c); }
+            .osca-profile-row .osca-profile-link { margin-left: auto; padding: 0 4px; border: 0; background: none; color: var(--os-forest, #225026); font-size: .78rem; font-weight: 700; text-decoration: underline; cursor: pointer; }
+            .osca-profile-bday { display: flex; gap: 6px; margin: 2px 0 4px 25px; }
+            .osca-profile-bday[hidden] { display: none; }
+            .osca-profile-bday input { flex: 1; min-width: 0; padding: 4px 6px; border: 1px solid var(--os-beige, #d6e4d8); border-radius: 6px; font: inherit; font-size: .82rem; }
+            .osca-profile-bday button { padding: 4px 10px; border: 0; border-radius: 6px; background: var(--os-forest, #225026); color: #fff; font-size: .78rem; font-weight: 700; cursor: pointer; }
+            .osca-profile-senior { margin-top: 8px; padding: 10px; border: 1px solid #e7d48f; border-left: 4px solid var(--os-amber, #c9a227); border-radius: 8px; background: #fdf8e6; font-size: .8rem; line-height: 1.4; }
+            .osca-profile-senior strong { display: block; margin-bottom: 3px; color: #5c4500; font-size: .86rem; }
+            .osca-profile-senior code { display: block; margin: 6px 0 4px; padding: 4px 6px; border-radius: 5px; background: #fff; color: var(--os-forest, #225026); font-size: .74rem; word-break: break-all; }
+            .osca-profile-senior button { padding: 4px 10px; border: 1px solid var(--os-forest, #225026); border-radius: 6px; background: #fff; color: var(--os-forest, #225026); font-size: .76rem; font-weight: 700; cursor: pointer; }
             .osca-profile-note { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--os-beige, #e6eee7); color: var(--os-text-2, #6b7a6e); font-size: .74rem; }
         `;
         document.head.appendChild(css);
@@ -64,6 +73,9 @@
             + row('bi-envelope', profile.email, 'No email yet')
             + row('bi-geo-alt', profile.address, 'No address yet')
             + row('bi-person', profile.username ? '@' + profile.username : '', '')
+            + (profile.birthday_url ? `<div class="osca-profile-row ${profile.birthday_text ? '' : 'is-empty'}" data-bday-row><i class="bi bi-cake2"></i><span data-bday-text>${profile.birthday_text ? esc(profile.birthday_text) : 'No birthday yet'}</span><button type="button" class="osca-profile-link" data-bday-edit>${profile.birthday_text ? 'Edit' : 'Add'}</button></div>
+                <form class="osca-profile-bday" data-bday-form hidden><input type="date" name="birthdate" value="${esc(profile.birthdate || '')}" aria-label="Your birthday" required><button type="submit">Save</button></form>
+                <div data-senior-slot>${seniorHtml(profile.senior)}</div>` : '')
             + (profile.upload ? `<div class="osca-profile-photo-actions">
                     <button type="button" class="solid" data-photo-pick><i class="bi bi-camera"></i> ${profile.photo ? 'Change photo' : 'Upload photo'}</button>
                     <button type="button" data-photo-remove ${profile.photo ? '' : 'hidden'}><i class="bi bi-trash"></i> Remove</button>
@@ -73,7 +85,21 @@
                 + (profile.pin ? `<a href="${esc(profile.pin)}" class="osca-profile-pin"><i class="bi bi-key"></i> Change PIN</a>` : '')
                 + (profile.switch ? `<a href="${esc(profile.switch.url)}" class="osca-profile-pin"><i class="bi bi-arrow-left-right"></i> ${esc(profile.switch.label)}</a>` : '')
                 + `</div>` : '')
-            + `<div class="osca-profile-note"><i class="bi bi-info-circle me-1"></i>Your details are kept by the System Admin. Your photo is yours to change.</div>`;
+            + `<div class="osca-profile-note"><i class="bi bi-info-circle me-1"></i>Your details are kept by the System Admin. Your photo and birthday are yours to change.</div>`;
+    }
+
+    /** From 60: where the admin stands as a senior citizen. The senior portal has its own sign-in. */
+    function seniorHtml(senior) {
+        if (!senior) return '';
+        const osca = senior.osca_id ? ` (OSCA ID ${esc(senior.osca_id)})` : '';
+        const text = {
+            account: `Your senior record${osca} has an online account. Sign in to the Senior Portal on your phone or in another browser: it has its own sign-in, apart from this work account.`,
+            no_account: `We found your senior record${osca}, but it has no online account yet. Open it on your phone or in another browser with your OSCA ID and birthday:`,
+            pending: `Your senior registration${osca} is still being checked (${esc(senior.status || 'Pending')}). You can follow it in the Senior Portal:`,
+            none: 'No senior record has your name and birthday yet. Register as a senior on your phone or in another browser, or ask the Encoder to register you:',
+        }[senior.state] || '';
+        return `<div class="osca-profile-senior"><strong><i class="bi bi-person-heart me-1"></i>You are a senior citizen too</strong>${text}`
+            + `<code>${esc(senior.link)}</code><button type="button" data-copy-link="${esc(senior.link)}"><i class="bi bi-clipboard"></i> Copy link</button></div>`;
     }
 
     /** The avatar at the upper right of the page, and the name next to it. Makes one when there is none. */
@@ -200,6 +226,41 @@
                     .catch((error) => say(error.message, true)).finally(() => busy(false));
             }
         });
+        // Birthday: add or change it; from 60 the senior box appears.
+        const bdayForm = box.querySelector('[data-bday-form]');
+        box.addEventListener('click', (event) => {
+            if (event.target.closest('[data-bday-edit]') && bdayForm) { bdayForm.hidden = !bdayForm.hidden; if (!bdayForm.hidden) bdayForm.querySelector('input').focus(); place(); }
+            const copy = event.target.closest('[data-copy-link]');
+            if (copy) {
+                const done = () => { copy.innerHTML = '<i class="bi bi-check2"></i> Copied'; };
+                if (navigator.clipboard) navigator.clipboard.writeText(copy.dataset.copyLink).then(done, () => {}); else done();
+            }
+        });
+        if (bdayForm) bdayForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const data = new FormData();
+            data.append('_token', profile.token);
+            data.append('birthdate', bdayForm.querySelector('input').value);
+            fetch(profile.birthday_url, { method: 'POST', body: data, credentials: 'same-origin', headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(async (response) => {
+                    const body = await response.json().catch(() => ({}));
+                    if (!response.ok) throw new Error((body.errors && Object.values(body.errors)[0][0]) || body.message || 'The birthday could not be saved.');
+                    return body;
+                })
+                .then((body) => {
+                    Object.assign(profile, body);
+                    const rowEl = box.querySelector('[data-bday-row]');
+                    rowEl.classList.remove('is-empty');
+                    box.querySelector('[data-bday-text]').textContent = body.birthday_text;
+                    box.querySelector('[data-bday-edit]').textContent = 'Edit';
+                    box.querySelector('[data-senior-slot]').innerHTML = seniorHtml(body.senior);
+                    bdayForm.hidden = true;
+                    say('Birthday saved.');
+                    place();
+                })
+                .catch((error) => say(error.message, true));
+        });
+
         if (input) input.addEventListener('change', () => {
             const file = input.files && input.files[0];
             if (!file) return;

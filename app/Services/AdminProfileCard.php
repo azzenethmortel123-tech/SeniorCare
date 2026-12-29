@@ -36,7 +36,7 @@ class AdminProfileCard
                     'address' => $row->address ?? null,
                     'username' => $row->username,
                     'photo' => AdminPhoto::url('barangay_admin_accounts', $row),
-                ];
+                ] + self::birthday($row->brgy_staff_name ?: $row->username, $row->birthdate ?? null);
             }
 
             $row = DB::table('admins')->where('id', $id)->first();
@@ -53,7 +53,19 @@ class AdminProfileCard
                 'address' => $row->address ?? null,
                 'username' => $row->username,
                 'photo' => AdminPhoto::url('admins', $row),
-            ];
+            ] + self::birthday($row->full_name ?: $row->username, $row->birthdate ?? null);
         }, null, false);
+    }
+
+    /** Birthday, age, and (from 60) where the admin stands as a senior citizen. */
+    public static function birthday(?string $name, ?string $birthdate): array
+    {
+        $date = $birthdate ? \Illuminate\Support\Carbon::parse($birthdate) : null;
+
+        return [
+            'birthdate' => $date?->toDateString(),
+            'birthday_text' => $date ? $date->format('M j, Y') . ' (' . $date->age . ' years old)' : null,
+            'senior' => AdminSeniorLink::for($name, $birthdate),
+        ];
     }
 }

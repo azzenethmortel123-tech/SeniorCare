@@ -108,10 +108,12 @@ class InjectPageLoader
                         ];
                     }
                 }
-                $script .= '<script src="'.e($path('assets/js/osca-admin-profile.js')).'?v=9" data-profile="'
+                $script .= '<script src="'.e($path('assets/js/osca-admin-profile.js')).'?v=10" data-profile="'
                     .e(json_encode($profile + [
                         'upload' => (string) parse_url(route('admin.profile.photo.store'), PHP_URL_PATH),
                         'remove' => (string) parse_url(route('admin.profile.photo.destroy'), PHP_URL_PATH),
+                        'birthday_url' => \Illuminate\Support\Facades\Schema::hasColumn(session('role') === 'barangay_admin' ? 'barangay_admin_accounts' : 'admins', 'birthdate')
+                            ? (string) parse_url(route('admin.profile.birthdate'), PHP_URL_PATH) : null,
                         'pin' => \App\Services\AdminPin::enabled() ? (string) parse_url(route('admin.pin'), PHP_URL_PATH) : null,
                         'switch' => $switchTo,
                         'token' => csrf_token(),

@@ -150,6 +150,7 @@ Route::middleware('admin.role:system_admin')->prefix('admin/system/forms')->name
 Route::middleware('admin.role:head_admin,encoder,barangay_admin,system_admin,federation_president')->group(function () {
     Route::post('/admin/profile/photo', [\App\Http\Controllers\AdminProfilePhotoController::class, 'store'])->name('admin.profile.photo.store');
     Route::post('/admin/profile/photo/remove', [\App\Http\Controllers\AdminProfilePhotoController::class, 'destroy'])->name('admin.profile.photo.destroy');
+    Route::post('/admin/profile/birthdate', [\App\Http\Controllers\AdminProfilePhotoController::class, 'birthdate'])->middleware('throttle:20,1')->name('admin.profile.birthdate');
     Route::get('/admin/profile/photo/{source}/{id}', [\App\Http\Controllers\AdminProfilePhotoController::class, 'show'])
         ->whereIn('source', ['admin', 'barangay'])->whereNumber('id')->name('admin.profile.photo.show');
 });

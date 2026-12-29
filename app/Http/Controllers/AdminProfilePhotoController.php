@@ -59,6 +59,24 @@ class AdminProfilePhotoController extends Controller
         return $request->expectsJson() ? response()->json(['url' => null]) : back()->with('success', 'Your photo was removed.');
     }
 
+    /** The admin sets their own birthday; from 60 the profile box shows them their senior record. */
+    public function birthdate(Request $request)
+    {
+        [$table, $id] = self::account();
+        abort_unless($id && Schema::hasColumn($table, 'birthdate'), 409);
+        $data = $request->validate([
+            'birthdate' => 'required|date|before:' . now()->subYears(18)->toDateString() . '|after:' . now()->subYears(120)->toDateString(),
+        ], ['birthdate.before' => 'Check the birthday.', 'birthdate.after' => 'Check the birthday.']);
+        $account = DB::table($table)->where('id', $id)->first();
+        abort_unless($account, 404);
+        DB::table($table)->where('id', $id)->update(['birthdate' => $data['birthdate']]);
+
+        $name = $table === 'barangay_admin_accounts' ? ($account->brgy_staff_name ?: $account->username) : ($account->full_name ?: $account->username);
+        $card = \App\Services\AdminProfileCard::birthday($name, $data['birthdate']);
+
+        return $request->expectsJson() ? response()->json($card) : back()->with('success', 'Your birthday was saved.');
+    }
+
     public function show(string $source, int $id)
     {
         $table = $source === 'barangay' ? 'barangay_admin_accounts' : 'admins';
