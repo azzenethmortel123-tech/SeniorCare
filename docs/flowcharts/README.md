@@ -9,15 +9,15 @@ The flowcharts follow the format of `FINAL FLOW_SENIORCARE.drawio`: black and wh
 
 | File | Sheets | Connector |
 |---|---|---|
-| `00-main-flow.drawio` | 2: start and login, registration (R) | start |
-| `A-senior.drawio` | 6: login and menu, then A1 Main (Home, Financial Incentives; continues as A1-2 with Services and Announcements), A2 My Health, A3 My Account, A4 Other (Notifications, Assistant) | A |
-| `B-head-admin.drawio` | 8: login and menu, then B1 to B4 (B1 continues as B1-2; B2 as B2-2 and B2-3) | B |
-| `C-barangay-admin.drawio` | 5: login and menu, then C1 to C4 | C |
-| `D-encoder.drawio` | 8: login and menu, then D1 to D7 | D |
+| `00-main-flow.drawio` | 2: start and login (with the Family Login and the Status Check), registration (R) | start |
+| `A-senior.drawio` | 8: login and menu, then A1 Main (Home, My Calendar, Financial Incentives; continues as A1-2 with Services, What I Received and Announcements, and A1-3 with Discount Complaint), A2 My Health (with the Emergency Card), A3 My Account, A4 Other (Notifications, Install, Read Aloud, Family Member; continues as A4-2 with the Assistant) | A |
+| `B-head-admin.drawio` | 9: login and menu, then B1 to B4 (B2 continues as B2-2, B2-3 and B2-4; B4 as B4-2) | B |
+| `C-barangay-admin.drawio` | 6: login and menu, then C1 to C4 (C1 continues as C1-2) | C |
+| `D-encoder.drawio` | 6: login and menu, then D1 to D5 (same groups as the Encoder sidebar) | D |
 | `E-federation-president.drawio` | 5: login and menu, then E1 to E4 | E |
 | `F-system-admin.drawio` | 5: login and menu, then F1 to F3 (F3 continues as F3-2) | F |
-| `ALL-PAGES.drawio` | All 39 sheets above in one file | |
-| `SeniorCare-Flowchart.pdf` | All 39 sheets printed on Letter paper | |
+| `ALL-PAGES.drawio` | All 41 sheets above in one file | |
+| `SeniorCare-Flowchart.pdf` | All 41 sheets printed on Letter paper | |
 
 The senior **Services** item shows the whole service flow on one sheet: apply (requirements checked against the senior's documents), then the statuses the senior sees: **Pending, Requirements Completed / Partial, Ready for Claim, Claimed**. The Social Pension roster is uploaded by the **OSCA Head** (Head Admin, Roster & Release Setup): the system counts the seniors and matches them per Barangay, the total must balance (seniors x amount, for example P3,000 each per quarter), and the payout goes straight to the Federation and the Barangays. Bulk-imported records come from the OSCA database and are saved as Approved; seniors already in the system are skipped, never doubled. The registration sheet shows the strict ID check: the ID must be the chosen ID type, and the name and birthday must both match. After 3 failed tries the senior is told to register in person.
 
@@ -30,6 +30,8 @@ Connector **N** is the SeniorCare Assistant (chatbot) flow, shown on the senior 
 **Updated 2026-12-19:** Financial Incentives is its own menu for every role except the System Admin: the OSCA Head opens a **batch** (age brackets and deadline), the senior or the Barangay applies, the Encoder verifies or returns, the Head submits the masterlist and sets the payout after the go signal. The **DSWD Social Pension** uses the same batches with a number of slots, the four conditions answered by the Barangay, a ranking (age, disability or serious illness, waiting time) and a waiting list; the DSWD decides. The **Barangay gives every payout**, with the same no-show steps for all; what is still unclaimed is held at the office and recorded by the Encoder. The Encoder also processes services handled by the OSCA Office. Health referrals go to the senior, who prints them. The admin PIN is asked again only on a new device or the lock screen. System Admin has Permissions and Data Privacy.
 
 **Updated 2026-12-23:** The senior's digital OSCA ID has a **QR code**. Anyone who scans it sees only whether the ID is valid or not active; signed-in OSCA staff also see the record. On Payout Day the Barangay can **search the senior or scan the ID QR**. For an incentive batch, the OSCA Head gets a reminder before the deadline, sees a live table of applicants (filter, sort and budget total), and seniors who died or moved are flagged and left out; when the agency answers, the Head ticks the seniors it approved and sets the payout date and venue. System Admin: SMS delivery is checked every 10 minutes, and Backup has **Unused Uploads** (check and delete files that no record uses).
+
+**Updated 2026-12-29:** The Main Flow has the **Family Login** (a family member registers with the senior's OSCA ID and birthday, the Barangay approves, then the family member signs in to the same portal without the Account Settings) and the public **Status Check** (tracking number from the slip and the senior's birthday; steps and initials only). Senior: My Calendar (with the phone calendar file), What I Received, Dadalo ako for events and payouts, saved representatives, Discount Complaint, Emergency Card, Read Aloud, and the pickup day and reminders in Services. Barangay and Encoder can **apply for a senior without an account** (with Take a photo) and print the slip; the Barangay has Family Access and Not Yet Reached; the Encoder and the Federation tick the papers received, remind the senior of missing ones, and give each ready service a pickup day and half-day. The OSCA Head and the Encoder have Discount Reports; the OSCA Head's Reports & Analysis has Budget Projection, Data Completeness, Home Visits, Not Yet Reached, Bottlenecks, Barangay Scorecard and the Performance Report. Every admin dashboard has My Profile (own birthday; from age 60, the link to their own senior account). The Encoder sheets now follow the Encoder sidebar groups.
 
 The roles, responsibilities and step-by-step processes (who does what) are in `../SeniorCare-Roles-and-Processes.docx`.
 
